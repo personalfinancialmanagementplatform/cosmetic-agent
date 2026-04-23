@@ -1,0 +1,35 @@
+{
+    "成分英文名": "salicylic_acid",
+    "成分中文名": "待轉譯 (需串接中文對照表)",
+    "INCI 名稱": "",
+    "正規化名稱": "",
+    "別名": "BHA",
+    "成分類型": [
+        "exfoliant",
+        "anti-acne",
+        "soothing",
+        "preservative"
+    ],
+    "常見功效": [
+        "one of the gold standard ingredients for treating problem skin",
+        "exfoliate skin both on the surface and in the pores",
+        "a potent anti-inflammatory agent",
+        "more effective for treating blackheads than acne",
+        "acne combine it with antibacterial agents like benzoyl peroxide or azelaic acid"
+    ],
+    "適合哪些膚質或問題": [
+        "黑頭粉刺",
+        "酒糟/紅黑臉",
+        "乾性肌",
+        "敏感肌",
+        "面皰/痘痘",
+        "油性肌",
+        "毛孔粗大"
+    ],
+    "不適合哪些膚質或情境": "尚無明確限制",
+    "常見風險": "請參考 SCCS 報告",
+    "使用注意事項": "0.5-2% SA is effective and these products are usually gentle enough for daily use",
+    "禁忌": "",
+    "孕婦使用備註": "建議諮詢醫師 (需連動 EWG 資料庫)",
+    "最後核對時間": "2026-04-22T11:01:25.933705"
+}
