@@ -1,0 +1,10 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+*.xlsx
+*.pdf
+*.log
+models/__pycache__/
