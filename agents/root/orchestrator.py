@@ -23,7 +23,7 @@ from tools.agent.clarification_tool import (
     CONCERN_REPLIES,
     CATEGORY_REPLIES,
 )
-from schemas.intent import IntentParseResult, IntentType
+from schemas.intent import IntentParseResult, IntentType, calculate_ambiguity_score
 from agents.root.global_memory import GlobalMemory
 
 load_dotenv()
@@ -157,10 +157,6 @@ class RootAgentOrchestrator:
         }
 
     def _get_cycle_replies(self, intent: IntentParseResult) -> list:
-        """
-        分派完成後給使用者的循環選項
-        讓使用者的選擇回流 MAS 再跑一輪
-        """
         category = intent.product_category.value
         return [
             {"label": "看更多商品", "value": "cycle_more", "action": "more"},
@@ -169,13 +165,55 @@ class RootAgentOrchestrator:
             {"label": "我要記錄膚況", "value": "cycle_skin_tracking", "action": "skin_tracking"},
         ]
 
+    def _enrich_intent_from_memory(self, intent: IntentParseResult) -> IntentParseResult:
+        if intent is None:
+            return intent
+
+        current = intent.model_dump()
+        changed = False
+
+        if current['skin_type'] == 'unknown' and self.memory.get('skin_type'):
+            current['skin_type'] = self.memory.get('skin_type')
+            self._log("MEMORY", f"補入膚質：{current['skin_type']}")
+            changed = True
+
+        if not current['concern'] and self.memory.get('concerns'):
+            current['concern'] = self.memory.get('concerns')[-2:]
+            self._log("MEMORY", f"補入訴求：{current['concern']}")
+            changed = True
+
+        if not current['budget_range'] and self.memory.get('budget_range'):
+            current['budget_range'] = self.memory.get('budget_range')
+            self._log("MEMORY", f"補入預算：{current['budget_range']}")
+            changed = True
+
+        if changed:
+            try:
+                if current.get('intent_type') == 'unclear':
+                    if current.get('product_category', '不明') != '不明':
+                        current['intent_type'] = 'find_product'
+                    elif current.get('concern'):
+                        current['intent_type'] = 'symptom_solving'
+                    else:
+                        current['intent_type'] = 'recommendation'
+                    self._log("MEMORY", f"修正 intent_type：{current['intent_type']}")
+
+                new_intent = IntentParseResult(**current)
+                new_intent.ambiguity_score = calculate_ambiguity_score(new_intent)
+                self._log("MEMORY", f"補齊後 ambiguity_score：{new_intent.ambiguity_score}")
+                return new_intent
+            except Exception as e:
+                self._log("ERROR", f"補齊 intent 失敗：{e}")
+                return intent
+
+        return intent
+
     def _handle_cycle_action(self, action: str) -> dict:
         self._log("CYCLE", f"action={action}")
 
         if action == "cycle_more":
-            reply = "為您找更多相關商品..."
             return {
-                "reply": reply,
+                "reply": "為您找更多相關商品...",
                 "quick_replies": self._get_cycle_replies(self.state.intent),
                 "intent": self.state.intent.model_dump(),
                 "stage": "cycle_more",
@@ -239,8 +277,8 @@ class RootAgentOrchestrator:
         if concerns != "無特定需求":
             reply += f"，主打【{concerns}】功效"
         if keywords:
-            reply += f"\n🔍 搜尋關鍵字：{keywords}"
-        reply += "\n\n（商品推薦列表將由 Agent 2 產出）"
+            reply += f"\n搜尋關鍵字：{keywords}"
+        reply += "\n\n（商品推薦列表將由Agent 2產出）"
         return reply
 
     def _handle_symptom_solving(self, intent: IntentParseResult) -> str:
@@ -253,7 +291,7 @@ class RootAgentOrchestrator:
         if skin != "unknown":
             reply += f"\n針對{self._skin_label(skin)}，"
         reply += "我幫您找最適合的保養方案～"
-        reply += "\n\n（商品推薦列表將由 Agent 2 產出）"
+        reply += "\n\n（商品推薦列表將由Agent 2產出）"
         return reply
 
     def _handle_recommendation(self, intent: IntentParseResult) -> str:
@@ -305,6 +343,16 @@ class RootAgentOrchestrator:
             long_term_summary=long_term,
             model=self.model,
         )
+
+        if intent is None:
+            self._log("ERROR", "intent_parser 回傳 None，使用預設 unclear")
+            intent = IntentParseResult(
+                intent_type=IntentType.UNCLEAR,
+                raw_query=user_input,
+                ambiguity_score=1.0,
+            )
+
+        intent = self._enrich_intent_from_memory(intent)
         self.state.intent = intent
 
         self._log("INTENT", json.dumps({
@@ -331,7 +379,6 @@ class RootAgentOrchestrator:
         reply = self._dispatch(intent)
         self.state.add_turn("assistant", reply)
 
-        # 更新 Global Memory
         self.memory.update_from_intent(intent)
         self.memory.save()
         self._log("MEMORY", f"已更新：{self.memory.to_summary()}")
@@ -383,7 +430,6 @@ class RootAgentOrchestrator:
         reply = self._dispatch(self.state.intent)
         self.state.add_turn("assistant", reply)
 
-        # 更新 Global Memory
         self.memory.update_from_intent(self.state.intent)
         self.memory.save()
         self._log("MEMORY", f"已更新：{self.memory.to_summary()}")
@@ -408,7 +454,7 @@ if __name__ == "__main__":
     print(f"Reply: {result['reply']}")
     print(f"按鈕：{[qr['label'] for qr in result['quick_replies']]}")
 
-    print("\n\n【測試 2】第二次對話 — Memory 應帶入上次偏好")
+    print("\n\n【測試 2】第二次對話 — Memory 帶入上次偏好")
     agent2 = RootAgentOrchestrator(user_id="test_emily_001")
     print(f"讀取記憶：{agent2.memory.to_summary()}")
     r = agent2.process("推薦東西")
