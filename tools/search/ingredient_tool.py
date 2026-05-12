@@ -1,5 +1,7 @@
 import sys
 import os
+import graphrag  # 💡 這樣妳的程式才能使用 GraphRAG 的功能
+from FlagEmbedding import BGEM3FlagModel
 from FlagEmbedding import BGEM3FlagModel  # 💡 引入 BGE-M3 模型
 from database.db_connect import db_instance
 

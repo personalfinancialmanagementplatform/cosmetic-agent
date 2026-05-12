@@ -1,10 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime
 import json
-
-try:
-    import mongomock
-except ImportError:
-    raise ImportError("請先安裝 mongomock：pip install mongomock")
+import mongomock
 
 from schemas.tracking_schema import (
     FaceMapRecordInput,
@@ -32,31 +28,28 @@ def pretty_print(title, data):
 
 
 def main():
-    # 建立假的 MongoDB，不會寫進正式資料庫
     client = mongomock.MongoClient()
     db = client["test_cosmetic_rag"]
 
     user_id = "test_user_001"
     product_id = "product_retinol_001"
 
-    # 先建立一筆 product usage session，模擬使用者買過商品
     db["product_usage_sessions"].insert_one({
         "user_id": user_id,
         "product_id": product_id,
-        "start_date": datetime.now(timezone.utc),
+        "start_date": datetime.utcnow(),
         "status": "active"
     })
 
-    # 先建立一筆訂單，模擬購買紀錄
     db["orders"].insert_one({
         "user_id": user_id,
         "order_id": "order_001",
         "product_ids": [product_id],
         "total_amount": 880,
-        "created_at": datetime.now(timezone.utc)
+        "created_at": datetime.utcnow()
     })
 
-    # 1. 測 Face Map Record Tool
+    # 1. Face Map Record Tool
     record_result = face_map_record_tool(
         db,
         FaceMapRecordInput(
@@ -69,9 +62,10 @@ def main():
             linked_product_id=product_id
         )
     )
+
     pretty_print("1. Face Map Record Tool", record_result)
 
-    # 再補一筆紀錄，讓 timeline 有資料可統計
+    # 再新增一筆紀錄
     face_map_record_tool(
         db,
         FaceMapRecordInput(
@@ -85,7 +79,7 @@ def main():
         )
     )
 
-    # 2. 測 Timeline Visualization Tool
+    # 2. Timeline Visualization Tool
     timeline_result = timeline_visualization_tool(
         db,
         TimelineInput(
@@ -93,9 +87,10 @@ def main():
             period_days=14
         )
     )
+
     pretty_print("2. Timeline Visualization Tool", timeline_result)
 
-    # 3. 測 Customer Type Analysis Tool
+    # 3. Customer Type Analysis Tool
     customer_type_result = customer_type_analysis_tool(
         db,
         CustomerTypeAnalysisInput(
@@ -114,9 +109,10 @@ def main():
             }
         )
     )
+
     pretty_print("3. Customer Type Analysis Tool", customer_type_result)
 
-    # 4. 測 Preference Profiling Tool
+    # 4. Preference Profiling Tool
     preference_result = preference_profiling_tool(
         db,
         PreferenceProfilingInput(
@@ -130,9 +126,10 @@ def main():
             }
         )
     )
+
     pretty_print("4. Preference Profiling Tool", preference_result)
 
-    # 5. 測 Export User Context Tool
+    # 5. Export User Context Tool
     context_result = export_user_context_tool(
         db,
         ExportUserContextInput(
@@ -141,9 +138,10 @@ def main():
             period_days=30
         )
     )
+
     pretty_print("5. Export User Context Tool", context_result)
 
-    # 6. 測 TAIDE 產生使用者回覆
+    # 6. TAIDE Response
     taide = TaideClient()
 
     reply = taide.chat([
@@ -151,7 +149,7 @@ def main():
             "role": "system",
             "content": """
 你是三友藥妝的膚況紀錄助理。
-請用繁體中文、溫暖、簡短的語氣回覆。
+請用繁體中文、年輕口吻活潑可愛、簡短的語氣回覆。
 
 限制：
 1. 不可以醫療診斷
