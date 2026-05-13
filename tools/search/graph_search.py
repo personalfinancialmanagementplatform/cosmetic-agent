@@ -1,12 +1,14 @@
 """
 Knowledge Graph RAG 查詢
-沿著邊（edge）跨 collection 做多跳查詢
+Multi-hop 查詢，沿著邊跨 collection
 
 已建立的邊：
 1. PRODUCT ──CONTAINS──→ INGREDIENT (via product_ingredients)
 2. INGREDIENT ──HAS_RISK──→ RISK_RULE
 3. RISK_RULE ──WARNS──→ SKIN_CONCERN (warns_skin_concerns)
 4. PRODUCT ──SUITS──→ SKIN_CONCERN (suits_skin_concerns)
+5. INGREDIENT ──SUITABLE_FOR──→ SKIN_CONCERN (suitable_for_concerns)
+6. REGULATION ──REGULATES──→ PRODUCT (regulates_categories)
 """
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
@@ -16,15 +18,33 @@ from bson import ObjectId
 
 MONGO_URI = "mongodb+srv://emilyhuang2727_db_user:tMBxWs3sLp8UfUPy@cluster0.csgpxpp.mongodb.net/cosmetic_rag?appName=Cluster0"
 
+CONCERN_ZH = {
+    'concern_sensitive_skin': '敏感肌',
+    'concern_dry_skin': '乾燥肌膚',
+    'concern_dehydrated_skin': '缺水型肌膚',
+    'concern_acne': '痤瘡',
+    'concern_seborrhoea': '皮脂分泌過多',
+    'concern_rosacea': '酒糟性皮膚炎',
+    'concern_wrinkles': '皺紋',
+    'concern_sagging_skin': '皮膚鬆弛',
+    'concern_melasma': '黃褐斑',
+    'concern_freckles': '雀斑',
+    'concern_solar_lentigo': '日光性斑',
+    'concern_postinflammatory_hyperpigmentation': '炎後色素沉澱',
+    'concern_enlarged_pores': '毛孔粗大',
+    'concern_clogged_pores': '毛孔堵塞',
+    'concern_barrier_disruption': '皮膚屏障受損',
+    'concern_photosensitivity': '光敏感',
+    'concern_sunburn': '曬傷',
+    'concern_atopic_dermatitis': '異位性皮膚炎',
+    'concern_irritant_contact_dermatitis': '刺激性接觸性皮膚炎',
+    'concern_allergic_contact_dermatitis': '過敏性接觸性皮膚炎',
+    'concern_comedonal_acne': '粉刺型痤瘡',
+    'concern_inflammatory_acne': '發炎型痤瘡',
+}
+
 
 def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
-    """
-    從商品出發，沿邊查詢成分、風險、膚質訴求
-
-    Multi-hop 路徑：
-    PRODUCT → INGREDIENT → RISK_RULE → SKIN_CONCERN
-    PRODUCT → SKIN_CONCERN（直接邊）
-    """
     client = MongoClient(MONGO_URI)
     db = client['cosmetic_rag']
 
@@ -33,12 +53,14 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
         'ingredients': [],
         'risks': [],
         'skin_concerns': [],
+        'suitable_concerns': [],
         'warnings': [],
         'product_suits': [],
         'risk_warns': [],
+        'regulations': [],
     }
 
-    # ── Hop 1：PRODUCT → INGREDIENT（via product_ingredients）──
+    # ── 邊1：PRODUCT → INGREDIENT ──
     pi_docs = list(db['product_ingredients'].find(
         {'product_id': {'$in': product_ids}}
     ))
@@ -49,9 +71,10 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
             iid = m.get('ingredient_id')
             if iid and iid not in ingredient_ids:
                 ingredient_ids.append(iid)
-            result['ingredients'].append(m)
+            if m not in result['ingredients']:
+                result['ingredients'].append(m)
 
-    # ── Hop 新增：PRODUCT → SKIN_CONCERN（直接邊）──
+    # ── 邊4：PRODUCT → SKIN_CONCERN ──
     for pid in product_ids:
         prod = db['products'].find_one(
             {'_id': pid},
@@ -63,13 +86,37 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
                 'product_name': prod.get('name', ''),
                 'category': prod.get('category', ''),
                 'suits': prod['suits_skin_concerns'],
+                'suits_zh': [CONCERN_ZH.get(c, c) for c in prod['suits_skin_concerns']],
+            })
+
+    # ── 邊6：REGULATION → PRODUCT ──
+    if product_ids:
+        prod_categories = list(set([
+            p.get('category', '')
+            for p in db['products'].find(
+                {'_id': {'$in': product_ids}},
+                {'category': 1}
+            )
+        ]))
+        regs = list(db['regulations'].find(
+            {
+                'regulates_categories': {'$in': prod_categories},
+                'type': {'$in': ['banned_claim', 'allowed_claim']}
+            },
+            {'text': 1, 'type': 1, 'regulates_categories': 1}
+        ).limit(5))
+        for reg in regs:
+            result['regulations'].append({
+                'type': reg['type'],
+                'text': reg['text'][:80],
+                'applies_to': reg.get('regulates_categories', []),
             })
 
     if not ingredient_ids:
         client.close()
         return result
 
-    # ── Hop 2：INGREDIENT → RISK_RULE（直接讀 ingredients 欄位）──
+    # ── 邊2：INGREDIENT → HAS_RISK + 邊5：INGREDIENT → SUITABLE_FOR ──
     try:
         obj_ids = [ObjectId(iid) for iid in ingredient_ids]
     except Exception:
@@ -84,19 +131,25 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
         ing_name_zh = ing.get('ingredient_name_zh', '')
         risks = ing.get('risks', [])
         avoid_for = ing.get('avoid_for', [])
-        suitable_for = ing.get('suitable_for', [])
 
-        # 收集風險
+        # 邊2：HAS_RISK
         if risks:
             result['risks'].append({
                 'ingredient': ing_name_zh,
-                'ingredient_en': ing.get('ingredient_name_en', ''),
                 'risks': risks,
                 'avoid_for': avoid_for,
-                'suitable_for': suitable_for,
             })
 
-        # Hop 3：檢查使用者膚質是否在禁忌清單
+        # 邊5：SUITABLE_FOR → SKIN_CONCERN
+        suitable_concerns = ing.get('suitable_for_concerns', [])
+        if suitable_concerns:
+            result['suitable_concerns'].append({
+                'ingredient': ing_name_zh,
+                'suitable_for_concerns': suitable_concerns,
+                'suitable_for_concerns_zh': [CONCERN_ZH.get(c, c) for c in suitable_concerns],
+            })
+
+        # 膚質警告
         if user_skin_type and avoid_for:
             skin_map = {
                 'oily': ['oily_skin', 'acne_prone_skin'],
@@ -109,21 +162,16 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
             for cond in user_conditions:
                 if cond in avoid_for:
                     result['warnings'].append(
-                        f"{ing_name_zh} 不建議{user_skin_type}膚質使用（{cond}）"
+                        f"{ing_name_zh} 不建議{user_skin_type}膚質使用"
                     )
                     break
 
-        # 收集適合膚質
-        if suitable_for:
-            result['skin_concerns'].append({
-                'ingredient': ing_name_zh,
-                'suitable_for': suitable_for,
-            })
-
-    # ── Hop 3：RISK_RULE → SKIN_CONCERN（warns_skin_concerns）──
-    # 找跟這些成分相關的 risk_rules
+    # ── 邊3：RISK_RULE → SKIN_CONCERN ──
     risk_rules = list(db['risk_rules'].find(
-        {'ingredient_ids': {'$in': ingredient_ids}},
+        {
+            'ingredient_ids': {'$in': ingredient_ids},
+            'risk_level': {'$in': ['medium', 'high']},
+        },
         {'embedding': 0}
     ))
 
@@ -131,14 +179,13 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
         warned = rule.get('warns_skin_concerns', [])
         if warned:
             result['risk_warns'].append({
-                'rule_id': str(rule['_id']),
                 'description': rule.get('description', ''),
                 'risk_level': rule.get('risk_level', ''),
                 'recommendation': rule.get('recommendation', ''),
                 'warns_skin_concerns': warned,
+                'warns_zh': [CONCERN_ZH.get(c, c) for c in warned],
             })
 
-        # 額外警告：使用者膚質在 warns 清單裡
         if user_skin_type and warned:
             skin_concern_map = {
                 'sensitive': 'concern_sensitive_skin',
@@ -147,7 +194,7 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
             }
             user_concern = skin_concern_map.get(user_skin_type)
             if user_concern and user_concern in warned:
-                msg = f"[法規警告] {rule.get('description', '')}：{rule.get('recommendation', '')}"
+                msg = f"[風險] {rule.get('description', '')}：{rule.get('recommendation', '')}"
                 if msg not in result['warnings']:
                     result['warnings'].append(msg)
 
@@ -156,26 +203,43 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
 
 
 def format_graph_result(result: dict) -> str:
-    """把 graph_search 結果格式化成 TAIDE 可讀的文字"""
     lines = []
 
+    # 邊1
     if result['ingredients']:
         names = list({i['ingredient_name_zh'] for i in result['ingredients'] if i.get('ingredient_name_zh')})
-        lines.append(f"主要成分：{'、'.join(names)}")
+        lines.append(f"【邊1 含有成分】{' / '.join(names)}")
 
-    if result['product_suits']:
-        for ps in result['product_suits']:
-            concerns = [c.replace('concern_', '').replace('_', ' ') for c in ps['suits'][:3]]
-            lines.append(f"適合訴求：{'、'.join(concerns)}")
+    # 邊2
+    if result['risks']:
+        for r in result['risks'][:3]:
+            lines.append(f"【邊2 成分風險】{r['ingredient']} → {r['risks']}")
 
-    if result['warnings']:
-        lines.append(f"注意事項：{'；'.join(result['warnings'])}")
-    else:
-        lines.append("無特殊禁忌")
-
+    # 邊3
     if result['risk_warns']:
         for rw in result['risk_warns'][:2]:
-            lines.append(f"風險提示：{rw['description']}（{rw['recommendation']}）")
+            lines.append(f"【邊3 警告膚質】{rw['description']} → {rw['warns_zh']}")
+
+    # 邊4
+    if result['product_suits']:
+        for ps in result['product_suits']:
+            lines.append(f"【邊4 商品適合】{ps['product_name'][:25]} → {ps['suits_zh'][:3]}")
+
+    # 邊5
+    if result['suitable_concerns']:
+        for sc in result['suitable_concerns'][:3]:
+            lines.append(f"【邊5 成分適合】{sc['ingredient']} → {sc['suitable_for_concerns_zh']}")
+
+    # 邊6
+    if result['regulations']:
+        for reg in result['regulations'][:2]:
+            lines.append(f"【邊6 法規規範】[{reg['type']}] {reg['text'][:40]}...")
+
+    # 警告
+    if result['warnings']:
+        lines.append(f"【警告】{'；'.join(result['warnings'][:3])}")
+    else:
+        lines.append("【警告】無特殊禁忌")
 
     return '\n'.join(lines)
 
@@ -184,30 +248,23 @@ if __name__ == '__main__':
     client = MongoClient(MONGO_URI)
     db = client['cosmetic_rag']
 
-    # 抓前3筆有匹配成分的商品
     samples = list(db['product_ingredients'].find(
         {'match_count': {'$gt': 0}},
         {'product_id': 1, 'product_name': 1}
     ).limit(3))
     client.close()
 
-    if not samples:
-        print("尚無 product_ingredients 資料")
-    else:
-        product_ids = [s['product_id'] for s in samples]
-        print(f"測試商品：{[s['product_name'][:30] for s in samples]}\n")
+    product_ids = [s['product_id'] for s in samples]
+    print("=" * 60)
+    print("Knowledge Graph 六條邊 Multi-hop 測試")
+    print("=" * 60)
+    print("測試商品：")
+    for s in samples:
+        print(f"  - {s['product_name']}")
 
-        # 測試 1：敏感肌
-        print("=== 測試 1：敏感肌 ===")
-        result = graph_search(product_ids, user_skin_type='sensitive')
-        print(f"成分：{[i['ingredient_name_zh'] for i in result['ingredients']]}")
-        print(f"適合訴求：{result['product_suits'][:1]}")
-        print(f"警告：{result['warnings']}")
-        print(f"風險規則：{[r['description'] for r in result['risk_warns']]}")
-        print(f"\n格式化輸出：\n{format_graph_result(result)}")
-
-        # 測試 2：乾性肌
-        print("\n=== 測試 2：乾性肌 ===")
-        result2 = graph_search(product_ids, user_skin_type='dry')
-        print(f"警告：{result2['warnings']}")
-        print(f"\n格式化輸出：\n{format_graph_result(result2)}")
+    for skin_type in ['sensitive', 'dry', 'oily']:
+        print(f"\n{'=' * 60}")
+        print(f"膚質：{skin_type}")
+        print('=' * 60)
+        result = graph_search(product_ids, user_skin_type=skin_type)
+        print(format_graph_result(result))
