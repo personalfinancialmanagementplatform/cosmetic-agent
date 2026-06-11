@@ -2,17 +2,20 @@ from pymongo import MongoClient
 
 uri = "mongodb+srv://emilyhuang2727_db_user:tMBxWs3sLp8UfUPy@cluster0.csgpxpp.mongodb.net/cosmetic_rag?appName=Cluster0"
 client = MongoClient(uri)
-db = client['cosmetic_rag']
+col = client['cosmetic_rag']['products']
 
-print("=== skin_concerns 所有 ID ===")
-for doc in db['skin_concerns'].find({}, {'_id': 1, 'name_zh': 1, 'normalized_name': 1}):
-    print(f"  {doc['_id']} | {doc.get('name_zh','')} | {doc.get('normalized_name','')}")
+products = list(col.find({'exclude': False}, {'name': 1, 'brief': 1, 'brand': 1, 'category': 1}))
+ai_generated = [p for p in products if p.get('brief') and not any(
+    c in p.get('brief', '') for c in ['●', '☑', '★', '◆', '▲', '•', '˙']
+)]
 
-print("\n=== risk_rules conditions 值 ===")
-conditions_values = set()
-for doc in db['risk_rules'].find({}, {'conditions': 1}):
-    for c in doc.get('conditions', []):
-        conditions_values.add(c.get('value', ''))
-print(conditions_values)
+from collections import Counter
+brands = Counter(p.get('brand', '無品牌') for p in ai_generated)
+print(f"AI 生成共 {len(ai_generated)} 筆\n")
+print("品牌分布：")
+for brand, count in brands.most_common():
+    print(f"  [{count}] {brand}")
 
-client.close()
+print(f"\n全部 {len(ai_generated)} 筆商品名稱：")
+for i, p in enumerate(ai_generated):
+    print(f"  [{i+1}] [{p['category']}] {p['name']} | brand: {p.get('brand', '')}")

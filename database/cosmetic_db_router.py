@@ -39,6 +39,8 @@ class CosmeticAIDBRouter:
 
             # memory_db
             "skin_logs": self.memory_db,
+            "skin_timeline_summaries": self.memory_db,
+            "skin_tracking_checkins": self.memory_db,
             "tracking_history": self.memory_db,
             "product_usage_sessions": self.memory_db,
             "customer_profiles": self.memory_db,
@@ -46,7 +48,7 @@ class CosmeticAIDBRouter:
             "user_preferences": self.memory_db,
             "recommendation_history": self.memory_db,
             "agent_memory": self.memory_db,
-            "user_context_snapshots": self.memory_db,
+            "skin_context_snapshots": self.memory_db,
         }
 
     def __getitem__(self, collection_name):

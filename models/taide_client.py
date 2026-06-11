@@ -16,7 +16,7 @@ class TaideClient:
     def chat(
         self,
         messages,
-        max_tokens=500,
+        max_tokens=1024,
         temperature=0.1
     ) -> str:
 

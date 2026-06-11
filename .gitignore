@@ -1,11 +1,31 @@
+# ============================================================
+# Tomod's MAS Platform - Git Ignore List
+# ============================================================
+
+# 1. 擋下最致命的環境變數與真實密碼金鑰
 .env
-.env.*
+*.env
+secrets.json
+
+# 2. 擋下 Python 執行快取，保持 GitHub 倉庫乾淨
 __pycache__/
 *.pyc
 *.pyo
-.ipynb_checkpoints/
-*.xlsx
-*.pdf
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# 3. 擋下任何本地載入的模型權重檔案（BGE-M3 的幾 GB 權重絕對不能推上去！）
+*.bin
+*.pt
+*.pth
+models/
+BAAI/
+
+# 4. 擋下 Jenkins 或者是作業系統的系統垃圾檔
+.DS_Store
+Thumbs.db
+logs/
 *.log
-models/__pycache__/
-settings.yaml
