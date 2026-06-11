@@ -20,22 +20,39 @@ def face_map_record_tool(db, data: FaceMapRecordInput) -> dict:
     """
 
     now = datetime.now(timezone.utc)
-
+    
     record = {
         "user_id": data.user_id,
-        "session_id": data.session_id,
+        "tracking_session_id": data.tracking_session_id,
+    
         "face_area": data.face_area,
         "condition": data.condition,
         "severity": data.severity,
+    
         "note": data.note,
+        "raw_user_input": data.raw_user_input,
+    
         "linked_product_id": data.linked_product_id,
+        "linked_product_name": data.linked_product_name,
+    
         "source": data.source,
+        "channel": data.channel,
+        "environment": data.environment,
+    
+        "confidence": data.confidence,
+        "need_clarification": data.need_clarification,
+        "parser_version": data.parser_version,
+    
+        "tags": data.tags,
+        "metadata": data.metadata,
+    
         "color": CONDITION_COLOR_MAP.get(data.condition, "gray"),
+    
         "created_at": now,
-        "status": "active",
-        "compliance_note": "user_reported_subjective_feeling_not_medical_diagnosis"
+        "status": data.status,
+    
+        "compliance_note": data.compliance_note
     }
-
     result = db["skin_logs"].insert_one(record)
 
     return {

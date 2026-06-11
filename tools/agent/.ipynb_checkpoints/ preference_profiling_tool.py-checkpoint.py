@@ -134,4 +134,4 @@ def build_ranking_hints(tags: set[str]) -> dict:
         "boost_visual_packaging": bool(
             {"visual_design_sensitive", "giftable_preferred"} & tags
         )
-    }
+    }s
