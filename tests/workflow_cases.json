@@ -1,0 +1,68 @@
+[
+  {
+    "id": "workflow_001",
+    "input": [
+      "我今天下巴長痘痘",
+      "3分",
+      "兩天了",
+      "/confirm"
+    ],
+    "expected": {
+      "status": "confirmed",
+      "should_write_log": true,
+      "event_type": "skin_log"
+    }
+  },
+  {
+    "id": "workflow_002",
+    "input": [
+      "我擦了A醇後開始脫皮",
+      "2分",
+      "今天才開始",
+      "/confirm"
+    ],
+    "expected": {
+      "status": "confirmed",
+      "should_write_log": true,
+      "event_type": "product_reaction"
+    }
+  },
+  {
+    "id": "workflow_003",
+    "input": [
+      "我今天開始用保濕乳液",
+      "/confirm"
+    ],
+    "expected": {
+      "status": "confirmed",
+      "should_write_log": true,
+      "event_type": "product_usage"
+    }
+  },
+  {
+    "id": "workflow_004",
+    "input": [
+      "這罐防曬不悶",
+      "/confirm"
+    ],
+    "expected": {
+      "status": "confirmed",
+      "should_write_log": true,
+      "event_type": "product_review"
+    }
+  },
+  {
+    "id": "workflow_005",
+    "input": [
+      "左臉頰有點泛紅",
+      "4分",
+      "一週了",
+      "/reject"
+    ],
+    "expected": {
+      "status": "collecting",
+      "should_write_log": false,
+      "event_type": "skin_log"
+    }
+  }
+]

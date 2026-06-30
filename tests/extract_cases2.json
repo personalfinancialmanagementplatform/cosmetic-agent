@@ -1,0 +1,60 @@
+[
+  {
+    "id": "skin_basic",
+    "input": ["我今天下巴長痘痘而且有點紅"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "acne",
+          "areas": ["chin"],
+          "symptoms": ["redness"]
+        }
+      ],
+      "products": []
+    }
+  },
+  {
+    "id": "usage_basic",
+    "input": ["我今天開始用A醇精華"],
+    "expected": {
+      "event_type": "product_usage",
+      "products": [
+        {
+          "name": "A醇精華",
+          "usage_status": "started"
+        }
+      ]
+    }
+  },
+  {
+    "id": "reaction_basic",
+    "input": ["我擦了A醇後開始脫皮"],
+    "expected": {
+      "event_type": "product_reaction",
+      "products": [
+        {
+          "name": "A醇"
+        }
+      ],
+      "concerns": [
+        {
+          "concern": "peeling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "review_basic",
+    "input": ["這罐保濕霜有點黏"],
+    "expected": {
+      "event_type": "product_review",
+      "products": [
+        {
+          "name": "保濕霜",
+          "review": "有點黏"
+        }
+      ]
+    }
+  }
+]

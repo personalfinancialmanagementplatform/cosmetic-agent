@@ -1,7 +1,6 @@
 import json
 from datetime import datetime
 from typing import Optional
-
 from agents.skin_tracking.prompts import SKIN_SESSION_SYSTEM_PROMPT
 
 
@@ -51,6 +50,12 @@ class SkinSessionTool:
         self.llm_client = llm_client
 
     def run(self, user_message: str, session_state: dict) -> dict:
+    
+        print("\n====================")
+        print("USER MESSAGE =", repr(user_message))
+        print("CURRENT STATUS =", session_state.get("status"))
+        print("====================")
+    
         today = datetime.now().strftime("%Y-%m-%d")
         self._ensure_state_schema(session_state, today)
 
@@ -94,9 +99,26 @@ class SkinSessionTool:
         session_state["status"] = "ready_to_confirm" if ready_to_confirm else "collecting"
 
         if ready_to_confirm:
+        
             reply = self._build_confirmation_reply(session_state["draft"])
+        
         else:
-            reply = self._build_followup_reply(missing_fields, session_state["draft"])
+        
+            llm_reply = result.get("next_reply")
+        
+            if llm_reply:
+        
+                reply = llm_reply
+        
+            else:
+        
+                reply = self._build_followup_reply(
+        
+                    missing_fields,
+        
+                    session_state["draft"]
+        
+                )
 
         session_state["conversation"].append({
             "role": "assistant",
@@ -133,32 +155,55 @@ class SkinSessionTool:
         session_state.setdefault("status", "collecting")
         session_state.setdefault("should_write_log", False)
 
-    def _handle_explicit_action(self, user_message: str, session_state: dict) -> Optional[dict]:
+    def _handle_explicit_action(
+        self,
+        user_message: str,
+        session_state: dict
+    ) -> Optional[dict]:
+    
         message = user_message.strip()
-
-        action = None
+    
         if message == "/confirm":
-            action = "confirm_record"
-        elif message == "/reject":
-            action = "reject_record"
-
-        if session_state.get("status") != "ready_to_confirm":
-            return None
-
-        if action == "confirm_record":
+    
+            if session_state.get("status") != "ready_to_confirm":
+                return self._return_without_llm(
+                    user_message,
+                    "目前沒有可確認的紀錄。",
+                    session_state,
+                    "invalid_confirm"
+                )
+    
             session_state["status"] = "confirmed"
             session_state["should_write_log"] = True
-            reply = "好的，我已確認這筆紀錄，接下來可以寫入正式紀錄。"
-            return self._return_without_llm(user_message, reply, session_state, "confirm_record")
-
-        if action == "reject_record":
+    
+            return self._return_without_llm(
+                user_message,
+                "好的，我已確認這筆紀錄。",
+                session_state,
+                "confirm_record"
+            )
+    
+        if message == "/reject":
+    
+            if session_state.get("status") != "ready_to_confirm":
+                return self._return_without_llm(
+                    user_message,
+                    "目前沒有可修改的紀錄。",
+                    session_state,
+                    "invalid_reject"
+                )
+    
             session_state["status"] = "collecting"
             session_state["should_write_log"] = False
-            reply = "沒問題，那我先不存。請告訴我哪裡需要修改。"
-            return self._return_without_llm(user_message, reply, session_state, "reject_record")
-
-        reply = "目前這筆紀錄已整理好，請點擊「確認紀錄」或「修改內容」。測試時請輸入 /confirm 或 /reject。"
-        return self._return_without_llm(user_message, reply, session_state, "awaiting_explicit_confirmation")
+    
+            return self._return_without_llm(
+                user_message,
+                "請告訴我哪裡需要修改。",
+                session_state,
+                "reject_record"
+            )
+    
+        return None
 
     def _return_without_llm(self, user_message: str, reply: str, session_state: dict, intent: str) -> dict:
         session_state["conversation"].append({
@@ -179,6 +224,7 @@ class SkinSessionTool:
         }
 
     def _build_extraction_prompt(self, today: str, user_message: str, session_state: dict) -> str:
+        print("PROMPT VERSION = 2026-06-19-v3")
         return f"""
 你是「膚況與產品使用紀錄資料抽取器」，不是聊天機器人。
 
@@ -203,16 +249,21 @@ class SkinSessionTool:
 {user_message}
 
 event_type 可用值：
-- skin_log：只描述膚況，例如「我今天下巴長痘痘」
-- product_usage：開始使用、正在使用、停用某產品，例如「我今天開始用A醇精華」
-- product_reaction：使用產品後出現膚況反應，例如「我擦了美白保養品後臉頰脫皮」
-- product_review：產品心得，例如「這罐保濕霜用了三天，覺得有點黏但不會刺痛」
+-event_type 必須輸出，不能為 null。
 
+- skin_log：句子只有膚況
+- product_usage： 如果句子只有產品使用狀態，只是在記錄：* 開始用* 正在用* 停用* 用過，沒有提使用感受。沒有提膚況變化。event_type 是 product_usage
+
+- product_reaction：只有當使用者明確表示「使用產品後出現新的膚況不好的皮膚上問題（結果）」時，才是 product_reaction。例如：用了某產品後脫皮、泛紅、長痘、刺痛、癢、灼熱、出油。
+
+- product_review：如果使用者描述的是產品使用感受（當下），例如：黏、清爽、不悶、厚重、吸收很快、保濕不夠、無感、很好推開、不會刺痛,且沒有明確說「用了之後出現膚況變化」,event_type 必須是 product_review，不是 product_reaction。
+
+-如果reaction 和 review 分別界線模糊請選擇信心度高的答案
 判斷規則：
 - 如果句子同時有產品和膚況反應，event_type 必須是 product_reaction
-- 如果句子只有產品使用狀態，event_type 是 product_usage
+-
 - 如果句子主要是在說產品心得，event_type 是 product_review
-- 如果句子只有膚況，event_type 是 skin_log
+
 
 concern 可用值：
 - acne：痘痘、長痘、冒痘、粉刺、閉鎖粉刺
@@ -264,7 +315,7 @@ product 格式：
 }}
 
 product 欄位說明：
-- name：使用者提到的產品名稱，例如「美白保養品」、「A醇精華」
+- name：只能填使用者最新訊息或 draft 中明確存在的產品名稱，不可使用本提示中的文字當產品名稱
 - source：如果只是使用者自己輸入，填 user_entered
 - usage_status：
   - started：今天開始用、剛開始用
@@ -277,7 +328,7 @@ product 欄位說明：
   - before_use：使用前狀況
   - unrelated：只是單純提到產品，沒有膚況關係
   - unknown：無法判斷
-- review：產品心得，例如「有點黏」、「不會刺痛」、「保濕不夠」
+- review：只能填使用者明確提到的產品心得，不可自行產生
 
 relation 欄位：
 如果 event_type 是 product_reaction，請填：
@@ -292,9 +343,16 @@ relation 欄位：
 - 只回傳 JSON，不要 markdown，不要解釋。
 - concerns 一定要是陣列。
 - products 一定要是陣列。
-- 不要回傳 missing_fields、confidence_score、ready_to_confirm、next_reply，這些由程式計算。
+- 你主要負責資料抽取。
+- 你可以產生 next_reply，但只能用於「資料尚未完整時的自然追問」。
+- next_reply 只能追問一個缺失資訊，例如 duration、severity、area、product_name。
+- next_reply 不可以說資料已儲存。
+- next_reply 不可以說資料已確認。
+- next_reply 不可以叫使用者輸入 /confirm、/reject、/edit、/help。
+- 你不負責真正存檔，存檔由系統程式在使用者確認後執行。
+- 不要回傳 ready_to_confirm 或 confidence_score。
+- 不要自行判斷資料是否已完成。
 
-固定回傳格式：
 {{
   "intent": "record_skin_session",
   "extracted": {{
@@ -310,18 +368,11 @@ relation 欄位：
         "description": null
       }}
     ],
-    "products": [
-      {{
-        "name": null,
-        "source": "unknown",
-        "usage_status": "unknown",
-        "relation_to_skin": "unknown",
-        "review": null
-      }}
-    ],
+    "products": [],
     "lifestyle_factors": [],
     "relation": null
-  }}
+  }},
+  "next_reply": null
 }}
 """
 
@@ -353,9 +404,33 @@ relation 欄位：
                     item["concern"] = main_concern
 
             item["symptoms"] = symptoms
-
-            if item.get("duration") == "2 days":
-                item["duration"] = "兩天"
+            
+            duration_map = {
+                "today": "今天",
+                "yesterday": "昨天",
+                "1 day": "一天",
+                "one day": "一天",
+                "2 days": "兩天",
+                "two days": "兩天",
+                "3 days": "三天",
+                "three days": "三天",
+                "1 week": "一週",
+                "one week": "一週",
+                "2 weeks": "兩週",
+                "two weeks": "兩週",
+                "1 month": "一個月",
+                "one month": "一個月",
+                "over a month": "一個多月",
+                "more than a month": "一個多月",
+            }
+            
+            duration = item.get("duration")
+            
+            if isinstance(duration, str):
+                normalized_duration = duration_map.get(duration.strip().lower())
+            
+                if normalized_duration:
+                    item["duration"] = normalized_duration
 
             if item.get("severity") is not None:
                 try:
@@ -365,14 +440,15 @@ relation 欄位：
 
             areas = item.get("areas") or []
             cleaned_areas = []
-            description = item.get("description") or ""
+            
             for area in areas:
+            
                 if area in [None, "", "unknown"]:
                     continue
-                if area in ["left_cheek", "right_cheek"] and "左" not in description and "右" not in description:
-                    area = "cheeks"
+            
                 if area not in cleaned_areas:
                     cleaned_areas.append(area)
+            
             item["areas"] = cleaned_areas
 
         products = extracted.get("products", []) or []

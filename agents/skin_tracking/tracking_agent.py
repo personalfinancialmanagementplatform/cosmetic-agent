@@ -6,7 +6,6 @@ from agents.skin_tracking.tools.skin_session_tool import SkinSessionTool
 class SkinTrackingAgent:
     """
     主 Agent / Orchestrator
-
     負責：
     1. 接收使用者訊息
     2. 呼叫 LLM 做語意分析
@@ -14,7 +13,6 @@ class SkinTrackingAgent:
     4. 判斷是否追問 / 確認 / 寫入
     5. 產生自然語言回覆
     """
-
     def __init__(self, llm_client):
         self.llm_client = llm_client
         self.session_tool = SkinSessionTool(llm_client)
@@ -34,13 +32,9 @@ class SkinTrackingAgent:
             state.status = "confirmed"
             if state.draft:
                 state.draft.status = "confirmed"
-
             reply = "好的，我已確認這筆膚況紀錄，接下來可以寫入正式紀錄。"
             state.last_agent_message = reply
-            state.conversation_history.append({
-                "role": "assistant",
-                "content": reply
-            })
+            state.conversation_history.append({"role": "assistant", "content": reply})
             return state
 
         if state.intent == "reject_record":
@@ -48,10 +42,7 @@ class SkinTrackingAgent:
             state.status = "collecting"
             reply = "沒問題，那我們先不要存。我可以幫你重新整理，請告訴我哪裡需要修改。"
             state.last_agent_message = reply
-            state.conversation_history.append({
-                "role": "assistant",
-                "content": reply
-            })
+            state.conversation_history.append({"role": "assistant", "content": reply})
             return state
 
         state = self.session_tool.update_draft(state, analysis_result)
@@ -62,26 +53,18 @@ class SkinTrackingAgent:
             reply = self.generate_follow_up_reply(state, analysis_result)
 
         state.last_agent_message = reply
-        state.conversation_history.append({
-            "role": "assistant",
-            "content": reply
-        })
-
+        state.conversation_history.append({"role": "assistant", "content": reply})
         return state
 
     def generate_follow_up_reply(self, state: SkinTrackingState, analysis_result: dict) -> str:
         user_prompt = f"""
 目前日期：{state.current_date}
-
 使用者最新訊息：
 {state.last_user_message}
-
 語意分析結果：
 {analysis_result}
-
 目前草稿：
 {state.draft.model_dump() if state.draft else None}
-
 請根據目前缺少的資訊，產生自然、簡短的下一句回覆。
 如果還沒確認膚況問題，先問主要問題。
 如果已確認問題但沒有部位，問部位。
@@ -93,3 +76,19 @@ class SkinTrackingAgent:
             system_prompt=AGENT_REPLY_PROMPT,
             user_prompt=user_prompt
         )
+
+
+# ── run wrapper（供 orchestrator 呼叫，在 class 外面）──
+def run(user_message: str, state: SkinTrackingState = None) -> dict:
+    from agents.skin_tracking.llm_client import LLMClient
+    if state is None:
+        state = SkinTrackingState()
+    llm_client = LLMClient()
+    agent = SkinTrackingAgent(llm_client=llm_client)
+    updated_state = agent.handle_message(state, user_message)
+    return {
+        "reply": updated_state.last_agent_message,
+        "state": updated_state,
+        "should_write_log": updated_state.should_write_log,
+        "status": updated_state.status,
+    }

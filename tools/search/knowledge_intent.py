@@ -4,7 +4,7 @@ import json
 class KnowledgeIntentParser:
     def __init__(self):
         # 🎯【核心修改 1】對齊妳們在 8001 埠架設的本地 TAIDE 轉接伺服器
-        self.api_url = "http://localhost:8001/v1/chat/completions"
+        self.api_url = "http://localhost:8000/v1/chat/completions"
 
     def get_ordered_collections(self, user_query: str) -> list:
         """
@@ -106,6 +106,10 @@ class KnowledgeIntentParser:
 
         try:
             response = requests.post(self.api_url, json=payload, timeout=120)
+            print("STATUS:", response.status_code)
+            print("RAW:", response.text)   # ⭐️ 加這行
+
+
             reply = response.json()["choices"][0]["message"]["content"].strip()
             
             clean_names = [name.strip().lower() for name in reply.split(",")]
