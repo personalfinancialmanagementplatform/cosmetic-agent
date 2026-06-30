@@ -9,29 +9,42 @@ base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 
-# 💡 引入組長親自調教、帶有 Few-Shot 範例的知識庫專屬調度官，以及原本的意圖解析
+# 引入核心意圖路由層與重構後的雲端專屬工具（成分、膚況向量、風險強規則）
 from tools.agent.intent_parser import parse_intent
 from tools.search.knowledge_intent import knowledge_intent_parser
+from tools.search.skinconcern_tool import skin_tool 
+from tools.search.risk_rule_tool import risk_rule_tool
 
 class KnowledgeSubAgent:
     def __init__(self):
         # ============================================================
-        # 🎯 核心重構 1：直接接上妳們專案的 Neo4j 雲端大腦（取代舊的 MongoDB Tools）
+        # 🎯 核心配置：對齊雲端 Neo4j AuraDB 資料庫連線大腦
         # ============================================================
         self.neo4j_uri = "neo4j+s://d0b78ab0.databases.neo4j.io"
         self.neo4j_user = "neo4j"
         self.neo4j_password = "REMOVED_EXPOSED_CREDENTIAL"
-        self.neo4j_driver = GraphDatabase.driver(self.neo4j_uri, auth=(self.neo4j_user, self.neo4j_password), keep_alive=True)
+        self.neo4j_driver = GraphDatabase.driver(
+            self.neo4j_uri, 
+            auth=(self.neo4j_user, self.neo4j_password), 
+            keep_alive=True
+        )
         
-        self.api_url = "http://localhost:8001/v1/chat/completions" # TAIDE 12B API
+        # 本地端架設的 TAIDE 12B 模型推理 API（埠號對齊 8003）
+        self.api_url = "http://localhost:8003/v1/chat/completions" 
+        
+        # 綁定模組化工具箱
+        self.skin_tool = skin_tool
+        self.risk_tool = risk_rule_tool
+        print("🔥 API URL =", self.api_url)
 
     def handle_request(self, user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -> dict:
         """
-        全雲端圖譜流程：Few-Shot 意圖調度官 -> 依序動態走訪 Neo4j 立體大網 -> 圖譜多跳避險 -> A2A分流
+        全雲端 Local GraphRAG 流水線：
+        意圖路由調度 -> 向量首跳精準定位 -> 圖譜多跳路徑避險 -> 多代理人分流
         """
         print(f"\n🤖 [Knowledge Agent] 收到請求: '{user_query}' | A2A模式={is_a2a} | 膚質={user_skin_type}")
 
-        # 準備裝 RAG 資料的大包裹
+        # 初始化容納結構化硬核證據的上下文包裹（行李箱）
         final_context = {
             "graph_raw_data": None,
             "ingredient_info": None,
@@ -39,27 +52,23 @@ class KnowledgeSubAgent:
             "warnings": []
         }
 
-        # 先保留原本的意圖解析（為了拿到 query_expansion 的精準展開詞，如 ['維他命C'] 或 ['A醇']）
+        # 1. 呼叫意圖解析，抽取精準展開詞（如：A醇、甘醇酸）
         intent_res = parse_intent(user_query=user_query, model="openai/taide-12b")
         
-        # 讓 TAIDE 依範例動態排定真實走訪順序（原本是資料表順序，現在變成圖譜節點標籤激活順序）
+        # 2. 意圖路由官（Query Router）發動，決定圖宇宙標籤的激活順序（自帶硬規則安全盾）
         ordered_collections = knowledge_intent_parser.get_ordered_collections(user_query)
         
-        # 啟動 Neo4j 安全會話 (Session)
+        # 3. 啟動 Neo4j 單一安全會話 (Session)，跨工具共享連線，高效率完成流水線檢索
         with self.neo4j_driver.session() as session:
             
-            # ============================================================
-            # 🎯 核心重構 2：用同一個會話，落實依序「去網子裡撈球」的圖譜檢索
-            # ============================================================
             for col in ordered_collections:
-                print(f"🔄 [MAS Pipeline] 依序激活圖譜檢索任務: {col.name}")
+                print(f"🔄 [MAS Pipeline] 依序激活圖譜檢索任務: {col}")
                 
-                # 💡 任務 A：改用 Cypher 檢索 Neo4j 裡的成分 (Ingredient) 節點
-                if col.name == "ingredients":
+                # 💡 任務 A：使用 Cypher 模糊比對撈取成分 (Ingredient) 節點的屬性身分證
+                if col == "ingredients":
                     search_keyword = intent_res.query_expansion[0] if (intent_res and intent_res.query_expansion) else user_query
-                    print(f"   🧪 [Graph Retrieve] 正前往雲端圖 get Ingredient 節點: {search_keyword}")
+                    print(f"   🧪 [Graph Retrieve] 正前往雲端圖譜搜尋 Ingredient 節點: {search_keyword}")
                     
-                    # 使用 Cypher MERGE/MATCH 模糊或精準比對中文字
                     cypher_ing = """
                     MATCH (i:Ingredient)
                     WHERE i.name_zh CONTAINS $keyword OR $keyword CONTAINS i.name_zh
@@ -68,91 +77,94 @@ class KnowledgeSubAgent:
                     res = session.run(cypher_ing, keyword=search_keyword).single()
                     if res:
                         final_context["ingredient_info"] = res["data"]
-                        print(f"     ✅ 成功撈到成分身分證: {res['data'].get('name_zh')}")
+                        print(f"      ✅ 成功撈到成分身分證: {res['data'].get('name_zh')}")
 
-                # 💡 任務 B：改用 Cypher 檢索 Neo4j 裡的肌膚狀況 (SkinConcern) 節點
-                elif col.name == "skin_concerns":
-                    primary_concern = intent_res.concern[0] if (intent_res and intent_res.concern) else user_query
-                    print(f"   🩺 [Graph Retrieve] 正前往雲端圖 get SkinConcern 節點: {primary_concern}")
+                # 💡 任務 B：呼叫雲端向量工具，利用 TAIDE 向量在 Neo4j 內進行膚況語意首跳定位
+                elif col == "skin_concerns":
+                    # 直接拿原始白話文進去精準配對，拒絕 AI 的過度聯想
+                    primary_concern = user_query
+                    print(f"   媒介 [Graph Retrieve] 調用 SkinConcernTool 執行雲端『向量首跳定位』: {primary_concern}")
                     
-                    cypher_skin = """
-                    MATCH (s:SkinConcern)
-                    WHERE s.name CONTAINS $keyword OR $keyword CONTAINS s.name
-                    RETURN s {.*} AS data LIMIT 1
-                    """
-                    res = session.run(cypher_skin, keyword=primary_concern).single()
-                    if res:
-                        final_context["skin_concern_info"] = res["data"]
-                        print(f"     ✅ 成功撈到膚況描述: {res['data'].get('name')}")
-
-                # 💡 任務 C：核心避險！當場發動「一條邊/多跳」圖譜追蹤！
-                elif col.name == "risk_rules":
-                    print("   🚨 [Graph Defense] 觸發安全防禦，沿著線路追蹤是否有對撞風險...")
+                    skin_data = self.skin_tool.search_concern(primary_concern)
+                    if skin_data:
+                        final_context["skin_concern_info"] = skin_data
                     
-                    # 抓取目前上下文裡拿到的成分名字（例如：A醇）
+                # 💡 任務 C：核心避險大閘門！跨檔案傳遞連線 Session，發動 2-Hop 圖譜強規則避險推理
+                elif col == "risk_rules":
+                    print(f"   🚨 [Graph Defense] 觸發強規則安全防禦，針對【{user_skin_type}】進行 2-Hop 圖譜交叉比對...")
                     current_ing = final_context["ingredient_info"].get("name_zh") if final_context["ingredient_info"] else None
                     
                     if current_ing:
-                        # 💡 魔法 Cypher：去查這個成分有沒有拉著 [:MAY_CAUSE] 風險邊，射中任何相關症狀！
-                        cypher_risk = """
-                        MATCH (i:Ingredient {name_zh: $ing_name})-[r:MAY_CAUSE]->(s:SkinConcern)
-                        RETURN r.warning_msg AS warning, r.severity AS severity, s.name AS condition_name
-                        """
-                        records = session.run(cypher_risk, ing_name=current_ing)
-                        
-                        warnings_found = []
-                        for rec in records:
-                            warn_msg = f"⚠️ 【高風險警告】偵測到使用 {current_ing} 可能引發 [{rec['condition_name']}] 症狀！藥師提醒：{rec['warning']}"
-                            warnings_found.append(warn_msg)
-                            final_context["warnings"].append(warn_msg)
+                        warnings_found = self.risk_tool.check_ingredient_risk(session, current_ing, user_skin_type)
                         
                         if warnings_found:
+                            final_context["warnings"].extend(warnings_found)
                             final_context["graph_raw_data"] = {"status": "risk_triggered", "warnings": warnings_found}
-                            print(f"     🔴 [避險攔截] 發現 {len(warnings_found)} 條強規則禁忌，已當場截獲！")
+                            print(f"      🔴 [大閘門攔截] 成功在圖譜路徑中截獲 {len(warnings_found)} 條 (:RiskRule) 強制禁忌！")
                         else:
-                            print("     🟢 [安全放行] 圖譜追蹤完畢，該成分在此維度暫無對撞風險。")
+                            print("      🟢 [安全放行] 2-Hop 圖譜避險推理完畢，在此膚質與成分維度下暫無急性對撞風險。")
 
-        # ============================================================
-        # Step 4: 🎯 判斷 A2A 分流邏輯（完全對齊無誤）
-        # ============================================================
+        # 4. 多代理人系統 (MAS) 通訊分流
         if is_a2a:
-            print("📦 [A2A 模式] 直接回傳立體結構化 JSON 數據給商品分析 Agent。")
+            print("📦 [A2A 模式] 檢索任務完成，直接回傳立體結構化 JSON 數據給中控編排器。")
             return {
                 "status": "success",
                 "payload": final_context
             }
         else:
-            print("✍️ [Root 模式] 呼叫 Answer Generator (TAIDE 12B) 合成繁體中文回覆...")
+            print("✍️ [Root 模式] 呼叫 Answer Generator (TAIDE 12B) 動態注入上下文並合成回覆...")
             return self._generate_final_pharmacist_reply(user_query, final_context)
 
     def _generate_final_pharmacist_reply(self, query: str, context: dict) -> dict:
         """
-        🎯 Answer Generator：將圖譜硬證據與成分資料組合成最終 Prompt 餵給 TAIDE
+        Answer Generator：將圖譜硬證據進行純語言上下文工程（Context Engineering），
+        配合最高規格安全限制條件，杜絕大模型幻覺，產出溫柔的店員回覆。
         """
         evidence_str = ""
         if context.get("ingredient_info"):
             ing = context["ingredient_info"]
-            evidence_str += f"\n成分知識：{ing.get('name_zh', '未知成分')} (英文名: {ing.get('name_en', '無')})，屬於 {ing.get('ingredient_type', '一般')} 類成分。"
+            evidence_str += f"\n成分知識：{ing.get('name_zh', '未知成分')} (英文名: {ing.get('name_en', '無')})，屬於 {ing.get('ingredient_type', '一般')} 類配方原料。"
             if ing.get("benefits"):
-                evidence_str += f" 已知護膚成效包含: {', '.join(ing['benefits'])}。"
+                benefits = ing['benefits']
+                benefits_str = ", ".join(benefits) if isinstance(benefits, list) else str(benefits)
+                evidence_str += f" 已知護膚成效包含: {benefits_str}。"
                 
         if context.get("skin_concern_info"):
             skin = context["skin_concern_info"]
-            evidence_str += f"\n膚況背景：關於 [{skin.get('name')}]，科學描述為：{skin.get('description', '暫無')}。"
+            # 🎯 核心優化 1：對科學描述進行「硬截斷」，只拿前 80 個字，防止大段英文文獻讓 12B 大腦超時或人格分裂
+            raw_desc = skin.get('description', '暫無詳細描述')
+            brief_desc = raw_desc[:80] + "..." if len(raw_desc) > 80 else raw_desc
+            evidence_str += f"\n膚況背景：關於 [{skin.get('name')}]，科學描述為：{brief_desc}"
 
         if context.get("warnings") and len(context["warnings"]) > 0:
-            evidence_str += f"\n🚨 系統攔截到圖譜硬核心禁忌：\n" + "\n".join(context["warnings"])
+            evidence_str += f"\n🚨 【系統強硬攔截到圖譜硬核心禁忌】：\n" + "\n".join(context["warnings"])
         else:
-            evidence_str += f"\n安全評估：圖譜中未發現與此成分相關的急性對撞禁忌。"
+            evidence_str += f"\n安全評估：圖譜拓撲結構中未發現與此成分相關的急性肌膚對撞禁忌。"
 
-        system_prompt = f"""妳是一位Tomod's的專業藥劑師顧問。請結合以下從 Neo4j 圖譜庫中檢索出來的【硬核證據】，用溫柔、貼心且具備科學說服力的「繁體中文」回答使用者的藥妝知識問題。
+        # 🎯 核心優化 2：真正的精準防呆防護線
+        evidence_str = evidence_str.strip()
+        if "安全評估" in evidence_str and len(evidence_str) < 50 and not context.get("ingredient_info"):
+            evidence_str = "本次查無相關成分或圖譜資料，請依一般藥妝專業知識回答。"
+
+        # 🎯 核心優化 3：三明治安全提示詞架構（上下文放中間，終極指令鎖死在 Prompt 最底部）
+        system_prompt = f"""妳是 Tomod's 藥妝連鎖店的「首席智慧藥劑師與美妝保養專家」。
+妳具備高度溫柔與專業的顧客服務精神，請參考下方的圖譜數據背景。
+
+【實體圖譜數據上下文】（僅供參考憑據，絕對不要模仿、複誦或參考其結構）：
+{evidence_str}
+
+============================================================
+🚨 藥劑師終極執行指令（CRITICAL REINFORCEMENT）：
+1. 回答好懂以列點方式呈現
+2. 禁止輸出任何系統用的大括號、中括號、欄位名稱或 Markdown 標題。
+3. 妳現在就是站在櫃檯面對客人的溫柔藥劑師。請忘掉系統資料格式，直接用親切、溫暖、人性化的口吻，直接開始回答客人的保養問題。
+
+👇 請直接從這裡開始溫柔地對客人說話：
+"""
         
-        【硬核證據】：{evidence_str}
-        
-        【限制條件】：
-        1. 必須嚴格遵守證據中的【🚨 系統攔截到圖譜硬核心禁忌】，如果有風險，必須在回答開頭「極其明確、嚴厲地提醒消費者」！
-        2. 如果沒有發現禁忌，語氣要像專業、親切的藥妝店長，保持溫柔，給予日常保養衛教。
-        3. 嚴禁在回答中提到「根據圖譜數據庫」、「Cypher 查詢」、「任務 A」等資管系技術術語，要將證據自然融入藥師的專業對話中。"""
+        print("=" * 60)
+        print("Prompt length:", len(system_prompt))
+        print("=" * 60)
 
         payload = {
             "model": "taide-12b",
@@ -160,11 +172,12 @@ class KnowledgeSubAgent:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": query}
             ],
-            "temperature": 0.3 # 降低調性，讓大模型嚴格根據硬證據回答，不瞎編
+            "temperature": 0.4,
+            "max_tokens": 400  # 💡 稍微放寬限制，確保藥劑師衛教話能完整講完
         }
         
         try:
-            res = requests.post(self.api_url, json=payload, timeout=20)
+            res = requests.post(self.api_url, json=payload, timeout=600)
             reply_text = res.json()["choices"][0]["message"]["content"].strip()
             return {
                 "status": "success",
@@ -174,13 +187,26 @@ class KnowledgeSubAgent:
         except Exception as e:
             return {
                 "status": "error", 
-                "reply": "不好意思，我剛剛在雲端大腦調閱美妝圖譜時網路晃了一下，請組長再問我一次～", 
+                "reply": "不好意思，我剛剛在雲端大腦調閱美妝圖譜時網路稍微晃了一下，請組長再問我一次～", 
                 "error": str(e)
             }
 
-    # 💡 析構函式：優化專案，確保 Agent 關閉時自動斷開雲端連線，不佔用 AuraDB 免費額度
     def __del__(self):
+        """析構函式：斷開雲端連線，保護雲端 AuraDB 免費連線額度"""
         try:
             self.neo4j_driver.close()
         except:
             pass
+
+# ── run wrapper（供外部中控編排器 Orchestrator 呼叫） ──
+_agent_instance = None
+
+def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -> dict:
+    global _agent_instance
+    if _agent_instance is None:
+        _agent_instance = KnowledgeSubAgent()
+    return _agent_instance.handle_request(
+        user_query=user_query,
+        is_a2a=is_a2a,
+        user_skin_type=user_skin_type,
+    )

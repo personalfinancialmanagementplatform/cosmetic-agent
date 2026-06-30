@@ -1,5 +1,6 @@
 from agents.skin_tracking.llm_client import LLMClient
 from tools.agent.tracking.skin_session_tool import SkinSessionTool
+import json
 
 
 def main():
@@ -23,14 +24,36 @@ def main():
             break
 
         result = tool.run(user_message, session_state)
+
         session_state = result["session_state"]
 
+        print("\n==============================")
         print("Agent:", result["reply"])
         print("Status:", session_state.get("status"))
         print("Confidence:", session_state.get("confidence_score"))
-        print()
+        print("Ready:", session_state.get("ready_to_confirm"))
+        print("Should Write:", session_state.get("should_write_log"))
+
+        print("\n----- Draft -----")
+        print(
+            json.dumps(
+                session_state.get("draft", {}),
+                ensure_ascii=False,
+                indent=2
+            )
+        )
+
+        print("\n----- Raw LLM Result -----")
+        print(
+            json.dumps(
+                result.get("raw_llm_result", {}),
+                ensure_ascii=False,
+                indent=2
+            )
+        )
+
+        print("==============================\n")
 
 
 if __name__ == "__main__":
     main()
-    

@@ -1,0 +1,205 @@
+[
+  {
+    "id": "skin_001",
+    "input": ["我今天下巴長痘痘而且有點紅"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "acne",
+          "areas": ["chin"],
+          "symptoms": ["redness"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "skin_002",
+    "input": ["額頭今天突然冒痘"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "acne",
+          "areas": ["forehead"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "skin_003",
+    "input": ["鼻子附近粉刺變多"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "acne",
+          "areas": ["nose"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "skin_004",
+    "input": ["兩頰很乾又緊繃"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "dryness",
+          "areas": ["cheeks"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "skin_005",
+    "input": ["全臉今天很油"],
+    "expected": {
+      "event_type": "skin_log",
+      "concerns": [
+        {
+          "concern": "oiliness",
+          "areas": ["full_face"]
+        }
+      ]
+    }
+  },
+
+  {
+    "id": "usage_001",
+    "input": ["我今天開始用A醇精華"],
+    "expected": {
+      "event_type": "product_usage",
+      "products": [
+        {
+          "name": "A醇精華",
+          "usage_status": "started"
+        }
+      ]
+    }
+  },
+  {
+    "id": "usage_002",
+    "input": ["我最近在用理膚寶水B5"],
+    "expected": {
+      "event_type": "product_usage",
+      "products": [
+        {
+          "name": "理膚寶水B5",
+          "usage_status": "using"
+        }
+      ]
+    }
+  },
+  {
+    "id": "usage_003",
+    "input": ["我昨天停用那罐酸類化妝水"],
+    "expected": {
+      "event_type": "product_usage",
+      "products": [
+        {
+          "name": "酸類化妝水",
+          "usage_status": "stopped"
+        }
+      ]
+    }
+  },
+
+  {
+    "id": "reaction_001",
+    "input": ["我擦了A醇後開始脫皮"],
+    "expected": {
+      "event_type": "product_reaction",
+      "products": [
+        {
+          "name": "A醇",
+          "relation_to_skin": "after_use"
+        }
+      ],
+      "concerns": [
+        {
+          "concern": "peeling"
+        }
+      ]
+    }
+  },
+  {
+    "id": "reaction_002",
+    "input": ["用了美白精華後臉頰泛紅"],
+    "expected": {
+      "event_type": "product_reaction",
+      "products": [
+        {
+          "name": "美白精華",
+          "relation_to_skin": "after_use"
+        }
+      ],
+      "concerns": [
+        {
+          "areas": ["cheeks"],
+          "symptoms": ["redness"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "reaction_003",
+    "input": ["擦完酸類化妝水鼻子刺痛"],
+    "expected": {
+      "event_type": "product_reaction",
+      "products": [
+        {
+          "name": "酸類化妝水",
+          "relation_to_skin": "after_use"
+        }
+      ],
+      "concerns": [
+        {
+          "areas": ["nose"],
+          "symptoms": ["stinging"]
+        }
+      ]
+    }
+  },
+
+  {
+    "id": "review_001",
+    "input": ["這罐保濕霜有點黏"],
+    "expected": {
+      "event_type": "product_review",
+      "products": [
+        {
+          "name": "保濕霜",
+          "review": "有點黏"
+        }
+      ]
+    }
+  },
+  {
+    "id": "review_002",
+    "input": ["A醇精華用了三天，覺得不會刺痛"],
+    "expected": {
+      "event_type": "product_review",
+      "products": [
+        {
+          "name": "A醇精華",
+          "review": "不會刺痛"
+        }
+      ]
+    }
+  },
+  {
+    "id": "review_003",
+    "input": ["洗面乳洗完不緊繃"],
+    "expected": {
+      "event_type": "product_review",
+      "products": [
+        {
+          "name": "洗面乳",
+          "review": "不緊繃"
+        }
+      ]
+    }
+  }
+]

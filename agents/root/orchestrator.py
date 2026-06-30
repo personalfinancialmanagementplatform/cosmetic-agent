@@ -25,6 +25,9 @@ from tools.agent.clarification_tool import (
 )
 from schemas.intent import IntentParseResult, IntentType, calculate_ambiguity_score
 from agents.root.global_memory import GlobalMemory
+from agents.product.product_agent import run as product_agent_run
+from agents.knowledge.knowledge_agent import run as knowledge_agent_run #0616 agent都連上root了 但是資料庫遷移中 暫時沒法測試!
+from agents.skin_tracking.tracking_agent import run as skin_tracking_run #0616 agent都連上root了 但是資料庫遷移中 暫時沒法測試!
 
 load_dotenv()
 
@@ -237,10 +240,11 @@ class RootAgentOrchestrator:
             }
 
         elif action == "cycle_skin_tracking":
+            result = skin_tracking_run(user_message="開始記錄膚況")
             return {
-                "reply": "好的！請問您目前在使用哪個保養品？我來幫您開始記錄膚況",
+                "reply": result.get("reply", "好的！請問您現在有什麼膚況問題？"),
                 "quick_replies": [],
-                "intent": self.state.intent.model_dump(),
+                "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "skin_tracking_entry",
             }
 
@@ -262,36 +266,65 @@ class RootAgentOrchestrator:
             return self._handle_recommendation(intent)
         elif intent.intent_type == IntentType.PRICE_COMPARISON:
             return self._handle_price_comparison(intent)
+        elif intent.intent_type == IntentType.KNOWLEDGE_QUERY:
+            result = knowledge_agent_run(
+                user_query=intent.raw_query,
+                user_skin_type=intent.skin_type.value,
+            )
+            return result.get("reply", "抱歉，查詢知識庫時發生錯誤。")
         else:
             return "抱歉，我不太理解您的需求，可以再說清楚一點嗎？"
 
     def _handle_find_product(self, intent: IntentParseResult) -> str:
-        category = intent.product_category.value
-        skin = intent.skin_type.value
-        concerns = "、".join(intent.concern) if intent.concern else "無特定需求"
-        keywords = "、".join(intent.query_expansion[:3]) if intent.query_expansion else ""
+        disliked = self.memory.get('disliked_ingredients', [])
+        result = product_agent_run(intent, disliked_ingredients=disliked)
 
-        self._log("FIND_PRODUCT", f"category={category}, skin={skin}, concerns={concerns}")
+        if not result['products']:
+            return "抱歉，找不到符合條件的商品，請試試調整搜尋條件。"
 
-        reply = f"好的！幫您找適合{self._skin_label(skin)}的{category}"
-        if concerns != "無特定需求":
-            reply += f"，主打【{concerns}】功效"
-        if keywords:
-            reply += f"\n搜尋關鍵字：{keywords}"
-        reply += "\n\n（商品推薦列表將由Agent 2產出）"
+        reply = f"為您找到 {len(result['products'])} 款推薦商品：\n\n"
+        for i, p in enumerate(result['products']):
+            reply += f"{i+1}. {p['name']}\n"
+            reply += f"   品牌：{p['brand']} | 品類：{p['category']} | NT${p['price']}\n"
+            if p['brief']:
+                reply += f"   {p['brief'][:80]}\n"
+            reply += "\n"
+
+        if result['warnings']:
+            reply += f"⚠️ 注意：{'；'.join(result['warnings'][:2])}\n"
+
+        if result['graph_summary']:
+            reply += f"\n成分分析：\n{result['graph_summary']}"
+
         return reply
 
     def _handle_symptom_solving(self, intent: IntentParseResult) -> str:
+        disliked = self.memory.get('disliked_ingredients', [])
+        result = product_agent_run(intent, disliked_ingredients=disliked)
+
         concerns = "、".join(intent.concern) if intent.concern else "肌膚問題"
         skin = intent.skin_type.value
 
-        self._log("SYMPTOM_SOLVING", f"concerns={concerns}, skin={skin}")
+        if not result['products']:
+            return f"了解您有【{concerns}】的困擾，但目前找不到符合的商品，請試試調整條件。"
 
-        reply = f"了解您有【{concerns}】的困擾！"
+        reply = f"了解您有【{concerns}】的困擾！\n"
         if skin != "unknown":
-            reply += f"\n針對{self._skin_label(skin)}，"
-        reply += "我幫您找最適合的保養方案～"
-        reply += "\n\n（商品推薦列表將由Agent 2產出）"
+            reply += f"針對{self._skin_label(skin)}，為您找到以下保養方案：\n\n"
+
+        for i, p in enumerate(result['products']):
+            reply += f"{i+1}. {p['name']}\n"
+            reply += f"   品牌：{p['brand']} | 品類：{p['category']} | NT${p['price']}\n"
+            if p['brief']:
+                reply += f"   {p['brief'][:80]}\n"
+            reply += "\n"
+
+        if result['warnings']:
+            reply += f"⚠️ 注意：{'；'.join(result['warnings'][:2])}\n"
+
+        if result['graph_summary']:
+            reply += f"\n成分分析：\n{result['graph_summary']}"
+
         return reply
 
     def _handle_recommendation(self, intent: IntentParseResult) -> str:
@@ -300,12 +333,34 @@ class RootAgentOrchestrator:
 
         self._log("RECOMMENDATION", f"skin={skin}, concerns={concerns}")
 
-        reply = "為您量身打造保養建議！"
+        disliked = self.memory.get('disliked_ingredients', [])
+        result = product_agent_run(intent, disliked_ingredients=disliked)
+
+        reply = "為您量身打造保養建議！\n"
         if skin != "unknown":
-            reply += f"\n膚質：{self._skin_label(skin)}"
+            reply += f"膚質：{self._skin_label(skin)}\n"
         if concerns:
-            reply += f"\n主要訴求：{concerns}"
-        reply += "\n\n（保養建議將由商品分析 Agent 產出，並結合膚況追蹤紀錄）"
+            reply += f"主要訴求：{concerns}\n"
+        reply += "\n"
+
+        if not result['products']:
+            reply += "目前找不到符合條件的商品，請試試調整條件。"
+            return reply
+
+        for i, p in enumerate(result['products']):
+            reply += f"{i+1}. {p['name']}\n"
+            reply += f"   品牌：{p['brand']} | 品類：{p['category']} | NT${p['price']}\n"
+            if p['brief']:
+                reply += f"   {p['brief'][:80]}\n"
+            reply += "\n"
+
+        if result['warnings']:
+            reply += f"⚠️ 注意：{'；'.join(result['warnings'][:2])}\n"
+
+        if result['graph_summary']:
+            reply += f"\n成分分析：\n{result['graph_summary']}"
+
+        reply += "\n（如需結合您的膚況紀錄做個人化調整，請選擇「記錄膚況」）"
         return reply
 
     def _handle_price_comparison(self, intent: IntentParseResult) -> str:
@@ -451,7 +506,7 @@ if __name__ == "__main__":
     agent = RootAgentOrchestrator(user_id="test_emily_001")
     result = agent.process("找油皮痘肌洗面乳")
     print(f"Stage: {result['stage']}")
-    print(f"Reply: {result['reply']}")
+    print(f"Reply: {result['reply'][:100]}")
     print(f"按鈕：{[qr['label'] for qr in result['quick_replies']]}")
 
     print("\n\n【測試 2】第二次對話 — Memory 帶入上次偏好")

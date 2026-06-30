@@ -1,0 +1,6 @@
+model_list:
+  - model_name: taide-12b
+    litellm_params:
+      model: openai/taide-12b
+      api_base: http://127.0.0.1:8001/v1
+      api_key: "not-needed"

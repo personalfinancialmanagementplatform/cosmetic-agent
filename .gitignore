@@ -29,3 +29,9 @@ BAAI/
 Thumbs.db
 logs/
 *.log
+
+# 5. 擋下 JupyterLab checkpoint 與暫存檔
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+*.swp
+*.save

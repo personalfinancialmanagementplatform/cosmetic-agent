@@ -1,0 +1,41 @@
+[
+  {
+    "input": "我今天下巴長痘痘而且有點紅",
+    "expected": {
+      "event_type": "skin_log",
+      "concern": "acne",
+      "area": "chin",
+      "symptom": "redness"
+    }
+  },
+
+  {
+    "input": "大概3分，已經兩天了",
+    "expected": {
+      "severity": 3,
+      "duration": "兩天"
+    }
+  },
+
+  {
+    "input": "我擦了A醇精華後開始脫皮",
+    "expected": {
+      "event_type": "product_reaction",
+      "concern": "peeling"
+    }
+  },
+
+  {
+    "input": "我最近開始用理膚寶水B5",
+    "expected": {
+      "event_type": "product_usage"
+    }
+  },
+
+  {
+    "input": "這罐乳液有點黏",
+    "expected": {
+      "event_type": "product_review"
+    }
+  }
+]
