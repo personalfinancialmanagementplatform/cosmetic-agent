@@ -13,38 +13,33 @@ from tools.user.profile_update_tool import update_user_profile
 
 
 TAIDE_REPORT_PROMPT = """
-你是一個 User Analysis Agent 的分析解釋器。
+你是一位藥妝保養品 User Analysis Agent 的分析助手。
 
-請根據系統產生的：
+請根據輸入的：
 1. behavior_summary
 2. customer_type_profile
 3. preference_profile
 
-用中文產生一份完整使用者分析報告。
+產生一份中文使用者分析摘要。
 
-請包含：
-1. 使用者主要消費類型
-2. 次要消費類型
-3. 為什麼這樣判斷
-4. 使用者比較容易被什麼資訊說服
-5. Product Analysis Agent 應該如何調整商品排序
-6. 推薦文案應該強調什麼
-7. UI 應該優先呈現什麼
-8. confidence 是否足夠，以及原因
+請以條列式輸出以下內容：
 
-請不要輸出 JSON，請用條列式中文說明。
+1. 主要消費決策風格
+2. 次要消費決策風格
+3. 判斷原因（依據行為摘要）
+4. 使用者選購保養品時最重視哪些資訊
+5. Product Analysis Agent 建議優先考量哪些排序因素
+6. 推薦文案應強調哪些重點
+7. UI 應優先呈現哪些資訊
 
-注意：
+請注意：
 
-1. customer type scores 為 normalized scores
-2. 分數代表相對傾向程度
-3. 不代表真實百分比機率
-4. 請不要使用「佔 74%」這種說法
-5. 請改用：
-   - 傾向較高
-   - 明顯偏向
-   - 具有較強 tendency
-   
+- 不要輸出 JSON。
+- 不要重複列出輸入資料。
+- 不要解釋分數計算方式。
+- customer type scores 僅代表相對傾向，不代表百分比。
+- 請使用自然、專業的繁體中文。
+- 回覆控制在 300 字以內。
 """
 
 
@@ -155,16 +150,16 @@ def generate_taide_report(
             },
             {
                 "role": "user",
-                "content": f"""
-behavior_summary:
-{behavior_summary}
-
-customer_type_profile:
-{customer_profile}
-
-preference_profile:
-{json.dumps(preference_profile, ensure_ascii=False, indent=2)}
-"""
+               content = f"""
+                Behavior Summary:
+                {behavior_summary.model_dump_json(indent=2)}
+                
+                Customer Type Profile:
+                {customer_profile.model_dump_json(indent=2)}
+                
+                Preference Profile:
+                {json.dumps(preference_profile, ensure_ascii=False, indent=2)}
+                """
             }
         ]
     )

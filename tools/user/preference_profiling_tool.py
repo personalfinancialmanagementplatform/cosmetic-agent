@@ -334,7 +334,9 @@ customer_type_profile:
 {customer_profile}
 """
             }
-        ]
+        ],
+        max_tokens=512,
+        temperature=0.1
     )
 
     parsed_result = safe_json_loads(result)
