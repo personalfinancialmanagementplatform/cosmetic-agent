@@ -4,47 +4,113 @@ import os
 import requests
 from neo4j import GraphDatabase
 
-# 確保引用路徑
 base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 
-# 引入核心意圖路由層與重構後的雲端專屬工具（成分、膚況向量、風險強規則）
 from tools.agent.intent_parser import parse_intent
 from tools.search.knowledge_intent import knowledge_intent_parser
-from tools.search.skinconcern_tool import skin_tool 
+from tools.search.skinconcern_tool import skin_tool
 from tools.search.risk_rule_tool import risk_rule_tool
+from tools.search.ingredient_tool import ingredient_lookup_tool
+from tools.search.ingredient_extractor import taide_extractor
 
 class KnowledgeSubAgent:
     def __init__(self):
-        # ============================================================
-        # 🎯 核心配置：對齊雲端 Neo4j AuraDB 資料庫連線大腦
-        # ============================================================
         self.neo4j_uri = "neo4j+s://d0b78ab0.databases.neo4j.io"
         self.neo4j_user = "neo4j"
         self.neo4j_password = "REMOVED_EXPOSED_CREDENTIAL"
         self.neo4j_driver = GraphDatabase.driver(
-            self.neo4j_uri, 
-            auth=(self.neo4j_user, self.neo4j_password), 
+            self.neo4j_uri,
+            auth=(self.neo4j_user, self.neo4j_password),
             keep_alive=True
         )
-        
-        # 本地端架設的 TAIDE 12B 模型推理 API（埠號對齊 8003）
-        self.api_url = "http://localhost:8003/v1/chat/completions" 
-        
-        # 綁定模組化工具箱
+
+        self.api_url = "http://localhost:8003/v1/chat/completions"
+
         self.skin_tool = skin_tool
         self.risk_tool = risk_rule_tool
+
+        # 🎯【多輪對話核心 1】用一個 dict 存每個 session 的對話歷史
+        # key = session_id（例如用戶的 user_id 或前端傳來的對話 ID）
+        # value = 該 session 目前累積的 messages 陣列（原始逐輪 user/assistant 對話）
+        self.conversation_history = {}
+
+        # 🎯 每個 session 最多保留幾輪對話，避免 prompt 越滾越長、超出 context 或拖慢推理
+        self.max_history_turns = 20
+
         print("🔥 API URL =", self.api_url)
 
-    def handle_request(self, user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -> dict:
-        """
-        全雲端 Local GraphRAG 流水線：
-        意圖路由調度 -> 向量首跳精準定位 -> 圖譜多跳路徑避險 -> 多代理人分流
-        """
-        print(f"\n🤖 [Knowledge Agent] 收到請求: '{user_query}' | A2A模式={is_a2a} | 膚質={user_skin_type}")
+    # ------------------------------------------------------------------
+    # 對話歷史管理
+    # ------------------------------------------------------------------
 
-        # 初始化容納結構化硬核證據的上下文包裹（行李箱）
+    def _get_history(self, session_id: str) -> list:
+        """取得（或初始化）某個 session 的對話歷史"""
+        if session_id not in self.conversation_history:
+            self.conversation_history[session_id] = []
+        return self.conversation_history[session_id]
+
+    def _append_history(self, session_id: str, role: str, content: str):
+        """把新的一句話（使用者或模型）加進歷史，並做長度裁切"""
+        history = self._get_history(session_id)
+        history.append({"role": role, "content": content})
+
+        # 只保留最近 N 輪（一輪 = 一個 user + 一個 assistant，所以 *2）
+        max_len = self.max_history_turns * 2
+        if len(history) > max_len:
+            self.conversation_history[session_id] = history[-max_len:]
+
+    def clear_history(self, session_id: str):
+        """需要重置對話（例如使用者按了『開新對話』）時呼叫"""
+        self.conversation_history.pop(session_id, None)
+
+    def _get_last_user_query(self, session_id: str) -> str:
+        """取得這位客人上一次問的問題（給指代消解用）"""
+        history = self._get_history(session_id)
+        for msg in reversed(history):
+            if msg["role"] == "user":
+                return msg["content"]
+        return ""
+
+    def _resolve_query_for_retrieval(self, user_query: str, session_id: str) -> str:
+        """
+        🎯【核心新增】追問指代消解：
+        把「這句話」跟「上一句使用者問題」拼在一起，讓意圖解析／路由判斷
+        能看懂「那敏感肌呢？」這種單獨看沒有任何實體關鍵字的追問。
+
+        做法很簡單：只要偵測到這句話很短、或包含「那」「還有」「呢」等接續詞，
+        就把上一句一起併入，交給 TAIDE 做關鍵字判斷；否則維持原句，
+        避免把明確的新問題也硬併進舊上下文，反而稀釋掉關鍵字密度。
+        """
+        follow_up_markers = ["那", "還有", "呢", "而且", "另外"]
+        is_short = len(user_query.strip()) <= 12
+        looks_like_follow_up = is_short or any(user_query.strip().startswith(m) for m in follow_up_markers)
+
+        if not looks_like_follow_up:
+            return user_query
+
+        last_query = self._get_last_user_query(session_id)
+        if not last_query:
+            return user_query
+
+        combined = f"{last_query}（延伸追問：{user_query}）"
+        print(f"   🔗 [指代消解] 偵測到追問句，合併上下文：'{combined}'")
+        return combined
+
+    # ------------------------------------------------------------------
+    # 主流程
+    # ------------------------------------------------------------------
+
+    def handle_request(
+        self,
+        user_query: str,
+        is_a2a: bool = False,
+        user_skin_type: str = "normal",
+        session_id: str = "default",  # 🎯【多輪對話核心 2】用來區分是誰在聊天
+    ) -> dict:
+        print(f"\n🤖 [Knowledge Agent] 收到請求: '{user_query}' | A2A模式={is_a2a} | 膚質={user_skin_type} | session={session_id}")
+
         final_context = {
             "graph_raw_data": None,
             "ingredient_info": None,
@@ -52,74 +118,68 @@ class KnowledgeSubAgent:
             "warnings": []
         }
 
-        # 1. 呼叫意圖解析，抽取精準展開詞（如：A醇、甘醇酸）
-        intent_res = parse_intent(user_query=user_query, model="openai/taide-12b")
-        
-        # 2. 意圖路由官（Query Router）發動，決定圖宇宙標籤的激活順序（自帶硬規則安全盾）
-        ordered_collections = knowledge_intent_parser.get_ordered_collections(user_query)
-        
-        # 3. 啟動 Neo4j 單一安全會話 (Session)，跨工具共享連線，高效率完成流水線檢索
+        # 🎯【核心新增】圖譜檢索用的查詢字串，先做追問指代消解
+        # 注意：這個 retrieval_query 只給「意圖解析／路由判斷／向量檢索」使用，
+        # 真正回覆客人時，還是用原本的 user_query（避免把系統拼接的字眼講給客人聽）
+        retrieval_query = self._resolve_query_for_retrieval(user_query, session_id)
+
+        intent_res = parse_intent(user_query=retrieval_query, model="openai/taide-12b")
+        ordered_collections = knowledge_intent_parser.get_ordered_collections(retrieval_query)
+
         with self.neo4j_driver.session() as session:
-            
             for col in ordered_collections:
                 print(f"🔄 [MAS Pipeline] 依序激活圖譜檢索任務: {col}")
-                
-                # 💡 任務 A：使用 Cypher 模糊比對撈取成分 (Ingredient) 節點的屬性身分證
-                if col == "ingredients":
-                    search_keyword = intent_res.query_expansion[0] if (intent_res and intent_res.query_expansion) else user_query
-                    print(f"   🧪 [Graph Retrieve] 正前往雲端圖譜搜尋 Ingredient 節點: {search_keyword}")
-                    
-                    cypher_ing = """
-                    MATCH (i:Ingredient)
-                    WHERE i.name_zh CONTAINS $keyword OR $keyword CONTAINS i.name_zh
-                    RETURN i {.*} AS data LIMIT 1
-                    """
-                    res = session.run(cypher_ing, keyword=search_keyword).single()
-                    if res:
-                        final_context["ingredient_info"] = res["data"]
-                        print(f"      ✅ 成功撈到成分身分證: {res['data'].get('name_zh')}")
 
-                # 💡 任務 B：呼叫雲端向量工具，利用 TAIDE 向量在 Neo4j 內進行膚況語意首跳定位
-                elif col == "skin_concerns":
-                    # 直接拿原始白話文進去精準配對，拒絕 AI 的過度聯想
-                    primary_concern = user_query
-                    print(f"   媒介 [Graph Retrieve] 調用 SkinConcernTool 執行雲端『向量首跳定位』: {primary_concern}")
+                if col == "ingredients":
+                    # 🚀 [智慧新升級] 先丟給 TAIDE 進行強效成分提取！
+                    extracted_ing = taide_extractor.extract_ingredient(retrieval_query)
                     
-                    skin_data = self.skin_tool.search_concern(primary_concern)
+                    if extracted_ing:
+                        print(f"🎯 [TAIDE 實體提取] 成功從長句子中精準識別出成分: '{extracted_ing}'")
+                        search_keyword = extracted_ing
+                    else:
+                        # 保底：若 TAIDE 沒提取出來，再退回之前的 parser 或長句子
+                        search_keyword = intent_res.query_expansion[0] if (intent_res and intent_res.query_expansion) else retrieval_query
+                    
+                
+
+                    # 3. 拋給 Neo4j 撈數據
+                    ingredient_data = ingredient_lookup_tool.get_node_data(session=session, keyword=search_keyword)
+                    if ingredient_data:
+                        final_context["ingredient_info"] = ingredient_data
+
+                elif col == "skin_concerns":
+                    skin_data = self.skin_tool.search_concern(retrieval_query)
                     if skin_data:
                         final_context["skin_concern_info"] = skin_data
-                    
-                # 💡 任務 C：核心避險大閘門！跨檔案傳遞連線 Session，發動 2-Hop 圖譜強規則避險推理
+
                 elif col == "risk_rules":
-                    print(f"   🚨 [Graph Defense] 觸發強規則安全防禦，針對【{user_skin_type}】進行 2-Hop 圖譜交叉比對...")
                     current_ing = final_context["ingredient_info"].get("name_zh") if final_context["ingredient_info"] else None
-                    
                     if current_ing:
                         warnings_found = self.risk_tool.check_ingredient_risk(session, current_ing, user_skin_type)
-                        
                         if warnings_found:
                             final_context["warnings"].extend(warnings_found)
                             final_context["graph_raw_data"] = {"status": "risk_triggered", "warnings": warnings_found}
-                            print(f"      🔴 [大閘門攔截] 成功在圖譜路徑中截獲 {len(warnings_found)} 條 (:RiskRule) 強制禁忌！")
-                        else:
-                            print("      🟢 [安全放行] 2-Hop 圖譜避險推理完畢，在此膚質與成分維度下暫無急性對撞風險。")
 
-        # 4. 多代理人系統 (MAS) 通訊分流
         if is_a2a:
-            print("📦 [A2A 模式] 檢索任務完成，直接回傳立體結構化 JSON 數據給中控編排器。")
             return {
                 "status": "success",
                 "payload": final_context
             }
         else:
-            print("✍️ [Root 模式] 呼叫 Answer Generator (TAIDE 12B) 動態注入上下文並合成回覆...")
-            return self._generate_final_pharmacist_reply(user_query, final_context)
+            reply_result = self._generate_final_pharmacist_reply(
+                query=user_query,  # 給客人的回覆用原句，不用拼接過的 retrieval_query
+                context=final_context,
+                session_id=session_id,
+            )
+            reply_result["payload"] = final_context
+            return reply_result
 
-    def _generate_final_pharmacist_reply(self, query: str, context: dict) -> dict:
-        """
-        Answer Generator：將圖譜硬證據進行純語言上下文工程（Context Engineering），
-        配合最高規格安全限制條件，杜絕大模型幻覺，產出溫柔的店員回覆。
-        """
+    # ------------------------------------------------------------------
+    # 回覆生成
+    # ------------------------------------------------------------------
+
+    def _generate_final_pharmacist_reply(self, query: str, context: dict, session_id: str = "default") -> dict:
         evidence_str = ""
         if context.get("ingredient_info"):
             ing = context["ingredient_info"]
@@ -128,10 +188,9 @@ class KnowledgeSubAgent:
                 benefits = ing['benefits']
                 benefits_str = ", ".join(benefits) if isinstance(benefits, list) else str(benefits)
                 evidence_str += f" 已知護膚成效包含: {benefits_str}。"
-                
+
         if context.get("skin_concern_info"):
             skin = context["skin_concern_info"]
-            # 🎯 核心優化 1：對科學描述進行「硬截斷」，只拿前 80 個字，防止大段英文文獻讓 12B 大腦超時或人格分裂
             raw_desc = skin.get('description', '暫無詳細描述')
             brief_desc = raw_desc[:80] + "..." if len(raw_desc) > 80 else raw_desc
             evidence_str += f"\n膚況背景：關於 [{skin.get('name')}]，科學描述為：{brief_desc}"
@@ -141,44 +200,53 @@ class KnowledgeSubAgent:
         else:
             evidence_str += f"\n安全評估：圖譜拓撲結構中未發現與此成分相關的急性肌膚對撞禁忌。"
 
-        # 🎯 核心優化 2：真正的精準防呆防護線
         evidence_str = evidence_str.strip()
         if "安全評估" in evidence_str and len(evidence_str) < 50 and not context.get("ingredient_info"):
             evidence_str = "本次查無相關成分或圖譜資料，請依一般藥妝專業知識回答。"
 
-        # 🎯 核心優化 3：三明治安全提示詞架構（上下文放中間，終極指令鎖死在 Prompt 最底部）
-        system_prompt = f"""妳是 Tomod's 藥妝連鎖店的「首席智慧藥劑師與美妝保養專家」。
-妳具備高度溫柔與專業的顧客服務精神，請參考下方的圖譜數據背景。
+        system_prompt = f"""妳是 Tomod's 藥妝連鎖店的藥劑師與美妝保養專家。
+妳具備高度溫柔與專業的顧客服務精神，請參考下方的圖譜數據背景，並記得妳跟這位客人之前聊過的內容。
 
 【實體圖譜數據上下文】（僅供參考憑據，絕對不要模仿、複誦或參考其結構）：
 {evidence_str}
 
 ============================================================
-🚨 藥劑師終極執行指令（CRITICAL REINFORCEMENT）：
-1. 回答好懂以列點方式呈現
-2. 禁止輸出任何系統用的大括號、中括號、欄位名稱或 Markdown 標題。
-3. 妳現在就是站在櫃檯面對客人的溫柔藥劑師。請忘掉系統資料格式，直接用親切、溫暖、人性化的口吻，直接開始回答客人的保養問題。
-
-👇 請直接從這裡開始溫柔地對客人說話：
+🚨 藥劑師終極執行指令：
+1. 禁止使用「您好」「很高興為您服務」「總之」這類客服罐頭開場白/結尾，直接切入回答。
+2. 禁止使用生硬的專業術語，一律換成日常生活聽得懂的說法。
+3. 每一句話都要短、口語、具體。
+4. 一定要用「•」開頭的列點方式呈現內容。
+5. 禁止輸出任何系統用的大括號、中括號、欄位名稱或 Markdown 標題。
+6. 如果客人這句話是接續前面的對話（例如「那」「還有」開頭），要記得前面聊過什麼再回答，不要當作全新問題重講一次。
+============================================================
 """
-        
+
+        # 🎯【多輪對話核心 3】組出這次要送給 TAIDE 的完整 messages
+        # 結構：system prompt（每次都放最新的圖譜證據）+ 過去歷史 + 這次的新問題
+        history = self._get_history(session_id)
+        messages = [{"role": "system", "content": system_prompt}] + history + [
+            {"role": "user", "content": query}
+        ]
+
         print("=" * 60)
-        print("Prompt length:", len(system_prompt))
+        print(f"Session: {session_id} | 歷史輪數: {len(history)//2} | Prompt length: {len(system_prompt)}")
         print("=" * 60)
 
         payload = {
             "model": "taide-12b",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": query}
-            ],
+            "messages": messages,
             "temperature": 0.4,
-            "max_tokens": 400  # 💡 稍微放寬限制，確保藥劑師衛教話能完整講完
+            "max_tokens": 400
         }
-        
+
         try:
             res = requests.post(self.api_url, json=payload, timeout=600)
             reply_text = res.json()["choices"][0]["message"]["content"].strip()
+
+            # 🎯【多輪對話核心 4】這輪問答成功後，把「使用者的問題」跟「模型的回覆」都存進歷史
+            self._append_history(session_id, "user", query)
+            self._append_history(session_id, "assistant", reply_text)
+
             return {
                 "status": "success",
                 "reply": reply_text,
@@ -186,22 +254,23 @@ class KnowledgeSubAgent:
             }
         except Exception as e:
             return {
-                "status": "error", 
-                "reply": "不好意思，我剛剛在雲端大腦調閱美妝圖譜時網路稍微晃了一下，請組長再問我一次～", 
+                "status": "error",
+                "reply": "不好意思，我剛剛在雲端大腦調閱美妝圖譜時網路稍微晃了一下，請組長再問我一次～",
                 "error": str(e)
             }
 
     def __del__(self):
-        """析構函式：斷開雲端連線，保護雲端 AuraDB 免費連線額度"""
         try:
             self.neo4j_driver.close()
         except:
             pass
 
+
 # ── run wrapper（供外部中控編排器 Orchestrator 呼叫） ──
 _agent_instance = None
 
-def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -> dict:
+
+def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal", session_id: str = "default") -> dict:
     global _agent_instance
     if _agent_instance is None:
         _agent_instance = KnowledgeSubAgent()
@@ -209,4 +278,5 @@ def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -
         user_query=user_query,
         is_a2a=is_a2a,
         user_skin_type=user_skin_type,
+        session_id=session_id,
     )

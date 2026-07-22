@@ -7,7 +7,7 @@ class LLMClient:
     def __init__(
         self,
         model_name: str = "taide-12b",
-        base_url: str = "http://127.0.0.1:8002/v1/chat/completions",
+        base_url: str = "http://127.0.0.1:8004/v1/chat/completions",
         timeout: int = 180
     ):
         self.model_name = model_name
