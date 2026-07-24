@@ -4,9 +4,9 @@
 內部決策流程：
 1. 向量搜尋（Neo4j）
 2. 商品分流：partner → graph_search / external → TAIDE 成分抽取
-3. A2A → 知識庫 Agent（查法規 allowed/banned claims）
+3. A2A → 知識庫 Agent（有成分才查，查法規 allowed/banned claims）
 4. 過濾禁忌成分
-5. 排序（partner 優先 → 無警告 → 分數高）
+5. 排序（警告往後 → 超預算往後 → partner 優先 → 分數高）
 6. copywriting_tool 生成合規文案
 7. 回傳結構化推薦列表
 """
@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
 import os
+import re
 import warnings
 import requests
 warnings.filterwarnings("ignore")
@@ -82,6 +83,19 @@ def _clean_ingredients(ing_list: list) -> list:
             continue
         cleaned.append(s)
     return cleaned[:5]
+
+
+def _parse_budget(budget) -> float:
+    """從 budget_range 解析預算上限數字，解析失敗回傳 None"""
+    if not budget:
+        return None
+    try:
+        nums = re.findall(r'\d+\.?\d*', str(budget))
+        if nums:
+            return float(nums[-1])   # 取最後一個數字（「300元以內」→ 300）
+    except (ValueError, TypeError):
+        pass
+    return None
 
 
 def _log(stage: str, msg: str):
@@ -180,7 +194,6 @@ def _extract_ingredients_taide(product_name: str, ing_list: list) -> list:
             timeout=15,
         )
         text = resp.json()["choices"][0]["message"]["content"].strip()
-        # 分割成分
         ings = [i.strip() for i in text.replace('，', '、').split('、') if i.strip()]
         return ings[:5]
     except Exception:
@@ -223,7 +236,8 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     藥妝保養品推薦主流程（含內部 Orchestration）
 
     決策流程：
-    search → 分流(partner/external) → A2A知識庫 → 過濾 → 排序 → 文案 → 輸出
+    search → 分流(partner/external) → A2A知識庫(有成分才查) → 過濾
+    → 排序(警告→預算→partner→分數) → 文案 → 輸出
     """
     disliked_ingredients = disliked_ingredients or []
 
@@ -231,8 +245,9 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     category  = intent.product_category.value if intent.product_category.value != "不明" else None
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else None
     concerns  = intent.concern or []
+    budget_val = _parse_budget(getattr(intent, 'budget_range', None))
 
-    _log("STEP1", f"向量搜尋：query={query[:30]}, category={category}")
+    _log("STEP1", f"向量搜尋：query={query[:30]}, category={category}, budget={budget_val}")
 
     # ── Step 1：向量搜尋 ──
     candidates = product_search(query, category=category, top_k=30)
@@ -258,13 +273,11 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     for p in external_products[:5]:
         raw_list = p.get('ingredients_list') or []
         if raw_list:
-            extracted = _extract_ingredients_taide(p['name'], raw_list)
-            p['extracted_ingredients'] = extracted
+            p['extracted_ingredients'] = _extract_ingredients_taide(p['name'], raw_list)
         else:
             p['extracted_ingredients'] = []
 
-    # ── Step 3：A2A → 知識庫 Agent ──
-    # 收集所有成分（partner 的結構化成分 + external 的抽取成分）
+    # ── Step 3：A2A → 知識庫 Agent（有成分才查）──
     all_ingredients = list({
         i['ingredient_name_zh']
         for i in graph_result.get('ingredients', [])
@@ -274,8 +287,12 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
         all_ingredients.extend(p.get('extracted_ingredients', []))
     all_ingredients = list(set(all_ingredients))[:8]
 
-    _log("STEP3", f"A2A 知識庫查詢，成分：{all_ingredients[:5]}")
-    knowledge_result = _a2a_knowledge_query(all_ingredients, concerns, category or '保養品')
+    if all_ingredients:
+        _log("STEP3", f"A2A 知識庫查詢，成分：{all_ingredients[:5]}")
+        knowledge_result = _a2a_knowledge_query(all_ingredients, concerns, category or '保養品')
+    else:
+        _log("STEP3", "無結構化成分，跳過 A2A 查詢")
+        knowledge_result = {"allowed_claims": [], "banned_claims": [], "ingredient_benefits": {}}
 
     # ── Step 4：過濾禁忌成分 ──
     global_warnings = graph_result.get('warnings', [])
@@ -293,14 +310,19 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
         candidates = [p for p in candidates if p['id'] not in filtered_ids]
         _log("STEP4", f"過濾禁忌成分後剩 {len(candidates)} 筆")
 
-    # ── Step 5：排序（partner 優先 → 無警告 → 分數高）──
+    # ── Step 5：排序（警告往後 → 超預算往後 → partner 優先 → 分數高）──
     warned_ids = set()
     for w in global_warnings:
         for p in candidates:
             warned_ids.add(p['id'])
 
+    if budget_val:
+        over_budget = sum(1 for p in candidates if (p.get('price') or 0) > budget_val)
+        _log("STEP5", f"預算 {budget_val} 元，{over_budget} 筆超預算往後排")
+
     candidates.sort(key=lambda p: (
         1 if p['id'] in warned_ids else 0,
+        1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
         0 if p.get('is_partner') else 1,
         -p.get('score', 0)
     ))
@@ -335,15 +357,16 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
             copy_text   = f"蘊含{ing_str}，有效{concern_str}，適合日常使用。"
 
         output_products.append({
-            'id':         p['id'],
-            'name':       p.get('name', ''),
-            'brand':      p.get('brand', ''),
-            'category':   p.get('category', ''),
-            'price':      p.get('price', 0),
-            'copy':       copy_text,
-            'is_partner': p.get('is_partner', False),
-            'score':      round(p.get('score', 0), 3),
+            'id':          p['id'],
+            'name':        p.get('name', ''),
+            'brand':       p.get('brand', ''),
+            'category':    p.get('category', ''),
+            'price':       p.get('price', 0),
+            'copy':        copy_text,
+            'is_partner':  p.get('is_partner', False),
+            'score':       round(p.get('score', 0), 3),
             'ingredients': ing_for_copy,
+            'over_budget': bool(budget_val and (p.get('price') or 0) > budget_val),
         })
 
     _log("OUTPUT", f"輸出 {len(output_products)} 筆商品")
@@ -367,7 +390,7 @@ if __name__ == '__main__':
         ProductCategory, TexturePreference
     )
 
-    print("=== 測試 1：乾肌找保濕面膜 ===")
+    print("=== 測試 1：乾肌找保濕面膜（預算300）===")
     r1 = run(IntentParseResult(
         intent_type=IntentType.FIND_PRODUCT,
         skin_type=SkinType.DRY,
@@ -375,14 +398,15 @@ if __name__ == '__main__':
         product_category=ProductCategory.MASK,
         texture_preference=TexturePreference.UNKNOWN,
         query_expansion=['保濕', '補水', '鎖水', '乾燥', '面膜'],
-        raw_query='乾肌找保濕面膜',
+        raw_query='乾肌找保濕面膜，預算300以內',
         ambiguity_score=0.1,
+        budget_range='300',
     ))
     print(f"找到 {len(r1['products'])} 筆")
     for p in r1['products']:
-        tag = "⭐" if p['is_partner'] else "  "
-        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}")
-        print(f"     成分：{p['ingredients']}")
+        tag  = "⭐" if p['is_partner'] else "  "
+        over = " 💸超預算" if p.get('over_budget') else ""
+        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}{over}")
         print(f"     文案：{p['copy']}")
     print(f"Graph：\n{r1['graph_summary']}")
 
