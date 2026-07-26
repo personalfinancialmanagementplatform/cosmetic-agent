@@ -40,7 +40,7 @@ try:
 except Exception as e:
     print(f"[WARNING] skin_tracking_agent 載入失敗：{e}")
     def skin_tracking_run(**kwargs):
-        return {"reply": "好的！請問您現在有什麼膚況問題？"}
+        return {"reply": "好的！請問您現在有什麼膚況困擾？"}
 
 load_dotenv()
 
@@ -54,6 +54,18 @@ SAFETY_KEYWORDS = [
     '適合敏感', '適合油', '適合乾', '能一起用嗎',
     '會不會', '有沒有問題', '有影響嗎',
 ]
+
+
+def _trim_to_sentence(text: str, limit: int = 80) -> str:
+    """截斷到 limit 內最後一個完整句子；找不到句尾標點就整句保留到 limit"""
+    if not text or len(text) <= limit:
+        return text or ""
+    cut = text[:limit]
+    for punct in ('。', '！', '？', '～'):
+        idx = cut.rfind(punct)
+        if idx > 20:          # 至少留 20 字才截，避免只剩一小段
+            return cut[:idx + 1]
+    return cut + "…"
 
 
 # ──────────────────────────────────────────
@@ -205,7 +217,7 @@ def _format_ranked_products(result: dict, pain_gain: dict, intent: IntentParseRe
         if rank_reason:
             reply += f"📌 推薦原因：{rank_reason}\n"
         if copy_text:
-            reply += f"💬 {copy_text}\n"
+            reply += f"💬 {_trim_to_sentence(copy_text, 90)}\n"
         if trending:
             reply += f"🔥 {trending}\n"
         if i > 0 and p.get('vs_prev'):
@@ -222,10 +234,10 @@ def _format_ranked_products(result: dict, pain_gain: dict, intent: IntentParseRe
             reply += f"🧪 成分分析：{lines[0].replace('【邊1 含有成分】', '')}\n\n"
 
     reply += "─────────────────\n"
-    reply += "📊 以上排序是根據您的膚質和訴求綜合評估的結果。\n"
-    reply += "如果覺得排序不符合您的判斷，歡迎告訴我：\n"
-    reply += "「為什麼您覺得這樣的排序不對？」\n"
-    reply += "我會根據您的回饋重新調整 💪"
+    reply += "以上排序是根據您的膚質和訴求綜合評估的結果唷\n"
+    reply += "如果覺得排序不滿意，歡迎告訴我：\n"
+    reply += "「請問您覺得這樣的排序不對的原因？」\n"
+    reply += "我會根據您的回饋重新推薦！ 💪"
 
     return reply
 
@@ -274,8 +286,8 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
             "感謝您的回饋！\n"
             "了解您認為目前的排序不太符合您的需求。\n"
             "請問您最在意的是哪個面向？\n"
-            "（價格、成分、品牌、功效）\n"
-            "我來根據您的優先考量重新調整 😊"
+            "（價格、成分、品牌、功效、我的膚質）\n"
+            "我來根據您的優先考量為您打造最適合的推薦😊"
         )
 
 
@@ -434,7 +446,7 @@ class RootAgentOrchestrator:
         elif action == "cycle_change_condition":
             self.state.reset()
             return {
-                "reply": "沒問題！重新幫您搜尋，請告訴我您的需求（可以詳細說明您的膚況和期待）",
+                "reply": "沒問題！重新幫您搜尋，請告訴我您的需求（請詳細說明您的膚況和商品期待）",
                 "quick_replies": [],
                 "intent": {},
                 "stage": "cycle_reset",
@@ -450,7 +462,7 @@ class RootAgentOrchestrator:
         elif action == "cycle_rank_feedback":
             self.state.is_waiting_rank_feedback = True
             return {
-                "reply": "好的！請告訴我您覺得這樣的排序哪裡不對？\n（例如：價格太高、想要某個成分、偏好某個品牌...）",
+                "reply": "好的！請告訴我您覺得這樣的排序哪裡不滿意呢？\n（例如：價格太高、想要某個成分、偏好某個品牌...）",
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "rank_feedback_waiting",
@@ -541,9 +553,68 @@ class RootAgentOrchestrator:
         category = intent.product_category.value
         budget   = f"預算 {intent.budget_range} 元內" if intent.budget_range else "不限預算"
         self._log("PRICE_COMPARISON", f"category={category}, budget={budget}")
-        return f"幫您比較{category}的 CP 值！{budget}\n\n（比價結果將由比價工具產出）"
+
+        disliked = self.memory.get('disliked_ingredients', [])
+        result   = product_agent_run(intent, disliked_ingredients=disliked)
+        self.state.last_products = result.get('products', [])
+
+        if not result.get('products'):
+            return f"目前找不到{category}的比較結果，請試試調整條件。"
+
+        reply = f"幫您比較{category}的 CP 值（{budget}）：\n\n"
+        for i, p in enumerate(result['products']):
+            partner_tag = " ⭐三友" if p.get('is_partner') else ""
+            budget_tag  = "（超預算）" if p.get('over_budget') else ""
+            ings = "、".join((p.get('ingredients') or [])[:3]) or "—"
+            reply += f"{i+1}. {p['name']}{partner_tag}\n"
+            reply += f"   NT${p['price']}{budget_tag}｜主要成分：{ings}\n"
+            if p.get('copy'):
+                reply += f"   {_trim_to_sentence(p.get('copy',''), 80)}\n"
+            reply += "\n"
+        reply += "💡 排序已綜合考量價格、成分與您的膚質訴求。"
+        return reply
 
     # ─── 主流程 ───
+
+    def get_welcome(self) -> dict:
+        """
+        對話開場：尚未輸入前的歡迎訊息 + 引導按鈕
+        按鈕對應三個 sub-agent 能力：商品推薦 / 藥妝知識 / 膚況記錄
+        老用戶根據 Global Memory 個人化建議
+        """
+        skin    = self.memory.get('skin_type')
+        cats    = self.memory.get('preferred_categories') or []
+        skin_zh = self._skin_label(skin) if skin else None
+
+        if skin_zh and cats:
+            # 老用戶：個人化開場
+            reply = (f"歡迎回來！上次您找過{cats[-1]}，"
+                     f"今天想繼續為您的{skin_zh}找保養品，"
+                     f"還是查成分知識、記錄膚況呢？")
+            suggestions = [
+                {"label": f"{skin_zh}找{cats[-1]}", "value": f"{skin_zh}找{cats[-1]}"},
+                {"label": "換個品類逛逛",           "value": "推薦其他保養品"},
+                {"label": "查成分知識",             "value": "我想了解保養品成分"},
+                {"label": "記錄今天膚況",           "value": "cycle_skin_tracking"},
+            ]
+        else:
+            # 新用戶：能力導覽開場
+            reply = ("嗨！我是您的藥妝保養小幫手\n"
+                     "可以幫您：\n"
+                     "1️⃣ 依膚質推薦保養品（含成分安全把關）\n"
+                     "2️⃣ 解答成分知識\n"
+                     "3️⃣ 記錄追蹤您的膚況變化\n\n"
+                     "請直接輸入需求，或點下方簡易範例：")
+            suggestions = [
+                {"label": "油肌找抗痘洗面乳",   "value": "油肌找抗痘洗面乳"},
+                {"label": "乾肌找保濕面膜",     "value": "乾肌找保濕面膜"},
+                {"label": "敏感肌找舒緩精華",   "value": "敏感肌找舒緩精華液"},
+                {"label": "水楊酸適合每天用嗎", "value": "水楊酸可以每天用嗎"},
+                {"label": "記錄我的膚況",       "value": "cycle_skin_tracking"},
+            ]
+
+        return {"reply": reply, "quick_replies": suggestions,
+                "intent": {}, "stage": "welcome"}
 
     def process(self, user_input: str) -> dict:
         self.state.add_turn("user", user_input)
@@ -659,7 +730,7 @@ class RootAgentOrchestrator:
         lower = user_input.lower().strip()
 
         # 使用者確認
-        if any(kw in lower for kw in ['對', '是', 'yes', '確認', '沒錯', '正確', 'confirm_yes', '好']):
+        if any(kw in lower for kw in ['對', '是', 'yes', '確認', '沒錯', '正確', 'confirm_yes', '好', 'ok', 'next', '下一步']):
             self._log("CONFIRM", "使用者確認需求，直接分派")
             return self._do_dispatch(self.state.intent)
 
@@ -791,7 +862,7 @@ if __name__ == "__main__":
 
     if r2['stage'] == 'pain_gain_confirm':
         print("\n【測試 2b】使用者確認需求")
-        r2b = agent2.process("對，就是這樣")
+        r2b = agent2.process("對")
         print(f"Stage: {r2b['stage']}")
         print(f"Reply:\n{r2b['reply'][:400]}")
 

@@ -287,12 +287,10 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
         all_ingredients.extend(p.get('extracted_ingredients', []))
     all_ingredients = list(set(all_ingredients))[:8]
 
-    if all_ingredients:
-        _log("STEP3", f"A2A 知識庫查詢，成分：{all_ingredients[:5]}")
-        knowledge_result = _a2a_knowledge_query(all_ingredients, concerns, category or '保養品')
-    else:
-        _log("STEP3", "無結構化成分，跳過 A2A 查詢")
-        knowledge_result = {"allowed_claims": [], "banned_claims": [], "ingredient_benefits": {}}
+    # A2A 統一由 tools/agent/product_knowledge_orchestrator 包裝層負責，
+    # 此處不再直接呼叫知識庫，避免同一輪推薦重複 A2A
+    _log("STEP3", f"成分彙整完成（{len(all_ingredients)} 項），A2A 交由包裝層處理")
+    knowledge_result = {"allowed_claims": [], "banned_claims": [], "ingredient_benefits": {}}
 
     # ── Step 4：過濾禁忌成分 ──
     global_warnings = graph_result.get('warnings', [])
@@ -341,20 +339,10 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
             ing_for_copy = p.get('extracted_ingredients') or \
                            _clean_ingredients(p.get('ingredients_list') or [])
 
-        try:
-            copy_text = generate_copy(
-                product_name=p.get('name', ''),
-                category=p.get('category', ''),
-                ingredients=ing_for_copy,
-                skin_type=skin_type or 'unknown',
-                concerns=concerns,
-                warnings=global_warnings,
-            )
-        except Exception as e:
-            _log("STEP6", f"文案生成失敗：{e}")
-            ing_str     = "、".join(ing_for_copy[:3]) if ing_for_copy else "多種保養成分"
-            concern_str = "、".join(concerns[:2]) if concerns else "日常保養"
-            copy_text   = f"蘊含{ing_str}，有效{concern_str}，適合日常使用。"
+        # 文案改由批次生成（迴圈後一次 TAIDE 呼叫），這裡先填 fallback
+        ing_str     = "、".join(ing_for_copy[:3]) if ing_for_copy else "多種保養成分"
+        concern_str = "、".join(concerns[:2]) if concerns else "日常保養"
+        copy_text   = ""
 
         output_products.append({
             'id':          p['id'],
@@ -369,6 +357,10 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
             'over_budget': bool(budget_val and (p.get('price') or 0) > budget_val),
         })
 
+    # 一次 TAIDE 呼叫批次生成文案/排序理由/比較
+    output_products = _batch_generate_rank_content(
+        output_products, skin_type or 'unknown', concerns, global_warnings)
+
     _log("OUTPUT", f"輸出 {len(output_products)} 筆商品")
 
     return {
@@ -378,72 +370,69 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
         "knowledge_result": knowledge_result,
         "total_candidates": len(candidates),
     }
-
-
 # ──────────────────────────────────────────
-# 測試
+# 批次生成：排序理由 + 商品比較 + 文案（一次 TAIDE 呼叫）
 # ──────────────────────────────────────────
 
-if __name__ == '__main__':
-    from schemas.intent import (
-        IntentParseResult, IntentType, SkinType,
-        ProductCategory, TexturePreference
+def _batch_generate_rank_content(products: list, skin_type: str, concerns: list,
+                                  warnings: list) -> list:
+    """一次 TAIDE 呼叫為全部商品生成 copy / rank_reason / vs_prev；失敗填 fallback 文案"""
+    import json as _json
+    import requests as _req
+
+    skin_map = {"oily": "油性肌", "dry": "乾性肌", "sensitive": "敏感肌",
+                "combination": "混合肌", "normal": "中性肌"}
+    skin_label  = skin_map.get(skin_type, "各膚質")
+    concern_str = "、".join(concerns[:3]) if concerns else "日常保養"
+
+    def _fill_fallback():
+        reasons = ["語意相符度最高，成分最貼近您的訴求", "同樣優秀的次選",
+                   "高CP值替代選擇", "多一種質地風格選項", "備選推薦"]
+        for i, p in enumerate(products):
+            if not p.get('copy'):
+                ing_str = "、".join((p.get('ingredients') or [])[:3]) or "多種保養成分"
+                p['copy'] = f"蘊含{ing_str}，有效{concern_str}，適合{skin_label}日常使用。"
+            p.setdefault('rank_reason', reasons[i] if i < len(reasons) else "")
+            p.setdefault('vs_prev', "")
+
+    lines = []
+    for i, p in enumerate(products):
+        ing = "、".join((p.get('ingredients') or [])[:4]) or "未標示"
+        lines.append(f"{i+1}. {p['name']}｜{p.get('category','')}｜NT${p.get('price',0)}｜成分：{ing}")
+    product_block = "\n".join(lines)
+    warning_note  = f"\n共同注意事項：{'；'.join(warnings[:2])}" if warnings else ""
+
+    system_prompt = (
+        "你是台灣藥妝文案專家，熟悉衛福部化妝品法規。\n"
+        "禁用詞：治療、醫治、消炎、殺菌、抗菌、醫師推薦、消除痘痘。\n"
+        f"使用者膚質：{skin_label}，訴求：{concern_str}。{warning_note}\n\n"
+        "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
+        '{"copy": "推薦文案，40字內，親切口吻，以句號或驚嘆號完整收尾",\n'
+        ' "rank_reason": "為何排這名次，扣緊膚質訴求，20字內",\n'
+        ' "vs_prev": "與前一名的差異，15字內（第1名填空字串）"}\n'
+        "只輸出 JSON 陣列，不要任何其他文字。"
     )
 
-    print("=== 測試 1：乾肌找保濕面膜（預算300）===")
-    r1 = run(IntentParseResult(
-        intent_type=IntentType.FIND_PRODUCT,
-        skin_type=SkinType.DRY,
-        concern=['保濕'],
-        product_category=ProductCategory.MASK,
-        texture_preference=TexturePreference.UNKNOWN,
-        query_expansion=['保濕', '補水', '鎖水', '乾燥', '面膜'],
-        raw_query='乾肌找保濕面膜，預算300以內',
-        ambiguity_score=0.1,
-        budget_range='300',
-    ))
-    print(f"找到 {len(r1['products'])} 筆")
-    for p in r1['products']:
-        tag  = "⭐" if p['is_partner'] else "  "
-        over = " 💸超預算" if p.get('over_budget') else ""
-        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}{over}")
-        print(f"     文案：{p['copy']}")
-    print(f"Graph：\n{r1['graph_summary']}")
-
-    print("\n=== 測試 2：敏感肌精華液（過濾維他命C）===")
-    r2 = run(IntentParseResult(
-        intent_type=IntentType.FIND_PRODUCT,
-        skin_type=SkinType.SENSITIVE,
-        concern=['舒敏', '保濕'],
-        product_category=ProductCategory.SERUM,
-        texture_preference=TexturePreference.UNKNOWN,
-        query_expansion=['敏感肌', '舒緩', '低刺激', '精華液'],
-        raw_query='敏感肌找舒緩精華液',
-        ambiguity_score=0.1,
-    ), disliked_ingredients=['維他命C'])
-    print(f"找到 {len(r2['products'])} 筆（已過濾維他命C）")
-    for p in r2['products']:
-        tag = "⭐" if p['is_partner'] else "  "
-        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}")
-        print(f"     文案：{p['copy']}")
-    print(f"警告：{r2['warnings']}")
-
-    print("\n=== 測試 3：油性肌抗痘洗面乳 ===")
-    r3 = run(IntentParseResult(
-        intent_type=IntentType.FIND_PRODUCT,
-        skin_type=SkinType.OILY,
-        concern=['抗痘', '控油'],
-        product_category=ProductCategory.CLEANSER,
-        texture_preference=TexturePreference.UNKNOWN,
-        query_expansion=['痘痘', '粉刺', '控油', '出油', '洗面乳'],
-        raw_query='油性肌抗痘洗面乳',
-        ambiguity_score=0.05,
-    ))
-    print(f"找到 {len(r3['products'])} 筆")
-    for p in r3['products']:
-        tag = "⭐" if p['is_partner'] else "  "
-        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}")
-        print(f"     文案：{p['copy']}")
-
-    if _driver:
-        _driver.close()
+    try:
+        resp = _req.post(
+            f"{TAIDE_URL}/chat/completions",
+            json={"model": "taide-12b",
+                  "messages": [{"role": "system", "content": system_prompt},
+                               {"role": "user", "content": product_block}],
+                  "max_tokens": 700, "temperature": 0.4},
+            timeout=150,
+        )
+        text  = resp.json()["choices"][0]["message"]["content"].strip()
+        start = text.find('['); end = text.rfind(']') + 1
+        items = _json.loads(text[start:end])
+        for p, item in zip(products, items):
+            if item.get('copy'):
+                p['copy'] = str(item['copy'])[:90]
+            p['rank_reason'] = str(item.get('rank_reason', ''))[:40]
+            p['vs_prev']     = str(item.get('vs_prev', ''))[:30]
+        _fill_fallback()   # TAIDE 少給幾筆時補齊
+        _log("BATCH_COPY", f"批次生成成功 {len(items)} 筆（1 次 TAIDE 呼叫）")
+    except Exception as e:
+        _log("BATCH_COPY", f"批次生成失敗，用 fallback：{e}")
+        _fill_fallback()
+    return products

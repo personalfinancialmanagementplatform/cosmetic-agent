@@ -113,7 +113,7 @@ def generate_copy(
 1. 只能使用允許宣稱詞句，絕對不能使用禁用詞句
 2. 不得出現「治療」「醫治」「消炎」「殺菌」「抗菌」「醫師推薦」等詞
 3. 文案要親切、貼近台灣年輕女性語氣
-4. 控制在 2-3 句話，不超過 80 字
+4. 控制在 2 句話內、60 字以內，務必以句號或驚嘆號完整收尾
 5. 必須符合使用者的膚質需求
 6. 只輸出文案內容，不要加任何說明或前綴"""
 
@@ -134,7 +134,7 @@ def generate_copy(
                     {"role": "system", "content": system_prompt},
                     {"role": "user",   "content": user_prompt},
                 ],
-                "max_tokens": 150,
+                "max_tokens": 220,
                 "temperature": 0.4,
             },
             timeout=180,

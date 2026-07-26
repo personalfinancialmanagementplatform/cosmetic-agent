@@ -1,267 +1,204 @@
-import json
-import re
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+"""
+Skin Report Tool — 膚況數據統計與文字報表渲染工具（無分數版）
+檔案路徑：tools/agent/tracking/report_tool.py
+"""
+from __future__ import annotations
 
-from models.taide_client import TaideClient
+from collections import Counter
+from datetime import date as Date
+from typing import List, Dict, Any, Optional
 
+from schemas.tracking_schema import (
+    ISSUE_LABELS,
+    ZONE_LABELS,
+    Issue,
+    SkinReport,
+    Zone,
+    ZoneStats,
+)
 
-class SkinInsightAgent:
-    """
-    LLM-driven Skin Insight Agent
+TREND_LABELS = {
+    "improving": "改善中 ↓",
+    "stable": "持平 →",
+    "worsening": "惡化中 ↑",
+}
 
-    負責：
-    1. 讀取使用者膚況紀錄
-    2. 交給 LLM 生成完整膚況觀察報告
-    3. 生成下一步追問
-    4. 避免醫療診斷與療效宣稱
+SYSTEM_PROMPT = """你是一位專業的皮膚護理顧問。請根據以下使用者的膚況統計數據，生成一段簡短且具體的總結與保養建議。
 
-    注意：
-    統計資料只當 context，不用 if-else 寫死結論。
-    """
+【膚況統計數據】
+{zones_summary}
+最需要注意部位：{worst_label}
 
-    def __init__(self, db, taide_client: Optional[TaideClient] = None):
-        self.db = db
-        self.taide = taide_client or TaideClient()
-
-    def generate_report(
-        self,
-        user_id: str,
-        period_days: int = 30,
-        user_question: Optional[str] = None
-    ) -> dict:
-        context = self.build_context(
-            user_id=user_id,
-            period_days=period_days
-        )
-
-        prompt = self.build_report_prompt(
-            context=context,
-            user_question=user_question
-        )
-
-        try:
-            raw = self.taide.chat(
-                [
-                    {
-                        "role": "system",
-                        "content": (
-                            "你是藥妝平台的 Skin Insight Agent。"
-                            "你要像專業但親切的美肌顧問，根據使用者的主觀膚況紀錄生成觀察報告。"
-                            "禁止醫療診斷、禁止說產品造成症狀、禁止宣稱療效。"
-                            "只輸出合法 JSON。"
-                        )
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                max_tokens=1600,
-                temperature=0.3
-            )
-
-            data = self.extract_json(raw)
-
-            if not data:
-                return self.fallback_report(context)
-
-            result = {
-                "ok": True,
-                "user_id": user_id,
-                "period_days": period_days,
-                "report": data,
-                "context_used": context,
-                "created_at": datetime.now(timezone.utc)
-            }
-
-            self.db["skin_insight_reports"].insert_one(result.copy())
-
-            result["_id"] = None
-            return result
-
-        except Exception as e:
-            return {
-                "ok": False,
-                "error": str(e),
-                "fallback": self.fallback_report(context)
-            }
-
-    def build_context(self, user_id: str, period_days: int) -> dict:
-        now = datetime.now(timezone.utc)
-        since = now - timedelta(days=period_days)
-
-        logs = list(
-            self.db["skin_logs"]
-            .find({
-                "user_id": user_id,
-                "created_at": {"$gte": since},
-                "status": "active"
-            })
-            .sort("created_at", 1)
-        )
-
-        product_sessions = list(
-            self.db["product_usage_sessions"]
-            .find({
-                "user_id": user_id,
-                "status": "active"
-            })
-        )
-
-        clean_logs = []
-
-        for log in logs:
-            clean_logs.append({
-                "created_at": str(log.get("created_at")),
-                "face_area": log.get("face_area"),
-                "condition": log.get("condition"),
-                "severity": log.get("severity"),
-                "note": log.get("note"),
-                "raw_user_input": log.get("raw_user_input"),
-                "linked_product_id": log.get("linked_product_id"),
-                "linked_product_name": log.get("linked_product_name"),
-                "confidence": log.get("confidence")
-            })
-
-        clean_products = []
-
-        for session in product_sessions:
-            clean_products.append({
-                "tracking_session_id": session.get("tracking_session_id"),
-                "product_id": session.get("product_id"),
-                "product_name": session.get("product_name"),
-                "start_date": str(session.get("start_date")),
-                "status": session.get("status")
-            })
-
-        return {
-            "user_id": user_id,
-            "period_days": period_days,
-            "skin_logs": clean_logs,
-            "product_sessions": clean_products,
-            "record_count": len(clean_logs)
-        }
-
-    def build_report_prompt(self, context: dict, user_question: Optional[str]) -> str:
-        return f"""
-你現在要根據以下使用者膚況紀錄，產生一份「肌膚觀察報告」。
-
-重要限制：
-- 這不是醫療診斷。
-- 不能說「你有某疾病」。
-- 不能說「某產品造成某症狀」。
-- 只能說「在某產品觀察期間，較常記錄到某感受」。
-- 可以提出保養觀察方向，但不能宣稱治療效果。
-- 要像 ChatGPT 一樣自然、有推理、有脈絡，不要像制式表格。
-- 報告要能給前端 UI 使用，所以輸出 JSON。
-- 如果資料不足，要明確說資料不足，並提出下一步該問什麼。
-- 請根據紀錄內容主動產生 insight，不要只做 count 統計。
-
-使用者問題：
-{user_question or "使用者想查看近期完整膚況觀察報告"}
-
-使用者資料：
-{json.dumps(context, ensure_ascii=False, indent=2)}
-
-請輸出 JSON，格式如下：
-
-{{
-  "report_title": "肌膚觀察報告",
-  "period_summary": {{
-    "headline": "一句話總結近期膚況",
-    "description": "用自然語言說明整體狀況",
-    "record_count": 0,
-    "confidence_note": "資料充足度說明"
-  }},
-  "skin_stability": {{
-    "score": 0,
-    "level": "stable / slightly_fluctuating / fluctuating / insufficient_data",
-    "explanation": "為什麼這樣判斷"
-  }},
-  "main_observations": [
-    {{
-      "title": "觀察重點標題",
-      "description": "具體說明",
-      "evidence": "根據哪些紀錄觀察到",
-      "risk_level": "low / medium / high / unknown"
-    }}
-  ],
-  "area_observations": [
-    {{
-      "area": "臉部區域",
-      "observation": "該區域常見狀況",
-      "suggested_tracking": "下一次可以怎麼觀察"
-    }}
-  ],
-  "product_observations": [
-    {{
-      "product_name": "產品名稱",
-      "observation": "使用期間的主觀紀錄關聯",
-      "safe_note": "不代表產品造成該狀況"
-    }}
-  ],
-  "possible_related_factors": [
-    {{
-      "factor": "可能相關因素，例如天氣、保養步驟、清潔強度、作息",
-      "reasoning": "為什麼值得觀察",
-      "confidence": "low / medium / high"
-    }}
-  ],
-  "next_questions": [
-    "下一輪最值得問使用者的一個問題"
-  ],
-  "next_actions": [
-    {{
-      "action_type": "continue_tracking / ask_follow_up / product_analysis / routine_review",
-      "label": "前端按鈕文字",
-      "description": "這個動作要做什麼"
-    }}
-  ],
-  "compliance_note": "本報告根據使用者主觀膚況紀錄生成，僅供個人保養觀察與追蹤參考，不構成醫療診斷、治療建議或產品療效保證。"
-}}
+【輸出要求】
+1. 必須使用台灣繁體中文。
+2. 語氣溫和專業。
+3. 輸出格式必須嚴格遵守：💡 AI 總結建議：[改善或重點部位建議]；[需要注意或惡化部位建議]。
+4. 字數控制在 60 字以內，直接輸出總結內容，不要包含多餘的前言或解釋。
 """
 
-    def extract_json(self, text: str) -> Optional[dict]:
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if not match:
-            return None
 
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return None
+def generate_taide_summary(llm_client: Any, report: SkinReport) -> str:
+    """使用傳入的 TAIDE llm_client 根據分析結果生成簡短總結建議"""
+    # 整理各區域的數據供 Prompt 使用
+    zone_details = []
+    for z in report.zones:
+        if z.record_count > 0:
+            z_label = ZONE_LABELS.get(z.zone, str(z.zone))
+            i_label = ISSUE_LABELS.get(z.top_issue, "狀況") if z.top_issue else "狀況"
+            t_label = TREND_LABELS.get(z.trend, "觀察中")
+            products_str = "、".join(z.products) if z.products else "無"
+            zone_details.append(
+                f"- {z_label}：主要問題為{i_label}，趨勢為{t_label}，搭配保養品：{products_str}"
+            )
 
-    def fallback_report(self, context: dict) -> dict:
-        return {
-            "ok": True,
-            "report": {
-                "report_title": "肌膚觀察報告",
-                "period_summary": {
-                    "headline": "目前紀錄仍不足，需要再累積一些觀察。",
-                    "description": "我已經看到一些膚況紀錄，但目前還不適合做太多推論。建議接下來持續記錄出現時間、部位、使用產品與感受強度。",
-                    "record_count": context.get("record_count", 0),
-                    "confidence_note": "資料量不足，僅能提供初步整理。"
-                },
-                "skin_stability": {
-                    "score": None,
-                    "level": "insufficient_data",
-                    "explanation": "紀錄數不足，暫不評分。"
-                },
-                "main_observations": [],
-                "area_observations": [],
-                "product_observations": [],
-                "possible_related_factors": [],
-                "next_questions": [
-                    "今天最明顯的膚況感受是偏乾、出油、悶黏、刺痛，還是痘痘粉刺？"
-                ],
-                "next_actions": [
-                    {
-                        "action_type": "continue_tracking",
-                        "label": "繼續記錄",
-                        "description": "累積更多膚況資料後再生成完整觀察。"
-                    }
-                ],
-                "compliance_note": "本報告根據使用者主觀膚況紀錄生成，僅供個人保養觀察與追蹤參考，不構成醫療診斷、治療建議或產品療效保證。"
-            }
-        }
+    zones_summary = "\n".join(zone_details)
+    worst_label = ZONE_LABELS.get(report.worst_zone, "無") if report.worst_zone else "無"
+
+    prompt = SYSTEM_PROMPT.format(
+        zones_summary=zones_summary,
+        worst_label=worst_label,
+    )
+
+    try:
+        # 透過 llm_client 呼叫 TAIDE
+        raw_res = llm_client.chat([{"role": "user", "content": prompt}])
+        return raw_res.strip()
+    except Exception as e:
+        # LLM 生成異常時的預設備援 (Fallback)
+        return "💡 AI 總結建議：請持續觀察膚況變化，重點部位建議加強局部護理與基礎保濕。"
+
+
+def build_report(
+    user_id: str,
+    records: List[Dict[str, Any]],
+    date_from: Date,
+    date_to: Date,
+    consecutive_days: int,
+    llm_client: Optional[Any] = None,
+) -> SkinReport:
+    """
+    根據歷史紀錄列表計算各區域的統計指標與趨勢，並生成 SkinReport 物件。
+    （此版本不再計算與呈現分數）
+    """
+    zones: List[ZoneStats] = []
+
+    for zone in Zone:
+        # 篩選屬於該區域的紀錄
+        recs = [r for r in records if r.get("zone") == zone.value]
+
+        if not recs:
+            zones.append(ZoneStats(zone=zone))
+            continue
+
+        # 1. 嚴重度統計（僅保留最高嚴重度供邏輯判斷，報告文字不顯示）
+        sevs = [r["severity"] for r in recs if r.get("severity") is not None]
+        avg_sev = round(sum(sevs) / len(sevs), 2) if sevs else None
+        max_sev = max(sevs) if sevs else None
+
+        # 2. 主要問題統計 (出現最多次的 Issue)
+        issues = [r["issue"] for r in recs if r.get("issue")]
+        top_issue = Issue(Counter(issues).most_common(1)[0][0]) if issues else None
+
+        # 3. 動態趨勢判斷
+        trend = _calculate_trend(recs)
+
+        # 4. 保養品彙整 (去重並排序)
+        products = sorted({p for r in recs for p in r.get("products", []) if p})
+
+        zones.append(
+            ZoneStats(
+                zone=zone,
+                record_count=len(recs),
+                top_issue=top_issue,
+                avg_severity=avg_sev,
+                max_severity=max_sev,
+                trend=trend,
+                products=products,
+            )
+        )
+
+    # 計算最需要注意的區域 (依嚴重度較高者判斷)
+    scored_zones = [z for z in zones if z.avg_severity is not None]
+    worst_zone = max(scored_zones, key=lambda z: z.avg_severity).zone if scored_zones else None
+
+    # 建立 SkinReport 物件
+    report = SkinReport(
+        user_id=user_id,
+        date_from=date_from,
+        date_to=date_to,
+        consecutive_days=consecutive_days,
+        zones=zones,
+        worst_zone=worst_zone,
+    )
+
+    # 若傳入 llm_client 則呼叫 TAIDE 生成總結文字並賦值
+    if llm_client is not None:
+        report.summary_text = generate_taide_summary(llm_client, report)
+
+    return report
+
+
+def render_report_text(report: SkinReport) -> str:
+    """
+    將 SkinReport 結構化資料格式化為繁體中文報表（不顯示任何分數）。
+    """
+    lines = [
+        f"📋 膚況分析表（{report.date_from} ~ {report.date_to}，連續 {report.consecutive_days} 天）",
+        "",
+    ]
+
+    # 分區成果顯示
+    for z in report.zones:
+        label = ZONE_LABELS.get(z.zone, str(z.zone))
+        if z.record_count == 0:
+            lines.append(f"◻️ {label}：這段期間沒有紀錄")
+            continue
+
+        issue_str = ISSUE_LABELS.get(z.top_issue, "膚況問題") if z.top_issue else "問題"
+        trend_str = TREND_LABELS.get(z.trend, "觀察中")
+
+        # 僅顯示：主要問題與變動趨勢（不帶任何數字分數）
+        lines.append(f"🔸 {label}：{issue_str}為主，{trend_str}")
+
+        if z.products:
+            lines.append(f"  搭配保養品：{'、'.join(z.products)}")
+
+    # 最需注意區域與 LLM 總結
+    if report.worst_zone:
+        lines.append("")
+        lines.append(f"⚠️ 最需要注意：{ZONE_LABELS.get(report.worst_zone, str(report.worst_zone))}")
+
+    if report.summary_text:
+        lines.append("")
+        lines.append(report.summary_text)
+
+    lines.append("")
+    lines.append("（本分析僅為紀錄趨勢整理，非醫療診斷；狀況持續或惡化建議諮詢皮膚科醫師）")
+
+    return "\n".join(lines)
+
+
+def _calculate_trend(recs: List[Dict[str, Any]]) -> str:
+    """計算特定區域首末日的嚴重度變動趨勢"""
+    valid_recs = [r for r in recs if r.get("severity") is not None and r.get("date")]
+    if not valid_recs:
+        return "stable"
+
+    by_date = sorted(valid_recs, key=lambda r: r["date"])
+    first_date, last_date = by_date[0]["date"], by_date[-1]["date"]
+
+    if first_date == last_date:
+        return "stable"
+
+    first_sevs = [r["severity"] for r in valid_recs if r["date"] == first_date]
+    last_sevs = [r["severity"] for r in valid_recs if r["date"] == last_date]
+
+    first_avg = sum(first_sevs) / len(first_sevs)
+    last_avg = sum(last_sevs) / len(last_sevs)
+
+    if last_avg < first_avg - 0.5:
+        return "improving"
+    elif last_avg > first_avg + 0.5:
+        return "worsening"
+    else:
+        return "stable"
