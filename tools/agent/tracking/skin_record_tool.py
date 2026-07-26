@@ -1,124 +1,158 @@
 """
-Skin Record Neo4j DB Tool
-檔案路徑：tools/agent/tracking/skin_record_tool.py
+Skin Record Tool（Neo4j 版 CRUD + 報表資格）
+連線一律讀環境變數：NEO4J_URI / NEO4J_USER / NEO4J_PASSWORD，不要硬編碼。
 """
+from __future__ import annotations
 
 import os
-from enum import Enum
-from typing import Dict, List, Optional, Any
-from pydantic import BaseModel, Field
-from neo4j import GraphDatabase
+import uuid
+from datetime import date as Date
+from typing import Any, Optional
 
 
-class FaceZoneEnum(str, Enum):
-    T_ZONE = "T_ZONE"           # T字部位：額頭、鼻樑、鼻翼、鼻頭
-    LEFT_CHEEK = "LEFT_CHEEK"   # 左臉頰區：左眼周、左臉頰
-    RIGHT_CHEEK = "RIGHT_CHEEK" # 右臉頰區：右眼周、右臉頰
-    CHIN = "CHIN"               # 下巴嘴周區：嘴唇周圍、人中、下巴
+def longest_recent_streak(dates: list[Date], today: Date) -> tuple[int, list[Date]]:
+    """從最近一筆往回數的連續 distinct 天數。
+    最近一筆必須是今天或昨天才算「進行中」，否則 streak=0。"""
+    if not dates:
+        return 0, []
+    dates = sorted(set(dates))
+    last = dates[-1]
+    if (today - last).days > 1:
+        return 0, []
+    streak = [last]
+    for d in reversed(dates[:-1]):
+        if (streak[-1] - d).days == 1:
+            streak.append(d)
+        else:
+            break
+    return len(streak), sorted(streak)
 
 
-class SeverityEnum(str, Enum):
-    MILD = "輕微"
-    MODERATE = "中度"
-    SEVERE = "嚴重"
+class SkinRecordStore:
+    """所有 Cypher 集中在這；tracking_agent 只呼叫方法。"""
 
+    SCHEMA = [
+        "CREATE CONSTRAINT skin_user_id IF NOT EXISTS FOR (u:User) REQUIRE u.user_id IS UNIQUE",
+        "CREATE CONSTRAINT skin_record_id IF NOT EXISTS FOR (r:SkinRecord) REQUIRE r.record_id IS UNIQUE",
+        "CREATE CONSTRAINT user_product_name IF NOT EXISTS FOR (p:UserProduct) REQUIRE p.name IS UNIQUE",
+    ]
 
-# 🚀 更新後的資料輸入結構
-class SkinRecordCreateInput(BaseModel):
-    user_id: str
-    issue: str = Field(..., description="肌膚問題，例如：暗沉、乾燥、長痘痘、泛紅")
-    zone: FaceZoneEnum = Field(..., description="發生位置")
-    severity: SeverityEnum = Field(..., description="嚴重程度：輕微、中度、嚴重")
-    severity_description: Optional[str] = Field(None, description="嚴重程度的詳細說明，例如：摸起來粗糙輕微脫皮")
-    occurrence_time: str = Field(..., description="什麼時候發生，例如：今天早上、昨天晚上")
-    duration: str = Field(..., description="發生多久/持續時間，例如：持續3天、約2小時")
-    products_used: Optional[List[str]] = Field(default_factory=list, description="使用的保養品或藥膏")
-
-
-class SkinRecordTool:
-    def __init__(self):
-        self.neo4j_uri = os.getenv("NEO4J_URI", "neo4j+s://d0b78ab0.databases.neo4j.io")
-        self.neo4j_user = os.getenv("NEO4J_USER", "neo4j")
-        self.neo4j_password = os.getenv("NEO4J_PASSWORD", "CaVJsgxF6c7nZRyodi8nQt5FRhnSbFy3c5uQcVFlwhA")
-        
+    def __init__(self, uri: str = None, user: str = None, password: str = None):
+        from neo4j import GraphDatabase  # lazy import，測試可用 FakeStore 取代
         self.driver = GraphDatabase.driver(
-            self.neo4j_uri,
-            auth=(self.neo4j_user, self.neo4j_password),
-            keep_alive=True
+            uri or os.environ["NEO4J_URI"],
+            auth=(user or os.environ["NEO4J_USER"],
+                  password or os.environ["NEO4J_PASSWORD"]),
         )
 
     def close(self):
         self.driver.close()
 
-    def create_skin_record_node(self, record_input: SkinRecordCreateInput) -> str:
-        """ [Tool] 將完整膚況紀錄寫入 Neo4j """
+    def init_schema(self):
+        with self.driver.session() as s:
+            for stmt in self.SCHEMA:
+                s.run(stmt)
+
+    # ---------- CRUD ----------
+
+    def create(self, user_id: str, rec: dict[str, Any]) -> str:
+        record_id = str(uuid.uuid4())
         cypher = """
         MERGE (u:User {user_id: $user_id})
-        MERGE (i:Issue {name: $issue})
-        MERGE (z:FaceZone {zone_id: $zone})
         CREATE (r:SkinRecord {
-            record_id: randomUUID(),
-            timestamp: datetime(),
-            date: date(),
-            severity: $severity,
-            severity_description: $severity_description,
-            occurrence_time: $occurrence_time,
-            duration: $duration,
-            products_used: $products_used,
-            is_deleted: false
+            record_id: $record_id, date: date($date),
+            issue: $issue, severity: $severity, zone: $zone,
+            onset_date: CASE WHEN $onset_date IS NULL THEN NULL ELSE date($onset_date) END,
+            duration_days: $duration_days, note: $note,
+            created_at: datetime(), updated_at: datetime()
         })
-        CREATE (u)-[:HAS_RECORD]->(r)
-        CREATE (r)-[:LOCATED_AT]->(z)
-        CREATE (r)-[:HAS_ISSUE]->(i)
-        RETURN r.record_id AS record_id
+        MERGE (u)-[:HAS_SKIN_RECORD]->(r)
+        WITH r
+        UNWIND $products AS pname
+          MERGE (p:UserProduct {name: pname})
+          MERGE (r)-[:USED_PRODUCT]->(p)
         """
-        with self.driver.session() as session:
-            result = session.run(
-                cypher,
-                user_id=record_input.user_id,
-                issue=record_input.issue,
-                zone=record_input.zone.value if isinstance(record_input.zone, Enum) else record_input.zone,
-                severity=record_input.severity.value if isinstance(record_input.severity, Enum) else record_input.severity,
-                severity_description=record_input.severity_description or "無特殊說明",
-                occurrence_time=record_input.occurrence_time,
-                duration=record_input.duration,
-                products_used=record_input.products_used or []
-            )
-            record = result.single()
-            return record["record_id"] if record else ""
+        with self.driver.session() as s:
+            s.run(cypher, user_id=user_id, record_id=record_id,
+                  date=str(rec["date"]), issue=rec["issue"],
+                  severity=rec["severity"], zone=rec["zone"],
+                  onset_date=str(rec["onset_date"]) if rec.get("onset_date") else None,
+                  duration_days=rec.get("duration_days"),
+                  note=rec.get("note", ""), products=rec.get("products") or [])
+        return record_id
 
-    def get_logged_days_count(self, user_id: str) -> int:
+    def query(self, user_id: str, date_from: Optional[str] = None,
+              date_to: Optional[str] = None, issue: Optional[str] = None,
+              zone: Optional[str] = None) -> list[dict]:
         cypher = """
-        MATCH (u:User {user_id: $user_id})-[:HAS_RECORD]->(r:SkinRecord)
-        WHERE r.is_deleted = false
-        RETURN count(DISTINCT r.date) AS logged_days
+        MATCH (u:User {user_id: $user_id})-[:HAS_SKIN_RECORD]->(r:SkinRecord)
+        WHERE ($date_from IS NULL OR r.date >= date($date_from))
+          AND ($date_to   IS NULL OR r.date <= date($date_to))
+          AND ($issue     IS NULL OR r.issue = $issue)
+          AND ($zone      IS NULL OR r.zone = $zone)
+        OPTIONAL MATCH (r)-[:USED_PRODUCT]->(p:UserProduct)
+        RETURN r, collect(p.name) AS products
+        ORDER BY r.date DESC, r.created_at DESC
         """
-        with self.driver.session() as session:
-            result = session.run(cypher, user_id=user_id)
-            record = result.single()
-            return record["logged_days"] if record else 0
+        with self.driver.session() as s:
+            rows = s.run(cypher, user_id=user_id, date_from=date_from,
+                         date_to=date_to, issue=issue, zone=zone)
+            out = []
+            for row in rows:
+                d = dict(row["r"])
+                for k in ("date", "onset_date"):
+                    if d.get(k) is not None:
+                        d[k] = d[k].to_native()
+                d.pop("created_at", None); d.pop("updated_at", None)
+                d["products"] = [p for p in row["products"] if p]
+                out.append(d)
+            return out
 
-    def query_4zone_aggregate_data(self, user_id: str) -> Dict[str, List[Dict[str, Any]]]:
-        cypher = """
-        MATCH (u:User {user_id: $user_id})-[:HAS_RECORD]->(r:SkinRecord)-[:LOCATED_AT]->(z:FaceZone),
-              (r)-[:HAS_ISSUE]->(i:Issue)
-        WHERE r.is_deleted = false
-        RETURN z.zone_id AS zone,
-               i.name AS issue,
-               count(r) AS frequency,
-               collect(r.severity) AS severities,
-               collect(r.severity_description) AS descriptions
+    def update(self, user_id: str, record_id: str, fields: dict[str, Any]) -> bool:
+        allowed = {"issue", "severity", "zone", "onset_date", "duration_days", "note", "date"}
+        sets, params = [], {"user_id": user_id, "record_id": record_id}
+        for k, v in fields.items():
+            if k not in allowed or v is None:
+                continue
+            if k in ("date", "onset_date"):
+                sets.append(f"r.{k} = date(${k})"); params[k] = str(v)
+            else:
+                sets.append(f"r.{k} = ${k}"); params[k] = v
+        if not sets:
+            return False
+        cypher = f"""
+        MATCH (:User {{user_id: $user_id}})-[:HAS_SKIN_RECORD]->(r:SkinRecord {{record_id: $record_id}})
+        SET {', '.join(sets)}, r.updated_at = datetime()
+        RETURN r.record_id AS id
         """
-        report_data = {"T_ZONE": [], "LEFT_CHEEK": [], "RIGHT_CHEEK": [], "CHIN": []}
-        with self.driver.session() as session:
-            result = session.run(cypher, user_id=user_id)
-            for row in result:
-                z_id = row["zone"]
-                if z_id in report_data:
-                    report_data[z_id].append({
-                        "issue": row["issue"],
-                        "frequency": row["frequency"],
-                        "severities": row["severities"],
-                        "descriptions": row["descriptions"]
-                    })
-        return report_data
+        with self.driver.session() as s:
+            return s.run(cypher, params).single() is not None
+
+    def delete(self, user_id: str, record_id: str) -> bool:
+        cypher = """
+        MATCH (:User {user_id: $user_id})-[:HAS_SKIN_RECORD]->(r:SkinRecord {record_id: $record_id})
+        DETACH DELETE r RETURN count(*) AS n
+        """
+        with self.driver.session() as s:
+            row = s.run(cypher, user_id=user_id, record_id=record_id).single()
+            return bool(row and row["n"] > 0)
+
+    # ---------- 報表資格 ----------
+
+    def distinct_dates(self, user_id: str) -> list[Date]:
+        cypher = """
+        MATCH (:User {user_id: $user_id})-[:HAS_SKIN_RECORD]->(r:SkinRecord)
+        RETURN DISTINCT r.date AS d ORDER BY d
+        """
+        with self.driver.session() as s:
+            return [row["d"].to_native() for row in s.run(cypher, user_id=user_id)]
+
+    def check_eligibility(self, user_id: str, today: Date = None, min_days: int = 5) -> dict:
+        today = today or Date.today()
+        streak, streak_dates = longest_recent_streak(self.distinct_dates(user_id), today)
+        return {
+            "eligible": streak >= min_days,
+            "consecutive_days": streak,
+            "days_needed": max(0, min_days - streak),
+            "streak_dates": [str(d) for d in streak_dates],
+        }
