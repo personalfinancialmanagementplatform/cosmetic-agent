@@ -25,11 +25,16 @@ from tools.agent.clarification_tool import (
 )
 from schemas.intent import IntentParseResult, IntentType, calculate_ambiguity_score
 from agents.root.global_memory import GlobalMemory
-from agents.product.product_agent import run as product_agent_run
+try:
+    from tools.a2a.productknowledge_orchestrator import run as product_agent_run
+    print("[INIT] 使用 A2A 包裝層（Gate + 知識庫補強）")
+except Exception as _e:
+    print(f"[WARNING] A2A 包裝層載入失敗，直呼 product_agent：{_e}")
+    from agents.product.product_agent import run as product_agent_run
 from tools.agent.input_guard import guard_input
 
 try:
-    from agents.knowledge.knowledge_agent import run as knowledge_agent_run
+    from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
 except Exception as e:
     print(f"[WARNING] knowledge_agent 載入失敗：{e}")
     def knowledge_agent_run(**kwargs):
@@ -41,6 +46,13 @@ except Exception as e:
     print(f"[WARNING] skin_tracking_agent 載入失敗：{e}")
     def skin_tracking_run(**kwargs):
         return {"reply": "好的！請問您現在有什麼膚況困擾？"}
+
+try:
+    from tools.a2a.skin_product_bridge import get_skin_context
+except Exception as _e:
+    print(f"[WARNING] skin_product_bridge 載入失敗：{_e}")
+    def get_skin_context(*a, **k):
+        return None
 
 load_dotenv()
 
@@ -103,8 +115,8 @@ def _analyze_pain_gain(user_input: str) -> dict:
     system_prompt = """你是台灣藥妝保養品小幫手。
 請從使用者的描述中，萃取以下資訊，用繁體中文輸出 JSON：
 {
-  "pain": "使用者目前的主要痛點或困擾（1-2句）",
-  "gain": "使用者希望達到的效果或期待（1-2句）",
+  "pain": "痛點描述，以「您」為主詞，禁止出現「使用者」三個字（1-2句）",
+  "gain": "期待描述，以「您」為主詞，禁止出現「使用者」三個字（1-2句）",
   "skin_summary": "膚質與膚況摘要（1句）",
   "key_concerns": ["主要訴求1", "主要訴求2"],
   "budget_hint": "預算線索（若有提到，否則為null）",
@@ -130,7 +142,11 @@ def _analyze_pain_gain(user_input: str) -> dict:
         start = text.find('{')
         end   = text.rfind('}') + 1
         if start != -1 and end > start:
-            return json.loads(text[start:end])
+            parsed = json.loads(text[start:end])
+            for k in ('pain', 'gain', 'skin_summary', 'special_notes'):
+                if isinstance(parsed.get(k), str):
+                    parsed[k] = parsed[k].replace('使用者', '您')
+            return parsed
     except Exception as e:
         print(f"[Pain&Gain] 分析失敗：{e}")
 
@@ -217,7 +233,7 @@ def _format_ranked_products(result: dict, pain_gain: dict, intent: IntentParseRe
         if rank_reason:
             reply += f"📌 推薦原因：{rank_reason}\n"
         if copy_text:
-            reply += f"💬 {_trim_to_sentence(copy_text, 90)}\n"
+            reply += f"💬 {_trim_to_sentence(copy_text, 120)}\n"
         if trending:
             reply += f"🔥 {trending}\n"
         if i > 0 and p.get('vs_prev'):
@@ -253,9 +269,10 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 1. 理解使用者的回饋重點
 2. 解釋調整後的排序邏輯
 3. 給出簡短的回應（不超過100字）
+【鐵則】只能提及「目前推薦排序」清單內的商品，嚴禁提及、編造清單外任何商品名稱或價格
 語氣親切，用繁體中文回覆。"""
 
-    product_names = "、".join([p['name'][:15] for p in products[:3]])
+    product_names = "、".join([f"{p['name'][:20]}(NT${p.get('price','?')})" for p in products[:5]])
     user_prompt   = f"""
 目前推薦排序：{product_names}
 使用者回饋：{user_feedback}
@@ -569,7 +586,7 @@ class RootAgentOrchestrator:
             reply += f"{i+1}. {p['name']}{partner_tag}\n"
             reply += f"   NT${p['price']}{budget_tag}｜主要成分：{ings}\n"
             if p.get('copy'):
-                reply += f"   {_trim_to_sentence(p.get('copy',''), 80)}\n"
+                reply += f"   {_trim_to_sentence(p.get('copy',''), 120)}\n"
             reply += "\n"
         reply += "💡 排序已綜合考量價格、成分與您的膚質訴求。"
         return reply
@@ -780,6 +797,20 @@ class RootAgentOrchestrator:
 
     def _do_dispatch(self, intent: IntentParseResult) -> dict:
         """分派並回傳"""
+        # A2A：膚況追蹤 context 併入訴求（有紀錄才生效）
+        skin_ctx = get_skin_context(self.memory.user_id)
+        if skin_ctx and skin_ctx.get('concern_hints'):
+            current = intent.model_dump()
+            added = [c for c in skin_ctx['concern_hints'] if c not in current.get('concern', [])]
+            if added:
+                current.setdefault('concern', []).extend(added)
+                try:
+                    intent = IntentParseResult(**current)
+                    self.state.intent = intent
+                    self._log("SKIN_A2A", f"膚況紀錄補入訴求：{added}")
+                except Exception as e:
+                    self._log("SKIN_A2A", f"併入失敗：{e}")
+
         reply = self._dispatch(intent)
         self.state.add_turn("assistant", reply)
         self.memory.update_from_intent(intent)

@@ -126,6 +126,10 @@ class KnowledgeSubAgent:
         intent_res = parse_intent(user_query=retrieval_query, model="openai/taide-12b")
         ordered_collections = knowledge_intent_parser.get_ordered_collections(retrieval_query)
 
+        # 🎯 依賴修正：risk_rules 需要 ingredient_info 才能查風險，永遠排最後執行
+        if "risk_rules" in ordered_collections:
+            ordered_collections = [c for c in ordered_collections if c != "risk_rules"] + ["risk_rules"]
+
         with self.neo4j_driver.session() as session:
             for col in ordered_collections:
                 print(f"🔄 [MAS Pipeline] 依序激活圖譜檢索任務: {col}")

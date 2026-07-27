@@ -91,7 +91,18 @@ def emit_recommend_shown(user_id: str, intent, products: list) -> dict:
             for i, p in enumerate(products[:5])
         ],
     }
-    return _fallback_write(user_id, "recommend_shown", payload)
+    event = {
+        "event_type":    "recommendation_shown",
+        "event_source":  "agent_trace",
+        "signal_type":   "system",
+        "agent_name":    "product_agent",
+        "category":      payload.get("product_category"),
+        "product_names": [pp["name"] for pp in payload.get("products", [])],
+        "product_ids":   [pp["id"] for pp in payload.get("products", []) if pp.get("id")],
+        "skin_concerns": payload.get("concern", []),
+        "metadata":      payload,
+    }
+    return _peer_write(user_id, event)
 
 
 def emit_rank_feedback(user_id: str, feedback_text: str, products: list, intent=None) -> dict:

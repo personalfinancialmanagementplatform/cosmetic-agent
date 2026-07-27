@@ -35,6 +35,7 @@ VALID_EVENT_TYPES = [
     "product_revisited",
 
     # 推薦回饋
+    "recommendation_shown",
     "recommendation_accepted",
     "recommendation_rejected",
     "recommendation_feedback",

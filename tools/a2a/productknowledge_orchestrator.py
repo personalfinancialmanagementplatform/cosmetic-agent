@@ -54,7 +54,7 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     try:
         knowledge_result = knowledge_agent_run(
             user_query=intent.raw_query,
-            is_a2a=False,
+            is_a2a=True,
             user_skin_type=skin_type,
         )
     except Exception as e:
