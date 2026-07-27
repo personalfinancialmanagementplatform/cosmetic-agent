@@ -97,3 +97,9 @@ class SkinReport(BaseModel):
     zones: list[ZoneStats]
     worst_zone: Optional[Zone] = None
     summary_text: str = ""
+
+class ExportSkinContextInput(BaseModel):
+    """膚況 Context A2A 出口的輸入（export_skin_context_tool 用）"""
+    user_id: str
+    period_days: int = 30
+    purpose: str = "product_recommendation"
