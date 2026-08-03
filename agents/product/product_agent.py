@@ -318,10 +318,42 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
         over_budget = sum(1 for p in candidates if (p.get('price') or 0) > budget_val)
         _log("STEP5", f"預算 {budget_val} 元，{over_budget} 筆超預算往後排")
 
+    # concern 匹配：商品名稱含訴求關鍵字 + graph suitable_concerns 命中
+    CONCERN_SYNONYM = {
+        '保濕': ['保濕', '補水', '鎖水', '水潤'],
+        '抗痘': ['抗痘', '痘', '粉刺'],
+        '控油': ['控油', '去油', '油光'],
+        '美白': ['美白', '亮白', '提亮', '淡斑'],
+        '舒敏': ['舒敏', '舒緩', '低敏', '溫和'],
+        '修護': ['修護', '修復', '屏障'],
+        '抗老': ['抗老', '緊緻', '撫紋', '彈力'],
+    }
+    suit_map = {}
+    for sc in graph_result.get('suitable_concerns', []):
+        pid = sc.get('product_id')
+        if pid:
+            suit_map.setdefault(pid, set()).add(str(sc.get('concern_name_zh', '')))
+
+    def _concern_hits(p):
+        hits = 0
+        name = p.get('name', '')
+        suits = suit_map.get(p['id'], set())
+        for c in concerns:
+            kws = CONCERN_SYNONYM.get(c, [c])
+            if any(kw in name for kw in kws):
+                hits += 1
+            if any(any(kw in s for kw in kws) for s in suits):
+                hits += 1
+        return hits
+
+    for p in candidates:
+        p['concern_hits'] = _concern_hits(p)
+
     candidates.sort(key=lambda p: (
         1 if p['id'] in warned_ids else 0,
         1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
         0 if p.get('is_partner') else 1,
+        -p.get('concern_hits', 0),
         -p.get('score', 0)
     ))
 
@@ -407,10 +439,10 @@ def _batch_generate_rank_content(products: list, skin_type: str, concerns: list,
         "禁用詞：治療、醫治、消炎、殺菌、抗菌、醫師推薦、消除痘痘。\n"
         f"使用者膚質：{skin_label}，訴求：{concern_str}。{warning_note}\n\n"
         "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
-        '{"copy": "推薦文案，40字內，親切口吻，以句號或驚嘆號完整收尾",\n'
-        ' "rank_reason": "為何排這名次，扣緊膚質訴求，20字內",\n'
-        ' "vs_prev": "與前一名的差異，15字內（第1名填空字串）"}\n'
-        "只輸出 JSON 陣列，不要任何其他文字。"
+        '{"copy": "推薦文案，50-70字，親切有記憶點，點出成分或使用情境，以句號或驚嘆號完整收尾",\n'
+        ' "rank_reason": "為何排這名次，扣緊膚質訴求與商品特點，30字內",\n'
+        ' "vs_prev": "與前一名相比的不同處（如更便宜/成分不同/質地不同），必須是比較句，不可重複任何文案內容，25字內，第1名填空字串"}\n'
+        "只輸出完整合法的 JSON 陣列（所有引號閉合、以]結尾），不要任何其他文字。"
     )
 
     try:
@@ -419,20 +451,92 @@ def _batch_generate_rank_content(products: list, skin_type: str, concerns: list,
             json={"model": "taide-12b",
                   "messages": [{"role": "system", "content": system_prompt},
                                {"role": "user", "content": product_block}],
-                  "max_tokens": 700, "temperature": 0.4},
+                  "max_tokens": 1400, "temperature": 0.3},
             timeout=150,
         )
         text  = resp.json()["choices"][0]["message"]["content"].strip()
         start = text.find('['); end = text.rfind(']') + 1
-        items = _json.loads(text[start:end])
+        try:
+            items = _json.loads(text[start:end])
+        except Exception:
+            import re as _re
+            items = []
+            for mm in _re.finditer(r'\{[^{}]*\}', text):
+                try:
+                    items.append(_json.loads(mm.group()))
+                except Exception:
+                    pass
+            if not items:
+                raise
         for p, item in zip(products, items):
             if item.get('copy'):
-                p['copy'] = str(item['copy'])[:90]
-            p['rank_reason'] = str(item.get('rank_reason', ''))[:40]
-            p['vs_prev']     = str(item.get('vs_prev', ''))[:30]
+                p['copy'] = str(item['copy'])[:120]
+            p['rank_reason'] = str(item.get('rank_reason', ''))[:50]
+            p['vs_prev']     = str(item.get('vs_prev', ''))[:40]
         _fill_fallback()   # TAIDE 少給幾筆時補齊
         _log("BATCH_COPY", f"批次生成成功 {len(items)} 筆（1 次 TAIDE 呼叫）")
     except Exception as e:
         _log("BATCH_COPY", f"批次生成失敗，用 fallback：{e}")
         _fill_fallback()
     return products
+
+
+if __name__ == '__main__':
+    from schemas.intent import (
+        IntentParseResult, IntentType, SkinType,
+        ProductCategory, TexturePreference
+    )
+
+    print("=== 測試 1：乾肌找保濕面膜（預算300）===")
+    r1 = run(IntentParseResult(
+        intent_type=IntentType.FIND_PRODUCT,
+        skin_type=SkinType.DRY,
+        concern=['保濕'],
+        product_category=ProductCategory.MASK,
+        texture_preference=TexturePreference.UNKNOWN,
+        query_expansion=['保濕', '補水', '鎖水', '乾燥', '面膜'],
+        raw_query='乾肌找保濕面膜，預算300以內',
+        ambiguity_score=0.1,
+        budget_range='300',
+    ))
+    for p in r1['products']:
+        tag  = "⭐" if p['is_partner'] else "  "
+        over = " 💸超預算" if p.get('over_budget') else ""
+        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}{over}")
+        print(f"     理由：{p.get('rank_reason','')} | vs前名：{p.get('vs_prev','')}")
+        print(f"     文案：{p.get('copy','')}")
+
+    print("\n=== 測試 2：敏感肌精華液（過濾維他命C）===")
+    r2 = run(IntentParseResult(
+        intent_type=IntentType.FIND_PRODUCT,
+        skin_type=SkinType.SENSITIVE,
+        concern=['舒敏', '保濕'],
+        product_category=ProductCategory.SERUM,
+        texture_preference=TexturePreference.UNKNOWN,
+        query_expansion=['敏感肌', '舒緩', '低刺激', '精華液'],
+        raw_query='敏感肌找舒緩精華液',
+        ambiguity_score=0.1,
+    ), disliked_ingredients=['維他命C'])
+    for p in r2['products']:
+        tag = "⭐" if p['is_partner'] else "  "
+        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}")
+        print(f"     文案：{p.get('copy','')}")
+
+    print("\n=== 測試 3：油性肌抗痘洗面乳 ===")
+    r3 = run(IntentParseResult(
+        intent_type=IntentType.FIND_PRODUCT,
+        skin_type=SkinType.OILY,
+        concern=['抗痘', '控油'],
+        product_category=ProductCategory.CLEANSER,
+        texture_preference=TexturePreference.UNKNOWN,
+        query_expansion=['痘痘', '粉刺', '控油', '出油', '洗面乳'],
+        raw_query='油性肌抗痘洗面乳',
+        ambiguity_score=0.05,
+    ))
+    for p in r3['products']:
+        tag = "⭐" if p['is_partner'] else "  "
+        print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}")
+        print(f"     文案：{p.get('copy','')}")
+
+    if _driver:
+        _driver.close()

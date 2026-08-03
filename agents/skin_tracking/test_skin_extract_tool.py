@@ -1,7 +1,7 @@
 # tools/agent/test_skin_extract_and_save_real.py
 """
 skin_extract_tool.py 與 skin_save_tool.py 的整合測試腳本。
-測試全流程：從空白草稿 {} 開始，經由 TAIDE 一次性抽取所有資訊，並直接呼叫 save_skin_record 存入 Neo4j。
+測試全流程：從空白草稿 [] 開始，經由 TAIDE 抽取資訊（支援多部位/多問題陣列），並呼叫 save_skin_record 存入 Neo4j。
 
 執行方式：
     python3 tools/agent/test_skin_extract_and_save_real.py
@@ -9,22 +9,21 @@ skin_extract_tool.py 與 skin_save_tool.py 的整合測試腳本。
 import os
 import sys
 
-# 🚀 動態找到專案根目錄 (/cosmetic-agent) 並加入 Python 搜尋路徑
+# 自動向上尋找專案根目錄並加入 sys.path
 current_dir = os.path.dirname(os.path.abspath(__file__))
-# 根據你的檔案位置向上推算根目錄
-project_root = os.path.abspath(os.path.join(current_dir, "../../../")) 
+project_root = os.path.abspath(os.path.join(current_dir, "../../"))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# 順序：先設定好路徑，再 import 專案模組
+# 接著再載入專案模組
 from models.taide_client import TaideClient
-from tools.agent.tracking.skin_ask_tool import generate_followup_question
+from tools.agent.tracking.skin_extract_tool import extract_skin_drafts_from_message
 from tools.agent.tracking.skin_save_tool import save_skin_record
 
 
 def run_extract_and_save_test():
     print("=" * 60)
-    print("Skin Tracking Agent — 空白草稿抽取 (TAIDE) + 自動連線存檔 (Neo4j) 測試")
+    print("Skin Tracking Agent — 空白草稿多部位抽取 (TAIDE) + 自動連線存檔 (Neo4j) 測試")
     print("=" * 60)
 
     TEST_USER_ID = "test_user_integration_01"
@@ -38,17 +37,17 @@ def run_extract_and_save_test():
         return
 
     # -------------------------------------------------------------
-    # 測試情境：原始草稿全部皆為空白 {}
+    # 測試情境：包含單部位與多部位輸入
     test_cases = [
         {
-            "name": "情境 1：單句包含部位、問題、持續天數與保養品",
+            "name": "情境 1：單句包含單一部位的問題與保養品",
             "msg": "我下巴最近長了幾顆痘痘，持續兩天了，有擦茶樹凝膠",
-            "draft": {}
+            "drafts": []
         },
         {
-            "name": "情境 2：單句包含泛紅與左臉頰部位",
-            "msg": "左臉頰有點泛紅過敏",
-            "draft": {}
+            "name": "情境 2：單句包含多部位與多問題拆解（下巴痘痘 + 額頭出油）",
+            "msg": "下巴長了幾顆痘痘持續2天，額頭也有點出油嚴重",
+            "drafts": []
         }
     ]
 
@@ -57,22 +56,27 @@ def run_extract_and_save_test():
         print(f"使用者輸入：「{case['msg']}」")
         
         try:
-            # 步驟 1：傳入空白草稿 {}，讓 TAIDE 從句子中直接抽取完整 JSON
-            extracted_draft = extract_skin_draft_from_message(real_llm, case['draft'], case['msg'])
-            print(f"Step 1 - LLM 抽取結果：\n  {extracted_draft}")
-
-            # 步驟 2：直接傳入 None 給 store，save_skin_record 會自動使用設定的 Neo4j 連線寫入
-            save_result = save_skin_record(store=None, user_id=TEST_USER_ID, draft_dict=extracted_draft)
-            print(f"Step 2 - Save Tool 寫入資料庫結果：")
-            print(f"  Record ID     : {save_result['record_id']}")
-            print(f"  System Message: {save_result['message']}")
-            print(f"  Quick Replies : {save_result['quick_replies']}\n")
+            # 步驟 1：傳入空白草稿列表 []，由 TAIDE 抽取結構化陣列 (List[Dict])
+            extracted_drafts = extract_skin_drafts_from_message(real_llm, case['drafts'], case['msg'])
+            print(f"Step 1 - LLM 抽取結果（共 {len(extracted_drafts)} 筆）：")
+            for idx, d in enumerate(extracted_drafts, 1):
+                print(f"  [草稿 {idx}]: {d}")
+ 
+            # 步驟 2：走訪所有抽出的草稿，分別透過 save_skin_record 存入 Neo4j
+            print("\nStep 2 - Save Tool 批次寫入資料庫結果：")
+            for idx, draft in enumerate(extracted_drafts, 1):
+                save_result = save_skin_record(store=None, user_id=TEST_USER_ID, draft_dict=draft)
+                print(f"  --- 草稿 {idx} ---")
+                print(f"  Record ID     : {save_result['record_id']}")
+                print(f"  System Message: {save_result['message']}")
+                print(f"  Quick Replies : {save_result['quick_replies']}")
+            print("\n")
 
         except Exception as e:
             print(f"❌ 流程執行失敗: {e}\n")
 
     print("=" * 60)
-    print("🎉 測試執行完畢！已驗證由 save_skin_record 自動連線並存入 Neo4j 資料庫。")
+    print("🎉 測試執行完畢！已驗證多部位抽取與批次連線存入 Neo4j 資料庫。")
     print("=" * 60)
 
 
