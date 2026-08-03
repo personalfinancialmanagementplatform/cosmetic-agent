@@ -1,8 +1,8 @@
 """
-Skin Tracking Agent v2 — 純 LLM / 狀態機版
+Skin Tracking Agent v2 — 純 LLM / 狀態機版 (支援多部位拆解與佇列依序追問)
 
 呼叫獨立 Tool:
-  - skin_extract_tool.py 進行訊息的 JSON 資訊擷取與草稿合併。
+  - skin_extract_tool.py 進行訊息的 JSON 資訊擷取與草稿合併 (支援單/多草稿)。
   - skin_save_tool.py 進行 Neo4j 資料庫寫入與連勝/報表資格檢查。
 
 所有使用者輸入的訊息皆經由 TAIDE 模型抽取語意與意圖，
@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date as Date, timedelta
+from typing import List, Dict, Any
 
 from agents.skin_tracking.prompts import (
     CONFIRM_QUICK_REPLIES,
@@ -36,7 +37,7 @@ from schemas.tracking_schema import (
     TrackIntent,
 )
 from tools.agent.tracking.skin_report_tool import build_report, render_report_text
-from tools.agent.tracking.skin_extract_tool import extract_skin_draft_from_message
+from tools.agent.tracking.skin_extract_tool import extract_skin_drafts_from_message
 from tools.agent.tracking.skin_save_tool import save_skin_record
 
 NTH_RE = re.compile(r"第\s*(\d+)\s*筆")
@@ -71,34 +72,59 @@ class SkinTrackingAgent:
         if nth and ss.last_listed:
             return self._handle_nth(ss, user_id, int(nth.group(1)), msg)
 
-        # 1) 呼叫獨立 Tool 交由 TAIDE 進行抽取與意圖判讀，並合併至草稿
-        ss.draft = extract_skin_draft_from_message(self.llm, ss.draft, msg)
-        draft = RecordDraft(**ss.draft)
+        # 1) 呼叫獨立 Tool 交由 TAIDE 進行抽取與意圖判讀，並合併至草稿列表
+        current_drafts = getattr(ss, "drafts", None) or ([ss.draft] if ss.draft else [])
+        extracted_drafts = extract_skin_drafts_from_message(self.llm, current_drafts, msg)
+        
+        # 同時寫回 ss.draft (第一筆) 與 ss.drafts (完整列表)，維護雙向相容性
+        ss.drafts = extracted_drafts
+        ss.draft = extracted_drafts[0] if extracted_drafts else {}
+
+        first_draft_obj = RecordDraft(**ss.draft)
 
         # 2) 意圖路由 (Intent Routing)
-        if draft.intent == TrackIntent.report:
+        if first_draft_obj.intent == TrackIntent.report:
             return self._do_report(ss, user_id)
 
-        if draft.intent == TrackIntent.query:
+        if first_draft_obj.intent == TrackIntent.query:
             return self._do_query(ss, user_id)
 
-        if draft.intent in (TrackIntent.delete, TrackIntent.update) and not ss.last_listed:
+        if first_draft_obj.intent in (TrackIntent.delete, TrackIntent.update) and not ss.last_listed:
             out = self._do_query(ss, user_id)
             out["reply"] += "\n\n要刪除或修改哪一筆呢？跟我說「第幾筆」即可。"
             return out
 
-        # 3) create / unknown → Slot 檢查與補全
-        missing = draft.missing_slots()
-        if missing:
+        # 3) 🚀【改動重點】：走訪 ss.drafts 佇列，找出「第一個缺少必填欄位」的草稿進行精準追問
+        target_draft = None
+        target_idx = 0
+
+        for idx, d_dict in enumerate(ss.drafts):
+            d_obj = RecordDraft(**d_dict)
+            if d_obj.missing_slots():
+                target_draft = d_obj
+                target_idx = idx
+                break
+
+        if target_draft:
+            missing = target_draft.missing_slots()
             slot = missing[0]
             ss.phase = "collect"
+            
+            # 若草稿多於 1 筆，在提示前加上「第 N 筆【部位】」標示，讓使用者清楚明白追問對象
+            zone_name = ZONE_LABELS.get(target_draft.zone, "") if target_draft.zone else ""
+            if len(ss.drafts) > 1:
+                prefix = f"關於第 {target_idx + 1} 筆【{zone_name}】的紀錄，" if zone_name else f"關於第 {target_idx + 1} 筆紀錄，"
+            else:
+                prefix = f"關於【{zone_name}】的紀錄，" if zone_name else ""
+
             return self._out(
                 ss,
-                SLOT_QUESTIONS[slot],
+                f"{prefix}{SLOT_QUESTIONS[slot]}",
                 quick_replies=SLOT_QUICK_REPLIES.get(slot, []),
             )
 
-        if ss.phase != "confirm" and not draft.products and ss.phase != "optional":
+        # 保養品可選追問檢查
+        if ss.phase != "confirm" and not first_draft_obj.products and ss.phase != "optional":
             ss.phase = "optional"
             return self._out(
                 ss,
@@ -106,7 +132,7 @@ class SkinTrackingAgent:
                 quick_replies=[{"label": "沒有", "value": "沒有"}],
             )
 
-        # 4) 欄位齊全或使用者已回應 confirm/cancel，由 confirm 卡片與執行邏輯處理
+        # 4) 所有草稿欄位皆齊全或已回應 confirm，進行確認卡片或批次寫入
         if ss.phase == "confirm":
             return self._execute_confirmed(ss, user_id)
 
@@ -130,13 +156,21 @@ class SkinTrackingAgent:
                 ss, "已更新紀錄！" if ok else "更新失敗，找不到這筆紀錄。", done=True
             )
 
-        # 🚀 呼叫獨立 Save Tool，負責推算發病日、寫入 Neo4j 與檢測連勝天數
-        save_result = save_skin_record(self.store, user_id, ss.draft)
+        # 🚀 呼叫獨立 Save Tool，批次存入 ss.drafts 中的所有草稿紀錄
+        save_messages = []
+        all_quick_replies = []
+
+        drafts_to_save = getattr(ss, "drafts", None) or [ss.draft]
+        for d in drafts_to_save:
+            save_result = save_skin_record(self.store, user_id, d)
+            save_messages.append(save_result["message"])
+            if save_result.get("quick_replies"):
+                all_quick_replies.extend(save_result["quick_replies"])
 
         return self._out(
             ss,
-            reply=save_result["message"],
-            quick_replies=save_result["quick_replies"],
+            reply="\n\n".join(save_messages),
+            quick_replies=all_quick_replies,
             done=True,
         )
 
@@ -204,8 +238,10 @@ class SkinTrackingAgent:
                 quick_replies=CONFIRM_QUICK_REPLIES,
             )
 
-        # 修改：呼叫 Tool 進行 JSON 抽取
-        extracted = extract_skin_draft_from_message(self.llm, {}, msg)
+        # 修改：呼叫 Tool 進行 JSON 陣列抽取，取第一筆結構化變更
+        extracted_list = extract_skin_drafts_from_message(self.llm, [], msg)
+        extracted = extracted_list[0] if extracted_list else {}
+
         fields = {
             k: v
             for k, v in extracted.items()
@@ -231,22 +267,32 @@ class SkinTrackingAgent:
     # ─── 輸出格式化 ───
 
     def _confirm_card(self, ss: SkinSession) -> dict:
-        d = RecordDraft(**ss.draft)
-        time_str = (
-            f"從 {d.onset_date} 開始"
-            if d.onset_date
-            else f"持續約 {d.duration_days} 天"
-            if d.duration_days is not None
-            else "—"
-        )
-        text = CONFIRM_TEMPLATE.format(
-            issue=ISSUE_LABELS.get(d.issue, "未知"),
-            zone=ZONE_LABELS.get(d.zone, "未知"),
-            severity=d.severity,
-            time=time_str,
-            products="、".join(d.products) if d.products else "無",
-        )
-        return self._out(ss, text, quick_replies=CONFIRM_QUICK_REPLIES)
+        drafts = getattr(ss, "drafts", None) or [ss.draft]
+        cards = []
+
+        for idx, d_dict in enumerate(drafts, 1):
+            d = RecordDraft(**d_dict)
+            time_str = (
+                f"從 {d.onset_date} 開始"
+                if d.onset_date
+                else f"持續約 {d.duration_days} 天"
+                if d.duration_days is not None
+                else "—"
+            )
+            card = CONFIRM_TEMPLATE.format(
+                issue=ISSUE_LABELS.get(d.issue, "未知"),
+                zone=ZONE_LABELS.get(d.zone, "未知"),
+                severity=d.severity,
+                time=time_str,
+                products="、".join(d.products) if d.products else "無",
+            )
+            if len(drafts) > 1:
+                cards.append(f"【紀錄 {idx}】\n{card}")
+            else:
+                cards.append(card)
+
+        final_text = "\n\n".join(cards)
+        return self._out(ss, final_text, quick_replies=CONFIRM_QUICK_REPLIES)
 
     @staticmethod
     def _safe_draft(d: dict) -> dict:
