@@ -21,12 +21,17 @@ type HistoryCardProps = {
   record: SkinHistoryRecord;
 };
 
-const regionIconText: Record<FaceRegion, string> = {
-  t_zone: "T",
-  left_cheek: "左",
-  right_cheek: "右",
-  chin: "下"
-};
+function RegionIllustration({ region }: { region: FaceRegion }) {
+  return (
+    <svg className={`history-region-illustration is-${region}`} viewBox="0 0 48 48" aria-hidden="true">
+      <path className="history-region-star-point point-top" d="M24 4 29 19 24 24 19 19 24 4Z" />
+      <path className="history-region-star-point point-right" d="m44 24-15 5-5-5 5-5 15 5Z" />
+      <path className="history-region-star-point point-bottom" d="m24 44-5-15 5-5 5 5-5 15Z" />
+      <path className="history-region-star-point point-left" d="m4 24 15-5 5 5-5 5-15-5Z" />
+      <circle className="history-region-star-center" cx="24" cy="24" r="2.2" />
+    </svg>
+  );
+}
 
 export function HistoryCard({
   record
@@ -68,8 +73,8 @@ export function HistoryCard({
             }
           >
             <div className="history-region-title">
-              <span>
-                {regionIconText[region.region]}
+              <span className="history-region-picture">
+                <RegionIllustration region={region.region} />
               </span>
 
               <div>

@@ -379,17 +379,33 @@ body::after {
 
 /* Face map shared */
 .face-map { width: min(360px, 100%); margin: 0 auto; text-align: center; }
-.face-map svg { width: 100%; height: auto; display: block; overflow: visible; }
+.face-map-stage { position: relative; width: 100%; aspect-ratio: 624 / 1039; }
+.face-map-stage img,
+.face-map-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.face-map-stage img { object-fit: contain; pointer-events: none; user-select: none; }
+.face-map-stage svg { overflow: visible; }
 .face-map.is-compact { width: min(310px, 100%); }
 .face-hair-back { fill: #765b4c; opacity: .95; }
 .face-base { fill: #fff1e5; stroke: #553f36; stroke-width: 5; }
 .face-hair-front { fill: #765b4c; }
 .face-hair-strand { fill: none; stroke: #553f36; stroke-width: 9; stroke-linecap: round; opacity: .58; }
-.face-region { stroke: rgba(85,63,54,.32); stroke-width: 2; cursor: pointer; transition: .18s ease; }
-.face-region:nth-of-type(5) { fill: rgba(173,141,185,.5); }
-.face-region:nth-of-type(6), .face-region:nth-of-type(7) { fill: rgba(112,170,152,.42); }
-.face-region:nth-of-type(8) { fill: rgba(200,173,149,.48); }
-.face-region:hover, .face-region.is-selected { filter: saturate(1.3) drop-shadow(0 5px 4px rgba(71,54,69,.15)); stroke: white; stroke-width: 5; }
+.face-region {
+  fill: rgba(238, 228, 241, .08);
+  stroke: rgba(135, 107, 147, .3);
+  stroke-width: 3;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .18s ease, fill .18s ease, filter .18s ease, stroke .18s ease;
+}
+.face-region:hover,
+.face-region.is-selected {
+  fill: rgba(212, 190, 220, .28);
+  filter: drop-shadow(0 10px 8px rgba(103,79,114,.2));
+  stroke: rgba(255,255,255,.92);
+  stroke-width: 5;
+  transform: translateY(-5px);
+}
 .face-brow, .face-eye, .face-nose, .face-mouth { fill: none; stroke: #553f36; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
 .face-nose { stroke-width: 3; }
 .face-mouth { stroke: #9b6f78; stroke-width: 3; }
@@ -773,48 +789,26 @@ body::after {
   isolation: isolate;
 }
 
-/*
-  雲朵底部主體。
-  不需要圖片，使用偽元素繪製。
-*/
+/* 單一路徑雲朵，避免圓形拼接產生內部交疊線。 */
 .record-count-cloud::before {
   content: "";
   position: absolute;
-  inset: 14px 7px 7px;
-  z-index: -2;
-  border: 3px solid rgba(239, 183, 198, .7);
-  border-radius: 48% 52% 46% 54% / 58% 55% 45% 42%;
-  background: rgba(255, 249, 250, .98);
-  box-shadow:
-    inset 0 0 0 4px rgba(255, 255, 255, .8),
-    0 5px 0 rgba(215, 155, 177, .18);
+  inset: 1px 2px 5px;
+  z-index: -1;
+  background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cdefs%3E%3ClinearGradient id='cloud' x1='60' y1='8' x2='60' y2='80' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23fff9fa'/%3E%3Cstop offset='1' stop-color='%23f6e3e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M23 76C11 76 4 67 4 55c0-14 10-24 24-25 4-11 16-18 29-15C65 5 79 3 90 10c10 7 15 19 12 31 9 2 14 9 14 18 0 10-7 17-18 17H23Z' fill='url(%23cloud)' stroke='%23efb7c6' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M23 76C11 76 4 67 4 55c0-14 10-24 24-25 4-11 16-18 29-15C65 5 79 3 90 10c10 7 15 19 12 31 9 2 14 9 14 18 0 10-7 17-18 17H23Z' fill='url(%23cloud)' stroke='%23ffffff' stroke-width='3.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  filter:
+    drop-shadow(0 3px 0 rgba(215, 155, 177, .2))
+    drop-shadow(0 8px 15px rgba(215, 155, 177, .08));
 }
 
-/*
-  雲朵上方的圓形凸起。
-  透過 box-shadow 複製出另外兩個圓。
-*/
+/* 陰影由主雲朵的 drop-shadow 產生，不再疊第二條外框。 */
 .record-count-cloud::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: 43px;
-  height: 43px;
-  left: 17px;
-  top: 2px;
-  border: 3px solid rgba(239, 183, 198, .7);
-  border-radius: 50%;
-  background: rgba(255, 249, 250, .98);
-  box-shadow:
-    38px 5px 0 -1px rgba(255, 249, 250, .98),
-    38px 5px 0 2px rgba(239, 183, 198, .7),
-    17px -3px 0 3px rgba(255, 249, 250, .98),
-    17px -3px 0 6px rgba(239, 183, 198, .7);
+  content: none;
 }
 
 /* 雲朵裡的大數字 */
 .record-count-cloud span {
-  margin-top: 9px;
+  margin-top: 0;
   font-size: 32px;
   font-weight: 900;
   line-height: 1;
@@ -825,12 +819,13 @@ body::after {
   font-size: 13px;
 }
 
-/* 雲朵裡的「相關紀錄」 */
+/* 雲朵裡的「記錄次數」 */
 .record-count-cloud small {
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--coffee-700);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
+  line-height: 1.1;
 }
 
 /* =========================================================
@@ -1387,7 +1382,9 @@ body::after {
   color: var(--lavender-700);
   font-size: 20px;      /* DAILY SKIN RECORD */
   font-weight: 900;
-  letter-spacing: 1.1px;
+  font-family: "OCR A Std", "Share Tech Mono", "Courier New", monospace;
+  letter-spacing: 2.1px;
+  text-shadow: 1px 1px 0 rgba(212, 190, 220, .75);
 }
 
 .history-record-heading h3 {
@@ -1428,14 +1425,15 @@ body::after {
 .history-region-card {
   min-width: 0;
   padding: 13px 14px;
-  border: 2px solid rgba(215, 155, 177, .25);
+  border: 2px solid rgba(212, 190, 220, .34);
   border-radius: 16px;
-  background: rgba(255, 244, 246, .6);
+  background: linear-gradient(135deg, rgba(255, 250, 250, .9), rgba(246, 239, 249, .76));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
 }
 
 .history-region-card.is-stable {
-  border-color: rgba(112, 170, 152, .25);
-  background: rgba(231, 245, 239, .56);
+  border-color: rgba(212, 190, 220, .34);
+  background: linear-gradient(135deg, rgba(255, 251, 250, .9), rgba(243, 238, 248, .76));
 }
 
 .history-region-title {
@@ -1446,23 +1444,38 @@ body::after {
 
 .history-region-title > span {
   flex: 0 0 auto;
-  width: 29px;
-  height: 29px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   border: 2px solid white;
-  border-radius: 10px;
-  background: var(--lavender-300);
+  border-radius: 13px;
+  background: rgba(255, 253, 248, .82);
   color: var(--lavender-900);
   box-shadow: 0 2px 0 rgba(103, 79, 114, .12);
-  font-size: 14px; /* 臉部區塊標籤*/
-  font-weight: 900;
+  overflow: hidden;
 }
 
 .history-region-card.is-stable
 .history-region-title > span {
-  background: var(--mint-200);
-  color: var(--coffee-700);
+  background: rgba(255, 253, 248, .82);
+  color: var(--lavender-900);
+}
+
+.history-region-illustration { width: 36px; height: 36px; }
+.history-region-star-point {
+  fill: rgba(255, 255, 255, .16);
+  stroke: var(--lavender-500);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.history-region-star-center { fill: var(--lavender-500); }
+.history-region-illustration.is-t_zone .point-top,
+.history-region-illustration.is-left_cheek .point-left,
+.history-region-illustration.is-right_cheek .point-right,
+.history-region-illustration.is-chin .point-bottom {
+  fill: #d9bddf;
+  stroke: var(--lavender-700);
 }
 
 .history-region-title h4 {

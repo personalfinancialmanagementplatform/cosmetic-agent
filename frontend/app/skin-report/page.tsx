@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 
 import { FaceMap } from "@/components/FaceMap";
 import { Icon } from "@/components/Icon";
@@ -268,7 +267,7 @@ export default function SkinReportPage() {
                   {selectedSummary.recordCount}
                   <b>次</b>
                 </span>
-                <small>相關紀錄</small>
+                <small>記錄次數</small>
               </div>
             </section>
 
@@ -349,26 +348,6 @@ export default function SkinReportPage() {
         不會被擠進上方首屏。
       */}
       <OverallSkinDiary/>
-
-      <section className="retro-frame conclusion-card">
-        <div className="conclusion-badge">
-          <Icon name="sparkle" />
-        </div>
-
-        <div>
-          <span>綜合評估</span>
-          <h2>
-            整體維持穩定，部分區域仍有反覆狀況，可以繼續透過每日紀錄觀察。
-          </h2>
-          <p>
-            報告中的可能原因只會使用使用者曾經提過或確認過的內容，不會自行判定。
-          </p>
-        </div>
-
-        <Link className="glossy-primary" href="/skin-record">
-          新增今日紀錄
-        </Link>
-      </section>
     </div>
   );
 }
