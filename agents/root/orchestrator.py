@@ -96,6 +96,8 @@ class ConversationState:
         self.turn_count: int = 0
         self.pain_gain: dict = {}       # Pain & Gain 分析結果
         self.last_products: list = []   # 上次推薦的商品列表
+        self.active_agent: str = None
+        self.agent_session: dict = {}
 
     def add_turn(self, role: str, content: str):
         self.history.append({"role": role, "content": content})
@@ -443,6 +445,43 @@ class RootAgentOrchestrator:
                 return intent
         return intent
 
+    def _handle_locked_skin_tracking(self, user_input: str) -> dict:
+        """Session Lock：直通膚況 Agent（tracking v2 介面：session/done/quick_replies）"""
+        self._log("SESSION_LOCK", "skin_tracking 會話中，直通子 agent")
+        try:
+            result = skin_tracking_run(
+                user_message=user_input,
+                user_id=self.memory.user_id,
+                session=self.state.agent_session or None,
+            )
+        except TypeError:
+            result = skin_tracking_run(user_message=user_input)
+        except Exception as e:
+            self._log("SESSION_LOCK", f"膚況 Agent 例外，釋放鎖：{e}")
+            self.state.active_agent = None
+            return {"reply": "膚況記錄暫時中斷了，請再試一次。",
+                    "quick_replies": [], "intent": {}, "stage": "skin_tracking_error"}
+
+        self.state.agent_session = result.get("session", self.state.agent_session)
+        is_done = result.get("done", False) or result.get("control") == "finish"
+
+        if is_done:
+            self._log("SESSION_LOCK", "記錄完成，釋放鎖")
+            self.state.active_agent = None
+            self.state.agent_session = {}
+            reply = result.get("reply", "膚況記錄完成！")
+            reply += "\n\n需要根據最新膚況推薦保養品嗎？"
+            return {"reply": reply,
+                    "quick_replies": [
+                        {"label": "根據膚況推薦", "value": "根據我的膚況推薦保養品"},
+                        {"label": "繼續記錄",     "value": "cycle_skin_tracking"},
+                    ],
+                    "intent": {}, "stage": "skin_tracking_done"}
+
+        return {"reply": result.get("reply", ""),
+                "quick_replies": result.get("quick_replies", []),
+                "intent": {}, "stage": "skin_tracking_active"}
+
     def _handle_cycle_action(self, action: str) -> dict:
         self._log("CYCLE", f"action={action}")
 
@@ -469,6 +508,9 @@ class RootAgentOrchestrator:
                 "stage": "cycle_reset",
             }
         elif action == "cycle_skin_tracking":
+            self.state.active_agent = "skin_tracking"
+            self.state.agent_session = {}
+            self._log("SESSION_LOCK", "進入 skin_tracking 會話鎖定")
             result = skin_tracking_run(user_message="開始記錄膚況")
             return {
                 "reply": result.get("reply", "好的！請問您現在有什麼膚況問題？"),
@@ -652,6 +694,9 @@ class RootAgentOrchestrator:
                 }
 
         # ── ② Cycle 指令 ──
+        if self.state.active_agent == "skin_tracking" and not user_input.startswith("cycle_"):
+            return self._handle_locked_skin_tracking(user_input)
+
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
 
