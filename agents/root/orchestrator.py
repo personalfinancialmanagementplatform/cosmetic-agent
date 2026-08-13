@@ -462,8 +462,18 @@ class RootAgentOrchestrator:
             return {"reply": "膚況記錄暫時中斷了，請再試一次。",
                     "quick_replies": [], "intent": {}, "stage": "skin_tracking_error"}
 
-        self.state.agent_session = result.get("session", self.state.agent_session)
         is_done = result.get("done", False) or result.get("control") == "finish"
+
+        # 防禦：子agent把slot回答誤判成報表查詢（回連續N天+done）
+        # → 不採信done、也「不保存」誤判輪的髒session（保留上輪乾淨狀態重答）
+        reply_text = str(result.get("reply", ""))
+        if is_done and "連續" in reply_text and "紀錄才能產出" in reply_text:
+            self._log("SESSION_LOCK", "偵測到子agent誤判(報表式done)，不釋放鎖、不保存髒session")
+            return {"reply": "不好意思剛剛沒聽清楚，請再回答一次上面的問題喔！",
+                    "quick_replies": [], "intent": {}, "stage": "skin_tracking_active"}
+
+        # 正常路徑才保存 session
+        self.state.agent_session = result.get("session", self.state.agent_session)
 
         if is_done:
             self._log("SESSION_LOCK", "記錄完成，釋放鎖")
@@ -510,10 +520,9 @@ class RootAgentOrchestrator:
         elif action == "cycle_skin_tracking":
             self.state.active_agent = "skin_tracking"
             self.state.agent_session = {}
-            self._log("SESSION_LOCK", "進入 skin_tracking 會話鎖定")
-            result = skin_tracking_run(user_message="開始記錄膚況")
+            self._log("SESSION_LOCK", "進入 skin_tracking 會話鎖定（引導語進場，不呼叫子agent）")
             return {
-                "reply": result.get("reply", "好的！請問您現在有什麼膚況問題？"),
+                "reply": "好的，我們來記錄今天的膚況！\n請描述想記錄的臉部部位與觀察到的狀況\n（例如：今天左臉頰有點乾還脫皮）",
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "skin_tracking_entry",
@@ -679,6 +688,9 @@ class RootAgentOrchestrator:
         self.state.add_turn("user", user_input)
         self._log("INPUT", f"turn={self.state.turn_count}, input={user_input!r}")
 
+        if self.state.active_agent == "skin_tracking" and not user_input.startswith("cycle_"):
+            return self._handle_locked_skin_tracking(user_input)
+
         # ── ① Input Guard（最前面）──
         # 按鈕指令（cycle_/confirm_/skip）不用檢查
         if not user_input.startswith(("cycle_", "confirm_")) and \
@@ -694,9 +706,6 @@ class RootAgentOrchestrator:
                 }
 
         # ── ② Cycle 指令 ──
-        if self.state.active_agent == "skin_tracking" and not user_input.startswith("cycle_"):
-            return self._handle_locked_skin_tracking(user_input)
-
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
 
