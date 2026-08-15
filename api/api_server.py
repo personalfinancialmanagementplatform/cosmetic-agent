@@ -28,9 +28,25 @@ def get_agent(user_id: str) -> RootAgentOrchestrator:
 
 
 class ChatRequest(BaseModel):
-    user_id: str = "anonymous"
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None   # 前端用 session_id，映射為 user_id
     message: str
     flow: Optional[str] = None
+
+    @property
+    def uid(self) -> str:
+        return self.user_id or self.session_id or "anonymous"
+
+
+def _stage_to_route(stage: str) -> str:
+    """把後端 stage 映射成前端的 RootRoute"""
+    if stage.startswith("skin_tracking"):
+        return "skin_record"
+    if stage.startswith(("clarification", "pain_gain")):
+        return "clarify"
+    if stage.startswith("guarded"):
+        return "clarify"
+    return "product_search"
 
 
 @app.get("/api/v1/health")
@@ -45,7 +61,7 @@ def welcome(user_id: str = "anonymous"):
 
 @app.post("/api/v1/chat")
 def chat(req: ChatRequest):
-    agent = get_agent(req.user_id)
+    agent = get_agent(req.uid)
     if req.flow == "skin_record" and agent.state.active_agent != "skin_tracking" \
             and not agent.state.history:
         agent.process("cycle_skin_tracking")
@@ -54,10 +70,16 @@ def chat(req: ChatRequest):
 
 @app.post("/api/chat/message")
 def chat_message(req: ChatRequest):
-    agent = get_agent(req.user_id)
-    if agent.state.active_agent != "skin_tracking":
-        agent.process("cycle_skin_tracking")
-    return agent.process(req.message)
+    """前端統一入口（她的 sendRootMessage 打這裡）：
+    交給 Root Agent 全流程處理，回傳附加 route/sessionId 相容前端型別"""
+    agent = get_agent(req.uid)
+    result = agent.process(req.message)
+    # 前端泡泡是純文字，清掉 markdown 粗體符號
+    if isinstance(result.get("reply"), str):
+        result["reply"] = result["reply"].replace("**", "")
+    result["route"] = _stage_to_route(result.get("stage", ""))
+    result["sessionId"] = req.uid
+    return result
 
 
 @app.post("/api/v1/session/clear")
@@ -308,3 +330,108 @@ def current_skin_report(user_id: str = "anonymous"):
         text = str(report)
     return {"ok": True, "eligible": True, "report_text": text,
             "report": report.model_dump() if hasattr(report, "model_dump") else report}
+
+
+# ══════════ 前端相容層：skin-records 她的payload / profile / checkin ══════════
+from datetime import datetime, timezone
+
+_REGION_TO_ZONE = {"t_zone": "t_zone", "left_cheek": "left_cheek",
+                   "right_cheek": "right_cheek", "chin": "chin"}
+_CONDITION_TO_ISSUE = {
+    "dryness": "dryness", "oiliness": "oiliness", "tightness": "dryness",
+    "redness_feeling": "redness", "roughness": "dryness",
+    "sticky_feeling": "oiliness", "stable": "stable",
+}
+
+class FrontendSkinRecord(BaseModel):
+    recordDate: Optional[str] = None
+    region: str
+    conditions: list[str]
+    severity: int
+    notes: str = ""
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+@app.post("/api/skin-records/frontend")
+def create_skin_record_frontend(req: FrontendSkinRecord):
+    """前端 SkinRecordPayload 直入口（欄位映射後走同一 save）"""
+    uid = req.user_id or req.session_id or "anonymous"
+    issue = _CONDITION_TO_ISSUE.get(req.conditions[0], req.conditions[0]) \
+            if req.conditions else "stable"
+    extra = "、".join(req.conditions[1:]) if len(req.conditions) > 1 else ""
+    note = req.notes + (f"（另有：{extra}）" if extra else "")
+    draft = {"intent": "create", "issue": issue,
+             "zone": _REGION_TO_ZONE.get(req.region, req.region),
+             "severity": req.severity, "note": note, "products": []}
+    try:
+        result = save_skin_record(get_store(), uid, draft)
+        return {"ok": True, **(result or {})}
+    except Exception as e:
+        raise HTTPException(500, f"存檔失敗：{e}")
+
+
+class ProfileForm(BaseModel):
+    name: str = ""
+    gender: str = ""
+    birthday: str = ""
+    email: str = ""
+    lineBound: bool = False
+    skinType: str = ""
+    allergens: list[str] = []
+    otherAllergen: str = ""
+    customerType: str = ""
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
+
+_SKINTYPE_MAP = {"油性肌": "oily", "乾性肌": "dry", "中性肌": "normal",
+                 "混合肌": "combination", "敏感肌": "sensitive"}
+
+
+@app.put("/api/user/profile")
+def save_profile(req: ProfileForm):
+    """存個人檔案 + 同步 Global Memory（膚質/過敏原→推薦過濾）"""
+    uid = req.user_id or req.session_id or "anonymous"
+    from database.cosmetic_db_router import db_router as db
+    doc = req.model_dump()
+    doc["user_id"] = uid
+    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
+    db["user_profiles"].update_one({"user_id": uid}, {"$set": doc}, upsert=True)
+
+    # 同步 Global Memory：膚質 + 過敏原→disliked_ingredients
+    try:
+        agent = get_agent(uid)
+        if req.skinType:
+            agent.memory.set('skin_type', _SKINTYPE_MAP.get(req.skinType, req.skinType))
+        allergens = list(req.allergens)
+        if req.otherAllergen:
+            allergens.append(req.otherAllergen)
+        if allergens:
+            agent.memory.set('disliked_ingredients', allergens)
+        agent.memory.save()
+    except Exception as e:
+        print(f"[profile] memory 同步失敗（不影響存檔）：{e}")
+    return {"ok": True}
+
+
+@app.get("/api/v1/profile")
+def get_profile(user_id: str = "anonymous"):
+    from database.cosmetic_db_router import db_router as db
+    doc = db["user_profiles"].find_one({"user_id": user_id}, {"_id": 0})
+    return {"ok": True, "profile": doc or {}}
+
+
+@app.post("/api/checkin")
+def daily_checkin(user_id: str = "anonymous", session_id: Optional[str] = None):
+    """每日簽到：日重複不重計，回累積點數"""
+    uid = user_id if user_id != "anonymous" else (session_id or "anonymous")
+    from database.cosmetic_db_router import db_router as db
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    col = db["daily_checkins"]
+    if col.find_one({"user_id": uid, "date": today}):
+        total = col.count_documents({"user_id": uid}) * 10
+        return {"points": total, "already": True}
+    col.insert_one({"user_id": uid, "date": today,
+                    "created_at": datetime.now(timezone.utc).isoformat()})
+    total = col.count_documents({"user_id": uid}) * 10
+    return {"points": total, "already": False}

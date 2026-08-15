@@ -242,6 +242,11 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     disliked_ingredients = disliked_ingredients or []
 
     query     = ' '.join(intent.query_expansion) if intent.query_expansion else intent.raw_query
+    # 品類詞強制注入（intent_parser 的 expansion 不一定帶品類，漏了會撈到隔壁品類）
+    _cat = intent.product_category.value
+    if _cat and _cat != '不明' and _cat not in query:
+        query = f"{query} {_cat} {_cat}"
+        _log("STEP1", f"品類詞注入：{_cat}")
     category  = intent.product_category.value if intent.product_category.value != "不明" else None
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else None
     concerns  = intent.concern or []

@@ -68,6 +68,14 @@ SAFETY_KEYWORDS = [
 ]
 
 
+_SYMPTOM_TO_CONCERN = {
+    "泛紅": "舒敏", "紅癢": "舒敏", "刺痛": "舒敏", "過敏": "舒敏",
+    "癢": "舒敏", "敏感": "舒敏", "脫皮": "修護", "乾燥": "保濕",
+    "很乾": "保濕", "緊繃": "保濕", "出油": "控油", "油光": "控油",
+    "痘": "抗痘", "粉刺": "抗痘", "暗沉": "美白", "斑": "美白",
+}
+
+
 def _trim_to_sentence(text: str, limit: int = 80) -> str:
     """截斷到 limit 內最後一個完整句子；找不到句尾標點就整句保留到 limit"""
     if not text or len(text) <= limit:
@@ -229,7 +237,7 @@ def _format_ranked_products(result: dict, pain_gain: dict, intent: IntentParseRe
 
         budget_tag = "（略超預算）" if p.get('over_budget') else ""
         reply += f"{label}{partner_tag}\n"
-        reply += f"**{p['name']}**\n"
+        reply += f"【{p['name']}】\n"
         reply += f"品牌：{p['brand']} | {p['category']} | NT${p['price']}{budget_tag}\n"
 
         if rank_reason:
@@ -418,10 +426,18 @@ class RootAgentOrchestrator:
             current['skin_type'] = self.memory.get('skin_type')
             self._log("MEMORY", f"補入膚質：{current['skin_type']}")
             changed = True
-        if not current['concern'] and self.memory.get('concerns'):
-            current['concern'] = self.memory.get('concerns')[-2:]
-            self._log("MEMORY", f"補入訴求：{current['concern']}")
-            changed = True
+        if not current['concern']:
+            # 新症狀優先：raw_query 含症狀詞就用症狀對應訴求，不拿舊記憶蓋
+            symptom_concerns = list({c for kw, c in _SYMPTOM_TO_CONCERN.items()
+                                     if kw in (current.get('raw_query') or '')})
+            if symptom_concerns:
+                current['concern'] = symptom_concerns
+                self._log("MEMORY", f"症狀快篩補訴求：{symptom_concerns}（優先於舊記憶）")
+                changed = True
+            elif self.memory.get('concerns'):
+                current['concern'] = self.memory.get('concerns')[-2:]
+                self._log("MEMORY", f"補入訴求：{current['concern']}")
+                changed = True
         if not current['budget_range'] and self.memory.get('budget_range'):
             current['budget_range'] = self.memory.get('budget_range')
             self._log("MEMORY", f"補入預算：{current['budget_range']}")
