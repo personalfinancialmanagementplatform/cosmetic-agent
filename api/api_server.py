@@ -2,7 +2,7 @@
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
@@ -388,37 +388,7 @@ _SKINTYPE_MAP = {"油性肌": "oily", "乾性肌": "dry", "中性肌": "normal",
                  "混合肌": "combination", "敏感肌": "sensitive"}
 
 
-@app.put("/api/user/profile")
-def save_profile(req: ProfileForm):
-    """存個人檔案 + 同步 Global Memory（膚質/過敏原→推薦過濾）"""
-    uid = req.user_id or req.session_id or "anonymous"
-    from database.cosmetic_db_router import db_router as db
-    doc = req.model_dump()
-    doc["user_id"] = uid
-    doc["updated_at"] = datetime.now(timezone.utc).isoformat()
-    db["user_profiles"].update_one({"user_id": uid}, {"$set": doc}, upsert=True)
 
-    # 同步 Global Memory：膚質 + 過敏原→disliked_ingredients
-    try:
-        agent = get_agent(uid)
-        if req.skinType:
-            agent.memory.set('skin_type', _SKINTYPE_MAP.get(req.skinType, req.skinType))
-        allergens = list(req.allergens)
-        if req.otherAllergen:
-            allergens.append(req.otherAllergen)
-        if allergens:
-            agent.memory.set('disliked_ingredients', allergens)
-        agent.memory.save()
-    except Exception as e:
-        print(f"[profile] memory 同步失敗（不影響存檔）：{e}")
-    return {"ok": True}
-
-
-@app.get("/api/v1/profile")
-def get_profile(user_id: str = "anonymous"):
-    from database.cosmetic_db_router import db_router as db
-    doc = db["user_profiles"].find_one({"user_id": user_id}, {"_id": 0})
-    return {"ok": True, "profile": doc or {}}
 
 
 @app.post("/api/checkin")
@@ -435,3 +405,10 @@ def daily_checkin(user_id: str = "anonymous", session_id: Optional[str] = None):
                     "created_at": datetime.now(timezone.utc).isoformat()})
     total = col.count_documents({"user_id": uid}) * 10
     return {"points": total, "already": False}
+from api.profile_api import (
+    create_profile_router,
+)
+
+app.include_router(
+    create_profile_router(get_agent)
+)
