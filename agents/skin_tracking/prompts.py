@@ -26,6 +26,14 @@ SLOT_QUICK_REPLIES = {
 # ---------- 保養品追問 ----------
 OPTIONAL_QUESTION = "有沒有正在使用什麼保養品或產品呢？可以直接跟我說產品名稱；如果沒有的話，回覆「沒有」就可以了。"
 
+# ---------- 穩定狀態確認 ----------
+STABILITY_CONFIRM_QUESTION = "你提到目前狀況差不多，想確認一下：你的意思是膚況維持穩定嗎？"
+
+STABILITY_CONFIRM_QUICK_REPLIES = [
+    {"label": "是，維持穩定", "value": "confirm_stable"},
+    {"label": "先只記錄", "value": "record_only"},
+]
+
 # ---------- 確認卡 ----------
 CONFIRM_TEMPLATE = """幫你整理一下這次的膚況紀錄：
 🔸 問題：{issue}
@@ -33,6 +41,7 @@ CONFIRM_TEMPLATE = """幫你整理一下這次的膚況紀錄：
 🔸 嚴重度：{severity}/5
 🔸 時間：{time}
 🔸 使用產品：{products}
+🔸 紀錄狀態：{record_status}
 
 請確認以上內容是否正確？回「確認」就會幫你記錄下來，或跟我說要修改哪個部分。"""
 

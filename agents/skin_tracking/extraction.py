@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from datetime import date as Date
+from enum import Enum
 from pathlib import Path
 from typing import Any, Literal, Optional, Protocol
 
@@ -26,7 +27,20 @@ EXTRACTION_INSTRUCTIONS = """你是膚況紀錄的語意抽取器。今日日期
 - severity：只填明確分數或可直接對應的 1 到 5 程度。
 - onset_date：依今日日期換算昨天、前天等相對日期，格式 YYYY-MM-DD。
 - duration_days：持續天數；products：有明確提到才列入；note：只放無法歸入其他欄位的重要補充。
+- stability_signal：
+  - 使用者明確肯定「穩定、維持穩定、一直都很穩定」才填 stable_explicit。
+  - 「還好、差不多、沒什麼變化」等可能表示穩定但不夠明確時，填 stable_ambiguous。
+  - 使用者明確說不穩定、變來變去時填 not_stable，避免把否定句誤判為穩定。
+  - 沒談到穩定性時保持 null。不要因為嚴重度低就推論為穩定。
 """
+
+
+class StabilitySignal(str, Enum):
+    """Message-local evidence; business status is decided outside the model."""
+
+    stable_explicit = "stable_explicit"
+    stable_ambiguous = "stable_ambiguous"
+    not_stable = "not_stable"
 
 
 class ExtractedSkinRecord(BaseModel):
@@ -42,6 +56,7 @@ class ExtractedSkinRecord(BaseModel):
     duration_days: Optional[int] = Field(default=None, ge=0)
     products: Optional[list[str]] = None
     note: Optional[str] = None
+    stability_signal: Optional[StabilitySignal] = None
 
 
 class SkinExtractionResult(BaseModel):

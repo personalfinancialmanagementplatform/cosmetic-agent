@@ -48,6 +48,7 @@ def test_terra_request_uses_structured_outputs():
                     "issue": "acne",
                     "zone": "chin",
                     "severity": 3,
+                    "stability_signal": "stable_explicit",
                 }
             ]
         }
@@ -65,6 +66,7 @@ def test_terra_request_uses_structured_outputs():
     assert request["input"] == "下巴長痘痘，大概 3 分"
     assert "2026-08-16" in request["instructions"]
     assert request["store"] is False
+    assert result.records[0].stability_signal == "stable_explicit"
 
 
 def test_missing_api_key_is_a_configuration_error():

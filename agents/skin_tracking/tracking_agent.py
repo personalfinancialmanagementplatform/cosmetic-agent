@@ -23,22 +23,41 @@ from agents.skin_tracking.prompts import (
     OPTIONAL_QUESTION,
     SLOT_QUESTIONS,
     SLOT_QUICK_REPLIES,
+    STABILITY_CONFIRM_QUESTION,
+    STABILITY_CONFIRM_QUICK_REPLIES,
 )
 from agents.skin_tracking.state import SkinSession
 from schemas.tracking_schema import (
     ISSUE_LABELS,
+    RECORD_STATUS_LABELS,
     ZONE_LABELS,
     RecordDraft,
+    RecordStatus,
+    StabilitySource,
     TrackIntent,
 )
 from tools.agent.tracking.skin_report_tool import build_report, render_report_text
-from tools.agent.tracking.skin_extract_tool import extract_skin_drafts_from_message
+from tools.agent.tracking.skin_extract_tool import (
+    extract_skin_drafts_from_message,
+    extract_skin_drafts_with_metadata,
+)
 from tools.agent.tracking.skin_save_tool import save_skin_record
 
 NTH_RE = re.compile(r"第\s*(\d+)\s*筆")
 MIN_REPORT_DAYS = 5
 CONFIRM_WORDS = {"確認", "確定", "是", "對", "好", "ok", "yes", "confirm_yes"}
 CANCEL_WORDS = {"取消", "算了", "不要", "停止", "離開", "cancel"}
+STABILITY_CONFIRM_WORDS = CONFIRM_WORDS | {"confirm_stable", "是，維持穩定", "維持穩定"}
+STABILITY_DECLINE_WORDS = {
+    "record_only",
+    "先只記錄",
+    "不是",
+    "否",
+    "不穩定",
+    "不確定",
+    "不知道",
+    "不要",
+}
 
 
 class ChatModel(Protocol):
@@ -80,6 +99,21 @@ class SkinTrackingAgent:
         ss = SkinSession.from_dict(session)
         msg = (user_message or "").strip()
         was_confirming_create = ss.phase == "confirm" and ss.pending_action is None
+        skip_stability_prompt = False
+
+        # Stability confirmation is independent from the final write confirmation.
+        if ss.phase == "stability_confirm":
+            if msg.lower() in STABILITY_CONFIRM_WORDS:
+                self._mark_stability_confirmed(ss)
+                self._clear_stability_confirmation(ss)
+                return self._continue_create_flow(ss)
+            if msg.lower() in STABILITY_DECLINE_WORDS:
+                self._clear_stability_confirmation(ss)
+                return self._continue_create_flow(ss)
+
+            # Any other reply is not consent. Keep recorded and process its content once.
+            self._clear_stability_confirmation(ss)
+            skip_stability_prompt = True
 
         if msg.lower() in CANCEL_WORDS:
             return self._out(ss, "已取消這次膚況操作。", done=True)
@@ -99,7 +133,8 @@ class SkinTrackingAgent:
 
         # The extractor reads only this message; the merge tool preserves prior slots.
         current_drafts = getattr(ss, "drafts", None) or ([ss.draft] if ss.draft else [])
-        extracted_drafts = extract_skin_drafts_from_message(self.extractor, current_drafts, msg)
+        extraction = extract_skin_drafts_with_metadata(self.extractor, current_drafts, msg)
+        extracted_drafts = extraction.drafts
 
         # 同時寫回 ss.draft (第一筆) 與 ss.drafts (完整列表)，維護雙向相容性
         ss.drafts = extracted_drafts
@@ -125,7 +160,21 @@ class SkinTrackingAgent:
             out["reply"] += "\n\n要刪除或修改哪一筆呢？跟我說「第幾筆」即可。"
             return out
 
-        # 3) 🚀【改動重點】：走訪 ss.drafts 佇列，找出「第一個缺少必填欄位」的草稿進行精準追問
+        if extraction.ambiguous_stability_indexes and not skip_stability_prompt:
+            ss.pending_stability_draft_indexes = extraction.ambiguous_stability_indexes
+            ss.phase = "stability_confirm"
+            return self._out(
+                ss,
+                STABILITY_CONFIRM_QUESTION,
+                quick_replies=STABILITY_CONFIRM_QUICK_REPLIES,
+            )
+
+        return self._continue_create_flow(ss)
+
+    def _continue_create_flow(self, ss: SkinSession) -> dict:
+        """Advance slot filling after extraction or stability resolution."""
+        first_draft_obj = RecordDraft(**ss.draft)
+
         target_draft = None
         target_idx = 0
 
@@ -166,6 +215,25 @@ class SkinTrackingAgent:
         # 4) 所有草稿欄位皆齊全或已回應 confirm，進行確認卡片或批次寫入
         ss.phase = "confirm"
         return self._confirm_card(ss)
+
+    @staticmethod
+    def _mark_stability_confirmed(ss: SkinSession) -> None:
+        """Apply agent-confirmed stability only to drafts named by the pending prompt."""
+        for index in ss.pending_stability_draft_indexes:
+            if not 0 <= index < len(ss.drafts):
+                continue
+            draft = {
+                **ss.drafts[index],
+                "record_status": RecordStatus.stable.value,
+                "stability_source": StabilitySource.agent_confirmed.value,
+            }
+            ss.drafts[index] = RecordDraft(**draft).model_dump(mode="json")
+        ss.draft = ss.drafts[0] if ss.drafts else {}
+
+    @staticmethod
+    def _clear_stability_confirmation(ss: SkinSession) -> None:
+        ss.pending_stability_draft_indexes = []
+        ss.phase = "collect"
 
     # ─── 執行與存取 ───
 
@@ -282,7 +350,16 @@ class SkinTrackingAgent:
         fields = {
             k: v
             for k, v in extracted.items()
-            if k in ("issue", "severity", "zone", "onset_date", "duration_days", "note")
+            if k in (
+                "issue",
+                "severity",
+                "zone",
+                "onset_date",
+                "duration_days",
+                "note",
+                "record_status",
+                "stability_source",
+            )
             and v not in (None, "", [])
         }
         if not fields:
@@ -322,6 +399,7 @@ class SkinTrackingAgent:
                 severity=d.severity,
                 time=time_str,
                 products="、".join(d.products) if d.products else "無",
+                record_status=RECORD_STATUS_LABELS[d.record_status],
             )
             if len(drafts) > 1:
                 cards.append(f"【紀錄 {idx}】\n{card}")

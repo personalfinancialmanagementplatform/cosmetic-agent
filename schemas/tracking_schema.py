@@ -1,14 +1,11 @@
-"""
-Skin Tracking Schema v2（取代舊 tracking_schema.py）
-TAIDE 輸出一律先過 Pydantic 驗證，驗證失敗視為抽取失敗。
-"""
+"""Validated domain models shared by the Skin Tracking feature."""
 from __future__ import annotations
 
 from datetime import date as Date
 from enum import Enum
 from typing import ClassVar, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Issue(str, Enum):
@@ -51,6 +48,22 @@ class TrackIntent(str, Enum):
     unknown = "unknown"
 
 
+class RecordStatus(str, Enum):
+    recorded = "recorded"
+    stable = "stable"
+
+
+class StabilitySource(str, Enum):
+    user_reported = "user_reported"
+    agent_confirmed = "agent_confirmed"
+
+
+RECORD_STATUS_LABELS = {
+    RecordStatus.recorded: "已記錄",
+    RecordStatus.stable: "穩定",
+}
+
+
 class RecordDraft(BaseModel):
     """slot-filling 草稿；None = 尚未取得"""
     intent: TrackIntent = TrackIntent.unknown
@@ -61,6 +74,8 @@ class RecordDraft(BaseModel):
     duration_days: Optional[int] = Field(None, ge=0)
     products: list[str] = Field(default_factory=list)
     note: str = ""
+    record_status: RecordStatus = RecordStatus.recorded
+    stability_source: Optional[StabilitySource] = None
 
     # 順序即追問順序
     REQUIRED: ClassVar[tuple[str, ...]] = ("issue", "zone", "severity")
@@ -77,6 +92,15 @@ class RecordDraft(BaseModel):
         if isinstance(v, str) and v.strip().isdigit():
             return int(v.strip())
         return v
+
+    @model_validator(mode="after")
+    def _keep_stability_fields_consistent(self):
+        """Stable records require provenance; ordinary records never retain it."""
+        if self.record_status == RecordStatus.stable and self.stability_source is None:
+            raise ValueError("stable records require stability_source")
+        if self.record_status == RecordStatus.recorded:
+            self.stability_source = None
+        return self
 
 
 class ZoneStats(BaseModel):

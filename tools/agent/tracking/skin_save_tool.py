@@ -47,6 +47,8 @@ def save_skin_record(
         "duration_days": d.duration_days,
         "products": d.products or [],
         "note": d.note or "",
+        "record_status": d.record_status.value,
+        "stability_source": d.stability_source.value if d.stability_source else None,
     })
 
     elig = store.check_eligibility(user_id, Date.today(), min_days=MIN_REPORT_DAYS)

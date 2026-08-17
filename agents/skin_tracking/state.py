@@ -19,14 +19,23 @@ class SkinSession:
     pending_action: Optional[str] = None
     pending_record_id: Optional[int] = None
     pending_fields: Optional[dict] = None
+    pending_stability_draft_indexes: list[int] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, session: Optional[dict]) -> "SkinSession":
         if not session:
             return cls()
         ss = cls()
-        for k in ("phase", "draft", "drafts", "last_listed", "pending_action",
-                  "pending_record_id", "pending_fields"):
+        for k in (
+            "phase",
+            "draft",
+            "drafts",
+            "last_listed",
+            "pending_action",
+            "pending_record_id",
+            "pending_fields",
+            "pending_stability_draft_indexes",
+        ):
             if k in session and session[k] is not None:
                 setattr(ss, k, session[k])
         return ss

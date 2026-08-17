@@ -64,6 +64,7 @@ class SkinRecordStore:
             issue: $issue, severity: $severity, zone: $zone,
             onset_date: CASE WHEN $onset_date IS NULL THEN NULL ELSE date($onset_date) END,
             duration_days: $duration_days, note: $note,
+            record_status: $record_status, stability_source: $stability_source,
             created_at: datetime(), updated_at: datetime()
         })
         MERGE (u)-[:HAS_SKIN_RECORD]->(r)
@@ -78,7 +79,9 @@ class SkinRecordStore:
                   severity=rec["severity"], zone=rec["zone"],
                   onset_date=str(rec["onset_date"]) if rec.get("onset_date") else None,
                   duration_days=rec.get("duration_days"),
-                  note=rec.get("note", ""), products=rec.get("products") or [])
+                  note=rec.get("note", ""), products=rec.get("products") or [],
+                  record_status=rec.get("record_status", "recorded"),
+                  stability_source=rec.get("stability_source"))
         return record_id
 
     def query(self, user_id: str, date_from: Optional[str] = None,
@@ -105,15 +108,29 @@ class SkinRecordStore:
                         d[k] = d[k].to_native()
                 d.pop("created_at", None); d.pop("updated_at", None)
                 d["products"] = [p for p in row["products"] if p]
+                d["record_status"] = d.get("record_status") or "recorded"
+                d["stability_source"] = d.get("stability_source")
                 out.append(d)
             return out
 
     def update(self, user_id: str, record_id: str, fields: dict[str, Any]) -> bool:
-        allowed = {"issue", "severity", "zone", "onset_date", "duration_days", "note", "date"}
+        allowed = {
+            "issue",
+            "severity",
+            "zone",
+            "onset_date",
+            "duration_days",
+            "note",
+            "date",
+            "record_status",
+            "stability_source",
+        }
         sets, params = [], {"user_id": user_id, "record_id": record_id}
         for k, v in fields.items():
             if k not in allowed or v is None:
                 continue
+            if k == "record_status" and v == "recorded":
+                sets.append("r.stability_source = NULL")
             if k in ("date", "onset_date"):
                 sets.append(f"r.{k} = date(${k})"); params[k] = str(v)
             else:

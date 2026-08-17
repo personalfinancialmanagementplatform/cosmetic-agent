@@ -59,7 +59,8 @@ class SkinRecordService:
         self.llm = llm
 
     def list_records(self, user_id: str, date_from=None, date_to=None, issue=None, zone=None):
-        return self.store.query(user_id, date_from, date_to, issue, zone)
+        records = self.store.query(user_id, date_from, date_to, issue, zone)
+        return [self._with_status_defaults(record) for record in records]
 
     def update_record(self, user_id: str, record_id: str, fields: dict) -> bool:
         return self.store.update(user_id, record_id, fields)
@@ -70,11 +71,14 @@ class SkinRecordService:
     def current_report(self, user_id: str, period_days: int = 14) -> dict:
         today = Date.today()
         eligibility = self.store.check_eligibility(user_id, today, min_days=5)
-        records = self.store.query(
-            user_id,
-            str(today - timedelta(days=period_days - 1)),
-            str(today),
-        )
+        records = [
+            self._with_status_defaults(record)
+            for record in self.store.query(
+                user_id,
+                str(today - timedelta(days=period_days - 1)),
+                str(today),
+            )
+        ]
         if not records:
             return {"eligibility": eligibility, "report": None, "records": []}
         report = build_report(
@@ -90,3 +94,11 @@ class SkinRecordService:
             "report": report.model_dump(mode="json"),
             "records": records,
         }
+
+    @staticmethod
+    def _with_status_defaults(record: dict) -> dict:
+        """Expose old records safely without mutating repository-owned objects."""
+        normalized = dict(record)
+        normalized["record_status"] = normalized.get("record_status") or "recorded"
+        normalized["stability_source"] = normalized.get("stability_source")
+        return normalized
