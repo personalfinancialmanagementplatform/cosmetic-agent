@@ -15,6 +15,19 @@ from schemas.tracking_schema import Issue, Zone
 DEFAULT_EXTRACTION_MODEL = "gpt-5.6-terra"
 DEFAULT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
+# Keep product-defined face boundaries separate from the general extraction prompt.
+ZONE_EXTRACTION_RULES = """部位 zone 規則：
+- 左右一律以使用者本人為準，不依鏡子、自拍畫面或螢幕方向反轉。
+- t_zone：T 字、額頭、眉心、鼻樑、鼻頭、鼻翼。
+- left_cheek：使用者本人的左臉頰、左顴骨、左眼周。
+- right_cheek：使用者本人的右臉頰、右顴骨、右眼周。
+- chin：人中、唇周、嘴周、嘴角、下巴。
+- 同一句提到同一 zone 的多個部位時合併為一筆；提到不同 zone 時拆成多筆 records。
+- 「兩頰、雙頰、兩邊臉頰」拆成 left_cheek 與 right_cheek 兩筆，即使 issue 相同也不可合併。
+- 只說「臉頰、眼周、全臉、整張臉」而未提供可判定區域的資訊時，zone 保持 null，交由對話追問，不可猜測。
+- 「鼻子旁邊、臉中央、法令紋、太陽穴、下顎線」邊界不明時，zone 保持 null；除非同一句另有明確部位資訊。
+"""
+
 EXTRACTION_INSTRUCTIONS = """你是膚況紀錄的語意抽取器。今日日期是 {today}。
 
 只根據使用者這一則訊息明確表達的內容填值；沒有提到的欄位保持 null，不猜測、不補值。
@@ -23,7 +36,7 @@ EXTRACTION_INSTRUCTIONS = """你是膚況紀錄的語意抽取器。今日日期
 映射規則：
 - intent：新增紀錄 create、查詢紀錄 query、修改紀錄 update、刪除紀錄 delete、分析報告 report。只有意圖明確時才填。
 - issue：痘痘/粉刺 acne、乾燥/脫皮 dryness、泛紅/紅腫 redness、出油 oiliness、搔癢 itching、斑點/痘疤/暗沉 dark_spot、其他 other。
-- zone：額頭/鼻子/T 字 t_zone、左臉頰 left_cheek、右臉頰 right_cheek、下巴/嘴周/人中 chin。
+""" + ZONE_EXTRACTION_RULES + """
 - severity：只填明確分數或可直接對應的 1 到 5 程度。
 - onset_date：依今日日期換算昨天、前天等相對日期，格式 YYYY-MM-DD。
 - duration_days：持續天數；products：有明確提到才列入；note：只放無法歸入其他欄位的重要補充。
