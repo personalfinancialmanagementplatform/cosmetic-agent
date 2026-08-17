@@ -59,7 +59,7 @@ class RecordDraft(BaseModel):
     zone: Optional[Zone] = None
     onset_date: Optional[Date] = None
     duration_days: Optional[int] = Field(None, ge=0)
-    products: list[str] = []
+    products: list[str] = Field(default_factory=list)
     note: str = ""
 
     # 順序即追問順序
@@ -86,7 +86,7 @@ class ZoneStats(BaseModel):
     avg_severity: Optional[float] = None
     max_severity: Optional[int] = None
     trend: Optional[str] = None  # improving | stable | worsening
-    products: list[str] = []
+    products: list[str] = Field(default_factory=list)
 
 
 class SkinReport(BaseModel):

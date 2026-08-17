@@ -1,7 +1,7 @@
 
 """
-離線測試：不需 Neo4j / TAIDE。
-FakeStore = in-memory 版 SkinRecordStore；FakeLLM = 依訊息回固定 JSON。
+離線測試：不需 Neo4j 或外部模型 API。
+FakeStore = in-memory 版 SkinRecordStore；StubExtractor = 固定的結構化抽取結果。
 執行：python test/test_skin_tracking_v2.py（在專案根目錄）
 """
 import sys, os
@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import uuid
 from datetime import date, timedelta
 
+from agents.skin_tracking.extraction import SkinExtractionResult
 from agents.skin_tracking.tracking_agent import SkinTrackingAgent
 from tools.agent.tracking.skin_record_tool import longest_recent_streak
 
@@ -46,29 +47,28 @@ class FakeStore:
                 "streak_dates": [str(d) for d in sd]}
 
 
-class FakeLLM:
-    def chat(self, messages, **kw):
-        prompt = messages[-1]["content"]
-        msg = prompt.split("訊息：")[-1]
-        if "統計" in prompt:
-            return "這五天你的T字部位痘痘狀況整體改善中，繼續保持。"
-        if "一直長痘痘" in msg:
-            return '{"intent":"create","issue":"acne"}'
-        if "額頭跟鼻子" in msg:
-            return '{"zone":"t_zone"}'
-        if "3分" in msg and "禮拜" in msg:
-            return '{"severity":3,"duration_days":7}'
-        if "改成4分" in msg:
-            return '{"intent":"update","severity":4}'
-        if "分析表" in msg:
-            return '{"intent":"report"}'
-        if "看我的紀錄" in msg:
-            return '{"intent":"query"}'
-        return "{}"
+class StubExtractor:
+    """Deterministic test double for the structured extraction boundary."""
+
+    def extract(self, message, *, today):
+        record = {}
+        if "一直長痘痘" in message:
+            record = {"intent": "create", "issue": "acne"}
+        elif "額頭跟鼻子" in message:
+            record = {"zone": "t_zone"}
+        elif "3分" in message and "禮拜" in message:
+            record = {"severity": 3, "duration_days": 7}
+        elif "改成4分" in message:
+            record = {"intent": "update", "severity": 4}
+        elif "分析表" in message:
+            record = {"intent": "report"}
+        elif "看我的紀錄" in message:
+            record = {"intent": "query"}
+        return SkinExtractionResult.model_validate({"records": [record]})
 
 
 def test_full_create_flow():
-    agent = SkinTrackingAgent(FakeLLM(), FakeStore())
+    agent = SkinTrackingAgent(StubExtractor(), FakeStore())
     r = agent.handle("我最近皮膚一直長痘痘", "u1")
     assert "部位" in r["reply"] and not r["done"], r
     r = agent.handle("額頭跟鼻子", "u1", r["session"])
@@ -83,7 +83,7 @@ def test_full_create_flow():
 
 
 def test_cancel():
-    agent = SkinTrackingAgent(FakeLLM(), FakeStore())
+    agent = SkinTrackingAgent(StubExtractor(), FakeStore())
     r = agent.handle("我最近皮膚一直長痘痘", "u1")
     r = agent.handle("算了", "u1", r["session"])
     assert r["done"], r
@@ -92,7 +92,7 @@ def test_cancel():
 
 def test_report_gate_and_generation():
     store = FakeStore()
-    agent = SkinTrackingAgent(FakeLLM(), store)
+    agent = SkinTrackingAgent(StubExtractor(), store)
     # 只有 3 天 → 擋下
     for i in range(3):
         store.create("u1", {"date": date.today() - timedelta(days=i), "issue": "acne",
@@ -112,7 +112,7 @@ def test_report_gate_and_generation():
 
 def test_query_update_delete():
     store = FakeStore()
-    agent = SkinTrackingAgent(FakeLLM(), store)
+    agent = SkinTrackingAgent(StubExtractor(), store)
     for i in range(2):
         store.create("u1", {"date": date.today() - timedelta(days=i), "issue": "acne",
                             "severity": 3, "zone": "t_zone", "products": []})
@@ -134,7 +134,7 @@ def test_query_update_delete():
 
 
 def test_initial_draft_from_root():
-    agent = SkinTrackingAgent(FakeLLM(), FakeStore())
+    agent = SkinTrackingAgent(StubExtractor(), FakeStore())
     # root 已抽到 issue=acne → 不重問問題類型，直接問部位
     r = agent.handle("開始記錄膚況", "u1", initial_draft={"issue": "acne", "note": "最近一直長痘痘"})
     assert "部位" in r["reply"], r

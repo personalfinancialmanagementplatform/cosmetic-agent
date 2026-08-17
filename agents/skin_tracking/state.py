@@ -14,6 +14,7 @@ class SkinSession:
 
     phase: str = "collect"
     draft: dict = field(default_factory=dict)
+    drafts: list[dict] = field(default_factory=list)
     last_listed: list = field(default_factory=list)
     pending_action: Optional[str] = None
     pending_record_id: Optional[int] = None
@@ -24,7 +25,7 @@ class SkinSession:
         if not session:
             return cls()
         ss = cls()
-        for k in ("phase", "draft", "last_listed", "pending_action",
+        for k in ("phase", "draft", "drafts", "last_listed", "pending_action",
                   "pending_record_id", "pending_fields"):
             if k in session and session[k] is not None:
                 setattr(ss, k, session[k])

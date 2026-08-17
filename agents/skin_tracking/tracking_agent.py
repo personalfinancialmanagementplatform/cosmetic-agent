@@ -1,12 +1,7 @@
-"""
-Skin Tracking Agent v2 — 純 LLM / 狀態機版 (支援多部位拆解與佇列依序追問)
+"""Skin Tracking conversation state machine.
 
-呼叫獨立 Tool:
-  - skin_extract_tool.py 進行訊息的 JSON 資訊擷取與草稿合併 (支援單/多草稿)。
-  - skin_save_tool.py 進行 Neo4j 資料庫寫入與連勝/報表資格檢查。
-
-所有使用者輸入的訊息皆經由 TAIDE 模型抽取語意與意圖，
-再依據草稿 (Draft) 的狀態執行對應的邏輯。
+Semantic extraction and persistence are injected boundaries. This module owns only
+dialogue state, intent routing and explicit confirmation before writes.
 
 root 呼叫方式：
     from agents.skin_tracking.tracking_agent import run as skin_tracking_run
@@ -17,11 +12,11 @@ root 呼叫方式：
 """
 from __future__ import annotations
 
-import json
 import re
 from datetime import date as Date, timedelta
-from typing import List, Dict, Any
+from typing import Protocol
 
+from agents.skin_tracking.extraction import SkinExtractionProvider
 from agents.skin_tracking.prompts import (
     CONFIRM_QUICK_REPLIES,
     CONFIRM_TEMPLATE,
@@ -42,15 +37,36 @@ from tools.agent.tracking.skin_save_tool import save_skin_record
 
 NTH_RE = re.compile(r"第\s*(\d+)\s*筆")
 MIN_REPORT_DAYS = 5
+CONFIRM_WORDS = {"確認", "確定", "是", "對", "好", "ok", "yes", "confirm_yes"}
+CANCEL_WORDS = {"取消", "算了", "不要", "停止", "離開", "cancel"}
+
+
+class ChatModel(Protocol):
+    """Optional text model used by report generation, not semantic extraction."""
+
+    def chat(self, messages: list[dict], **kwargs) -> str: ...
+
+
+class SkinRecordRepository(Protocol):
+    def create(self, user_id: str, rec: dict) -> str: ...
+    def query(self, user_id: str, date_from=None, date_to=None, issue=None, zone=None) -> list[dict]: ...
+    def update(self, user_id: str, record_id: str, fields: dict) -> bool: ...
+    def delete(self, user_id: str, record_id: str) -> bool: ...
+    def check_eligibility(self, user_id: str, today=None, min_days: int = 5) -> dict: ...
 
 
 class SkinTrackingAgent:
 
-    def __init__(self, llm, store):
-        """llm: 有 .chat(messages)->str 的 client（models.taide_client.TaideClient）
-        store: tools.agent.tracking.skin_record_tool.SkinRecordStore"""
-        self.llm = llm
+    def __init__(
+        self,
+        extractor: SkinExtractionProvider,
+        store: SkinRecordRepository,
+        report_model: ChatModel | None = None,
+    ):
+        """Dependencies are injected so the state machine stays deployment-neutral."""
+        self.extractor = extractor
         self.store = store
+        self.report_model = report_model
 
     # ─── 主入口：一輪對話 ───
 
@@ -63,22 +79,37 @@ class SkinTrackingAgent:
     ) -> dict:
         ss = SkinSession.from_dict(session)
         msg = (user_message or "").strip()
+        was_confirming_create = ss.phase == "confirm" and ss.pending_action is None
+
+        if msg.lower() in CANCEL_WORDS:
+            return self._out(ss, "已取消這次膚況操作。", done=True)
+
+        # 確認是有副作用操作的唯一入口；其他文字視為修正內容，重新抽取。
+        if ss.phase == "confirm" and msg.lower() in CONFIRM_WORDS:
+            return self._execute_confirmed(ss, user_id)
 
         if initial_draft and not ss.draft:
             ss.draft = self._safe_draft({**initial_draft, "intent": "create"})
+            ss.drafts = [ss.draft]
 
         # 特殊流程：列表中的「第N筆」刪除/修改（若已有歷史查詢列表）
         nth = NTH_RE.search(msg)
         if nth and ss.last_listed:
             return self._handle_nth(ss, user_id, int(nth.group(1)), msg)
 
-        # 1) 呼叫獨立 Tool 交由 TAIDE 進行抽取與意圖判讀，並合併至草稿列表
+        # The extractor reads only this message; the merge tool preserves prior slots.
         current_drafts = getattr(ss, "drafts", None) or ([ss.draft] if ss.draft else [])
-        extracted_drafts = extract_skin_drafts_from_message(self.llm, current_drafts, msg)
-        
+        extracted_drafts = extract_skin_drafts_from_message(self.extractor, current_drafts, msg)
+
         # 同時寫回 ss.draft (第一筆) 與 ss.drafts (完整列表)，維護雙向相容性
         ss.drafts = extracted_drafts
         ss.draft = extracted_drafts[0] if extracted_drafts else {}
+
+        # 確認卡上的自然語言修正仍屬於原本的新增操作，不應被「改成」誤判成歷史更新。
+        if was_confirming_create:
+            for draft in ss.drafts:
+                draft["intent"] = TrackIntent.create.value
+            ss.draft = ss.drafts[0]
 
         first_draft_obj = RecordDraft(**ss.draft)
 
@@ -133,9 +164,6 @@ class SkinTrackingAgent:
             )
 
         # 4) 所有草稿欄位皆齊全或已回應 confirm，進行確認卡片或批次寫入
-        if ss.phase == "confirm":
-            return self._execute_confirmed(ss, user_id)
-
         ss.phase = "confirm"
         return self._confirm_card(ss)
 
@@ -148,22 +176,30 @@ class SkinTrackingAgent:
                 ss,
                 "已刪除該筆紀錄。" if ok else "找不到這筆紀錄，可能已被刪除。",
                 done=True,
+                extra={"operation": {"type": "delete", "ok": ok, "record_id": ss.pending_record_id}},
             )
 
         if ss.pending_action == "update":
             ok = self.store.update(user_id, ss.pending_record_id, ss.pending_fields)
             return self._out(
-                ss, "已更新紀錄！" if ok else "更新失敗，找不到這筆紀錄。", done=True
+                ss,
+                "已更新紀錄！" if ok else "更新失敗，找不到這筆紀錄。",
+                done=True,
+                extra={"operation": {"type": "update", "ok": ok, "record_id": ss.pending_record_id}},
             )
 
         # 🚀 呼叫獨立 Save Tool，批次存入 ss.drafts 中的所有草稿紀錄
         save_messages = []
         all_quick_replies = []
+        saved_records = []
+        latest_eligibility = None
 
         drafts_to_save = getattr(ss, "drafts", None) or [ss.draft]
         for d in drafts_to_save:
             save_result = save_skin_record(self.store, user_id, d)
             save_messages.append(save_result["message"])
+            saved_records.append({"record_id": save_result["record_id"], **d})
+            latest_eligibility = save_result["eligibility"]
             if save_result.get("quick_replies"):
                 all_quick_replies.extend(save_result["quick_replies"])
 
@@ -172,6 +208,7 @@ class SkinTrackingAgent:
             reply="\n\n".join(save_messages),
             quick_replies=all_quick_replies,
             done=True,
+            extra={"records": saved_records, "eligibility": latest_eligibility},
         )
 
     def _do_report(self, ss: SkinSession, user_id: str) -> dict:
@@ -188,14 +225,14 @@ class SkinTrackingAgent:
         d_to = Date.fromisoformat(elig["streak_dates"][-1])
         recs = self.store.query(user_id, str(d_from), str(d_to))
 
-        # 🚀 直接傳入 self.llm，由 build_report 內部自動呼叫 TAIDE 生成 summary_text
+        # Report copy is a separate optional dependency from semantic extraction.
         report = build_report(
             user_id,
             recs,
             d_from,
             d_to,
             elig["consecutive_days"],
-            llm_client=self.llm,
+            llm_client=self.report_model,
         )
 
         return self._out(
@@ -219,7 +256,7 @@ class SkinTrackingAgent:
                 f"{ZONE_LABELS.get(r['zone'], r['zone'])}｜嚴重度 {r.get('severity', '—')}/5"
             )
         lines.append("\n要修改或刪除可以說「第2筆改成4分」「刪掉第3筆」。")
-        return self._out(ss, "\n".join(lines))
+        return self._out(ss, "\n".join(lines), extra={"records": recs})
 
     def _handle_nth(self, ss: SkinSession, user_id: str, n: int, msg: str) -> dict:
         if not (1 <= n <= len(ss.last_listed)):
@@ -238,8 +275,8 @@ class SkinTrackingAgent:
                 quick_replies=CONFIRM_QUICK_REPLIES,
             )
 
-        # 修改：呼叫 Tool 進行 JSON 陣列抽取，取第一筆結構化變更
-        extracted_list = extract_skin_drafts_from_message(self.llm, [], msg)
+        # Updates use the same structured extractor but only allow mutable record fields.
+        extracted_list = extract_skin_drafts_from_message(self.extractor, [], msg)
         extracted = extracted_list[0] if extracted_list else {}
 
         fields = {
@@ -323,21 +360,25 @@ class SkinTrackingAgent:
         return out
 
 
-# ─── Module-level run() ───
+# ─── 舊 Root 呼叫點的薄相容層（必須由組裝層先 configure） ───
 
 _agent: SkinTrackingAgent | None = None
 
 
-def _get_agent() -> SkinTrackingAgent:
+def configure(
+    extractor: SkinExtractionProvider,
+    store: SkinRecordRepository,
+    report_model: ChatModel | None = None,
+) -> SkinTrackingAgent:
+    """Configure the compatibility entrypoint from the application composition layer."""
     global _agent
-    if _agent is None:
-        from models.taide_client import TaideClient
-        from tools.agent.tracking.skin_record_tool import SkinRecordStore
-
-        _agent = SkinTrackingAgent(
-            TaideClient(base_url="http://localhost:8004"), SkinRecordStore()
-        )
+    _agent = SkinTrackingAgent(extractor, store, report_model)
     return _agent
+
+
+def reset_configuration() -> None:
+    global _agent
+    _agent = None
 
 
 def run(
@@ -346,4 +387,9 @@ def run(
     session: dict | None = None,
     initial_draft: dict | None = None,
 ) -> dict:
-    return _get_agent().handle(user_message, user_id, session, initial_draft)
+    if _agent is None:
+        raise RuntimeError(
+            "Skin Tracking 尚未設定。請由組裝層先呼叫 "
+            "agents.skin_tracking.tracking_agent.configure(extractor, store)。"
+        )
+    return _agent.handle(user_message, user_id, session, initial_draft)

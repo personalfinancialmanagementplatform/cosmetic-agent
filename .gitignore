@@ -4,6 +4,9 @@
 
 # 1. 擋下最致命的環境變數與真實密碼金鑰
 .env
+.env.*
+!.env.example
+!**/.env.example
 *.env
 secrets.json
 

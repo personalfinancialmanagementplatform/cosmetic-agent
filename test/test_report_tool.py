@@ -14,7 +14,7 @@ if project_root not in sys.path:
 
 from models.taide_client import TaideClient
 from schemas.tracking_schema import Issue, Zone
-from tools.agent.tracking.report_tool import build_report, render_report_text
+from tools.agent.tracking.skin_report_tool import build_report, render_report_text
 
 
 def test_report_tool_real():
