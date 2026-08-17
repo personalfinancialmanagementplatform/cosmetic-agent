@@ -6,15 +6,6 @@ export type RootRoute =
 
 export type FaceRegion = "t_zone" | "left_cheek" | "right_cheek" | "chin";
 
-export type SkinCondition =
-  | "dryness"
-  | "oiliness"
-  | "tightness"
-  | "redness_feeling"
-  | "roughness"
-  | "sticky_feeling"
-  | "stable";
-
 export interface RootAgentResponse {
   route: RootRoute;
   reply: string;
@@ -33,10 +24,20 @@ export interface ProfileForm {
   customerType: string;
 }
 
-export interface SkinRecordPayload {
-  recordDate: string;
-  region: FaceRegion;
-  conditions: SkinCondition[];
-  severity: number;
-  notes: string;
+export interface SkinTrackingQuickReply {
+  label: string;
+  value: string;
+}
+
+export interface SkinTrackingResponse {
+  reply: string;
+  quick_replies: SkinTrackingQuickReply[];
+  stage: string;
+  done: boolean;
+  data: {
+    records?: unknown[];
+    eligibility?: unknown;
+    report?: unknown;
+    operation?: unknown;
+  } | null;
 }

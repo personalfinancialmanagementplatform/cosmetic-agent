@@ -2,7 +2,7 @@ import type {
   ProfileForm,
   RootAgentResponse,
   RootRoute,
-  SkinRecordPayload
+  SkinTrackingResponse
 } from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -90,22 +90,33 @@ export async function submitDailyCheckin(token?: string): Promise<{ points: numb
   return (await response.json()) as { points: number };
 }
 
-export async function saveSkinRecord(
-  payload: SkinRecordPayload,
-  token?: string
-): Promise<void> {
-  if (USE_MOCK) {
-    await new Promise((resolve) => setTimeout(resolve, 360));
-    return;
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
   }
+}
 
-  const response = await fetch(`${API_BASE}/api/skin-records`, {
+export async function sendSkinTrackingMessage(
+  input: { message: string; sessionId: string },
+  token?: string
+): Promise<SkinTrackingResponse> {
+  const response = await fetch(`${API_BASE}/api/skin-tracking/message`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({
+      message: input.message,
+      session_id: input.sessionId
+    })
   });
-  if (!response.ok) throw new Error(`Skin record failed: ${response.status}`);
+  if (!response.ok) {
+    throw new ApiRequestError(response.status, `Skin Tracking request failed: ${response.status}`);
+  }
+  return (await response.json()) as SkinTrackingResponse;
 }

@@ -15,7 +15,7 @@ const featureCards: Array<{
   label: string;
 }> = [
   { title: "找產品", text: "根據膚況與需求，推薦適合你的產品", href: "/products", icon: "search", label: "PICK" },
-  { title: "膚況紀錄", text: "記錄今天的膚況，追蹤肌膚變化", href: "/skin-record", icon: "clipboard", label: "LOG" },
+  { title: "膚況紀錄", text: "記錄今天的膚況，追蹤肌膚變化", href: "/skin-record?message=開始記錄膚況", icon: "clipboard", label: "LOG" },
   { title: "膚況諮詢", text: "描述你的肌膚問題，讓我們協助整理", href: "/skin-consult", icon: "chat", label: "ASK" }
 ];
 
@@ -51,7 +51,9 @@ export default function HomePage() {
       }
 
       const target = routeMap[response.route];
-      router.push(`${target}?message=${encodeURIComponent(trimmed)}`);
+      const params = new URLSearchParams({ message: trimmed });
+      if (response.route === "skin_record") params.set("session_id", sessionId);
+      router.push(`${target}?${params.toString()}`);
     } catch {
       setAssistantMessage("目前連線不穩定，請稍後再試一次。");
     } finally {
