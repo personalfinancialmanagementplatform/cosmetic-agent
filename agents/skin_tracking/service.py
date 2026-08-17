@@ -81,6 +81,9 @@ class SkinRecordService:
         ]
         if not records:
             return {"eligibility": eligibility, "report": None, "records": []}
+        if not eligibility["eligible"]:
+            # Records remain visible, but analysis stays locked until five consecutive days.
+            return {"eligibility": eligibility, "report": None, "records": records}
         report = build_report(
             user_id=user_id,
             records=records,

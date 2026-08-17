@@ -2,6 +2,7 @@ import type {
   ProfileForm,
   RootAgentResponse,
   RootRoute,
+  SkinReportResponse,
   SkinTrackingResponse
 } from "@/types";
 
@@ -119,4 +120,23 @@ export async function sendSkinTrackingMessage(
     throw new ApiRequestError(response.status, `Skin Tracking request failed: ${response.status}`);
   }
   return (await response.json()) as SkinTrackingResponse;
+}
+
+export async function getCurrentSkinReport(
+  periodDays = 14,
+  token?: string
+): Promise<SkinReportResponse> {
+  const params = new URLSearchParams({ period_days: String(periodDays) });
+  const response = await fetch(
+    `${API_BASE}/api/skin-tracking/reports/current?${params.toString()}`,
+    {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: "no-store"
+    }
+  );
+  if (!response.ok) {
+    throw new ApiRequestError(response.status, `Skin report request failed: ${response.status}`);
+  }
+  return (await response.json()) as SkinReportResponse;
 }

@@ -9,7 +9,7 @@ from datetime import date
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from agents.skin_tracking.extraction import SkinExtractionResult
-from agents.skin_tracking.service import SkinTrackingService
+from agents.skin_tracking.service import SkinRecordService, SkinTrackingService
 from agents.skin_tracking.session_store import SkinSessionStore
 from agents.skin_tracking.tracking_agent import (
     SkinTrackingAgent,
@@ -128,8 +128,30 @@ def test_explicit_configuration():
     reset_configuration()
 
 
+def test_current_report_stays_locked_before_five_consecutive_days():
+    store = FakeStore()
+    store.create(
+        "u1",
+        {
+            "date": date.today(),
+            "issue": "acne",
+            "severity": 2,
+            "zone": "chin",
+            "products": [],
+        },
+    )
+
+    result = SkinRecordService(store).current_report("u1")
+
+    assert result["eligibility"]["eligible"] is False
+    assert result["eligibility"]["days_needed"] == 4
+    assert result["report"] is None
+    assert len(result["records"]) == 1
+
+
 if __name__ == "__main__":
     test_session_continues_until_confirmed()
     test_single_followup_keeps_all_multi_zone_drafts()
     test_explicit_configuration()
+    test_current_report_stays_locked_before_five_consecutive_days()
     print("SkinTrackingService tests passed")
