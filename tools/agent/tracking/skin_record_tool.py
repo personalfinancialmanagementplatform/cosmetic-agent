@@ -48,6 +48,10 @@ class SkinRecordStore:
     def close(self):
         self.driver.close()
 
+    def verify_connectivity(self):
+        """Check the configured Neo4j endpoint without running Cypher or writing data."""
+        self.driver.verify_connectivity()
+
     def init_schema(self):
         with self.driver.session() as s:
             for stmt in self.SCHEMA:
