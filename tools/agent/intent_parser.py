@@ -212,8 +212,9 @@ def parse_intent(
     for attempt in range(max_retries):
         try:
             if use_gpt:
-                # GPT：temperature=0 治抖動、json_object 保證合法 JSON
-                response = completion(
+                # GPT 走 openai SDK（LiteLLM 與 openai 2.x/pydantic 2.12 相容炸裂，繞過）
+                from openai import OpenAI
+                response = OpenAI().chat.completions.create(
                     model="gpt-4o-mini",
                     messages=messages,
                     temperature=0,
