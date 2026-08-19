@@ -1,10 +1,15 @@
 import requests
 import json
+import os
 
+from openai import OpenAI
 class KnowledgeIntentParser:
     def __init__(self):
-        # 🎯【核心修改 1】對齊妳們在 8001 埠架設的本地 TAIDE 轉接伺服器
-        self.api_url = "http://localhost:8000/v1/chat/completions"
+        self.client = OpenAI(
+            api_key=os.getenv("OPENAI_API_KEY", ""),
+        )
+
+        self.model = "gpt-5.6-terra"
 
     def get_ordered_collections(self, user_query: str) -> list:
         """
@@ -93,32 +98,68 @@ class KnowledgeIntentParser:
 
         請直接回傳以逗號分隔的名稱字串。
         格式規範：只能回傳名稱（例如：'risk_rules, skin_concerns, ingredients''), 禁止任何解釋、禁止吐出任何中文字、贅字、標點符號（逗號除外）或問候語。"""
-
-        payload = {
-            "model": "taide-12b",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"用戶問題：'{query}'"}
-            ],
-            "temperature": 0,
-            "max_tokens": 50
-        }
-
         try:
-            response = requests.post(self.api_url, json=payload, timeout=120)
-            print("STATUS:", response.status_code)
-            print("RAW:", response.text)   # ⭐️ 加這行
-
-
-            reply = response.json()["choices"][0]["message"]["content"].strip()
-            
-            clean_names = [name.strip().lower() for name in reply.split(",")]
-            print(f"🚦 [TAIDE 終極優化決策] 動態判定路由順序為：{clean_names}")
+            response = (
+                self.client
+                .chat
+                .completions
+                .create(
+                    model=self.model,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content":
+                                system_prompt,
+                        },
+                        {
+                            "role": "user",
+                            "content":
+                                f"用戶問題：'{query}'",
+                        },
+                    ],
+                    max_completion_tokens=200,
+                )
+            )
+        
+            reply = (
+                response
+                .choices[0]
+                .message
+                .content
+                or ""
+            ).strip()
+        
+            if not reply:
+                raise ValueError(
+                    "OpenAI 沒有回傳路由結果"
+                )
+        
+            clean_names = [
+                name.strip().lower()
+                for name in reply.split(",")
+            ]
+        
+            print(
+                "🚦 [OpenAI 路由決策] "
+                f"{clean_names}"
+            )
+        
             return clean_names
+
+        except Exception as error:
+            print(
+                "❌ OpenAI 路由判斷異常，"
+                "走安全保底順序："
+                f"{error}"
+            )
+        
+            return [
+                "risk_rules",
+                "skin_concerns",
+                "ingredients",
+            ]
+    
             
-        except Exception as e:
-            print(f"❌ TAIDE 判斷異常，走安全保底順序: {e}")
-            return ["risk_rules", "skin_concerns", "ingredients"]
 
 # 實例化工具
 knowledge_intent_parser = KnowledgeIntentParser()

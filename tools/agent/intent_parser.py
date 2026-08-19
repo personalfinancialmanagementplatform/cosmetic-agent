@@ -208,16 +208,27 @@ def parse_intent(
     })
 
     last_error = None
+    use_gpt = bool(os.getenv("OPENAI_API_KEY"))
     for attempt in range(max_retries):
         try:
-            response = completion(
-                model=model,
-                messages=messages,
-                temperature=0.1,
-                max_tokens=1000,
-                api_base=os.getenv("TAIDE_BASE_URL"),
-                api_key=os.getenv("TAIDE_API_KEY", "dummy"),
-            )
+            if use_gpt:
+                # GPT：temperature=0 治抖動、json_object 保證合法 JSON
+                response = completion(
+                    model="gpt-4o-mini",
+                    messages=messages,
+                    temperature=0,
+                    max_tokens=1000,
+                    response_format={"type": "json_object"},
+                )
+            else:
+                response = completion(
+                    model=model,
+                    messages=messages,
+                    temperature=0.1,
+                    max_tokens=1000,
+                    api_base=os.getenv("TAIDE_BASE_URL"),
+                    api_key=os.getenv("TAIDE_API_KEY", "dummy"),
+                )
             raw = response.choices[0].message.content.strip()
 
             if raw.startswith("```"):
@@ -242,6 +253,14 @@ def parse_intent(
         except (json.JSONDecodeError, ValidationError) as e:
             last_error = e
             print(f"[Attempt {attempt + 1}] 解析失敗: {e}")
+        except Exception as e:
+            # GPT 呼叫異常（額度/網路）→ 之後輪次降級 TAIDE
+            last_error = e
+            if use_gpt:
+                use_gpt = False
+                print(f"[intent] GPT 呼叫失敗，降級 TAIDE：{e}")
+            else:
+                print(f"[Attempt {attempt + 1}] TAIDE 呼叫失敗: {e}")
 
     print(f"重試全部失敗，回傳 unclear。最後錯誤: {last_error}")
     return IntentParseResult(

@@ -38,3 +38,4 @@ logs/
 **/.ipynb_checkpoints/
 *.swp
 *.save
+.ipynb_checkpoints/

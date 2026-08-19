@@ -1,3 +1,4 @@
+import os
 # tools/a2a/product_knowledge_gate.py
 import requests
 
@@ -24,7 +25,29 @@ class ProductKnowledgeGate:
         - decision=True  → 商品分析 Agent 應該用 is_a2a=True 呼叫 KnowledgeSubAgent
         - decision=False → 不需要，商品分析 Agent 自己處理就好
         """
+        if os.getenv("OPENAI_API_KEY"):
+            try:
+                return self._ask_gpt(user_query)
+            except Exception as e:
+                print(f"🧭 [Gate] GPT 失敗，降級 TAIDE：{e}")
         return self._ask_taide(user_query)
+
+    def _ask_gpt(self, query: str) -> dict:
+        from openai import OpenAI
+        client = OpenAI()
+        resp = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "你是判斷器。使用者的購物查詢若涉及成分安全、疑慮、禁忌、交互作用等需要專業知識庫的問題，回 YES；純商品搜尋回 NO。只回 YES 或 NO。"},
+                {"role": "user", "content": query},
+            ],
+            temperature=0,
+            max_tokens=5,
+        )
+        ans = resp.choices[0].message.content.strip().upper()
+        decision = ans.startswith("YES")
+        print(f"🧭 [Gate/GPT] 判斷：{ans} → is_a2a={decision}")
+        return {"decision": decision, "reason": f"GPT判斷:{ans}", "source": "gpt"}
 
     def _ask_taide(self, query: str) -> dict:
         """

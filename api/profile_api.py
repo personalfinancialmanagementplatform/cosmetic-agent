@@ -91,11 +91,15 @@ def create_profile_router(get_agent: Callable) -> APIRouter:
     @router.put("/api/user/profile")
     def save_profile(form: ProfileForm):
         uid = form.user_id or form.session_id or "anonymous"
-        from database.cosmetic_db_router import db_router as db
-        doc = form.model_dump()
-        doc["user_id"] = uid
-        doc["updated_at"] = datetime.now().isoformat()
-        db["user_profiles"].update_one({"user_id": uid}, {"$set": doc}, upsert=True)
+        from database.profile_repository import (
+            profile_repository,
+        )
+        
+        saved_profile = profile_repository.save_profile(
+            user_id=uid,
+            profile=form.model_dump(),
+        )
+        
 
         # 同步 Global Memory：膚質＋過敏原→推薦過濾
         try:
@@ -110,12 +114,28 @@ def create_profile_router(get_agent: Callable) -> APIRouter:
             agent.memory.save()
         except Exception as e:
             print(f"[profile_api] memory 同步失敗（不影響存檔）：{e}")
-        return {"ok": True}
+     
+        return {
+            "ok": True,
+            "profile": saved_profile,
+        }
+
 
     @router.get("/api/v1/profile")
-    def get_profile(user_id: str = "anonymous"):
-        from database.cosmetic_db_router import db_router as db
-        doc = db["user_profiles"].find_one({"user_id": user_id}, {"_id": 0})
-        return {"ok": True, "profile": doc or {}}
+    def get_profile(
+        user_id: str = "anonymous",
+    ):
+        from database.profile_repository import (
+            profile_repository,
+        )
+    
+        profile = profile_repository.get_profile(
+            user_id=user_id,
+        )
+    
+        return {
+            "ok": True,
+            "profile": profile or {},
+        }
 
     return router

@@ -5,10 +5,14 @@ sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
 from agents.skin_tracking.fastapi_integration import install_skin_tracking
+from tools.user.quiz_analysis_tool import (
+    get_quiz_questions,
+    record_quiz_result,
+)
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
 install_skin_tracking(app)
@@ -1183,3 +1187,45 @@ from api.profile_api import (
 app.include_router(
     create_profile_router(get_agent)
 )
+
+class QuizSubmitRequest(BaseModel):
+    user_id: str
+    selected_answers: Dict[str, str]
+    session_id: Optional[str] = None
+    message_id: Optional[str] = None
+
+@app.get("/api/quiz/questions")
+def get_customer_quiz_questions():
+    """
+    提供消費人格 Quiz 題目給前端。
+    """
+
+    questions = get_quiz_questions()
+
+    return {
+        "ok": True,
+        "questions": questions,
+    }
+
+
+@app.post("/api/quiz/submit")
+def submit_customer_quiz(
+    payload: QuizSubmitRequest
+):
+    """
+    接收完整 Quiz 答案，
+    產生 Quiz 分析結果，
+    並寫入：
+
+    1. user_behavior_events
+    2. user_quiz_results
+    """
+
+    result = record_quiz_result(
+        user_id=payload.user_id,
+        selected_answers=payload.selected_answers,
+        session_id=payload.session_id,
+        message_id=payload.message_id,
+    )
+
+    return result
