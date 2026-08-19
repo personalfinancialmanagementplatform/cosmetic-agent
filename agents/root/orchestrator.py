@@ -409,6 +409,8 @@ class RootAgentOrchestrator:
 
     def _get_cycle_replies(self, intent: IntentParseResult) -> list:
         category = intent.product_category.value
+        if category in ("不明", "", "None", None):
+            category = "品類"
         return [
             {"label": "看更多商品",         "value": "cycle_more",             "action": "more"},
             {"label": f"換個{category}",     "value": "cycle_change_category",  "action": "change_category"},
@@ -512,8 +514,33 @@ class RootAgentOrchestrator:
         self._log("CYCLE", f"action={action}")
 
         if action == "cycle_more":
+            if self.state.intent and self.state.last_products:
+                shown = [p.get('name') for p in self.state.last_products]
+                disliked = self.memory.get('disliked_ingredients', [])
+                try:
+                    result = product_agent_run(self.state.intent,
+                                               disliked_ingredients=disliked,
+                                               exclude_names=shown)
+                except TypeError:
+                    result = product_agent_run(self.state.intent,
+                                               disliked_ingredients=disliked)
+                    result['products'] = [p for p in result.get('products', [])
+                                          if p.get('name') not in shown]
+                more = result.get('products', [])
+                if more:
+                    self.state.last_products = more
+                    reply = "為您找到更多相關商品：\n\n" + _format_ranked_products(
+                        result, self.state.pain_gain, self.state.intent)
+                else:
+                    reply = "目前符合條件的商品都推薦給您了！\n可以試試「換搜尋條件」找不同方向的商品。"
+                return {
+                    "reply": reply,
+                    "quick_replies": self._get_cycle_replies(self.state.intent),
+                    "intent": self.state.intent.model_dump(),
+                    "stage": "cycle_more_results",
+                }
             return {
-                "reply": "為您找更多相關商品...",
+                "reply": "請先告訴我您想找什麼商品，我再為您搜尋更多喔！",
                 "quick_replies": self._get_cycle_replies(self.state.intent),
                 "intent": self.state.intent.model_dump(),
                 "stage": "cycle_more",

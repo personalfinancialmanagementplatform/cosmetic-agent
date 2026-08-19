@@ -21,6 +21,7 @@ from agents.skin_tracking.prompts import (
     CONFIRM_QUICK_REPLIES,
     CONFIRM_TEMPLATE,
     OPTIONAL_QUESTION,
+    SLOT_CARD_TITLES,
     SLOT_QUESTIONS,
     SLOT_QUICK_REPLIES,
     STABILITY_CONFIRM_QUESTION,
@@ -122,6 +123,16 @@ class SkinTrackingAgent:
         if ss.phase == "confirm" and msg.lower() in CONFIRM_WORDS:
             return self._execute_confirmed(ss, user_id)
 
+        # 🔧 collect 快徑：純數字回答（「1」「3分」）直填第一個缺 severity 的草稿，
+        # 免走 extract（GPT 對孤立數字抽不出 severity 會原地重問）。
+        # fullmatch 嚴格限定純數字——「3天前開始」這類含數字的 onset 回答不會誤觸。
+        if ss.phase == "collect" and re.fullmatch(r"[1-5]\s*分?", msg):
+            for _d in (ss.drafts or ([ss.draft] if ss.draft else [])):
+                if _d.get("severity") is None:
+                    _d["severity"] = int(msg[0])
+                    ss.draft = ss.drafts[0] if ss.drafts else _d
+                    return self._continue_create_flow(ss)
+
         if initial_draft and not ss.draft:
             ss.draft = self._safe_draft({**initial_draft, "intent": "create"})
             ss.drafts = [ss.draft]
@@ -167,6 +178,12 @@ class SkinTrackingAgent:
                 ss,
                 STABILITY_CONFIRM_QUESTION,
                 quick_replies=STABILITY_CONFIRM_QUICK_REPLIES,
+                cards=[
+                    self._choice_card(
+                        "確認膚況狀態",
+                        STABILITY_CONFIRM_QUICK_REPLIES,
+                    )
+                ],
             )
 
         return self._continue_create_flow(ss)
@@ -197,19 +214,28 @@ class SkinTrackingAgent:
             else:
                 prefix = f"關於【{zone_name}】的紀錄，" if zone_name else ""
 
+            options = SLOT_QUICK_REPLIES.get(slot, [])
             return self._out(
                 ss,
                 f"{prefix}{SLOT_QUESTIONS[slot]}",
-                quick_replies=SLOT_QUICK_REPLIES.get(slot, []),
+                quick_replies=options,
+                cards=[
+                    self._choice_card(
+                        SLOT_CARD_TITLES.get(slot, "請選擇"),
+                        options,
+                    )
+                ] if options else [],
             )
 
         # 保養品可選追問檢查
         if ss.phase != "confirm" and not first_draft_obj.products and ss.phase != "optional":
             ss.phase = "optional"
+            options = [{"label": "沒有", "value": "沒有"}]
             return self._out(
                 ss,
                 OPTIONAL_QUESTION,
-                quick_replies=[{"label": "沒有", "value": "沒有"}],
+                quick_replies=options,
+                cards=[self._choice_card("目前使用產品", options)],
             )
 
         # 4) 所有草稿欄位皆齊全或已回應 confirm，進行確認卡片或批次寫入
@@ -341,6 +367,7 @@ class SkinTrackingAgent:
                 ss,
                 f"確定要刪除第 {n} 筆紀錄嗎？回「確認」就刪除。",
                 quick_replies=CONFIRM_QUICK_REPLIES,
+                cards=[self._choice_card("確認刪除紀錄", CONFIRM_QUICK_REPLIES)],
             )
 
         # Updates use the same structured extractor but only allow mutable record fields.
@@ -376,16 +403,20 @@ class SkinTrackingAgent:
             ss,
             f"要把第 {n} 筆改成：{pretty}，對嗎？回「確認」就更新。",
             quick_replies=CONFIRM_QUICK_REPLIES,
+            cards=[self._choice_card("確認更新紀錄", CONFIRM_QUICK_REPLIES)],
         )
 
     # ─── 輸出格式化 ───
 
     def _confirm_card(self, ss: SkinSession) -> dict:
         drafts = getattr(ss, "drafts", None) or [ss.draft]
-        cards = []
+        text_cards = []
+        summary_cards = []
 
         for idx, d_dict in enumerate(drafts, 1):
             d = RecordDraft(**d_dict)
+            issue_label = ISSUE_LABELS.get(d.issue, "未知")
+            zone_label = ZONE_LABELS.get(d.zone, "未知")
             time_str = (
                 f"從 {d.onset_date} 開始"
                 if d.onset_date
@@ -393,21 +424,52 @@ class SkinTrackingAgent:
                 if d.duration_days is not None
                 else "—"
             )
-            card = CONFIRM_TEMPLATE.format(
-                issue=ISSUE_LABELS.get(d.issue, "未知"),
-                zone=ZONE_LABELS.get(d.zone, "未知"),
+            products_label = "、".join(d.products) if d.products else "無"
+            status_label = RECORD_STATUS_LABELS[d.record_status]
+            card_text = CONFIRM_TEMPLATE.format(
+                issue=issue_label,
+                zone=zone_label,
                 severity=d.severity,
                 time=time_str,
-                products="、".join(d.products) if d.products else "無",
-                record_status=RECORD_STATUS_LABELS[d.record_status],
+                products=products_label,
+                record_status=status_label,
             )
             if len(drafts) > 1:
-                cards.append(f"【紀錄 {idx}】\n{card}")
+                text_cards.append(f"【紀錄 {idx}】\n{card_text}")
             else:
-                cards.append(card)
+                text_cards.append(card_text)
 
-        final_text = "\n\n".join(cards)
-        return self._out(ss, final_text, quick_replies=CONFIRM_QUICK_REPLIES)
+            summary_cards.append(
+                {
+                    "type": "summary",
+                    "title": f"膚況紀錄 {idx}" if len(drafts) > 1 else "膚況紀錄確認",
+                    "fields": [
+                        {"label": "問題", "value": issue_label},
+                        {"label": "部位", "value": zone_label},
+                        {"label": "嚴重度", "value": f"{d.severity}/5"},
+                        {"label": "時間", "value": time_str},
+                        {"label": "使用產品", "value": products_label},
+                        {"label": "紀錄狀態", "value": status_label},
+                    ],
+                    "actions": CONFIRM_QUICK_REPLIES,
+                }
+            )
+
+        final_text = "\n\n".join(text_cards)
+        return self._out(
+            ss,
+            final_text,
+            quick_replies=CONFIRM_QUICK_REPLIES,
+            cards=summary_cards,
+        )
+
+    @staticmethod
+    def _choice_card(title: str, options: list[dict]) -> dict:
+        return {
+            "type": "choice",
+            "title": title,
+            "options": options,
+        }
 
     @staticmethod
     def _safe_draft(d: dict) -> dict:
@@ -423,12 +485,14 @@ class SkinTrackingAgent:
         ss: SkinSession,
         reply: str,
         quick_replies: list = None,
+        cards: list = None,
         done: bool = False,
         extra: dict = None,
     ) -> dict:
         out = {
             "reply": reply,
             "quick_replies": quick_replies or [],
+            "cards": cards or [],
             "stage": f"skin_tracking_{ss.phase}",
             "done": done,
             "session": None if done else ss.to_dict(),

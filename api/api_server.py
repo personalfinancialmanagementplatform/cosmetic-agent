@@ -8,6 +8,17 @@ from pydantic import BaseModel
 from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
+
+# ── skin_tracking 新架構組裝（同學的 composition 層）──
+try:
+    from agents.skin_tracking.composition import build_skin_tracking_from_env
+    from agents.skin_tracking import tracking_agent as _skin_ta
+    _skin_components = build_skin_tracking_from_env(
+        env_file='/var/lib/jenkins/tomod/cosmetic-agent/.env')
+    _skin_ta.configure(_skin_components.extractor, _skin_components.store)
+    print("[INIT] skin_tracking 組裝完成（composition 層）")
+except Exception as _e:
+    print(f"[WARNING] skin_tracking 組裝失敗（膚況功能將不可用）：{_e}")
 from agents.skin_tracking.fastapi_integration import install_skin_tracking
 from tools.user.quiz_analysis_tool import (
     get_quiz_questions,
@@ -32,6 +43,74 @@ def get_agent(user_id: str) -> RootAgentOrchestrator:
     if user_id not in _sessions:
         _sessions[user_id] = RootAgentOrchestrator(user_id=user_id)
     return _sessions[user_id]
+def get_agent_with_profile(
+    user_id: str,
+) -> RootAgentOrchestrator:
+    """
+    取得 Agent 前，從 Neo4j 載入使用者 Profile。
+
+    Neo4j 是 Profile 的正式資料來源；
+    Agent Memory 負責讓本次回答考量膚質與過敏原。
+    """
+    if (
+        not user_id
+        or user_id == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少 user_id 或 session_id",
+        )
+
+    agent = get_agent(user_id)
+
+    try:
+        from database.profile_repository import (
+            profile_repository,
+        )
+
+        profile = profile_repository.get_profile(
+            user_id=user_id,
+        )
+
+        if profile:
+            skin_type = profile.get(
+                "skinType",
+                "",
+            )
+
+            allergens = profile.get(
+                "allergens",
+                [],
+            ) or []
+
+            agent.memory.set(
+                "skin_type",
+                skin_type,
+            )
+
+            agent.memory.set(
+                "disliked_ingredients",
+                allergens,
+            )
+
+            print(
+                "[profile_context] "
+                f"已載入 user_id={user_id} 的 Profile"
+            )
+        else:
+            print(
+                "[profile_context] "
+                f"找不到 user_id={user_id} 的 Profile"
+            )
+
+    except Exception as error:
+        # Neo4j 暫時失敗時仍允許聊天，但會記錄錯誤
+        print(
+            "[profile_context] "
+            f"載入 Profile 失敗：{error}"
+        )
+
+    return agent
 
 
 class ChatRequest(BaseModel):
@@ -68,7 +147,7 @@ def welcome(user_id: str = "anonymous"):
 
 @app.post("/api/v1/chat")
 def chat(req: ChatRequest):
-    agent = get_agent(req.uid)
+    agent = get_agent_with_profile(req.uid)
     if req.flow == "skin_record" and agent.state.active_agent != "skin_tracking" \
             and not agent.state.history:
         agent.process("cycle_skin_tracking")
@@ -79,7 +158,7 @@ def chat(req: ChatRequest):
 def chat_message(req: ChatRequest):
     """前端統一入口（她的 sendRootMessage 打這裡）：
     交給 Root Agent 全流程處理，回傳附加 route/sessionId 相容前端型別"""
-    agent = get_agent(req.uid)
+    agent = get_agent_with_profile(req.uid)
     result = agent.process(req.message)
     # 前端泡泡是純文字，清掉 markdown 粗體符號
     if isinstance(result.get("reply"), str):
