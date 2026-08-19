@@ -38,9 +38,30 @@ export interface SkinTrackingQuickReply {
   value: string;
 }
 
+export interface SkinTrackingCardField {
+  label: string;
+  value: string;
+}
+
+export interface SkinTrackingChoiceCard {
+  type: "choice";
+  title: string;
+  options: SkinTrackingQuickReply[];
+}
+
+export interface SkinTrackingSummaryCard {
+  type: "summary";
+  title: string;
+  fields: SkinTrackingCardField[];
+  actions: SkinTrackingQuickReply[];
+}
+
+export type SkinTrackingCard = SkinTrackingChoiceCard | SkinTrackingSummaryCard;
+
 export interface SkinTrackingResponse {
   reply: string;
   quick_replies: SkinTrackingQuickReply[];
+  cards?: SkinTrackingCard[];
   stage: string;
   done: boolean;
   data: {

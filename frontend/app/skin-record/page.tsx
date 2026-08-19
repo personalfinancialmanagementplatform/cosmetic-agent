@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PageHeader } from "@/components/PageHeader";
 import { ApiRequestError, sendSkinTrackingMessage } from "@/lib/api";
-import type { SkinTrackingQuickReply } from "@/types";
+import type { SkinTrackingCard, SkinTrackingQuickReply } from "@/types";
 
 type ConversationItem = {
   id: number;
@@ -35,6 +35,7 @@ export default function SkinRecordPage() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ConversationItem[]>([]);
   const [quickReplies, setQuickReplies] = useState<SkinTrackingQuickReply[]>([]);
+  const [cards, setCards] = useState<SkinTrackingCard[]>([]);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -46,13 +47,18 @@ export default function SkinRecordPage() {
     ]);
   }
 
-  async function sendMessage(message: string, activeSessionId = sessionId) {
+  async function sendMessage(
+    message: string,
+    activeSessionId = sessionId,
+    showUserMessage = true
+  ) {
     const cleanMessage = message.trim();
     if (!cleanMessage || !activeSessionId || loading) return;
 
-    appendMessage("user", cleanMessage);
+    if (showUserMessage) appendMessage("user", cleanMessage);
     setInput("");
     setQuickReplies([]);
+    setCards([]);
     setDone(false);
     setLoading(true);
     try {
@@ -60,8 +66,10 @@ export default function SkinRecordPage() {
         message: cleanMessage,
         sessionId: activeSessionId
       });
+      const responseCards = response.cards ?? [];
       appendMessage("assistant", response.reply);
-      setQuickReplies(response.quick_replies);
+      setCards(responseCards);
+      setQuickReplies(responseCards.length > 0 ? [] : response.quick_replies);
       setDone(response.done);
     } catch (error) {
       appendMessage("assistant", browserErrorMessage(error));
@@ -84,7 +92,7 @@ export default function SkinRecordPage() {
     params.delete("message");
     params.set("session_id", activeSessionId);
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
-    void sendMessage(initialMessage, activeSessionId);
+    void sendMessage(initialMessage, activeSessionId, initialMessage !== "cycle_skin_tracking");
   }, []);
 
   return (
@@ -107,6 +115,61 @@ export default function SkinRecordPage() {
 
         {loading ? <p className="inline-notice">正在整理你的描述…</p> : null}
         {done ? <p className="inline-notice">這輪紀錄已完成，你也可以繼續描述新的膚況。</p> : null}
+
+        {cards.length > 0 ? (
+          <div className="tracking-card-stack" aria-label="膚況互動字卡">
+            {cards.map((card, cardIndex) => (
+              <section
+                className={`tracking-card tracking-card-${card.type}`}
+                key={`${card.type}-${card.title}-${cardIndex}`}
+              >
+                <span className="tracking-card-kicker">
+                  {card.type === "choice" ? "CHOOSE" : "REVIEW"}
+                </span>
+                <h3>{card.title}</h3>
+
+                {card.type === "choice" ? (
+                  <div className="tracking-card-options">
+                    {card.options.map((option) => (
+                      <button
+                        type="button"
+                        key={`${option.label}-${option.value}`}
+                        disabled={loading}
+                        onClick={() => void sendMessage(option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <dl className="tracking-summary-fields">
+                      {card.fields.map((field) => (
+                        <div key={`${field.label}-${field.value}`}>
+                          <dt>{field.label}</dt>
+                          <dd>{field.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="tracking-card-actions">
+                      {card.actions.map((action) => (
+                        <button
+                          type="button"
+                          className={action.value === "確認" ? "is-primary" : ""}
+                          key={`${action.label}-${action.value}`}
+                          disabled={loading}
+                          onClick={() => void sendMessage(action.value)}
+                        >
+                          {action.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
+            ))}
+          </div>
+        ) : null}
 
         {quickReplies.length > 0 ? (
           <div className="prompt-examples" aria-label="快速回覆">

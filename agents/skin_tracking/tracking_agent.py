@@ -126,12 +126,29 @@ class SkinTrackingAgent:
         # 🔧 collect 快徑：純數字回答（「1」「3分」）直填第一個缺 severity 的草稿，
         # 免走 extract（GPT 對孤立數字抽不出 severity 會原地重問）。
         # fullmatch 嚴格限定純數字——「3天前開始」這類含數字的 onset 回答不會誤觸。
-        if ss.phase == "collect" and re.fullmatch(r"[1-5]\s*分?", msg):
-            for _d in (ss.drafts or ([ss.draft] if ss.draft else [])):
-                if _d.get("severity") is None:
-                    _d["severity"] = int(msg[0])
-                    ss.draft = ss.drafts[0] if ss.drafts else _d
+        if ss.phase == "collect":
+            _drafts = ss.drafts or ([ss.draft] if ss.draft else [])
+            # 找「當前追問中」的草稿：第一個 sev 缺 或 (sev有但時間缺) 的
+            _cur = next((d for d in _drafts
+                         if d.get("severity") is None
+                         or (d.get("onset_date") is None and d.get("duration_days") is None)), None)
+            if _cur is not None:
+                _CN = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10}
+                if _cur.get("severity") is None and re.fullmatch(r"[1-5]\s*分?", msg):
+                    # 正在問 severity：純數字直填「這一筆」（不跨筆誤吃）
+                    _cur["severity"] = int(msg[0])
+                    ss.draft = _drafts[0]
                     return self._continue_create_flow(ss)
+                if _cur.get("severity") is not None:
+                    # 正在問 onset：純數字/中文數字（含「天」可有可無）→ duration_days
+                    _m = re.fullmatch(r"([一二三四五六七八九十\d]+)\s*天?", msg)
+                    if _m:
+                        _tok = _m.group(1)
+                        _days = int(_tok) if _tok.isdigit() else _CN.get(_tok)
+                        if _days:
+                            _cur["duration_days"] = _days
+                            ss.draft = _drafts[0]
+                            return self._continue_create_flow(ss)
 
         if initial_draft and not ss.draft:
             ss.draft = self._safe_draft({**initial_draft, "intent": "create"})

@@ -2330,3 +2330,138 @@ body::after {
     padding: 50px 18px 22px;
   }
 }
+
+/* Skin Tracking structured cards */
+.clarify-bubble p {
+  margin: 5px 0 0;
+  white-space: pre-line;
+}
+
+.tracking-card-stack {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.tracking-card {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border: 3px solid white;
+  outline: 2px solid var(--lavender-300);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255, 253, 248, .98), var(--lavender-150));
+  box-shadow: 0 7px 0 rgba(173, 141, 185, .2);
+}
+
+.tracking-card-choice {
+  background: linear-gradient(145deg, rgba(255, 253, 248, .98), var(--mint-100));
+  outline-color: var(--mint-300);
+}
+
+.tracking-card-kicker {
+  display: inline-flex;
+  margin-bottom: 7px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--coffee-700);
+  color: white;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+}
+
+.tracking-card h3 {
+  margin: 0 0 13px;
+  color: var(--coffee-800);
+  font-size: 18px;
+}
+
+.tracking-card-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 9px;
+}
+
+.tracking-card-options button,
+.tracking-card-actions button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 2px solid var(--mint-300);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .88);
+  color: var(--coffee-800);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+.tracking-card-options button:hover,
+.tracking-card-actions button:hover {
+  transform: translateY(-2px);
+  border-color: var(--lavender-300);
+  box-shadow: 0 4px 0 rgba(112, 170, 152, .18);
+}
+
+.tracking-card-options button:disabled,
+.tracking-card-actions button:disabled {
+  opacity: .55;
+  cursor: wait;
+  transform: none;
+}
+
+.tracking-summary-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.tracking-summary-fields > div {
+  padding: 10px 12px;
+  border: 1px dashed var(--lavender-300);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .72);
+}
+
+.tracking-summary-fields dt {
+  margin-bottom: 3px;
+  color: var(--coffee-500);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.tracking-summary-fields dd {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tracking-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.tracking-card-actions button {
+  flex: 1 1 110px;
+}
+
+.tracking-card-actions button.is-primary {
+  border-color: var(--coffee-700);
+  background: var(--coffee-700);
+  color: white;
+  box-shadow: 0 4px 0 var(--coffee-950);
+}
+
+@media (max-width: 620px) {
+  .tracking-summary-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-card-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

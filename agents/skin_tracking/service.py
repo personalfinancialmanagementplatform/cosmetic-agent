@@ -36,6 +36,7 @@ class SkinTrackingService:
         response = {
             "reply": result["reply"],
             "quick_replies": result.get("quick_replies", []),
+            "cards": result.get("cards", []),
             "stage": result["stage"],
             "done": result.get("done", False),
             "data": data or None,

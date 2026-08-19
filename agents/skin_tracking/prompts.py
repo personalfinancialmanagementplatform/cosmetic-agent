@@ -11,6 +11,13 @@ SLOT_QUESTIONS = {
     "time": "這個狀況大概從什麼時候開始，或已經持續多久了呢？",
 }
 
+SLOT_CARD_TITLES = {
+    "issue": "選擇膚況問題",
+    "zone": "選擇出現部位",
+    "severity": "選擇嚴重程度",
+    "time": "選擇持續時間",
+}
+
 SLOT_QUICK_REPLIES = {
     "issue": [{"label": label, "value": label} for label in ISSUE_LABELS.values()],
     "zone": [{"label": label, "value": label} for label in ZONE_LABELS.values()],

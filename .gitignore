@@ -39,3 +39,4 @@ logs/
 *.swp
 *.save
 .ipynb_checkpoints/
+cosmetic-agent-backup.tar.gz

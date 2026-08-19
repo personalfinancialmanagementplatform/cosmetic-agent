@@ -15,7 +15,7 @@ const featureCards: Array<{
   label: string;
 }> = [
   { title: "找產品", text: "根據膚況與需求，推薦適合你的產品", href: "/products", icon: "search", label: "PICK" },
-  { title: "膚況紀錄", text: "記錄今天的膚況，追蹤肌膚變化", href: "/skin-record?message=開始記錄膚況", icon: "clipboard", label: "LOG" },
+  { title: "膚況紀錄", text: "記錄今天的膚況，追蹤肌膚變化", href: "/skin-record?message=cycle_skin_tracking", icon: "clipboard", label: "LOG" },
   { title: "膚況諮詢", text: "描述你的肌膚問題，讓我們協助整理", href: "/skin-consult", icon: "chat", label: "ASK" }
 ];
 

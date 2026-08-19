@@ -6,7 +6,7 @@ import type {
   SkinTrackingResponse
 } from "@/types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 
 function classifyLocally(message: string): RootRoute {
