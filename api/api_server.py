@@ -8,8 +8,11 @@ from pydantic import BaseModel
 from typing import Optional
 
 from agents.root.orchestrator import RootAgentOrchestrator
+from agents.skin_tracking.fastapi_integration import install_skin_tracking
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
+install_skin_tracking(app)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -390,24 +393,792 @@ _SKINTYPE_MAP = {"油性肌": "oily", "乾性肌": "dry", "中性肌": "normal",
 
 
 
+# ══════════ 每日簽到 / 集點 / 功能解鎖 API ══════════
+from zoneinfo import ZoneInfo
+
+
+CHECKIN_TOTAL_DAYS = 14
+CHECKIN_POINTS_PER_DAY = 10
+
+BEAUTY_UNLOCK_DAY = 5
+DOCTOR_UNLOCK_DAY = 7
+
+CHECKIN_TIMEZONE_NAME = "Asia/Taipei"
+CHECKIN_TIMEZONE = ZoneInfo(CHECKIN_TIMEZONE_NAME)
+
+
+def _resolve_checkin_uid(
+    user_id: str = "anonymous",
+    session_id: Optional[str] = None,
+) -> str:
+    """
+    目前相容既有前端：
+    - 有 user_id 就使用 user_id
+    - 沒有 user_id 但有 session_id 就使用 session_id
+    - 都沒有則 anonymous
+    """
+    if user_id and user_id != "anonymous":
+        return user_id
+
+    if session_id:
+        return session_id
+
+    return "anonymous"
+
+
+def _get_checkin_collection():
+    """
+    沿用目前專案既有的 MongoDB router。
+    不新增新的 DB connection。
+    """
+    from database.cosmetic_db_router import db_router as db
+
+    return db["daily_checkins"]
+
+
+def _get_checkin_time():
+    """
+    回傳：
+    1. UTC 時間：方便資料庫統一排序
+    2. 台灣時間：每日簽到日期判斷
+
+    非常重要：
+    每日是否已簽到要使用 Asia/Taipei，
+    不能直接拿 UTC 日期。
+    """
+    now_utc = datetime.now(timezone.utc)
+
+    now_taipei = now_utc.astimezone(
+        CHECKIN_TIMEZONE
+    )
+
+    return now_utc, now_taipei
+
+
+def _get_user_checkin_records(
+    user_id: str,
+):
+    """
+    取得某位使用者所有簽到紀錄。
+
+    舊資料只有：
+    - user_id
+    - date
+    - created_at
+
+    新資料則會再有：
+    - checked_in_at
+    - timezone
+    - points_earned
+    - cycle_number
+    - day_number
+
+    因此這裡同時相容舊資料。
+    """
+    col = _get_checkin_collection()
+
+    records = list(
+        col.find(
+            {
+                "user_id": user_id,
+            },
+            {
+                "_id": 0,
+            },
+        ).sort(
+            [
+                ("date", 1),
+                ("created_at", 1),
+            ]
+        )
+    )
+
+    return records
+
+
+def _build_checkin_status(
+    user_id: str,
+):
+    """
+    根據 MongoDB 所有簽到紀錄，
+    建立前端每日簽到頁需要的完整狀態。
+
+    規則：
+    - 14 天一輪
+    - 一個台灣日期只能簽一次
+    - 每次 +10P
+    - Day 14 完成當天維持 14/14
+    - 下一個日期才進下一輪
+    - 總點數不重置
+    - Day 5 美妝小知識永久解鎖
+    - Day 7 皮膚科建議永久解鎖
+    """
+    records = _get_user_checkin_records(
+        user_id
+    )
+
+    _, now_taipei = _get_checkin_time()
+
+    today = now_taipei.strftime(
+        "%Y-%m-%d"
+    )
+
+    total_count = len(records)
+
+    total_points = sum(
+        int(
+            record.get(
+                "points_earned",
+                CHECKIN_POINTS_PER_DAY,
+            )
+        )
+        for record in records
+    )
+
+    today_checked_in = any(
+        str(
+            record.get(
+                "date",
+                "",
+            )
+        )
+        == today
+        for record in records
+    )
+
+    full_cycles = (
+        total_count
+        // CHECKIN_TOTAL_DAYS
+    )
+
+    remainder = (
+        total_count
+        % CHECKIN_TOTAL_DAYS
+    )
+
+    current_cycle = 1
+    current_cycle_records = []
+    cycle_completed = False
+
+    # -----------------------------------------------------
+    # 完全沒有任何簽到
+    # -----------------------------------------------------
+
+    if total_count == 0:
+        current_cycle = 1
+
+        current_cycle_records = []
+
+        cycle_completed = False
+
+    # -----------------------------------------------------
+    # 剛好是 14、28、42... 筆
+    # -----------------------------------------------------
+
+    elif remainder == 0:
+
+        last_record = records[-1]
+
+        last_date = str(
+            last_record.get(
+                "date",
+                "",
+            )
+        )
+
+        if last_date >= today:
+            current_cycle = max(
+                full_cycles,
+                1,
+            )
+
+            current_cycle_records = (
+                records[
+                    -CHECKIN_TOTAL_DAYS:
+                ]
+            )
+
+            cycle_completed = True
+
+        else:
+            current_cycle = (
+                full_cycles + 1
+            )
+
+            current_cycle_records = []
+
+            cycle_completed = False
+
+    # -----------------------------------------------------
+    # 本輪還沒做到 Day 14
+    # -----------------------------------------------------
+
+    else:
+        current_cycle = (
+            full_cycles + 1
+        )
+
+        current_cycle_records = (
+            records[-remainder:]
+        )
+
+        cycle_completed = False
+
+    completed_count = len(
+        current_cycle_records
+    )
+
+    completed_days = list(
+        range(
+            1,
+            completed_count + 1,
+        )
+    )
+
+    if completed_count >= CHECKIN_TOTAL_DAYS:
+        next_day = None
+
+    else:
+        next_day = (
+            completed_count + 1
+        )
+
+    beauty_unlocked = (
+        total_count
+        >= BEAUTY_UNLOCK_DAY
+    )
+
+    doctor_unlocked = (
+        total_count
+        >= DOCTOR_UNLOCK_DAY
+    )
+
+    beauty_remaining = (
+        0
+        if beauty_unlocked
+        else max(
+            BEAUTY_UNLOCK_DAY
+            - total_count,
+            0,
+        )
+    )
+
+    doctor_remaining = (
+        0
+        if doctor_unlocked
+        else max(
+            DOCTOR_UNLOCK_DAY
+            - total_count,
+            0,
+        )
+    )
+
+    # -----------------------------------------------------
+    # 回傳當輪每一天的日期與時間
+    # -----------------------------------------------------
+
+    current_cycle_checkins = []
+
+    for index, record in enumerate(
+        current_cycle_records,
+        start=1,
+    ):
+        checked_in_at = (
+            record.get(
+                "checked_in_at"
+            )
+            or record.get(
+                "created_at"
+            )
+        )
+
+        current_cycle_checkins.append(
+            {
+                "day_number": index,
+
+                "date":
+                    record.get(
+                        "date"
+                    ),
+
+                "checked_in_at":
+                    checked_in_at,
+
+                "points_earned":
+                    int(
+                        record.get(
+                            "points_earned",
+                            CHECKIN_POINTS_PER_DAY,
+                        )
+                    ),
+            }
+        )
+
+    last_checkin_at = None
+
+    if records:
+        last_record = records[-1]
+
+        last_checkin_at = (
+            last_record.get(
+                "checked_in_at"
+            )
+            or last_record.get(
+                "created_at"
+            )
+        )
+
+    can_check_in = (
+        not today_checked_in
+        and not cycle_completed
+    )
+
+    return {
+        "ok": True,
+
+        "user_id":
+            user_id,
+
+        "timezone":
+            CHECKIN_TIMEZONE_NAME,
+
+        "today":
+            today,
+
+        "points":
+            total_points,
+
+        "total_checkins":
+            total_count,
+
+        "current_cycle":
+            current_cycle,
+
+        "completed_days":
+            completed_days,
+
+        "completed_count":
+            completed_count,
+
+        "current_cycle_checkins":
+            current_cycle_checkins,
+
+        "today_checked_in":
+            today_checked_in,
+
+        "can_check_in":
+            can_check_in,
+
+        "cycle_completed":
+            cycle_completed,
+
+        "next_day":
+            next_day,
+
+        "beauty_unlocked":
+            beauty_unlocked,
+
+        "doctor_unlocked":
+            doctor_unlocked,
+
+        "beauty_remaining":
+            beauty_remaining,
+
+        "doctor_remaining":
+            doctor_remaining,
+
+        "last_checkin_at":
+            last_checkin_at,
+    }
+
+
+# =========================================================
+# GET：取得目前簽到頁狀態
+# =========================================================
+
+@app.get("/api/checkin/status")
+def get_daily_checkin_status(
+    user_id: str = "anonymous",
+    session_id: Optional[str] = None,
+):
+    """
+    前端一進入 /daily-checkin 時呼叫。
+
+    回傳：
+    - 點數
+    - 現在第幾輪
+    - 本輪完成幾天
+    - 今日是否已簽
+    - Day 5 / Day 7 是否解鎖
+    """
+    uid = _resolve_checkin_uid(
+        user_id,
+        session_id,
+    )
+
+    try:
+        return _build_checkin_status(
+            uid
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            500,
+            f"取得簽到狀態失敗：{e}",
+        )
+
+
+# =========================================================
+# POST：今日簽到
+# =========================================================
 
 @app.post("/api/checkin")
-def daily_checkin(user_id: str = "anonymous", session_id: Optional[str] = None):
-    """每日簽到：日重複不重計，回累積點數"""
-    uid = user_id if user_id != "anonymous" else (session_id or "anonymous")
-    from database.cosmetic_db_router import db_router as db
-    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    col = db["daily_checkins"]
-    if col.find_one({"user_id": uid, "date": today}):
-        total = col.count_documents({"user_id": uid}) * 10
-        return {"points": total, "already": True}
-    col.insert_one({"user_id": uid, "date": today,
-                    "created_at": datetime.now(timezone.utc).isoformat()})
-    total = col.count_documents({"user_id": uid}) * 10
-    return {"points": total, "already": False}
+def daily_checkin(
+    user_id: str = "anonymous",
+    session_id: Optional[str] = None,
+):
+    """
+    每日簽到。
+
+    後端負責：
+    - 判斷台灣今天日期
+    - 防止同日重複簽到
+    - 計算 Day 1 ~ Day 14
+    - +10P
+    - 記錄真正簽到時間
+    - 判斷功能解鎖
+    """
+    uid = _resolve_checkin_uid(
+        user_id,
+        session_id,
+    )
+
+    try:
+        before_status = (
+            _build_checkin_status(
+                uid
+            )
+        )
+
+        # -------------------------------------------------
+        # 今天已經簽過
+        # -------------------------------------------------
+
+        if before_status[
+            "today_checked_in"
+        ]:
+            return {
+                "ok": True,
+
+                "already": True,
+
+                "message":
+                    "今天已經簽到過囉，明天再回來累積下一天 ♡",
+
+                "checkin": None,
+
+                "status":
+                    before_status,
+            }
+
+        # -------------------------------------------------
+        # Day 14 當天已完成
+        # 理論上 today_checked_in 已經會擋住，
+        # 這裡多一層保護。
+        # -------------------------------------------------
+
+        if not before_status[
+            "can_check_in"
+        ]:
+            return {
+                "ok": True,
+
+                "already": True,
+
+                "message":
+                    f"第 {before_status['current_cycle']} 輪已完成 ♡ 明天會自動開始下一輪。",
+
+                "checkin": None,
+
+                "status":
+                    before_status,
+            }
+
+        next_day = (
+            before_status[
+                "next_day"
+            ]
+            or 1
+        )
+
+        cycle_number = (
+            before_status[
+                "current_cycle"
+            ]
+        )
+
+        now_utc, now_taipei = (
+            _get_checkin_time()
+        )
+
+        today = (
+            now_taipei.strftime(
+                "%Y-%m-%d"
+            )
+        )
+
+        checkin_document = {
+            "user_id":
+                uid,
+
+            # 台灣日期
+            "date":
+                today,
+
+            # UTC，保留統一的系統時間
+            "created_at":
+                now_utc.isoformat(),
+
+            # 使用者看到的台灣簽到時間
+            "checked_in_at":
+                now_taipei.isoformat(),
+
+            "timezone":
+                CHECKIN_TIMEZONE_NAME,
+
+            "points_earned":
+                CHECKIN_POINTS_PER_DAY,
+
+            "cycle_number":
+                cycle_number,
+
+            "day_number":
+                next_day,
+        }
+
+        col = _get_checkin_collection()
+
+        # 再檢查一次，
+        # 避免同一時間重複按鈕造成兩筆。
+        existing = col.find_one(
+            {
+                "user_id":
+                    uid,
+
+                "date":
+                    today,
+            }
+        )
+
+        if existing:
+            status = (
+                _build_checkin_status(
+                    uid
+                )
+            )
+
+            return {
+                "ok": True,
+
+                "already": True,
+
+                "message":
+                    "今天已經簽到過囉，明天再回來累積下一天 ♡",
+
+                "checkin": None,
+
+                "status":
+                    status,
+            }
+
+        col.insert_one(
+            checkin_document
+        )
+
+        after_status = (
+            _build_checkin_status(
+                uid
+            )
+        )
+
+        beauty_just_unlocked = (
+            not before_status[
+                "beauty_unlocked"
+            ]
+            and after_status[
+                "beauty_unlocked"
+            ]
+        )
+
+        doctor_just_unlocked = (
+            not before_status[
+                "doctor_unlocked"
+            ]
+            and after_status[
+                "doctor_unlocked"
+            ]
+        )
+
+        if next_day == CHECKIN_TOTAL_DAYS:
+            message = (
+                f"✦ 第 {next_day} 天簽到成功，"
+                f"獲得 {CHECKIN_POINTS_PER_DAY}P ♡"
+            )
+
+        elif doctor_just_unlocked:
+            message = (
+                f"✦ 第 {next_day} 天簽到成功，"
+                f"獲得 {CHECKIN_POINTS_PER_DAY}P，"
+                "皮膚科建議已解鎖 ♡"
+            )
+
+        elif beauty_just_unlocked:
+            message = (
+                f"✦ 第 {next_day} 天簽到成功，"
+                f"獲得 {CHECKIN_POINTS_PER_DAY}P，"
+                "每日美妝小知識已解鎖 ♡"
+            )
+
+        else:
+            message = (
+                f"✦ 第 {next_day} 天簽到成功，"
+                f"獲得 {CHECKIN_POINTS_PER_DAY}P ♡"
+            )
+
+        checkin_result = {
+            key: value
+            for key, value
+            in checkin_document.items()
+        }
+
+        return {
+            "ok": True,
+
+            "already":
+                False,
+
+            "message":
+                message,
+
+            "checkin":
+                checkin_result,
+
+            "status":
+                after_status,
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            500,
+            f"簽到失敗：{e}",
+        )
+
+
+# =========================================================
+# GET：查看所有簽到歷史
+# =========================================================
+
+@app.get("/api/checkin/history")
+def get_daily_checkin_history(
+    user_id: str = "anonymous",
+    session_id: Optional[str] = None,
+):
+    """
+    查詢使用者所有簽到時間。
+
+    目前頁面不一定會顯示，
+    但後端已完整保留紀錄，
+    之後做歷史頁可以直接使用。
+    """
+    uid = _resolve_checkin_uid(
+        user_id,
+        session_id,
+    )
+
+    try:
+        records = (
+            _get_user_checkin_records(
+                uid
+            )
+        )
+
+        history = []
+
+        for index, record in enumerate(
+            records
+        ):
+            cycle_number = (
+                index
+                // CHECKIN_TOTAL_DAYS
+            ) + 1
+
+            day_number = (
+                index
+                % CHECKIN_TOTAL_DAYS
+            ) + 1
+
+            history.append(
+                {
+                    "cycle_number":
+                        cycle_number,
+
+                    "day_number":
+                        day_number,
+
+                    "date":
+                        record.get(
+                            "date"
+                        ),
+
+                    "checked_in_at":
+                        (
+                            record.get(
+                                "checked_in_at"
+                            )
+                            or record.get(
+                                "created_at"
+                            )
+                        ),
+
+                    "timezone":
+                        record.get(
+                            "timezone",
+                            CHECKIN_TIMEZONE_NAME,
+                        ),
+
+                    "points_earned":
+                        int(
+                            record.get(
+                                "points_earned",
+                                CHECKIN_POINTS_PER_DAY,
+                            )
+                        ),
+                }
+            )
+
+        history.reverse()
+
+        return {
+            "ok": True,
+
+            "user_id":
+                uid,
+
+            "count":
+                len(history),
+
+            "history":
+                history,
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            500,
+            f"取得簽到歷史失敗：{e}",
+        )
 from api.profile_api import (
     create_profile_router,
-)
+ )
 
 app.include_router(
     create_profile_router(get_agent)

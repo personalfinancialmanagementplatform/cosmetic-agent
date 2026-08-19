@@ -63,7 +63,7 @@ AMBIGUITY_THRESHOLD = 0.7
 SAFETY_KEYWORDS = [
     '適合嗎', '能用嗎', '安全嗎', '會怎樣', '適合我嗎',
     '可以用嗎', '會刺激嗎', '敏感肌能', '敏感肌可以',
-    '適合敏感', '適合油', '適合乾', '能一起用嗎',
+    '適合敏感肌嗎', '適合油肌嗎', '適合油性肌嗎', '適合乾肌嗎', '適合乾性肌嗎', '能一起用嗎',
     '會不會', '有沒有問題', '有影響嗎',
 ]
 
@@ -867,6 +867,21 @@ class RootAgentOrchestrator:
 
     def _do_dispatch(self, intent: IntentParseResult) -> dict:
         """分派並回傳"""
+        # 品類泛稱追問：「找...產品」不知道要哪類 → 給品類按鈕（value=原句替換品類詞）
+        _VAGUE_WORDS = ("產品", "保養品", "商品", "東西")
+        _raw = intent.raw_query or ""
+        if (intent.intent_type in (IntentType.FIND_PRODUCT, IntentType.RECOMMENDATION)
+                and (not intent.product_category or intent.product_category.value in ("不明", "None", ""))
+                and any(w in _raw for w in _VAGUE_WORDS)):
+            _vague = next(w for w in _VAGUE_WORDS if w in _raw)
+            self._log("CLARIFY_CAT", f"品類泛稱「{_vague}」，追問品項")
+            _mk = lambda cat: {"label": cat, "value": _raw.replace(_vague, cat)}
+            return {
+                "reply": "想幫您找得更精準！請問您想找哪一類的保養品呢？",
+                "quick_replies": [_mk(c) for c in ("面膜", "化妝水", "精華液", "乳液", "洗面乳")],
+                "intent": intent.model_dump(), "stage": "clarify_category",
+            }
+
         # A2A：膚況追蹤 context 併入訴求（有紀錄才生效）
         skin_ctx = get_skin_context(self.memory.user_id)
         if skin_ctx and skin_ctx.get('concern_hints'):

@@ -231,6 +231,16 @@ def _a2a_knowledge_query(ingredients: list, concerns: list, category: str) -> di
 # 主流程：run()
 # ──────────────────────────────────────────
 
+_CATEGORY_NAME_KEYWORDS = {
+    "洗面乳": ["洗面", "潔面", "洗顏", "潔顏", "潔淨露", "洗卸"],
+    "面膜":   ["面膜", "凍膜", "泥膜"],
+    "精華液": ["精華"],
+    "化妝水": ["化妝水", "爽膚水", "機能水", "化粧水"],
+    "乳液":   ["乳液", "乳霜", "凝乳", "保濕乳", "修護乳"],
+    "防曬":   ["防曬"],
+}
+
+
 def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     """
     藥妝保養品推薦主流程（含內部 Orchestration）
@@ -256,6 +266,17 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
 
     # ── Step 1：向量搜尋 ──
     candidates = product_search(query, category=category, top_k=30)
+
+    # 品類名稱硬過濾：category=臉部保養 的跨品類商品（防曬/面膜混進洗面乳）靠名稱攔
+    _kws = _CATEGORY_NAME_KEYWORDS.get(_cat) if _cat else None
+    if _kws:
+        _matched = [p for p in candidates if any(k in p.get('name', '') for k in _kws)]
+        if len(_matched) >= 3:
+            _log("STEP1.5", f"品類名稱硬過濾：{len(candidates)}→{len(_matched)} 筆")
+            candidates = _matched
+        else:
+            _log("STEP1.5", f"硬過濾僅 {len(_matched)} 筆（<3），放寬保留全部")
+
     if not candidates:
         return {
             "products": [], "graph_summary": "",
