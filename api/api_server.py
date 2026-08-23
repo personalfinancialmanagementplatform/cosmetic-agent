@@ -1,13 +1,26 @@
-"""BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
+""@app.post
+"BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
 import sys
+import hashlib
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
+import secrets
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
+
+from tools.auth.line_login import (
+    create_line_state,
+    build_line_authorization_url,
+    exchange_line_code,
+    get_line_profile,
+    create_blink_user_id_from_line,
+    build_frontend_success_url,
+)
 
 # ── skin_tracking 新架構組裝（同學的 composition 層）──
 try:
@@ -21,8 +34,9 @@ except Exception as _e:
     print(f"[WARNING] skin_tracking 組裝失敗（膚況功能將不可用）：{_e}")
 from agents.skin_tracking.fastapi_integration import install_skin_tracking
 from tools.user.quiz_analysis_tool import (
-    get_quiz_questions,
+
     record_quiz_result,
+    get_latest_quiz_result,
 )
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
@@ -113,6 +127,10 @@ def get_agent_with_profile(
     return agent
 
 
+class IdentityRequest(BaseModel):
+    email: str
+
+
 class ChatRequest(BaseModel):
     user_id: Optional[str] = None
     session_id: Optional[str] = None   # 前端用 session_id，映射為 user_id
@@ -145,20 +163,254 @@ def welcome(user_id: str = "anonymous"):
     return get_agent(user_id).get_welcome()
 
 
+@app.post("/api/auth/identity")
+def create_login_identity(req: IdentityRequest):
+    """建立穩定的不透明 user_id；正式登入上線後改用驗證服務的 user_id。"""
+    normalized = req.email.strip().lower()
+    if not normalized or "@" not in normalized:
+        raise HTTPException(status_code=400, detail="電子信箱格式不正確")
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return {"ok": True, "user_id": f"user-{digest}"}
+
+# =========================================================
+# LINE Login
+# =========================================================
+
+@app.get("/api/auth/line/login")
+def line_login():
+    """
+    開始 LINE Login。
+    """
+
+    try:
+        state = (
+            create_line_state()
+        )
+
+        authorization_url = (
+            build_line_authorization_url(
+                state=state
+            )
+        )
+
+        response = RedirectResponse(
+            url=authorization_url,
+            status_code=302,
+        )
+
+        # 將 state 暫存在 HttpOnly cookie。
+        #
+        # LINE 完成登入後，
+        # callback 回來時再進行比對。
+        response.set_cookie(
+            key=
+                "blink_line_oauth_state",
+
+            value=
+                state,
+
+            httponly=
+                True,
+
+            secure=
+                False,
+
+            samesite=
+                "lax",
+
+            max_age=
+                600,
+
+            path=
+                "/",
+        )
+
+        return response
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=
+                f"啟動 LINE Login 失敗：{error}",
+        )
+
+
+# =========================================================
+# LINE Login Callback
+# =========================================================
+
+@app.get("/api/auth/line/callback")
+def line_login_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    error_description: Optional[str] = None,
+):
+    """
+    LINE Login 完成後 callback。
+
+    1. 驗證 state
+    2. code 換 access token
+    3. 取得 LINE profile
+    4. 建立 BLINK user_id
+    5. Redirect 回前端
+    """
+
+    if error:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "LINE Login 被取消或失敗："
+                + (
+                    error_description
+                    or error
+                )
+            ),
+        )
+
+    if not code:
+        raise HTTPException(
+            status_code=400,
+            detail=
+                "LINE callback 缺少 code",
+        )
+
+    if not state:
+        raise HTTPException(
+            status_code=400,
+            detail=
+                "LINE callback 缺少 state",
+        )
+
+    expected_state = (
+        request.cookies.get(
+            "blink_line_oauth_state"
+        )
+    )
+
+    if (
+        not expected_state
+        or not secrets.compare_digest(
+            expected_state,
+            state,
+        )
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=
+                "LINE Login state 驗證失敗",
+        )
+
+    try:
+        token_result = (
+            exchange_line_code(
+                code=code
+            )
+        )
+
+        access_token = (
+            token_result[
+                "access_token"
+            ]
+        )
+
+        profile = (
+            get_line_profile(
+                access_token=
+                    access_token
+            )
+        )
+
+        line_user_id = (
+            profile[
+                "userId"
+            ]
+        )
+
+        display_name = (
+            profile.get(
+                "displayName",
+                "",
+            )
+        )
+
+        user_id = (
+            create_blink_user_id_from_line(
+                line_user_id=
+                    line_user_id
+            )
+        )
+
+        frontend_url = (
+            build_frontend_success_url(
+                user_id=
+                    user_id,
+
+                display_name=
+                    display_name,
+            )
+        )
+
+        response = RedirectResponse(
+            url=frontend_url,
+            status_code=302,
+        )
+
+        response.delete_cookie(
+            key=
+                "blink_line_oauth_state",
+
+            path=
+                "/",
+        )
+
+        return response
+
+    except HTTPException:
+        raise
+
+    except Exception as callback_error:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "LINE Login callback 處理失敗："
+                + str(
+                    callback_error
+                )
+            ),
+        )
+
+@app.get("/api/chat/history")
+def chat_history(user_id: str, lastn: int = 100):
+    if not user_id or user_id == "anonymous":
+        raise HTTPException(status_code=400, detail="缺少登入 user_id")
+    try:
+        messages = get_agent(user_id).memory.get_history(lastn=lastn)
+        return {"ok": True, "user_id": user_id, "messages": messages}
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"讀取 GetZep 對話失敗：{error}")
+
+
 @app.post("/api/v1/chat")
 def chat(req: ChatRequest):
     agent = get_agent_with_profile(req.uid)
-    if req.flow == "skin_record" and agent.state.active_agent != "skin_tracking" \
-            and not agent.state.history:
+    if (req.flow == "skin_record"
+            and not agent.state.history):
         agent.process("cycle_skin_tracking")
-    return agent.process(req.message)
+    result = agent.process(req.message)
+    return result
 
 
 @app.post("/api/chat/message")
 def chat_message(req: ChatRequest):
-    """前端統一入口（她的 sendRootMessage 打這裡）：
-    交給 Root Agent 全流程處理，回傳附加 route/sessionId 相容前端型別"""
+    """前端統一入口；每一輪（包含追問與 guard）都完整寫入 GetZep。"""
     agent = get_agent_with_profile(req.uid)
+    # 膚況類 flow：新 session 第一次進場時先切入 tracking。
+    # ConversationState 沒有 active_agent 欄位，以 history 判斷是否已進場。
+    if (req.flow in ("skin_record", "skin_consult")
+            and not agent.state.history):
+        agent.process("cycle_skin_tracking")
     result = agent.process(req.message)
     # 前端泡泡是純文字，清掉 markdown 粗體符號
     if isinstance(result.get("reply"), str):
@@ -170,9 +422,15 @@ def chat_message(req: ChatRequest):
 
 @app.post("/api/v1/session/clear")
 def clear_session(user_id: str = "anonymous"):
-    if user_id in _sessions:
-        _sessions[user_id].state.reset()
-    return {"ok": True, "message": "已建立新對話"}
+    if not user_id or user_id == "anonymous":
+        raise HTTPException(status_code=400, detail="缺少登入 user_id")
+    agent = get_agent(user_id)
+    try:
+        agent.memory.clear_thread()
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"清除 GetZep 對話失敗：{error}")
+    agent.state.reset()
+    return {"ok": True, "message": "已清除 GetZep 對話並建立新 thread"}
 """
 BLINK AI API 第三段：skin-records CRUD + reports
 用法：把本檔內容 append 到 api/api_server.py 尾端（或 import 進去），重啟 uvicorn。
@@ -1308,3 +1566,28 @@ def submit_customer_quiz(
     )
 
     return result
+
+@app.get("/api/quiz/latest")
+def get_customer_latest_quiz(
+    user_id: str
+):
+    """
+    取得使用者最新一次消費人格測驗結果。
+
+    如果從未測驗：
+    has_completed = False
+    """
+
+    try:
+        return get_latest_quiz_result(
+            user_id=user_id
+        )
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "取得 Quiz 結果失敗："
+                f"{error}"
+            ),
+        )

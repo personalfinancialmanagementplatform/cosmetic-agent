@@ -232,16 +232,20 @@ def _a2a_knowledge_query(ingredients: list, concerns: list, category: str) -> di
 # ──────────────────────────────────────────
 
 _CATEGORY_NAME_KEYWORDS = {
-    "洗面乳": ["洗面", "潔面", "洗顏", "潔顏", "潔淨露", "洗卸"],
+    "洗面乳": ["洗面", "潔面", "洗顏", "潔顏", "潔淨露", "洗卸", "洗臉"],
     "面膜":   ["面膜", "凍膜", "泥膜"],
     "精華液": ["精華"],
     "化妝水": ["化妝水", "爽膚水", "機能水", "化粧水"],
     "乳液":   ["乳液", "乳霜", "凝乳", "保濕乳", "修護乳"],
-    "防曬":   ["防曬"],
+    "防曬":   ["防曬", "防曬乳"],
 }
 
 
-def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
+def run(
+    intent: IntentParseResult,
+    disliked_ingredients: list = None,
+    memory_context: str = "",
+) -> dict:
     """
     藥妝保養品推薦主流程（含內部 Orchestration）
 
@@ -347,8 +351,8 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
     # concern 匹配：商品名稱含訴求關鍵字 + graph suitable_concerns 命中
     CONCERN_SYNONYM = {
         '保濕': ['保濕', '補水', '鎖水', '水潤'],
-        '抗痘': ['抗痘', '痘', '粉刺'],
-        '控油': ['控油', '去油', '油光'],
+        '抗痘': ['抗痘', '痘', '粉刺', '痘痘'],
+        '控油': ['控油', '去油', '油光', '出油'],
         '美白': ['美白', '亮白', '提亮', '淡斑'],
         '舒敏': ['舒敏', '舒緩', '低敏', '溫和'],
         '修護': ['修護', '修復', '屏障'],
@@ -417,7 +421,12 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
 
     # 一次 TAIDE 呼叫批次生成文案/排序理由/比較
     output_products = _batch_generate_rank_content(
-        output_products, skin_type or 'unknown', concerns, global_warnings)
+        output_products,
+        skin_type or 'unknown',
+        concerns,
+        global_warnings,
+        memory_context=memory_context,
+    )
 
     _log("OUTPUT", f"輸出 {len(output_products)} 筆商品")
 
@@ -432,8 +441,13 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
 # 批次生成：排序理由 + 商品比較 + 文案（一次 TAIDE 呼叫）
 # ──────────────────────────────────────────
 
-def _batch_generate_rank_content(products: list, skin_type: str, concerns: list,
-                                  warnings: list) -> list:
+def _batch_generate_rank_content(
+    products: list,
+    skin_type: str,
+    concerns: list,
+    warnings: list,
+    memory_context: str = "",
+) -> list:
     """一次 TAIDE 呼叫為全部商品生成 copy / rank_reason / vs_prev；失敗填 fallback 文案"""
     import json as _json
     import requests as _req
@@ -459,11 +473,17 @@ def _batch_generate_rank_content(products: list, skin_type: str, concerns: list,
         lines.append(f"{i+1}. {p['name']}｜{p.get('category','')}｜NT${p.get('price',0)}｜成分：{ing}")
     product_block = "\n".join(lines)
     warning_note  = f"\n共同注意事項：{'；'.join(warnings[:2])}" if warnings else ""
+    memory_note = (memory_context or "").strip()[:6000]
 
     system_prompt = (
         "你是台灣藥妝文案專家，熟悉衛福部化妝品法規。\n"
         "禁用詞：治療、醫治、消炎、殺菌、抗菌、醫師推薦、消除痘痘。\n"
         f"使用者膚質：{skin_label}，訴求：{concern_str}。{warning_note}\n\n"
+        "以下是這位使用者與本輪問題相關的歷史紀錄，只能在相關時參考；"
+        "本輪明確描述優先，不可捏造紀錄，也不可向使用者提到資料庫或記憶系統：\n"
+        f"{memory_note or '沒有可用的相關歷史紀錄'}\n\n"
+        "若歷史顯示使用者曾不喜歡、使用不適或明確拒絕某商品/成分，"
+        "不得把該項寫成正面首選；若曾購買或使用過，可在文案中自然承接。\n\n"
         "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
         '{"copy": "推薦文案，50-70字，親切有記憶點，點出成分或使用情境，以句號或驚嘆號完整收尾",\n'
         ' "rank_reason": "為何排這名次，扣緊膚質訴求與商品特點，30字內",\n'

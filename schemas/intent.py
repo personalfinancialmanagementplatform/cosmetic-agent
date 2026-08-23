@@ -3,8 +3,10 @@ Intent Parser 輸出 Schema
 對應 Root Agent 文件 Tool (1) intent_parser
 僅針對臉部保養品
 """
+
 from enum import Enum
 from typing import Optional, List
+
 from pydantic import BaseModel, Field
 
 
@@ -13,6 +15,10 @@ class IntentType(str, Enum):
     FIND_PRODUCT = "find_product"
     RECOMMENDATION = "recommendation"
     PRICE_COMPARISON = "price_comparison"
+
+    # 新增：保養成分、功用、使用方式等知識問題
+    KNOWLEDGE_QUERY = "knowledge_query"
+
     UNCLEAR = "unclear"
 
 
@@ -64,25 +70,80 @@ class TexturePreference(str, Enum):
 
 
 class IntentParseResult(BaseModel):
-    intent_type: IntentType = Field(description="使用者意圖類型")
-    skin_type: SkinType = Field(default=SkinType.UNKNOWN, description="使用者膚質")
-    concern: List[str] = Field(default_factory=list, description="肌膚困擾或訴求")
-    product_category: ProductCategory = Field(default=ProductCategory.UNKNOWN, description="商品品類")
-    texture_preference: TexturePreference = Field(default=TexturePreference.UNKNOWN, description="質地偏好")
-    budget_range: Optional[str] = Field(default=None, description="預算上限")
-    brand_preference: List[str] = Field(default_factory=list, description="品牌偏好")
-    urgency_flag: bool = Field(default=False, description="是否急需")
-    ambiguity_score: float = Field(default=1.0, ge=0.0, le=1.0, description="意圖模糊程度，由function計算")
-    query_expansion: List[str] = Field(default_factory=list, description="同義詞展開")
-    raw_query: str = Field(description="原始user query")
+    intent_type: IntentType = Field(
+        description="使用者意圖類型"
+    )
+
+    skin_type: SkinType = Field(
+        default=SkinType.UNKNOWN,
+        description="使用者膚質",
+    )
+
+    concern: List[str] = Field(
+        default_factory=list,
+        description="肌膚困擾或訴求",
+    )
+
+    product_category: ProductCategory = Field(
+        default=ProductCategory.UNKNOWN,
+        description="商品品類",
+    )
+
+    texture_preference: TexturePreference = Field(
+        default=TexturePreference.UNKNOWN,
+        description="質地偏好",
+    )
+
+    budget_range: Optional[str] = Field(
+        default=None,
+        description="預算上限",
+    )
+
+    brand_preference: List[str] = Field(
+        default_factory=list,
+        description="品牌偏好",
+    )
+
+    urgency_flag: bool = Field(
+        default=False,
+        description="是否急需",
+    )
+
+    ambiguity_score: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="意圖模糊程度，由 function 計算",
+    )
+
+    query_expansion: List[str] = Field(
+        default_factory=list,
+        description="同義詞展開",
+    )
+
+    raw_query: str = Field(
+        description="原始 user query"
+    )
 
 
-def calculate_ambiguity_score(result: IntentParseResult) -> float:
+def calculate_ambiguity_score(
+    result: IntentParseResult,
+) -> float:
     """
-    Rule-based ambiguity score 計算
-    TAIDE 只負責抽取欄位，分數由此 function 決定
-    滿分 1.0（完全不知道），扣到 0.0（完全明確）
+    Rule-based ambiguity score 計算。
+
+    滿分 1.0：完全不知道使用者要什麼。
+    最低 0.0：意圖完全明確。
     """
+
+    # 知識問題不需要商品類別、膚質、預算或肌膚訴求。
+    # 只要已經明確判斷為 knowledge_query，就不應要求使用者補資料。
+    if result.intent_type == IntentType.KNOWLEDGE_QUERY:
+        if result.raw_query.strip():
+            return 0.0
+
+        return 1.0
+
     score = 1.0
 
     if result.intent_type != IntentType.UNCLEAR:
@@ -93,6 +154,7 @@ def calculate_ambiguity_score(result: IntentParseResult) -> float:
 
     if len(result.concern) >= 1:
         score -= 0.20
+
     if len(result.concern) >= 2:
         score -= 0.05
 
@@ -105,4 +167,7 @@ def calculate_ambiguity_score(result: IntentParseResult) -> float:
     if len(result.query_expansion) >= 3:
         score -= 0.05
 
-    return round(max(0.0, min(1.0, score)), 2)
+    return round(
+        max(0.0, min(1.0, score)),
+        2,
+    )

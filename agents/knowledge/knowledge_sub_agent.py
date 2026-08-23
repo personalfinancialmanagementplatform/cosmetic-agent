@@ -108,6 +108,7 @@ class KnowledgeSubAgent:
         is_a2a: bool = False,
         user_skin_type: str = "normal",
         session_id: str = "default",  # 🎯【多輪對話核心 2】用來區分是誰在聊天
+        memory_context: str = "",
     ) -> dict:
         print(f"\n🤖 [Knowledge Agent] 收到請求: '{user_query}' | A2A模式={is_a2a} | 膚質={user_skin_type} | session={session_id}")
 
@@ -175,6 +176,7 @@ class KnowledgeSubAgent:
                 query=user_query,  # 給客人的回覆用原句，不用拼接過的 retrieval_query
                 context=final_context,
                 session_id=session_id,
+                memory_context=memory_context,
             )
             reply_result["payload"] = final_context
             return reply_result
@@ -183,7 +185,13 @@ class KnowledgeSubAgent:
     # 回覆生成
     # ------------------------------------------------------------------
 
-    def _generate_final_pharmacist_reply(self, query: str, context: dict, session_id: str = "default") -> dict:
+    def _generate_final_pharmacist_reply(
+        self,
+        query: str,
+        context: dict,
+        session_id: str = "default",
+        memory_context: str = "",
+    ) -> dict:
         evidence_str = ""
         if context.get("ingredient_info"):
             ing = context["ingredient_info"]
@@ -213,6 +221,12 @@ class KnowledgeSubAgent:
 
 【實體圖譜數據上下文】（僅供參考憑據，絕對不要模仿、複誦或參考其結構）：
 {evidence_str}
+
+【與本輪問題相關的使用者歷史】
+{(memory_context or "").strip()[:6000] or "沒有可用的相關歷史紀錄"}
+
+歷史只在與目前問題相關時使用。本輪明確描述優先，不可捏造歷史，
+也不可向使用者提到 GetZep、資料庫、memory 或 context。
 
 ============================================================
 🚨 藥劑師終極執行指令：
@@ -274,7 +288,13 @@ class KnowledgeSubAgent:
 _agent_instance = None
 
 
-def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal", session_id: str = "default") -> dict:
+def run(
+    user_query: str,
+    is_a2a: bool = False,
+    user_skin_type: str = "normal",
+    session_id: str = "default",
+    memory_context: str = "",
+) -> dict:
     global _agent_instance
     if _agent_instance is None:
         _agent_instance = KnowledgeSubAgent()
@@ -283,4 +303,5 @@ def run(user_query: str, is_a2a: bool = False, user_skin_type: str = "normal", s
         is_a2a=is_a2a,
         user_skin_type=user_skin_type,
         session_id=session_id,
+        memory_context=memory_context,
     )

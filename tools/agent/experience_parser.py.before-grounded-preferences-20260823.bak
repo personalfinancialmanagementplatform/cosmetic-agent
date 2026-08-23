@@ -1,0 +1,403 @@
+"""
+Product Experience Parser
+=========================
+使用 System Prompt 理解使用者的購買／使用經驗，輸出結構化資料。
+外層 Orchestrator 仍負責對話狀態，避免 clarification 把插話誤當答案。
+"""
+import json
+import os
+from typing import Optional
+
+import litellm
+from dotenv import load_dotenv
+from litellm import completion
+
+load_dotenv()
+litellm.api_base = os.getenv("TAIDE_BASE_URL")
+
+
+SYSTEM_PROMPT = """你是台灣藥妝保養對話中的「商品使用經驗理解器」。
+
+請根據本輪訊息、目前等待階段、最近對話、先前推薦商品與相關長期記憶，
+判斷使用者是否正在描述曾購買、使用、喜歡或不喜歡的商品。
+
+只輸出合法 JSON：
+{
+  "is_experience": true,
+  "product_name": "商品名稱或null",
+  "brand_name": "品牌名稱或null",
+  "sentiment": "positive、negative、neutral或unknown",
+  "attributes": ["使用感受"],
+  "avoid_preferences": ["未來推薦應避開的明確特徵"],
+  "preferred_features": ["未來推薦應優先考慮的明確特徵"],
+  "needs_product_name": false,
+  "needs_product_identity": false,
+  "needs_experience_detail": false,
+  "reply": "給使用者的繁體中文短回答"
+}
+
+規則：
+1. 不可捏造商品、感受、偏好或過敏資訊。
+2. 使用者只說「我買過／我用過」時，needs_product_name=true。
+3. 若只知道通用品名或品類描述（例如「積雪草面膜」「保濕面膜」「精華液」），
+   needs_product_identity=true，reply 必須詢問品牌或包裝上的完整商品名稱。
+4. 若已包含可辨識品牌或完整系列名稱（例如「我的心機保濕面膜」
+   「BEAUSTA CICA積雪草面膜」），needs_product_identity=false。
+5. 商品身分已足夠明確、但沒有使用感受時，needs_experience_detail=true。
+6. 如果目前是 waiting_product_identity，使用者回答品牌或完整商品名稱時，
+   要把它與 pending_product_name 合併成可辨識的完整商品。
+7. 「太黏、太油、刺激、刺痛、泛紅、過敏、沒效果、不喜歡」屬負面經驗。
+8. 「清爽、好吸收、有效、喜歡、會回購」屬正面經驗。
+9. 單一商品太黏，只能整理為偏好清爽／避開偏黏質地，不可推斷所有滋潤商品都有問題。
+10. 如果目前等待商品名稱，使用者只輸入商品名稱，也屬於使用經驗的延續。
+11. 如果目前等待使用感受，必須沿用提供的 pending_product_name，不可另猜商品。
+12. reply 要自然承接對話；不可提到 GetZep、資料庫、system prompt、memory 或 context。
+13. 若不是商品使用經驗，is_experience=false，其他欄位使用空值。
+"""
+
+
+GENERIC_PRODUCT_IDENTITIES = {
+    "面膜", "積雪草面膜", "保濕面膜", "美白面膜", "舒緩面膜",
+    "清潔面膜", "精華", "精華液", "保濕精華", "美白精華",
+    "乳液", "乳霜", "化妝水", "洗面乳", "防曬", "防曬乳",
+}
+
+UNKNOWN_IDENTITY_ANSWERS = {
+    "不知道", "不記得", "忘記了", "忘了", "不知道品牌", "不記得品牌",
+}
+
+PRODUCT_CATEGORY_WORDS = (
+    "面膜", "精華", "乳液", "乳霜", "化妝水", "洗面乳", "防曬",
+)
+
+
+def _needs_more_product_identity(product_name: str) -> bool:
+    normalized = (product_name or "").replace(" ", "").strip("，,。！!？?")
+    return normalized in GENERIC_PRODUCT_IDENTITIES
+
+
+EXPERIENCE_MARKERS = (
+    "買過",
+    "用過",
+    "使用過",
+    "正在用",
+    "之前買",
+    "之前用",
+    "敷過",
+    "擦過",
+    "回購",
+    "不想再買",
+)
+
+NEGATIVE_ATTRIBUTE_MAP = {
+    "太黏": ("太黏", "偏黏質地"),
+    "黏膩": ("黏膩", "偏黏質地"),
+    "太油": ("太油", "油膩質地"),
+    "油膩": ("油膩", "油膩質地"),
+    "刺激": ("刺激", "刺激感"),
+    "刺痛": ("刺痛", "刺激感"),
+    "泛紅": ("泛紅", "容易造成泛紅的產品"),
+    "過敏": ("過敏", "曾造成過敏的產品"),
+    "沒效果": ("沒效果", "相同無感配方"),
+    "不喜歡": ("不喜歡", ""),
+}
+
+POSITIVE_ATTRIBUTE_MAP = {
+    "清爽": ("清爽", "清爽質地"),
+    "不黏": ("不黏", "不黏質地"),
+    "好吸收": ("好吸收", "好吸收"),
+    "有效": ("有效", "曾有感的相似功效"),
+    "喜歡": ("喜歡", ""),
+    "會回購": ("會回購", ""),
+}
+
+
+def looks_like_experience(user_input: str) -> bool:
+    text = (user_input or "").strip()
+    return any(marker in text for marker in EXPERIENCE_MARKERS)
+
+
+def _extract_json(raw: str) -> dict:
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = text.split("```", 2)[1]
+        if text.startswith("json"):
+            text = text[4:]
+    start = text.find("{")
+    end = text.rfind("}") + 1
+    if start < 0 or end <= start:
+        raise ValueError("模型未回傳 JSON")
+    return json.loads(text[start:end])
+
+
+def _clean_list(value) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    result = []
+    for item in value:
+        text = str(item).strip()
+        if text and text not in result:
+            result.append(text)
+    return result[:10]
+
+
+def _fallback_parse(
+    user_input: str,
+    pending_product_name: str = "",
+    conversation_stage: str = "",
+) -> dict:
+    text = (user_input or "").strip()
+    product_name = (pending_product_name or "").strip()
+    brand_name = ""
+    is_experience = bool(product_name) or looks_like_experience(text)
+
+    experience_prefixes = (
+        "我買過",
+        "我用過",
+        "我使用過",
+        "買過",
+        "用過",
+        "使用過",
+        "敷過",
+        "擦過",
+    )
+
+    if conversation_stage == "waiting_product_identity" and text:
+        is_experience = True
+        if text in UNKNOWN_IDENTITY_ANSWERS:
+            product_name = (pending_product_name or "").strip()
+        elif pending_product_name and pending_product_name not in text:
+            brand_name = text
+            product_name = f"{text} {pending_product_name}".strip()
+        else:
+            product_name = text
+    elif conversation_stage == "waiting_product_name" and text:
+        is_experience = True
+        product_name = text
+        for marker in experience_prefixes:
+            if text.startswith(marker):
+                product_name = text[len(marker):].strip(" ，,。！!？?")
+                break
+    elif not product_name:
+        for marker in experience_prefixes:
+            if text.startswith(marker):
+                candidate = text[len(marker):].strip(" ，,。！!？?")
+                if candidate:
+                    product_name = candidate
+                break
+
+    attributes = []
+    avoid_preferences = []
+    preferred_features = []
+
+    for keyword, (attribute, preference) in NEGATIVE_ATTRIBUTE_MAP.items():
+        if keyword in text:
+            attributes.append(attribute)
+            if preference:
+                avoid_preferences.append(preference)
+
+    for keyword, (attribute, preference) in POSITIVE_ATTRIBUTE_MAP.items():
+        if keyword in text:
+            attributes.append(attribute)
+            if preference:
+                preferred_features.append(preference)
+
+    negative = any(keyword in text for keyword in NEGATIVE_ATTRIBUTE_MAP)
+    positive = any(keyword in text for keyword in POSITIVE_ATTRIBUTE_MAP)
+    sentiment = "negative" if negative else "positive" if positive else "unknown"
+
+    needs_product_name = is_experience and not product_name
+    needs_product_identity = bool(product_name) and _needs_more_product_identity(
+        product_name
+    )
+    if (
+        conversation_stage == "waiting_product_identity"
+        and text in UNKNOWN_IDENTITY_ANSWERS
+    ):
+        needs_product_identity = True
+    needs_experience_detail = (
+        bool(product_name) and not attributes and not needs_product_identity
+    )
+
+    if needs_product_name:
+        reply = (
+            "了解，您之前有買過相關商品。"
+            "可以告訴我是什麼品牌，或包裝上的完整商品名稱嗎？"
+        )
+    elif needs_product_identity:
+        reply = (
+            f"了解，您買過「{product_name}」。"
+            "可以再告訴我是什麼品牌，或提供包裝上的完整商品名稱嗎？"
+        )
+    elif needs_experience_detail:
+        reply = (
+            f"了解，我記下您買過「{product_name}」。"
+            "使用後的感受如何呢？例如太黏、會刺激、保濕不足，或是覺得很好用。"
+        )
+    elif product_name and attributes:
+        detail = "、".join(attributes)
+        if sentiment == "negative":
+            reply = (
+                f"了解，您使用「{product_name}」後覺得{detail}。"
+                "之後推薦時，我會避開相同問題，優先找更符合您偏好的商品。"
+            )
+        else:
+            reply = (
+                f"了解，您使用「{product_name}」後覺得{detail}。"
+                "之後推薦時，我會優先參考這些偏好。"
+            )
+    else:
+        reply = ""
+
+    return {
+        "is_experience": is_experience,
+        "product_name": product_name,
+        "brand_name": brand_name,
+        "sentiment": sentiment,
+        "attributes": list(dict.fromkeys(attributes)),
+        "avoid_preferences": list(dict.fromkeys(avoid_preferences)),
+        "preferred_features": list(dict.fromkeys(preferred_features)),
+        "needs_product_name": needs_product_name,
+        "needs_product_identity": needs_product_identity,
+        "needs_experience_detail": needs_experience_detail,
+        "reply": reply,
+    }
+
+
+def parse_product_experience(
+    user_input: str,
+    pending_product_name: str = "",
+    conversation_stage: str = "",
+    session_history: Optional[list] = None,
+    memory_context: str = "",
+    last_product_names: Optional[list[str]] = None,
+    model: str = "openai/taide-12b",
+) -> dict:
+    fallback = _fallback_parse(
+        user_input=user_input,
+        pending_product_name=pending_product_name,
+        conversation_stage=conversation_stage,
+    )
+
+    context_payload = {
+        "conversation_stage": conversation_stage or "none",
+        "pending_product_name": pending_product_name or None,
+        "last_recommended_products": (last_product_names or [])[:5],
+        "recent_conversation": (session_history or [])[-6:],
+        "related_memory": (memory_context or "")[-5000:],
+        "current_user_message": user_input,
+    }
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": json.dumps(context_payload, ensure_ascii=False),
+        },
+    ]
+
+    try:
+        if os.getenv("OPENAI_API_KEY"):
+            from openai import OpenAI
+            response = OpenAI().chat.completions.create(
+                model="gpt-4o-mini",
+                messages=messages,
+                temperature=0,
+                max_tokens=700,
+                response_format={"type": "json_object"},
+            )
+        else:
+            response = completion(
+                model=model,
+                messages=messages,
+                temperature=0.1,
+                max_tokens=700,
+                api_base=os.getenv("TAIDE_BASE_URL"),
+                api_key=os.getenv("TAIDE_API_KEY", "dummy"),
+            )
+
+        parsed = _extract_json(response.choices[0].message.content)
+        result = {
+            "is_experience": bool(parsed.get("is_experience")),
+            "product_name": str(parsed.get("product_name") or "").strip(),
+            "brand_name": str(parsed.get("brand_name") or "").strip(),
+            "sentiment": str(parsed.get("sentiment") or "unknown").strip(),
+            "attributes": _clean_list(parsed.get("attributes")),
+            "avoid_preferences": _clean_list(parsed.get("avoid_preferences")),
+            "preferred_features": _clean_list(parsed.get("preferred_features")),
+            "needs_product_name": bool(parsed.get("needs_product_name")),
+            "needs_product_identity": bool(parsed.get("needs_product_identity")),
+            "needs_experience_detail": bool(parsed.get("needs_experience_detail")),
+            "reply": str(parsed.get("reply") or "").strip(),
+        }
+
+        if pending_product_name and not result["product_name"]:
+            result["product_name"] = pending_product_name
+
+        if (
+            conversation_stage == "waiting_product_identity"
+            and pending_product_name
+            and (user_input or "").strip() not in UNKNOWN_IDENTITY_ANSWERS
+        ):
+            # 商品身分只能使用使用者實際輸入，不採用模型自行補出的系列名稱。
+            identity = (user_input or "").strip()
+            if any(word in identity for word in PRODUCT_CATEGORY_WORDS):
+                result["product_name"] = identity
+            else:
+                result["brand_name"] = identity
+                result["product_name"] = f"{identity} {pending_product_name}".strip()
+            result["reply"] = (
+                f"了解，是「{result['product_name']}」。"
+                "使用後的感受如何呢？"
+            )
+
+        # 等待狀態與明確關鍵字優先，避免模型把延續訊息誤判為新需求。
+        if fallback["is_experience"]:
+            result["is_experience"] = True
+
+        if not result["product_name"] and fallback["product_name"]:
+            result["product_name"] = fallback["product_name"]
+
+        if not result["attributes"] and fallback["attributes"]:
+            result["attributes"] = fallback["attributes"]
+        if not result["avoid_preferences"] and fallback["avoid_preferences"]:
+            result["avoid_preferences"] = fallback["avoid_preferences"]
+        if not result["preferred_features"] and fallback["preferred_features"]:
+            result["preferred_features"] = fallback["preferred_features"]
+        if result["sentiment"] not in ("positive", "negative", "neutral", "unknown"):
+            result["sentiment"] = fallback["sentiment"]
+        if result["sentiment"] == "unknown" and fallback["sentiment"] != "unknown":
+            result["sentiment"] = fallback["sentiment"]
+
+        if (user_input or "").strip() in (
+            "我買過", "我用過", "買過", "用過", "使用過"
+        ):
+            result["product_name"] = ""
+
+        result["needs_product_name"] = (
+            result["is_experience"] and not result["product_name"]
+        )
+        result["needs_product_identity"] = (
+            bool(result["product_name"])
+            and (
+                result["needs_product_identity"]
+                or _needs_more_product_identity(result["product_name"])
+            )
+        )
+        if (
+            conversation_stage == "waiting_product_identity"
+            and (user_input or "").strip() in UNKNOWN_IDENTITY_ANSWERS
+        ):
+            result["needs_product_identity"] = True
+        result["needs_experience_detail"] = (
+            bool(result["product_name"])
+            and not result["attributes"]
+            and not result["needs_product_identity"]
+        )
+
+        if not result["reply"]:
+            result["reply"] = fallback["reply"]
+
+        return result
+    except Exception as error:
+        print(f"[ExperienceParser] AI 解析失敗，改用規則 fallback：{error}")
+        return fallback

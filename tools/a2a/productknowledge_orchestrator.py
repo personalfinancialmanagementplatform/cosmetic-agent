@@ -80,7 +80,11 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     }
 
 
-def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
+def run(
+    intent: IntentParseResult,
+    disliked_ingredients: list = None,
+    memory_context: str = "",
+) -> dict:
     """
     對外唯一入口，介面跟原本 product_agent_run 完全一致，可直接替換呼叫處。
 
@@ -90,7 +94,11 @@ def run(intent: IntentParseResult, disliked_ingredients: list = None) -> dict:
       3. 合併兩邊的 warnings，回傳
     """
     # Step 1：原封不動呼叫既有的商品分析 Agent
-    product_result = product_agent_run(intent, disliked_ingredients=disliked_ingredients)
+    product_result = product_agent_run(
+        intent,
+        disliked_ingredients=disliked_ingredients,
+        memory_context=memory_context,
+    )
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證
     knowledge_safety = _call_knowledge_agent_for_safety(intent)
