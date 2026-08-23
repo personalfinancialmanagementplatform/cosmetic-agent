@@ -34,6 +34,7 @@ except Exception as _e:
     print(f"[WARNING] skin_tracking 組裝失敗（膚況功能將不可用）：{_e}")
 from agents.skin_tracking.fastapi_integration import install_skin_tracking
 from tools.user.quiz_analysis_tool import (
+    get_quiz_questions,
 
     record_quiz_result,
     get_latest_quiz_result,
