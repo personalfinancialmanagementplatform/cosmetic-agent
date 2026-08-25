@@ -1,0 +1,1066 @@
+"use client";
+
+import Link from "next/link";
+
+import {
+  usePathname,
+  useRouter,
+} from "next/navigation";
+
+import type {
+  ReactNode,
+} from "react";
+
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  Icon,
+  type IconName,
+} from "./Icon";
+
+import {
+  readLocal,
+} from "@/lib/storage";
+
+import {
+  createConversation,
+  listConversations,
+  type ConversationSummary,
+} from "@/lib/api";
+
+
+/* =========================================================
+   Navigation Types
+========================================================= */
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  external?: boolean;
+};
+
+
+/* =========================================================
+   Navigation
+========================================================= */
+
+const navItems: NavItem[] = [
+  {
+    href: "/profile",
+    label: "基本資料",
+    icon: "user",
+  },
+  {
+    href: "/daily-checkin",
+    label: "每日簽到",
+    icon: "calendar",
+  },
+  {
+    href: "/skin-report",
+    label: "膚況分析報告",
+    icon: "chart",
+  },
+  {
+    href: "https://www.tomods.com.tw/",
+    label: "三友專區",
+    icon: "store",
+    external: true,
+  },
+];
+
+
+/* =========================================================
+   Login
+========================================================= */
+
+const USER_ID_KEY =
+  "blink_user_id";
+
+
+/* =========================================================
+   App Shell
+========================================================= */
+
+export function AppShell({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const pathname =
+    usePathname();
+
+  const router =
+    useRouter();
+
+
+  /* =======================================================
+     Login State
+
+     blink_user_id 有值：
+     → 已登入
+
+     blink_user_id 沒有值：
+     → 未登入
+  ======================================================= */
+
+  const [
+    isLoggedIn,
+    setIsLoggedIn,
+  ] =
+    useState(false);
+
+
+  /*
+   * 對話紀錄第二層側欄。
+   */
+
+  const [
+    conversationOpen,
+    setConversationOpen,
+  ] =
+    useState(
+      false,
+    );
+
+
+  const [
+    conversations,
+    setConversations,
+  ] =
+    useState<
+      ConversationSummary[]
+    >([]);
+
+
+  const [
+    conversationLoading,
+    setConversationLoading,
+  ] =
+    useState(
+      false,
+    );
+
+
+  const [
+    activeConversationId,
+    setActiveConversationId,
+  ] =
+    useState(
+      "default",
+    );
+
+
+  /*
+   * 每次 pathname 改變時重新檢查。
+   *
+   * 例如：
+   *
+   * /login
+   *   ↓
+   * 登入成功
+   *   ↓
+   * router.push("/")
+   *   ↓
+   * pathname 改變
+   *   ↓
+   * 重新讀 blink_user_id
+   */
+
+  useEffect(() => {
+    const storedUserId =
+      readLocal<string>(
+        USER_ID_KEY,
+        "",
+      );
+
+
+    const hasUserId =
+      typeof storedUserId ===
+        "string" &&
+      storedUserId.trim()
+        .length >
+        0;
+
+
+    setIsLoggedIn(
+      hasUserId,
+    );
+  }, [
+    pathname,
+  ]);
+
+
+  /* =======================================================
+     Logout
+  ======================================================= */
+
+  function handleLogout() {
+    /*
+     * LoginPage 是使用：
+     *
+     * writeLocal(
+     *   "blink_user_id",
+     *   userId
+     * )
+     *
+     * 登出時把相同 key 刪除。
+     */
+
+    if (
+      typeof window !==
+      "undefined"
+    ) {
+      window.localStorage
+        .removeItem(
+          USER_ID_KEY,
+        );
+    }
+
+
+    setIsLoggedIn(
+      false,
+    );
+
+
+    setConversationOpen(
+      false,
+    );
+
+
+    setConversations(
+      [],
+    );
+
+
+    router.push(
+      "/ji3v",
+    );
+  }
+
+
+  /* =======================================================
+     Conversation Sidebar
+  ======================================================= */
+
+  function getCurrentUserId():
+    string {
+    const storedUserId =
+      readLocal<string>(
+        USER_ID_KEY,
+        "",
+      );
+
+
+    return typeof storedUserId ===
+      "string"
+      ? storedUserId.trim()
+      : "";
+  }
+
+
+  async function loadConversations() {
+    const userId =
+      getCurrentUserId();
+
+
+    if (
+      !userId
+    ) {
+      setConversations(
+        [],
+      );
+
+      return;
+    }
+
+
+    setConversationLoading(
+      true,
+    );
+
+
+    try {
+      const result =
+        await listConversations(
+          userId,
+        );
+
+
+      setConversations(
+        result,
+      );
+
+    } catch (
+      error
+    ) {
+      console.error(
+        "Load conversations failed:",
+        error,
+      );
+
+
+      setConversations(
+        [],
+      );
+
+    } finally {
+      setConversationLoading(
+        false,
+      );
+    }
+  }
+
+
+  async function toggleConversationPanel() {
+    const nextOpen =
+      !conversationOpen;
+
+
+    setConversationOpen(
+      nextOpen,
+    );
+
+
+    if (
+      nextOpen
+    ) {
+      const userId =
+        getCurrentUserId();
+
+
+      if (
+        !userId
+      ) {
+        setConversationOpen(
+          false,
+        );
+
+        router.push(
+          "/login",
+        );
+
+        return;
+      }
+
+
+      await loadConversations();
+    }
+  }
+
+
+  async function handleNewConversation() {
+    const userId =
+      getCurrentUserId();
+
+
+    if (
+      !userId
+    ) {
+      router.push(
+        "/login",
+      );
+
+      return;
+    }
+
+
+    setConversationLoading(
+      true,
+    );
+
+
+    try {
+      const conversation =
+        await createConversation(
+          userId,
+        );
+
+
+      setActiveConversationId(
+        conversation
+          .conversation_id,
+      );
+
+
+      setConversationOpen(
+        true,
+      );
+
+
+      await loadConversations();
+
+
+      router.push(
+        "/chat?conversation_id="
+        + encodeURIComponent(
+            conversation
+              .conversation_id,
+          ),
+      );
+
+    } catch (
+      error
+    ) {
+      console.error(
+        "Create conversation failed:",
+        error,
+      );
+
+    } finally {
+      setConversationLoading(
+        false,
+      );
+    }
+  }
+
+
+  function openConversation(
+    conversationId: string,
+  ) {
+    const normalized =
+      (
+        conversationId
+        || "default"
+      ).trim()
+      || "default";
+
+
+    setActiveConversationId(
+      normalized,
+    );
+
+
+    router.push(
+      "/chat?conversation_id="
+      + encodeURIComponent(
+          normalized,
+        ),
+    );
+  }
+
+
+  /*
+   * 網址切換時同步目前選取的 conversation_id。
+   */
+
+  useEffect(() => {
+    if (
+      typeof window ===
+      "undefined"
+    ) {
+      return;
+    }
+
+
+    const params =
+      new URLSearchParams(
+        window.location.search,
+      );
+
+
+    setActiveConversationId(
+      params.get(
+        "conversation_id",
+      )
+      || "default",
+    );
+  }, [
+    pathname,
+  ]);
+
+
+  /*
+   * ChatPage 建立新對話或傳送第一則訊息後，
+   * 可以通知 AppShell 重新讀取標題及時間。
+   */
+
+  useEffect(() => {
+    function handleUpdated() {
+      if (
+        conversationOpen
+      ) {
+        void loadConversations();
+      }
+    }
+
+
+    window.addEventListener(
+      "blink-conversations-updated",
+      handleUpdated,
+    );
+
+
+    return () => {
+      window.removeEventListener(
+        "blink-conversations-updated",
+        handleUpdated,
+      );
+    };
+  }, [
+    conversationOpen,
+  ]);
+
+
+  /* =======================================================
+     Chat Page
+  ======================================================= */
+
+  /*
+   * 所有：
+   *
+   * /chat?flow=xxx
+   *
+   * pathname 都會是：
+   *
+   * /chat
+   */
+
+  const isChatPage =
+    pathname ===
+    "/chat";
+
+
+  /* =======================================================
+     Login Page
+
+     Login 頁不顯示：
+     - Sidebar
+     - AppShell
+  ======================================================= */
+
+  if (
+    pathname ===
+    "/login"
+  ) {
+    return (
+      <>
+        {children}
+      </>
+    );
+  }
+
+
+  /* =======================================================
+     Render
+  ======================================================= */
+
+  return (
+    <div className="app-shell">
+
+      {/* ===================================================
+          Sidebar
+      =================================================== */}
+
+      <aside className="sidebar">
+
+        {/* 左上三個點 */}
+
+        <div
+          className="sidebar-window-dots"
+          aria-hidden="true"
+        >
+          <i />
+        </div>
+
+
+        {/* =================================================
+            Logo
+        ================================================= */}
+
+        <Link
+          href="/"
+          className="brand"
+          aria-label="回到 BLINK AI 首頁"
+        >
+
+          <span className="brand-main">
+            BLINK AI
+          </span>
+
+
+          <span className="brand-sub">
+            MY BEAUTY COMPANION
+          </span>
+
+        </Link>
+
+
+        {/* =================================================
+            Beauty Menu
+        ================================================= */}
+
+        <div className="sidebar-ribbon">
+          ♡ BEAUTY MENU ♡
+        </div>
+
+
+        {/* =================================================
+            Navigation
+        ================================================= */}
+
+        <nav
+          className="nav-list"
+          aria-label="主要導覽"
+        >
+
+          {navItems.map(
+            (
+              item,
+            ) => {
+
+              /* =============================================
+                 External Link
+              ============================================= */
+
+              if (
+                item.external
+              ) {
+                return (
+                  <a
+                    key={
+                      item.href
+                    }
+                    href={
+                      item.href
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nav-item"
+                  >
+
+                    <span className="nav-icon">
+                      <Icon
+                        name={
+                          item.icon
+                        }
+                      />
+                    </span>
+
+
+                    <span>
+                      {item.label}
+                    </span>
+
+
+                    <span
+                      className="nav-arrow"
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
+
+                  </a>
+                );
+              }
+
+
+              /* =============================================
+                 Internal Link
+              ============================================= */
+
+              const active =
+                pathname ===
+                item.href;
+
+
+              return (
+                <Link
+                  key={
+                    item.href
+                  }
+                  href={
+                    item.href
+                  }
+                  className={`nav-item ${
+                    active
+                      ? "is-active"
+                      : ""
+                  }`}
+                >
+
+                  <span className="nav-icon">
+                    <Icon
+                      name={
+                        item.icon
+                      }
+                    />
+                  </span>
+
+
+                  <span>
+                    {item.label}
+                  </span>
+
+
+                  <span
+                    className="nav-arrow"
+                    aria-hidden="true"
+                  >
+                    ›
+                  </span>
+
+                </Link>
+              );
+            },
+          )}
+
+        </nav>
+
+
+        {/* =================================================
+            對話紀錄
+        ================================================= */}
+
+        <div className="sidebar-chat-section">
+
+          <button
+            type="button"
+            className={`nav-item sidebar-chat-toggle ${
+              isChatPage
+                ? "is-active"
+                : ""
+            }`}
+            aria-expanded={
+              conversationOpen
+            }
+            aria-controls="conversation-sidebar"
+            onClick={() =>
+              void toggleConversationPanel()
+            }
+          >
+
+            <span className="nav-icon">
+              <Icon
+                name="chat"
+              />
+            </span>
+
+
+            <span>
+              對話紀錄
+            </span>
+
+
+            <span
+              className={`nav-arrow ${
+                conversationOpen
+                  ? "is-open"
+                  : ""
+              }`}
+              aria-hidden="true"
+            >
+              ›
+            </span>
+
+          </button>
+
+        </div>
+
+
+        {/* =================================================
+            Account / Login Footer
+        ================================================= */}
+
+        <div className="sidebar-footer">
+
+          {isLoggedIn ? (
+
+            /* ===============================================
+               已登入
+            =============================================== */
+
+            <div className="sidebar-account-card sidebar-account-card--logged-in">
+
+              <span className="sidebar-account-copy">
+            
+                <strong>
+                  我的 BLINK
+                </strong>
+            
+                <small>
+                  已登入 ♡
+                </small>
+            
+              </span>
+            
+              <button
+                type="button"
+                className="sidebar-logout-button"
+                onClick={
+                  handleLogout
+                }
+              >
+                登出
+              </button>
+            
+            </div>
+
+          ) : (
+
+            /* ===============================================
+               未登入
+            =============================================== */
+
+            <Link
+              href="/login"
+              className="sidebar-account-card"
+            >
+            
+              <span className="sidebar-account-copy">
+            
+                <strong>
+                  登入 BLINK AI
+                </strong>
+            
+                <small>
+                  保存你的膚況與偏好
+                </small>
+            
+              </span>
+            
+              <span
+                className="sidebar-account-arrow"
+                aria-hidden="true"
+              >
+                →
+              </span>
+            
+            </Link>
+
+          )}
+
+
+          <span className="sidebar-copyright">
+            BLINK AI © 2026
+          </span>
+
+        </div>
+
+      </aside>
+
+
+      {/* ===================================================
+          Conversation Sidebar
+      =================================================== */}
+
+      <aside
+        id="conversation-sidebar"
+        className={`conversation-sidebar ${
+          conversationOpen
+            ? "is-open"
+            : ""
+        }`}
+        aria-hidden={
+          !conversationOpen
+        }
+      >
+
+        <div className="conversation-sidebar-header">
+
+          <div>
+
+            <small>
+              BLINK HISTORY
+            </small>
+
+
+            <h2>
+              對話紀錄
+            </h2>
+
+          </div>
+
+
+          <button
+            type="button"
+            className="conversation-close-button"
+            aria-label="關閉對話紀錄"
+            onClick={() =>
+              setConversationOpen(
+                false,
+              )
+            }
+          >
+            ×
+          </button>
+
+        </div>
+
+
+        <button
+          type="button"
+          className="conversation-new-button"
+          disabled={
+            conversationLoading
+          }
+          onClick={() =>
+            void handleNewConversation()
+          }
+        >
+          ＋ 新增對話
+        </button>
+
+
+        <div
+          className="conversation-list"
+          aria-live="polite"
+        >
+
+          {conversationLoading &&
+          conversations.length === 0 ? (
+
+            <p className="conversation-empty">
+              載入中…
+            </p>
+
+          ) : conversations.length ===
+            0 ? (
+
+            <p className="conversation-empty">
+              尚無對話紀錄
+            </p>
+
+          ) : (
+
+            conversations.map(
+              (
+                conversation,
+              ) => {
+
+                const active =
+                  conversation
+                    .conversation_id ===
+                  activeConversationId;
+
+
+                return (
+                  <button
+                    key={
+                      conversation
+                        .conversation_id
+                    }
+                    type="button"
+                    className={`conversation-item ${
+                      active
+                        ? "is-active"
+                        : ""
+                    }`}
+                    onClick={() =>
+                      openConversation(
+                        conversation
+                          .conversation_id,
+                      )
+                    }
+                  >
+
+                    <strong>
+                      {conversation.title
+                        || "新對話"}
+                    </strong>
+
+
+                    <small>
+                      {conversation
+                        .updated_at
+                        ? new Date(
+                            conversation
+                              .updated_at,
+                          )
+                            .toLocaleString(
+                              "zh-TW",
+                              {
+                                month:
+                                  "numeric",
+
+                                day:
+                                  "numeric",
+
+                                hour:
+                                  "2-digit",
+
+                                minute:
+                                  "2-digit",
+                              },
+                            )
+                        : "尚未開始"}
+                    </small>
+
+                  </button>
+                );
+              },
+            )
+
+          )}
+
+        </div>
+
+      </aside>
+
+
+      {/* ===================================================
+          Main
+      =================================================== */}
+
+      <main
+        className={`main-content ${
+          isChatPage
+            ? "chat-main-content"
+            : ""
+        }`}
+      >
+
+        {/*
+         * Chat 頁不顯示原本：
+         *
+         * BLINK ♡
+         * ✦ ♡ ✦
+         * BLINK AI
+         */}
+
+        {!isChatPage && (
+
+          <div className="main-topbar">
+
+            <div className="mini-logo">
+              BLINK ♡
+            </div>
+
+
+            <div
+              className="topbar-charms"
+              aria-hidden="true"
+            >
+              <span>
+                ✦
+              </span>
+
+              <span>
+                ♡
+              </span>
+
+              <span>
+                ✦
+              </span>
+            </div>
+
+
+            <div className="topbar-pill">
+              BLINK AI
+            </div>
+
+          </div>
+
+        )}
+
+
+        {children}
+
+      </main>
+
+    </div>
+  );
+}

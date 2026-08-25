@@ -1,0 +1,603 @@
+"use client";
+
+import Link from "next/link";
+
+import {
+  usePathname,
+  useRouter,
+} from "next/navigation";
+
+import type {
+  ReactNode,
+} from "react";
+
+import {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  Icon,
+  type IconName,
+} from "./Icon";
+
+import {
+  readLocal,
+} from "@/lib/storage";
+
+
+/* =========================================================
+   Navigation Types
+========================================================= */
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  external?: boolean;
+};
+
+
+/* =========================================================
+   Navigation
+========================================================= */
+
+const navItems: NavItem[] = [
+  {
+    href: "/profile",
+    label: "基本資料",
+    icon: "user",
+  },
+  {
+    href: "/daily-checkin",
+    label: "每日簽到",
+    icon: "calendar",
+  },
+  {
+    href: "/skin-report",
+    label: "膚況分析報告",
+    icon: "chart",
+  },
+  {
+    href: "https://www.tomods.com.tw/",
+    label: "三友專區",
+    icon: "store",
+    external: true,
+  },
+];
+
+
+const chatItems = [
+  {
+    id: "chat-history",
+    title: "對話紀錄",
+  },
+];
+
+
+/* =========================================================
+   Login
+========================================================= */
+
+const USER_ID_KEY =
+  "blink_user_id";
+
+
+/* =========================================================
+   App Shell
+========================================================= */
+
+export function AppShell({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const pathname =
+    usePathname();
+
+  const router =
+    useRouter();
+
+
+  /* =======================================================
+     Login State
+
+     blink_user_id 有值：
+     → 已登入
+
+     blink_user_id 沒有值：
+     → 未登入
+  ======================================================= */
+
+  const [
+    isLoggedIn,
+    setIsLoggedIn,
+  ] =
+    useState(false);
+
+
+  /*
+   * 每次 pathname 改變時重新檢查。
+   *
+   * 例如：
+   *
+   * /login
+   *   ↓
+   * 登入成功
+   *   ↓
+   * router.push("/")
+   *   ↓
+   * pathname 改變
+   *   ↓
+   * 重新讀 blink_user_id
+   */
+
+  useEffect(() => {
+    const storedUserId =
+      readLocal<string>(
+        USER_ID_KEY,
+        "",
+      );
+
+
+    const hasUserId =
+      typeof storedUserId ===
+        "string" &&
+      storedUserId.trim()
+        .length >
+        0;
+
+
+    setIsLoggedIn(
+      hasUserId,
+    );
+  }, [
+    pathname,
+  ]);
+
+
+  /* =======================================================
+     Logout
+  ======================================================= */
+
+  function handleLogout() {
+    /*
+     * LoginPage 是使用：
+     *
+     * writeLocal(
+     *   "blink_user_id",
+     *   userId
+     * )
+     *
+     * 登出時把相同 key 刪除。
+     */
+
+    if (
+      typeof window !==
+      "undefined"
+    ) {
+      window.localStorage
+        .removeItem(
+          USER_ID_KEY,
+        );
+    }
+
+
+    setIsLoggedIn(
+      false,
+    );
+
+
+    router.push(
+      "/ji3v",
+    );
+  }
+
+
+  /* =======================================================
+     Chat Page
+  ======================================================= */
+
+  /*
+   * 所有：
+   *
+   * /chat?flow=xxx
+   *
+   * pathname 都會是：
+   *
+   * /chat
+   */
+
+  const isChatPage =
+    pathname ===
+    "/chat";
+
+
+  /* =======================================================
+     Login Page
+
+     Login 頁不顯示：
+     - Sidebar
+     - AppShell
+  ======================================================= */
+
+  if (
+    pathname ===
+    "/login"
+  ) {
+    return (
+      <>
+        {children}
+      </>
+    );
+  }
+
+
+  /* =======================================================
+     Render
+  ======================================================= */
+
+  return (
+    <div className="app-shell">
+
+      {/* ===================================================
+          Sidebar
+      =================================================== */}
+
+      <aside className="sidebar">
+
+        {/* 左上三個點 */}
+
+        <div
+          className="sidebar-window-dots"
+          aria-hidden="true"
+        >
+          <i />
+        </div>
+
+
+        {/* =================================================
+            Logo
+        ================================================= */}
+
+        <Link
+          href="/"
+          className="brand"
+          aria-label="回到 BLINK AI 首頁"
+        >
+
+          <span className="brand-main">
+            BLINK AI
+          </span>
+
+
+          <span className="brand-sub">
+            MY BEAUTY COMPANION
+          </span>
+
+        </Link>
+
+
+        {/* =================================================
+            Beauty Menu
+        ================================================= */}
+
+        <div className="sidebar-ribbon">
+          ♡ BEAUTY MENU ♡
+        </div>
+
+
+        {/* =================================================
+            Navigation
+        ================================================= */}
+
+        <nav
+          className="nav-list"
+          aria-label="主要導覽"
+        >
+
+          {navItems.map(
+            (
+              item,
+            ) => {
+
+              /* =============================================
+                 External Link
+              ============================================= */
+
+              if (
+                item.external
+              ) {
+                return (
+                  <a
+                    key={
+                      item.href
+                    }
+                    href={
+                      item.href
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="nav-item"
+                  >
+
+                    <span className="nav-icon">
+                      <Icon
+                        name={
+                          item.icon
+                        }
+                      />
+                    </span>
+
+
+                    <span>
+                      {item.label}
+                    </span>
+
+
+                    <span
+                      className="nav-arrow"
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
+
+                  </a>
+                );
+              }
+
+
+              /* =============================================
+                 Internal Link
+              ============================================= */
+
+              const active =
+                pathname ===
+                item.href;
+
+
+              return (
+                <Link
+                  key={
+                    item.href
+                  }
+                  href={
+                    item.href
+                  }
+                  className={`nav-item ${
+                    active
+                      ? "is-active"
+                      : ""
+                  }`}
+                >
+
+                  <span className="nav-icon">
+                    <Icon
+                      name={
+                        item.icon
+                      }
+                    />
+                  </span>
+
+
+                  <span>
+                    {item.label}
+                  </span>
+
+
+                  <span
+                    className="nav-arrow"
+                    aria-hidden="true"
+                  >
+                    ›
+                  </span>
+
+                </Link>
+              );
+            },
+          )}
+
+        </nav>
+
+
+        {/* =================================================
+            對話紀錄
+        ================================================= */}
+
+        <div className="sidebar-chat-section">
+
+          {chatItems.map(
+            (
+              chat,
+            ) => {
+
+              const active =
+                pathname ===
+                "/chat";
+
+
+              return (
+                <Link
+                  key={
+                    chat.id
+                  }
+                  href="/chat"
+                  className={`nav-item ${
+                    active
+                      ? "is-active"
+                      : ""
+                  }`}
+                >
+
+                  <span className="nav-icon">
+                    <Icon
+                      name="chat"
+                    />
+                  </span>
+
+
+                  <span>
+                    {chat.title}
+                  </span>
+
+
+                  <span
+                    className="nav-arrow"
+                    aria-hidden="true"
+                  >
+                    ›
+                  </span>
+
+                </Link>
+              );
+            },
+          )}
+
+        </div>
+
+
+        {/* =================================================
+            Account / Login Footer
+        ================================================= */}
+
+        <div className="sidebar-footer">
+
+          {isLoggedIn ? (
+
+            /* ===============================================
+               已登入
+            =============================================== */
+
+            <div className="sidebar-account-card sidebar-account-card--logged-in">
+
+              <span className="sidebar-account-copy">
+            
+                <strong>
+                  我的 BLINK
+                </strong>
+            
+                <small>
+                  已登入 ♡
+                </small>
+            
+              </span>
+            
+              <button
+                type="button"
+                className="sidebar-logout-button"
+                onClick={
+                  handleLogout
+                }
+              >
+                登出
+              </button>
+            
+            </div>
+
+          ) : (
+
+            /* ===============================================
+               未登入
+            =============================================== */
+
+            <Link
+              href="/login"
+              className="sidebar-account-card"
+            >
+            
+              <span className="sidebar-account-copy">
+            
+                <strong>
+                  登入 BLINK AI
+                </strong>
+            
+                <small>
+                  保存你的膚況與偏好
+                </small>
+            
+              </span>
+            
+              <span
+                className="sidebar-account-arrow"
+                aria-hidden="true"
+              >
+                →
+              </span>
+            
+            </Link>
+
+          )}
+
+
+          <span className="sidebar-copyright">
+            BLINK AI © 2026
+          </span>
+
+        </div>
+
+      </aside>
+
+
+      {/* ===================================================
+          Main
+      =================================================== */}
+
+      <main
+        className={`main-content ${
+          isChatPage
+            ? "chat-main-content"
+            : ""
+        }`}
+      >
+
+        {/*
+         * Chat 頁不顯示原本：
+         *
+         * BLINK ♡
+         * ✦ ♡ ✦
+         * BLINK AI
+         */}
+
+        {!isChatPage && (
+
+          <div className="main-topbar">
+
+            <div className="mini-logo">
+              BLINK ♡
+            </div>
+
+
+            <div
+              className="topbar-charms"
+              aria-hidden="true"
+            >
+              <span>
+                ✦
+              </span>
+
+              <span>
+                ♡
+              </span>
+
+              <span>
+                ✦
+              </span>
+            </div>
+
+
+            <div className="topbar-pill">
+              BLINK AI
+            </div>
+
+          </div>
+
+        )}
+
+
+        {children}
+
+      </main>
+
+    </div>
+  );
+}

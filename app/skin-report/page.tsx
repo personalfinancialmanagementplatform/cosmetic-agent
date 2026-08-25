@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { FaceMap } from "@/components/FaceMap";
+import { Icon } from "@/components/Icon";
+import { OverallSkinDiary } from "@/components/OverallSkinDiary";
+import { PageHeader } from "@/components/PageHeader";
+import {
+  getCurrentSkinReport,
+  SkinTrackingApiError
+} from "@/lib/skin-tracking-api";
+import {
+  buildHistoryRecords,
+  buildRegionSummaries,
+  buildReportCareTips
+} from "@/lib/skin-report";
+import type { FaceRegion, SkinReportResponse } from "@/types/skin-tracking";
+
+function reportErrorMessage(error: unknown): string {
+  if (error instanceof SkinTrackingApiError && error.status === 503) {
+    return "膚況分析服務暫時忙碌，請稍後再試。";
+  }
+  return "目前無法讀取膚況分析，請稍後再試。";
+}
+
+export default function SkinReportPage() {
+  const [selectedRegion, setSelectedRegion] = useState<FaceRegion>("t_zone");
+  const [payload, setPayload] = useState<SkinReportResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getCurrentSkinReport(14)
+      .then((result) => {
+        if (!active) return;
+        setPayload(result);
+        if (result.report?.worst_zone) setSelectedRegion(result.report.worst_zone);
+      })
+      .catch((reason) => {
+        if (active) setError(reportErrorMessage(reason));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const summaries = useMemo(
+    () => (payload ? buildRegionSummaries(payload) : []),
+    [payload]
+  );
+  const historyRecords = useMemo(
+    () => buildHistoryRecords(payload?.records ?? []),
+    [payload]
+  );
+  const careTips = useMemo(
+    () => (payload ? buildReportCareTips(payload) : []),
+    [payload]
+  );
+  const selectedSummary =
+    summaries.find((summary) => summary.region === selectedRegion) ?? summaries[0];
+
+  function handleRecordDetailClick() {
+    document.getElementById("overall-skin-history")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
+
+  return (
+    <div className="content-wrap report-page">
+      <PageHeader
+        eyebrow="SKIN DIARY"
+        title="膚況分析報告"
+        description="分析內容直接來自你已確認並儲存的膚況紀錄。"
+      />
+
+      {loading ? (
+        <section className="retro-frame zone-record-panel" aria-live="polite">
+          <h2>正在讀取膚況紀錄…</h2>
+        </section>
+      ) : error ? (
+        <section className="retro-frame zone-record-panel" role="alert">
+          <h2>暫時無法顯示報告</h2>
+          <p>{error}</p>
+        </section>
+      ) : payload && !payload.report ? (
+        <>
+          <section className="retro-frame zone-record-panel">
+            <span className="section-tab lavender">REPORT STATUS</span>
+            <h2>再記錄 {payload.eligibility.days_needed} 天即可產生分析表</h2>
+            <p>
+              目前連續 {payload.eligibility.consecutive_days} 天；未達五天前只顯示原始紀錄，
+              不提前推測趨勢。
+            </p>
+          </section>
+          <OverallSkinDiary records={historyRecords} careTips={[]} />
+        </>
+      ) : payload?.report && selectedSummary ? (
+        <>
+          <section className="report-hero-grid report-zone-layout">
+            <div className="retro-frame face-report-card">
+              <span className="section-tab">近期臉部地圖</span>
+              <div className="report-face-map-wrap">
+                <FaceMap selected={selectedRegion} onSelect={setSelectedRegion} compact />
+              </div>
+              <p className="report-face-hint">點擊臉部區塊即可查看真實紀錄統計～</p>
+              <div className="report-region-switches">
+                {summaries.map((summary) => (
+                  <button
+                    key={summary.region}
+                    type="button"
+                    className={selectedRegion === summary.region ? "active" : ""}
+                    onClick={() => setSelectedRegion(summary.region)}
+                  >
+                    {summary.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="retro-frame zone-record-panel">
+              <span className="section-tab lavender">ZONE RECORD</span>
+              <div className="zone-record-heading">
+                <div className="zone-record-name">
+                  <h2>{selectedSummary.name}</h2>
+                  <p>{selectedSummary.subtitle}</p>
+                </div>
+                <div className="zone-status-wrap">
+                  <span className="zone-status-pill"><i />{selectedSummary.status}</span>
+                  <small>{selectedSummary.statusReason}</small>
+                </div>
+              </div>
+
+              <div className="zone-diary-content">
+                <section className="zone-diary-card primary">
+                  <div className="zone-diary-icon"><Icon name="heart" /></div>
+                  <div className="zone-diary-copy">
+                    <h3>主要狀態</h3>
+                    <strong>{selectedSummary.mainCondition}</strong>
+                    <p>{selectedSummary.possibleReason}</p>
+                  </div>
+                  <div className="record-count-cloud">
+                    <span>{selectedSummary.recordCount}<b>次</b></span>
+                    <small>記錄次數</small>
+                  </div>
+                </section>
+
+                <section className="zone-diary-card weekly">
+                  <div className="zone-diary-card-head">
+                    <div className="zone-diary-title">
+                      <span className="zone-diary-icon"><Icon name="calendar" /></span>
+                      <div>
+                        <h3>近期紀錄</h3>
+                        <strong>共記錄 {selectedSummary.weeklyDays} 天</strong>
+                        <p>{selectedSummary.encouragement}</p>
+                      </div>
+                    </div>
+                    <button type="button" className="record-detail-button" onClick={handleRecordDetailClick}>
+                      查看紀錄細節 <Icon name="arrow" />
+                    </button>
+                  </div>
+
+                  <div className="weekly-record-columns">
+                    {selectedSummary.recentRecords.length > 0 ? (
+                      selectedSummary.recentRecords.map((record) => (
+                        <article key={`${record.date}-${record.weekDay}`}>
+                          <div className="weekly-record-column-date">
+                            <time>{record.date}</time><span>（{record.weekDay}）</span>
+                          </div>
+                          <div className="weekly-record-count"><i />{record.items.length} 項狀況紀錄</div>
+                          <ol>{record.items.map((item) => <li key={item}>{item}</li>)}</ol>
+                        </article>
+                      ))
+                    ) : (
+                      <p>這個區域目前沒有紀錄。</p>
+                    )}
+                  </div>
+                </section>
+
+                <section className="zone-diary-card care">
+                  <div className="zone-diary-icon"><Icon name="sparkle" /></div>
+                  <div className="zone-diary-copy">
+                    <h3>依紀錄整理</h3>
+                    <div className="zone-care-list">
+                      {selectedSummary.careTips.map((tip) => <p key={tip}><span>♡</span>{tip}</p>)}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <OverallSkinDiary records={historyRecords} careTips={careTips} />
+        </>
+      ) : null}
+    </div>
+  );
+}

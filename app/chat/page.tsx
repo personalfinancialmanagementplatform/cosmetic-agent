@@ -1,0 +1,2197 @@
+"use client";
+
+import {
+  FormEvent,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+
+import {
+  CHAT_FLOW_CONFIG,
+  isChatFlow,
+  type ChatFlow,
+} from "@/lib/chat-flow";
+
+import {
+  sendRootMessage,
+  clearSession,
+  getChatHistory,
+  createConversation,
+} from "@/lib/api";
+
+import type {
+  ChatCard,
+  QuickReply,
+} from "@/types";
+
+import {
+  readLocal,
+  writeLocal,
+} from "@/lib/storage";
+
+import CustomerQuiz from "@/components/CustomerQuiz";
+
+
+/* =========================================================
+   User ID
+========================================================= */
+
+const LOGIN_USER_ID_KEY =
+  "blink_user_id";
+
+const GUEST_USER_ID_KEY =
+  "blink_guest_user_id";
+
+
+function readStoredUserId(
+  key: string,
+): string {
+  const storedValue =
+    readLocal<string>(
+      key,
+      "",
+    );
+
+
+  if (
+    typeof storedValue ===
+      "string" &&
+    storedValue.trim()
+  ) {
+    return storedValue.trim();
+  }
+
+
+  if (
+    typeof window ===
+    "undefined"
+  ) {
+    return "";
+  }
+
+
+  const legacyValue =
+    window.localStorage
+      .getItem(
+        key,
+      )
+      ?.trim() ??
+    "";
+
+
+  if (
+    !legacyValue
+  ) {
+    return "";
+  }
+
+
+  try {
+    const parsed =
+      JSON.parse(
+        legacyValue,
+      );
+
+
+    return typeof parsed ===
+      "string"
+      ? parsed.trim()
+      : "";
+  } catch {
+    return legacyValue;
+  }
+}
+
+
+function getOrCreateChatUserId():
+  string {
+  const loggedInUserId =
+    readStoredUserId(
+      LOGIN_USER_ID_KEY,
+    );
+
+
+  if (
+    loggedInUserId
+  ) {
+    writeLocal(
+      LOGIN_USER_ID_KEY,
+      loggedInUserId,
+    );
+
+
+    return loggedInUserId;
+  }
+
+
+  const savedGuestUserId =
+    readStoredUserId(
+      GUEST_USER_ID_KEY,
+    );
+
+
+  if (
+    savedGuestUserId
+  ) {
+    writeLocal(
+      GUEST_USER_ID_KEY,
+      savedGuestUserId,
+    );
+
+
+    return savedGuestUserId;
+  }
+
+
+  if (
+    typeof window ===
+    "undefined"
+  ) {
+    return "";
+  }
+
+
+  const randomPart =
+    typeof window.crypto
+      .randomUUID ===
+      "function"
+      ? window.crypto
+          .randomUUID()
+      : [
+          Date.now()
+            .toString(
+              36,
+            ),
+
+          Math.random()
+            .toString(
+              36,
+            )
+            .slice(
+              2,
+            ),
+        ].join(
+          "-",
+        );
+
+
+  const guestUserId =
+    `guest_${randomPart}`;
+
+
+  writeLocal(
+    GUEST_USER_ID_KEY,
+    guestUserId,
+  );
+
+
+  return guestUserId;
+}
+
+
+/* =========================================================
+   Chat Message
+========================================================= */
+
+interface ChatMessage {
+  id: string;
+
+  role:
+    | "assistant"
+    | "user";
+
+  content: string;
+
+  quickReplies?: QuickReply[];
+
+  cards?: ChatCard[];
+}
+
+
+/* =========================================================
+   Local Storage
+========================================================= */
+
+const CHAT_HISTORY_KEY =
+  "blink_chat_history";
+
+
+/* =========================================================
+   Chat Page Content
+========================================================= */
+
+function ChatPageContent() {
+  const searchParams =
+    useSearchParams();
+
+
+  const router =
+    useRouter();
+
+
+  /*
+   * conversation_id：
+   *
+   * 同一個 user_id 底下的
+   * 某一個獨立對話。
+   *
+   * 舊網址沒有 conversation_id 時，
+   * 使用 default，保留舊資料相容性。
+   */
+
+  const conversationId =
+    (
+      searchParams.get(
+        "conversation_id",
+      )
+      || "default"
+    ).trim()
+    || "default";
+
+
+  /* =======================================================
+     Current Flow
+  ======================================================= */
+
+  const flow: ChatFlow =
+    useMemo(() => {
+      const value =
+        searchParams.get(
+          "flow",
+        );
+
+
+      return isChatFlow(
+        value,
+      )
+        ? value
+        : "skin_consult";
+    }, [
+      searchParams,
+    ]);
+
+
+  const config =
+    CHAT_FLOW_CONFIG[
+      flow
+    ];
+
+
+  /* =======================================================
+     Quiz Mode
+
+     mode=start
+     → 第一次測驗
+
+     mode=retake
+     → 重新測驗
+  ======================================================= */
+
+  const quizMode =
+    searchParams.get(
+      "mode",
+    );
+
+
+  /* =======================================================
+     Greeting
+  ======================================================= */
+
+  const initialGreeting =
+    flow ===
+    "customer_quiz"
+      ? (
+          quizMode ===
+          "retake"
+            ? (
+                "嗨～我們重新做一次消費人格測驗吧！" +
+                "我會一次問你一題，請依照平常購買保養品時最接近你的想法回答就可以了 ♡"
+              )
+            : (
+                "嗨～接下來我們來做個簡單的消費人格測驗吧！" +
+                "我會一次問你一題，請依照平常購買保養品時最接近你的想法回答就可以了 ♡"
+              )
+        )
+      : config.greeting;
+
+
+  const loadingMessage =
+    flow ===
+    "skin_record"
+      ? "BLINK AI 思考中，正在整理你的膚況…"
+      : "BLINK AI 思考中，正在為你整理需求…";
+
+
+  /* =======================================================
+     Chat State
+  ======================================================= */
+
+  const [
+    messages,
+    setMessages,
+  ] =
+    useState<
+      ChatMessage[]
+    >([
+      {
+        id:
+          "initial-greeting",
+
+        role:
+          "assistant",
+
+        content:
+          initialGreeting,
+      },
+    ]);
+
+
+  /*
+   * 是否已完成聊天歷史讀取。
+   *
+   * 避免頁面一載入時，
+   * initial greeting 把舊紀錄覆蓋掉。
+   */
+
+  const [
+    historyLoaded,
+    setHistoryLoaded,
+  ] =
+    useState(
+      false,
+    );
+
+
+  /*
+   * 紀錄目前畫面已完成載入的 conversation_id。
+   *
+   * 避免切換對話瞬間，
+   * 把上一個對話的 messages
+   * 寫入新的 localStorage key。
+   */
+
+  const [
+    loadedConversationId,
+    setLoadedConversationId,
+  ] =
+    useState(
+      "",
+    );
+
+
+  const [
+    input,
+    setInput,
+  ] =
+    useState(
+      "",
+    );
+
+
+  const [
+    isLoading,
+    setIsLoading,
+  ] =
+    useState(
+      false,
+    );
+
+
+  /* =======================================================
+     Customer Quiz State
+  ======================================================= */
+
+  /*
+   * 是否顯示 CustomerQuiz。
+   *
+   * false：
+   * 還沒開始 Quiz，
+   * 或 Quiz 已經結束並開始下一個對話。
+   *
+   * true：
+   * 正在 Quiz，
+   * 或正在查看 Quiz 結果。
+   */
+
+  const [
+    showCustomerQuiz,
+    setShowCustomerQuiz,
+  ] =
+    useState(
+      false,
+    );
+
+
+  /*
+   * Quiz 是否已經完整完成：
+   *
+   * 1. 所有題目作答完成
+   * 2. submitQuiz 成功
+   * 3. 已經取得消費人格 result
+   *
+   * 只有這時候，
+   * 使用者輸入下一個聊天問題，
+   * 才會把 Quiz 收起來。
+   */
+
+  const [
+    quizCompleted,
+    setQuizCompleted,
+  ] =
+    useState(
+      false,
+    );
+
+
+  /* =======================================================
+     Chat User
+
+     登入時：
+     blink_user_id
+
+     未登入時：
+     blink_guest_user_id
+  ======================================================= */
+
+  const userId =
+    useMemo(
+      () =>
+        getOrCreateChatUserId(),
+      [],
+    );
+
+
+  const chatHistoryKey =
+    useMemo(
+      () =>
+        CHAT_HISTORY_KEY +
+        ":" +
+        userId +
+        ":" +
+        conversationId,
+      [
+        userId,
+        conversationId,
+      ],
+    );
+
+
+  const autoSent =
+    useRef(
+      false,
+    );
+
+
+  const initialMessage =
+    searchParams.get(
+      "message",
+    );
+
+
+  /* =======================================================
+     Load Chat History
+
+     GetZep：
+     主要來源
+
+     localStorage：
+     備援來源
+  ======================================================= */
+
+  useEffect(() => {
+    let cancelled =
+      false;
+
+
+    /*
+     * conversation_id 改變時，
+     * 先停止自動儲存並清空舊畫面。
+     */
+
+    setHistoryLoaded(
+      false,
+    );
+
+    setLoadedConversationId(
+      "",
+    );
+
+    setMessages([
+      {
+        id:
+          "initial-greeting",
+
+        role:
+          "assistant",
+
+        content:
+          initialGreeting,
+      },
+    ]);
+
+    setInput(
+      "",
+    );
+
+    setShowCustomerQuiz(
+      false,
+    );
+
+    setQuizCompleted(
+      false,
+    );
+
+    autoSent.current =
+      false;
+
+
+    async function loadHistory() {
+      if (
+        !userId
+      ) {
+        setLoadedConversationId(
+          conversationId,
+        );
+
+        setHistoryLoaded(
+          true,
+        );
+
+        return;
+      }
+
+
+      let restored:
+        ChatMessage[] = [];
+
+
+      try {
+        const remote =
+          await getChatHistory(
+            userId,
+            conversationId,
+          );
+
+
+        restored =
+          remote.filter(
+            (
+              message,
+            ) =>
+              message.role ===
+                "user" ||
+              message.role ===
+                "assistant",
+          );
+      } catch (
+        error
+      ) {
+        console.error(
+          "Load GetZep history failed:",
+          error,
+        );
+      }
+
+
+      /*
+       * 如果 GetZep 沒有資料，
+       * 再使用 localStorage。
+       */
+
+      if (
+        restored.length ===
+        0
+      ) {
+        try {
+          const saved =
+            localStorage.getItem(
+              chatHistoryKey,
+            );
+
+
+          const parsed =
+            saved
+              ? JSON.parse(
+                  saved,
+                ) as ChatMessage[]
+              : [];
+
+
+          if (
+            Array.isArray(
+              parsed,
+            )
+          ) {
+            restored =
+              parsed.filter(
+                (
+                  message,
+                ) =>
+                  message.id !==
+                  "loading-indicator",
+              );
+          }
+        } catch (
+          error
+        ) {
+          console.error(
+            "Load local chat history failed:",
+            error,
+          );
+        }
+      }
+
+
+      if (
+        !cancelled
+      ) {
+        if (
+          restored.length >
+          0
+        ) {
+          setMessages(
+            restored,
+          );
+        }
+
+
+        setHistoryLoaded(
+          true,
+        );
+      }
+    }
+
+
+    void loadHistory();
+
+
+    return () => {
+      cancelled =
+        true;
+    };
+  }, [
+    chatHistoryKey,
+    userId,
+    conversationId,
+    initialGreeting,
+  ]);
+
+
+  /* =======================================================
+     Save Chat History
+
+     messages 每次改變，
+     自動保存到 localStorage。
+  ======================================================= */
+
+  useEffect(() => {
+    /*
+     * 第一次聊天歷史還沒讀完之前，
+     * 絕對不要寫入。
+     *
+     * 否則 initial greeting
+     * 可能覆蓋原本聊天。
+     */
+
+    if (
+      !historyLoaded ||
+      !userId ||
+      loadedConversationId !==
+        conversationId
+    ) {
+      return;
+    }
+
+
+    try {
+      const messagesToSave =
+        messages.filter(
+          (
+            message,
+          ) =>
+            message.id !==
+            "loading-indicator",
+        );
+
+
+      localStorage.setItem(
+        chatHistoryKey,
+        JSON.stringify(
+          messagesToSave,
+        ),
+      );
+    } catch (
+      error
+    ) {
+      console.error(
+        "Save chat history failed:",
+        error,
+      );
+    }
+  }, [
+    messages,
+    historyLoaded,
+    chatHistoryKey,
+    userId,
+    conversationId,
+    loadedConversationId,
+  ]);
+
+
+  /* =======================================================
+     Send Normal Message
+
+     一般聊天：
+     → sendRootMessage()
+     → Root Agent
+  ======================================================= */
+
+  async function sendMessage(
+    text: string,
+    showUserMessage = true,
+  ) {
+    setMessages(
+      (
+        current,
+      ) => {
+        const next = [
+          ...current,
+        ];
+
+
+        if (
+          showUserMessage
+        ) {
+          next.push({
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "user",
+
+            content:
+              text,
+          });
+        }
+
+
+        next.push({
+          id:
+            "loading-indicator",
+
+          role:
+            "assistant",
+
+          content:
+            loadingMessage,
+        });
+
+
+        return next;
+      },
+    );
+
+
+    setIsLoading(
+      true,
+    );
+
+
+    try {
+      const res =
+        await sendRootMessage({
+          message:
+            text,
+
+          userId,
+
+          conversationId,
+
+          flow,
+        });
+
+
+      setMessages(
+        (
+          current,
+        ) => [
+          ...current.filter(
+            (
+              message,
+            ) =>
+              message.id !==
+              "loading-indicator",
+          ),
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "assistant",
+
+            content:
+              res.reply,
+
+            quickReplies:
+              res.cards?.length
+                ? []
+                : (
+                    res.quick_replies ??
+                    []
+                  ),
+
+            cards:
+              res.cards ??
+              [],
+          },
+        ],
+      );
+    } catch (
+      error
+    ) {
+      console.error(
+        "Send message failed:",
+        error,
+      );
+
+
+      setMessages(
+        (
+          current,
+        ) => [
+          ...current.filter(
+            (
+              message,
+            ) =>
+              message.id !==
+              "loading-indicator",
+          ),
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "assistant",
+
+            content:
+              "抱歉，系統忙碌中，請稍後再試一次 🙏",
+          },
+        ],
+      );
+    } finally {
+      setIsLoading(
+        false,
+      );
+    }
+  }
+
+
+  /* =======================================================
+     Quick Reply
+  ======================================================= */
+
+  async function sendQuickReply(
+    value: string,
+  ) {
+    setIsLoading(
+      true,
+    );
+
+
+    try {
+      const res =
+        await sendRootMessage({
+          message:
+            value,
+
+          userId,
+
+          conversationId,
+
+          flow,
+        });
+
+
+      setMessages(
+        (
+          current,
+        ) => [
+          ...current.filter(
+            (
+              message,
+            ) =>
+              message.id !==
+              "loading-indicator",
+          ),
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "assistant",
+
+            content:
+              res.reply,
+
+            quickReplies:
+              res.cards?.length
+                ? []
+                : (
+                    res.quick_replies ??
+                    []
+                  ),
+
+            cards:
+              res.cards ??
+              [],
+          },
+        ],
+      );
+    } catch (
+      error
+    ) {
+      console.error(
+        "Quick reply failed:",
+        error,
+      );
+
+
+      setMessages(
+        (
+          current,
+        ) => [
+          ...current.filter(
+            (
+              message,
+            ) =>
+              message.id !==
+              "loading-indicator",
+          ),
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "assistant",
+
+            content:
+              "抱歉，系統忙碌中，請稍後再試一次 🙏",
+          },
+        ],
+      );
+    } finally {
+      setIsLoading(
+        false,
+      );
+    }
+  }
+
+
+  /* =======================================================
+     Option
+  ======================================================= */
+
+  function handleOption(
+    label: string,
+    value: string,
+  ) {
+    if (
+      isLoading
+    ) {
+      return;
+    }
+
+
+    setMessages(
+      (
+        current,
+      ) => [
+        ...current,
+
+        {
+          id:
+            crypto.randomUUID(),
+
+          role:
+            "user",
+
+          content:
+            label,
+        },
+
+        {
+          id:
+            "loading-indicator",
+
+          role:
+            "assistant",
+
+          content:
+            loadingMessage,
+        },
+      ],
+    );
+
+
+    void sendQuickReply(
+      value,
+    );
+  }
+
+
+  /* =======================================================
+     End Chat
+
+     只有按「結束對話」才會：
+
+     1. 清除後端 session
+     2. 清除 localStorage 對話
+     3. 清除畫面 messages
+     4. 關閉 Quiz
+  ======================================================= */
+
+  async function handleEndChat() {
+    if (
+      !userId ||
+      isLoading
+    ) {
+      return;
+    }
+
+
+    setIsLoading(
+      true,
+    );
+
+
+    try {
+      /*
+       * 建立新的 conversation_id。
+       *
+       * 舊 conversation 不刪除，
+       * 因此仍會保留在側邊欄。
+       */
+
+      const conversation =
+        await createConversation(
+          userId,
+        );
+
+
+      const params =
+        new URLSearchParams();
+
+
+      params.set(
+        "flow",
+        flow,
+      );
+
+
+      params.set(
+        "conversation_id",
+        conversation
+          .conversation_id,
+      );
+
+
+      if (
+        quizMode
+      ) {
+        params.set(
+          "mode",
+          quizMode,
+        );
+      }
+
+
+      /*
+       * 通知 AppShell：
+       * 對話清單需要重新整理。
+       */
+
+      window.dispatchEvent(
+        new Event(
+          "blink-conversations-updated",
+        ),
+      );
+
+
+      router.push(
+        `/chat?${params.toString()}`,
+      );
+
+    } catch (
+      error
+    ) {
+      console.error(
+        "Create conversation failed:",
+        error,
+      );
+
+    } finally {
+      setIsLoading(
+        false,
+      );
+    }
+  }
+
+
+  /* =======================================================
+     Flow / Mode 改變
+
+     不清除歷史 messages。
+
+     但：
+
+     - 關閉目前 Quiz UI
+     - 清除 Quiz completed state
+     - 清空輸入框
+  ======================================================= */
+
+  useEffect(() => {
+    if (
+      !historyLoaded
+    ) {
+      return;
+    }
+
+
+    setInput(
+      "",
+    );
+
+
+    setShowCustomerQuiz(
+      false,
+    );
+
+
+    setQuizCompleted(
+      false,
+    );
+
+
+    autoSent.current =
+      false;
+  }, [
+    flow,
+    quizMode,
+    historyLoaded,
+  ]);
+
+
+  /* =======================================================
+     Initial Message
+
+     skin_record：
+     保留原本自動進場。
+
+     customer_quiz：
+     不會自動送 Root。
+  ======================================================= */
+
+  useEffect(() => {
+    /*
+     * 必須先完成聊天歷史讀取。
+     */
+
+    if (
+      !historyLoaded
+    ) {
+      return;
+    }
+
+
+    /*
+     * Customer Quiz 完全由前端 Quiz UI 處理。
+     */
+
+    if (
+      flow ===
+      "customer_quiz"
+    ) {
+      return;
+    }
+
+
+    const entryMessage =
+      initialMessage ??
+      (
+        flow ===
+        "skin_record"
+          ? "cycle_skin_tracking"
+          : null
+      );
+
+
+    if (
+      entryMessage &&
+      !autoSent.current
+    ) {
+      autoSent.current =
+        true;
+
+
+      void sendMessage(
+        entryMessage,
+
+        entryMessage !==
+          "cycle_skin_tracking",
+      );
+    }
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    flow,
+    initialMessage,
+    historyLoaded,
+  ]);
+
+
+  /* =======================================================
+     Submit
+  ======================================================= */
+
+  async function handleSubmit(
+    event:
+      FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+
+
+    const trimmed =
+      input.trim();
+
+
+    if (
+      !trimmed ||
+      isLoading
+    ) {
+      return;
+    }
+
+
+    setInput(
+      "",
+    );
+
+
+    /* =====================================================
+       Customer Quiz - 第一次進入
+
+       使用者從 Profile：
+
+       開始測驗
+       或
+       重新測驗
+
+       進入 customer_quiz。
+
+       第一個文字輸入只當作：
+
+       「我要開始測驗」
+
+       不送 Root Agent。
+    ===================================================== */
+
+    if (
+      flow ===
+        "customer_quiz" &&
+      !showCustomerQuiz
+    ) {
+      setMessages(
+        (
+          current,
+        ) => [
+          ...current,
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "user",
+
+            content:
+              trimmed,
+          },
+
+          {
+            id:
+              crypto.randomUUID(),
+
+            role:
+              "assistant",
+
+            content:
+              "好～那我們開始吧 ♡",
+          },
+        ],
+      );
+
+
+      setShowCustomerQuiz(
+        true,
+      );
+
+
+      setQuizCompleted(
+        false,
+      );
+
+
+      return;
+    }
+
+
+    /* =====================================================
+       Customer Quiz 已完成
+
+       情況：
+
+       使用者已經：
+
+       1. 完成 Quiz
+       2. 看完人格分析結果
+
+       接著在下面輸入新的問題：
+
+       「請推薦乾肌適合的產品給我」
+
+       代表他已經開始下一段一般聊天。
+
+       此時：
+
+       1. CustomerQuiz 收起
+       2. Quiz 結果仍然已存在 MongoDB
+       3. 舊聊天紀錄不刪除
+       4. 新問題正常送 Root Agent
+    ===================================================== */
+
+    if (
+      flow ===
+        "customer_quiz" &&
+      showCustomerQuiz &&
+      quizCompleted
+    ) {
+      setShowCustomerQuiz(
+        false,
+      );
+
+
+      setQuizCompleted(
+        false,
+      );
+
+
+      void sendMessage(
+        trimmed,
+      );
+
+
+      return;
+    }
+
+
+    /* =====================================================
+       Normal Chat
+
+       其他 flow：
+       正常送 Root Agent。
+
+       Quiz 尚未完成時，
+       如果使用者仍然輸入文字，
+       也維持你目前原本的行為。
+    ===================================================== */
+
+    void sendMessage(
+      trimmed,
+    );
+  }
+
+
+  /* =======================================================
+     Render
+  ======================================================= */
+
+  return (
+    <main className="pure-chat-page">
+
+      <section className="retro-chat-panel">
+
+        {/* =========================
+            Header
+        ========================== */}
+
+        <header className="chat-panel-header">
+
+          <div className="chat-assistant">
+
+            <div
+              className="chat-avatar"
+              aria-hidden="true"
+            >
+              B
+            </div>
+
+
+            <div>
+
+              <h1>
+                {config.assistantName}
+              </h1>
+
+
+              <p className="online-status">
+
+                <span />
+
+                線上
+
+              </p>
+
+            </div>
+
+          </div>
+
+
+          <button
+            type="button"
+            className="end-chat-button"
+            onClick={() =>
+              void handleEndChat()
+            }
+          >
+            ＋ 新對話
+          </button>
+
+        </header>
+
+
+        {/* =========================
+            Message Area
+        ========================== */}
+
+        <div className="chat-message-area">
+
+          {messages.map(
+            (
+              message,
+            ) => (
+
+              <div
+                key={
+                  message.id
+                }
+                className={
+                  `chat-row chat-row--${message.role}`
+                }
+              >
+
+                {message.role ===
+                  "assistant" && (
+
+                  <div
+                    className="message-avatar"
+                    aria-hidden="true"
+                  >
+                    B
+                  </div>
+
+                )}
+
+
+                <div
+                  className={
+                    `chat-bubble chat-bubble--${message.role}`
+                  }
+                >
+
+                  {message.content}
+
+
+                  {/* =========================
+                      Tracking Cards
+                  ========================== */}
+
+                  {message.role ===
+                    "assistant" &&
+                    message.cards &&
+                    message.cards.length >
+                      0 && (
+
+                    <div
+                      className="tracking-card-stack"
+                      aria-label="膚況互動字卡"
+                    >
+
+                      {message.cards.map(
+                        (
+                          card,
+                          cardIndex,
+                        ) => (
+
+                          <section
+                            className={
+                              `tracking-card tracking-card-${card.type}`
+                            }
+                            key={
+                              `${card.type}-${card.title}-${cardIndex}`
+                            }
+                          >
+
+                            <span className="tracking-card-kicker">
+
+                              {card.type ===
+                              "choice"
+                                ? "CHOOSE"
+                                : "REVIEW"}
+
+                            </span>
+
+
+                            <h3>
+                              {card.title}
+                            </h3>
+
+
+                            {card.type ===
+                            "choice" ? (
+
+                              <div className="tracking-card-options">
+
+                                {card.options.map(
+                                  (
+                                    option,
+                                  ) => (
+
+                                    <button
+                                      key={
+                                        `${option.label}-${option.value}`
+                                      }
+                                      type="button"
+                                      disabled={
+                                        isLoading
+                                      }
+                                      onClick={() =>
+                                        handleOption(
+                                          option.label,
+                                          option.value,
+                                        )
+                                      }
+                                    >
+                                      {option.label}
+                                    </button>
+
+                                  ),
+                                )}
+
+                              </div>
+
+                            ) : (
+
+                              <>
+
+                                <dl className="tracking-summary-fields">
+
+                                  {card.fields.map(
+                                    (
+                                      field,
+                                    ) => (
+
+                                      <div
+                                        key={
+                                          `${field.label}-${field.value}`
+                                        }
+                                      >
+
+                                        <dt>
+                                          {field.label}
+                                        </dt>
+
+                                        <dd>
+                                          {field.value}
+                                        </dd>
+
+                                      </div>
+
+                                    ),
+                                  )}
+
+                                </dl>
+
+
+                                <div className="tracking-card-actions">
+
+                                  {card.actions.map(
+                                    (
+                                      action,
+                                    ) => (
+
+                                      <button
+                                        key={
+                                          `${action.label}-${action.value}`
+                                        }
+                                        type="button"
+                                        className={
+                                          action.value ===
+                                          "確認"
+                                            ? "is-primary"
+                                            : ""
+                                        }
+                                        disabled={
+                                          isLoading
+                                        }
+                                        onClick={() =>
+                                          handleOption(
+                                            action.label,
+                                            action.value,
+                                          )
+                                        }
+                                      >
+                                        {action.label}
+                                      </button>
+
+                                    ),
+                                  )}
+
+                                </div>
+
+                              </>
+
+                            )}
+
+                          </section>
+
+                        ),
+                      )}
+
+                    </div>
+
+                  )}
+
+
+                  {/* =========================
+                      Quick Replies
+                  ========================== */}
+
+                  {message.role ===
+                    "assistant" &&
+                    message.quickReplies &&
+                    message.quickReplies.length >
+                      0 && (
+
+                    message.quickReplies
+                      .map(
+                        (
+                          quickReply,
+                        ) =>
+                          quickReply.label,
+                      )
+                      .join(",") ===
+                    "1,2,3,4,5" ? (
+
+                      <SeveritySlider
+                        disabled={
+                          isLoading
+                        }
+
+                        onSubmit={(
+                          percentage,
+                        ) => {
+
+                          const severity =
+                            Math.min(
+                              5,
+                              Math.max(
+                                1,
+                                Math.ceil(
+                                  percentage /
+                                    20,
+                                ),
+                              ),
+                            );
+
+
+                          setMessages(
+                            (
+                              current,
+                            ) => [
+                              ...current,
+
+                              {
+                                id:
+                                  crypto.randomUUID(),
+
+                                role:
+                                  "user",
+
+                                content:
+                                  `嚴重程度 ${percentage}%`,
+                              },
+
+                              {
+                                id:
+                                  "loading-indicator",
+
+                                role:
+                                  "assistant",
+
+                                content:
+                                  "BLINK AI 思考中…",
+                              },
+                            ],
+                          );
+
+
+                          void sendQuickReply(
+                            String(
+                              severity,
+                            ),
+                          );
+                        }}
+                      />
+
+                    ) : (
+
+                      <div
+                        className="quick-replies"
+                        style={{
+                          display:
+                            "flex",
+
+                          flexWrap:
+                            "wrap",
+
+                          gap:
+                            "8px",
+
+                          marginTop:
+                            "12px",
+                        }}
+                      >
+
+                        {message.quickReplies.map(
+                          (
+                            quickReply,
+                          ) => (
+
+                            <button
+                              key={
+                                quickReply.value
+                              }
+                              type="button"
+                              disabled={
+                                isLoading
+                              }
+                              onClick={() =>
+                                handleOption(
+                                  quickReply.label,
+                                  quickReply.value,
+                                )
+                              }
+                              style={{
+                                padding:
+                                  "6px 14px",
+
+                                borderRadius:
+                                  "16px",
+
+                                border:
+                                  "1px solid #b48ead",
+
+                                background:
+                                  "#fff",
+
+                                color:
+                                  "#6b4f7a",
+
+                                cursor:
+                                  "pointer",
+
+                                fontSize:
+                                  "14px",
+                              }}
+                            >
+                              {quickReply.label}
+                            </button>
+
+                          ),
+                        )}
+
+                      </div>
+
+                    )
+                  )}
+
+                </div>
+
+              </div>
+
+            ),
+          )}
+
+
+          {/* =========================
+              Customer Quiz
+
+              Quiz 完成後不會立刻消失。
+
+              等使用者開始下一個正常對話時，
+              才由 handleSubmit 關閉。
+          ========================== */}
+
+          {flow ===
+            "customer_quiz" &&
+          showCustomerQuiz ? (
+
+            <CustomerQuiz
+              onCompletedChange={
+                setQuizCompleted
+              }
+            />
+
+          ) : null}
+
+        </div>
+
+
+        {/* =========================
+            Input Form
+        ========================== */}
+
+        <form
+          className="chat-input-form"
+          onSubmit={
+            handleSubmit
+          }
+        >
+
+          <textarea
+            onKeyDown={(
+              event,
+            ) => {
+
+              if (
+                event.key ===
+                  "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent
+                  .isComposing
+              ) {
+                event.preventDefault();
+
+
+                event.currentTarget
+                  .form
+                  ?.requestSubmit();
+              }
+
+            }}
+
+            value={
+              input
+            }
+
+            onChange={(
+              event,
+            ) =>
+              setInput(
+                event.target.value,
+              )
+            }
+
+            placeholder={
+              flow ===
+                "customer_quiz" &&
+              !showCustomerQuiz
+                ? "回覆後開始測驗..."
+                : config.inputPlaceholder
+            }
+
+            rows={1}
+          />
+
+
+          <button
+            type="submit"
+            className="chat-send-button"
+            aria-label="傳送訊息"
+            disabled={
+              isLoading
+            }
+          >
+            ➤
+          </button>
+
+        </form>
+
+      </section>
+
+    </main>
+  );
+}
+
+
+/* =========================================================
+   Page
+========================================================= */
+
+export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+
+        <main className="pure-chat-page">
+
+          <section className="retro-chat-panel">
+
+            <div className="chat-message-area">
+              BLINK AI 聊天載入中…
+            </div>
+
+          </section>
+
+        </main>
+
+      }
+    >
+
+      <ChatPageContent />
+
+    </Suspense>
+  );
+}
+
+
+/* =========================================================
+   Severity Slider
+========================================================= */
+
+function SeveritySlider({
+  onSubmit,
+  disabled,
+}: {
+  onSubmit:
+    (
+      percentage:
+        number,
+    ) => void;
+
+  disabled:
+    boolean;
+}) {
+  const [
+    val,
+    setVal,
+  ] =
+    useState(
+      50,
+    );
+
+
+  const [
+    sent,
+    setSent,
+  ] =
+    useState(
+      false,
+    );
+
+
+  return (
+    <div
+      style={{
+        marginTop:
+          "12px",
+
+        maxWidth:
+          "320px",
+      }}
+    >
+
+      <div
+        style={{
+          display:
+            "flex",
+
+          justifyContent:
+            "space-between",
+
+          fontSize:
+            "12px",
+
+          color:
+            "#6b4f7a",
+        }}
+      >
+
+        <span>
+          1
+        </span>
+
+        <span>
+          50
+        </span>
+
+        <span>
+          100
+        </span>
+
+      </div>
+
+
+      <input
+        type="range"
+        min={1}
+        max={100}
+        value={
+          val
+        }
+        disabled={
+          disabled ||
+          sent
+        }
+        onChange={(
+          event,
+        ) =>
+          setVal(
+            Number(
+              event.target.value,
+            ),
+          )
+        }
+        style={{
+          width:
+            "100%",
+
+          height:
+            "6px",
+
+          borderRadius:
+            "3px",
+
+          appearance:
+            "none",
+
+          outline:
+            "none",
+
+          background:
+            `linear-gradient(
+              to right,
+              #b8e6d5 0%,
+              #7fd4b8 ${val}%,
+              #e8e8e8 ${val}%,
+              #e8e8e8 100%
+            )`,
+
+          accentColor:
+            "#7fd4b8",
+
+          cursor:
+            sent
+              ? "default"
+              : "pointer",
+        }}
+      />
+
+
+      <div
+        style={{
+          display:
+            "flex",
+
+          alignItems:
+            "center",
+
+          justifyContent:
+            "space-between",
+
+          marginTop:
+            "6px",
+        }}
+      >
+
+        <span
+          style={{
+            fontSize:
+              "13px",
+
+            color:
+              "#6b4f7a",
+          }}
+        >
+          嚴重程度：
+          {val}%
+        </span>
+
+
+        <button
+          type="button"
+          disabled={
+            disabled ||
+            sent
+          }
+          onClick={() => {
+            setSent(
+              true,
+            );
+
+
+            onSubmit(
+              val,
+            );
+          }}
+          style={{
+            padding:
+              "4px 14px",
+
+            borderRadius:
+              "14px",
+
+            border:
+              "1px solid #7fd4b8",
+
+            background:
+              sent
+                ? "#e8e8e8"
+                : "#fff",
+
+            color:
+              "#3d8b70",
+
+            fontSize:
+              "13px",
+
+            cursor:
+              sent
+                ? "default"
+                : "pointer",
+          }}
+        >
+
+          {sent
+            ? "已送出"
+            : "確定"}
+
+        </button>
+
+      </div>
+
+    </div>
+  );
+}
