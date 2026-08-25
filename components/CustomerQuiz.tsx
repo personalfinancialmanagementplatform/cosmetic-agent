@@ -17,6 +17,13 @@ import {
   getOrCreateCheckinUserId,
 } from "@/lib/checkin-api";
 
+import {
+  bindUnsavedChangesGuard,
+  readSession,
+  removeSession,
+  writeSession,
+} from "@/lib/storage";
+
 
 /* =========================================================
    Customer Type 中文顯示名稱
@@ -98,6 +105,14 @@ interface CustomerQuizProps {
    Customer Quiz
 ========================================================= */
 
+type CustomerQuizDraft = {
+  currentIndex: number;
+  answers: Record<string, string>;
+  selectedOptionId: string | null;
+  finished: boolean;
+};
+
+
 export default function CustomerQuiz({
   onCompletedChange,
 }: CustomerQuizProps) {
@@ -178,6 +193,12 @@ export default function CustomerQuiz({
   ] =
     useState("");
 
+  const [
+    loadAttempt,
+    setLoadAttempt,
+  ] =
+    useState(0);
+
 
   /* =======================================================
      Load Quiz Questions
@@ -215,9 +236,65 @@ export default function CustomerQuiz({
         if (
           !cancelled
         ) {
+          const draftKey =
+            `blink-customer-quiz-draft:${uid}`;
+
+          const draft =
+            readSession<CustomerQuizDraft | null>(
+              draftKey,
+              null,
+            );
+
+          const safeIndex =
+            draft
+              ? Math.min(
+                  Math.max(
+                    draft.currentIndex,
+                    0,
+                  ),
+                  Math.max(
+                    quizQuestions.length - 1,
+                    0,
+                  ),
+                )
+              : 0;
+
+          const activeQuestion =
+            quizQuestions[
+              safeIndex
+            ];
+
           setQuestions(
             quizQuestions,
           );
+
+          if (
+            draft
+          ) {
+            setCurrentIndex(
+              safeIndex,
+            );
+
+            setAnswers(
+              draft.answers,
+            );
+
+            setSelectedOptionId(
+              draft.selectedOptionId ??
+              (
+                activeQuestion
+                  ? draft.answers[
+                      activeQuestion.id
+                    ] ??
+                    null
+                  : null
+              ),
+            );
+
+            setFinished(
+              draft.finished,
+            );
+          }
         }
       } catch (
         error
@@ -256,7 +333,85 @@ export default function CustomerQuiz({
       cancelled =
         true;
     };
-  }, []);
+  }, [
+    loadAttempt,
+  ]);
+
+  const hasDraftProgress =
+    useMemo(
+      () =>
+        finished ||
+        currentIndex >
+          0 ||
+        selectedOptionId !==
+          null ||
+        Object.keys(
+          answers,
+        ).length >
+          0,
+      [
+        answers,
+        currentIndex,
+        finished,
+        selectedOptionId,
+      ],
+    );
+
+  useEffect(() => {
+    if (
+      !userId ||
+      loading ||
+      result
+    ) {
+      return;
+    }
+
+    const draftKey =
+      `blink-customer-quiz-draft:${userId}`;
+
+    if (
+      hasDraftProgress
+    ) {
+      writeSession<CustomerQuizDraft>(
+        draftKey,
+        {
+          currentIndex,
+          answers,
+          selectedOptionId,
+          finished,
+        },
+      );
+    } else {
+      removeSession(
+        draftKey,
+      );
+    }
+  }, [
+    answers,
+    currentIndex,
+    finished,
+    hasDraftProgress,
+    loading,
+    result,
+    selectedOptionId,
+    userId,
+  ]);
+
+  useEffect(() => {
+    if (
+      !hasDraftProgress ||
+      result
+    ) {
+      return;
+    }
+
+    return bindUnsavedChangesGuard(
+      "人格測驗尚未完成，確定要離開嗎？作答進度會保留。",
+    );
+  }, [
+    hasDraftProgress,
+    result,
+  ]);
 
 
   /* =======================================================
@@ -464,6 +619,14 @@ export default function CustomerQuiz({
         "",
       );
 
+      if (
+        userId
+      ) {
+        removeSession(
+          `blink-customer-quiz-draft:${userId}`,
+        );
+      }
+
 
       onCompletedChange?.(
         false,
@@ -506,6 +669,10 @@ export default function CustomerQuiz({
 
       setResult(
         response,
+      );
+
+      removeSession(
+        `blink-customer-quiz-draft:${userId}`,
       );
 
 
@@ -640,6 +807,21 @@ export default function CustomerQuiz({
         <p>
           {error}
         </p>
+
+        <button
+          type="button"
+          onClick={() =>
+            setLoadAttempt(
+              (
+                current,
+              ) =>
+                current +
+                1,
+            )
+          }
+        >
+          重新載入題目
+        </button>
 
 
         <style jsx>{`

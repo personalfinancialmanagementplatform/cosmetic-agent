@@ -34,6 +34,7 @@ import type {
 
 import {
   readLocal,
+  readSession,
   writeLocal,
 } from "@/lib/storage";
 
@@ -1190,6 +1191,39 @@ function ChatPageContent() {
     flow,
     quizMode,
     historyLoaded,
+  ]);
+
+  useEffect(() => {
+    if (
+      !historyLoaded ||
+      flow !==
+        "customer_quiz" ||
+      !userId
+    ) {
+      return;
+    }
+
+    const savedDraft =
+      readSession<unknown | null>(
+        `blink-customer-quiz-draft:${userId}`,
+        null,
+      );
+
+    if (
+      savedDraft
+    ) {
+      setShowCustomerQuiz(
+        true,
+      );
+
+      setQuizCompleted(
+        false,
+      );
+    }
+  }, [
+    flow,
+    historyLoaded,
+    userId,
   ]);
 
 
