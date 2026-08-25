@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { Icon } from "@/components/Icon";
 import { saveProfile } from "@/lib/api";
-import { readLocal, writeLocal } from "@/lib/storage";
+import {
+  bindUnsavedChangesGuard,
+  readLocal,
+  readSession,
+  removeSession,
+  writeLocal,
+  writeSession,
+} from "@/lib/storage";
 import type { ProfileForm } from "@/types";
 
 const skinTypes = ["油性肌", "乾性肌", "中性肌", "混合肌"];
 const allergenOptions = ["酒精", "香料", "水楊酸", "果酸"];
+const PROFILE_DRAFT_KEY = "blink-profile-draft";
 
 const initialProfile: ProfileForm = {
   name: "王小美",
@@ -24,10 +32,32 @@ const initialProfile: ProfileForm = {
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(initialProfile);
+  const [savedProfile, setSavedProfile] = useState(initialProfile);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => setProfile(readLocal("blink-profile", initialProfile)), []);
+  useEffect(() => {
+    const saved = readLocal("blink-profile", initialProfile);
+    const draft = readSession<ProfileForm | null>(PROFILE_DRAFT_KEY, null);
+    setSavedProfile(saved);
+    setProfile(draft ?? saved);
+    if (draft) setNotice("已恢復上次未儲存的草稿。");
+  }, []);
+
+  const isDirty = useMemo(
+    () => JSON.stringify(profile) !== JSON.stringify(savedProfile),
+    [profile, savedProfile],
+  );
+
+  useEffect(() => {
+    if (isDirty) writeSession(PROFILE_DRAFT_KEY, profile);
+    else removeSession(PROFILE_DRAFT_KEY);
+  }, [isDirty, profile]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    return bindUnsavedChangesGuard("基本資料尚未儲存，確定要離開嗎？");
+  }, [isDirty]);
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setProfile((current) => ({ ...current, [key]: value }));
@@ -48,12 +78,20 @@ export default function ProfilePage() {
     try {
       await saveProfile(profile);
       writeLocal("blink-profile", profile);
+      setSavedProfile(profile);
+      removeSession(PROFILE_DRAFT_KEY);
       setNotice("資料已儲存完成 ♡");
     } catch {
       setNotice("儲存失敗，請稍後再試。");
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleCancel() {
+    setProfile(savedProfile);
+    removeSession(PROFILE_DRAFT_KEY);
+    setNotice("");
   }
 
   return (
@@ -94,7 +132,7 @@ export default function ProfilePage() {
 
       <div className="page-actions">
         {notice ? <span className="save-notice">{notice}</span> : null}
-        <button className="ghost-button" onClick={() => setProfile(initialProfile)}>取消</button>
+        <button className="ghost-button" onClick={handleCancel}>取消</button>
         <button className="glossy-primary" onClick={handleSave} disabled={saving}>{saving ? "儲存中…" : "儲存變更"}</button>
       </div>
     </div>
