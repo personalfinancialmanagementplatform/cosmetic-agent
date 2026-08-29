@@ -474,6 +474,78 @@ export async function createConversation(
 
 
 /* =========================================================
+   Delete Conversation
+
+   DELETE /api/conversations/{conversation_id}
+========================================================= */
+
+export async function deleteConversation(
+  userId: string,
+  conversationId: string,
+): Promise<void> {
+  if (USE_MOCK) {
+    return;
+  }
+
+  const normalizedUserId =
+    (
+      userId
+      || ""
+    ).trim();
+
+  const normalizedConversationId =
+    (
+      conversationId
+      || ""
+    ).trim();
+
+  if (!normalizedUserId) {
+    throw new Error(
+      "缺少登入 user_id",
+    );
+  }
+
+  if (!normalizedConversationId) {
+    throw new Error(
+      "缺少 conversation_id",
+    );
+  }
+
+  const params =
+    new URLSearchParams({
+      user_id:
+        normalizedUserId,
+    });
+
+  const response =
+    await fetch(
+      `${API_BASE}/api/conversations/${
+        encodeURIComponent(
+          normalizedConversationId,
+        )
+      }?${params.toString()}`,
+      {
+        method:
+          "DELETE",
+      },
+    );
+
+  if (!response.ok) {
+    const body =
+      await response.text();
+
+    throw new Error(
+      body
+      || (
+        "Delete conversation failed: "
+        + response.status
+      ),
+    );
+  }
+}
+
+
+/* =========================================================
    Get Chat History
 
    GET /api/chat/history

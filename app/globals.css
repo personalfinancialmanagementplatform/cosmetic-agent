@@ -825,6 +825,14 @@ body::after {
     0 auto;
 }
 
+.checkin-button:disabled {
+  cursor: not-allowed;
+}
+
+.checkin-button.is-loading:disabled {
+  cursor: wait;
+}
+
 /* =========================================================
    Toast
    ========================================================= */
@@ -6197,3 +6205,104 @@ body::after {
   }
 
 }
+
+/* =========================================================
+   Chat Face Zone Multi-select
+   ========================================================= */
+
+.quick-replies--multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.quick-replies__hint {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  color: #806a88;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.quick-reply-option,
+.quick-reply-submit {
+  padding: 8px 15px;
+  border: 2px solid #b48ead;
+  border-radius: 18px;
+  background: #fff;
+  color: #6b4f7a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.quick-reply-option:hover:not(:disabled),
+.quick-reply-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.quick-reply-option.is-selected {
+  background: #7c5b8d;
+  color: #fff;
+  box-shadow: 0 3px 0 #573d65;
+}
+
+.quick-reply-submit {
+  flex-basis: 100%;
+  width: fit-content;
+  margin-top: 4px;
+  background: #f2e8f5;
+}
+
+.quick-reply-option:disabled,
+.quick-reply-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* 對話紀錄：右鍵操作選單 */
+.conversation-context-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 180px;
+  padding: 8px;
+  border: 1px solid rgba(133, 94, 148, 0.24);
+  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.98);
+  box-shadow: 0 14px 36px rgba(75, 52, 68, 0.2);
+  backdrop-filter: blur(14px);
+}
+
+.conversation-context-delete {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 10px;
+  color: #b13f4c;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-context-delete:hover:not(:disabled),
+.conversation-context-delete:focus-visible:not(:disabled) {
+  background: #fff0f2;
+  outline: none;
+}
+
+.conversation-context-delete:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+

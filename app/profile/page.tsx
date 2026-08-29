@@ -3,6 +3,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -23,7 +24,6 @@ import {
 } from "@/lib/api";
 
 import {
-  bindUnsavedChangesGuard,
   readLocal,
   readSession,
   removeSession,
@@ -57,6 +57,9 @@ const DISPLAY_NAME_KEY =
 
 const AUTH_PROVIDER_KEY =
   "blink_auth_provider";
+
+const EMAIL_KEY =
+  "blink_email";
 
 
 /* =========================================================
@@ -248,6 +251,16 @@ function commitAllergenDraft(
 }
 
 
+function isValidEmail(
+  value: string,
+): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    .test(
+      value.trim(),
+    );
+}
+
+
 /* =========================================================
    Page
 ========================================================= */
@@ -312,6 +325,43 @@ export default function ProfilePage() {
   ] =
     useState(
       "",
+    );
+
+  const [
+    verifiedEmail,
+    setVerifiedEmail,
+  ] =
+    useState(
+      "",
+    );
+
+  const [
+    emailTouched,
+    setEmailTouched,
+  ] =
+    useState(
+      false,
+    );
+
+  const [
+    hasEditedThisVisit,
+    setHasEditedThisVisit,
+  ] =
+    useState(
+      false,
+    );
+
+  const [
+    pendingNavigation,
+    setPendingNavigation,
+  ] =
+    useState(
+      "",
+    );
+
+  const allowLeaveRef =
+    useRef(
+      false,
     );
 
 
@@ -401,6 +451,20 @@ export default function ProfilePage() {
         );
       }
 
+      const loginEmail =
+        readLocal<string>(
+          EMAIL_KEY,
+          "",
+        );
+
+      if (
+        !cancelled
+      ) {
+        setVerifiedEmail(
+          loginEmail.trim(),
+        );
+      }
+
 
       /* ===================================================
          3. 每個 user 使用自己的 Profile key
@@ -471,6 +535,13 @@ export default function ProfilePage() {
             ?.trim()
             ? storedProfile.name
             : displayName,
+
+        email:
+          storedProfile
+            .email
+            ?.trim()
+            ? storedProfile.email
+            : loginEmail,
 
         lineBound,
       };
@@ -592,6 +663,38 @@ export default function ProfilePage() {
     };
   }, []);
 
+  const normalizedEmail =
+    profile.email.trim();
+
+  const emailIsValid =
+    isValidEmail(
+      normalizedEmail,
+    );
+
+  const emailError =
+    emailTouched
+      ? (
+          !normalizedEmail
+            ? "請輸入 Email"
+            : (
+                !emailIsValid
+                  ? "Email 格式不正確"
+                  : ""
+              )
+        )
+      : "";
+
+  const emailIsVerified =
+    authProvider ===
+      "google" &&
+    emailIsValid &&
+    normalizedEmail
+      .toLowerCase() ===
+      verifiedEmail
+        .trim()
+        .toLowerCase();
+
+
   const isDirty =
     useMemo(
       () =>
@@ -635,19 +738,170 @@ export default function ProfilePage() {
     profile,
   ]);
 
+  const shouldBlockNavigation =
+    isDirty &&
+    hasEditedThisVisit;
+
   useEffect(() => {
     if (
-      !isDirty
+      !shouldBlockNavigation
     ) {
       return;
     }
 
-    return bindUnsavedChangesGuard(
-      "基本資料尚未儲存，確定要離開嗎？",
+    const handleBeforeUnload =
+      (
+        event:
+          BeforeUnloadEvent,
+      ) => {
+        if (
+          allowLeaveRef.current
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        event.returnValue =
+          "";
+      };
+
+    const handleDocumentClick =
+      (
+        event:
+          MouseEvent,
+      ) => {
+        if (
+          !(event.target instanceof Element)
+        ) {
+          return;
+        }
+
+        const link =
+          event.target.closest<HTMLAnchorElement>(
+            "a[href]",
+          );
+
+        if (
+          !link ||
+          link.target ||
+          link.hasAttribute(
+            "download",
+          )
+        ) {
+          return;
+        }
+
+        const destination =
+          new URL(
+            link.href,
+            window.location.href,
+          );
+
+        if (
+          destination.href ===
+          window.location.href
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        setPendingNavigation(
+          destination.href,
+        );
+      };
+
+    window.addEventListener(
+      "beforeunload",
+      handleBeforeUnload,
     );
+
+    document.addEventListener(
+      "click",
+      handleDocumentClick,
+      true,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "beforeunload",
+        handleBeforeUnload,
+      );
+
+      document.removeEventListener(
+        "click",
+        handleDocumentClick,
+        true,
+      );
+    };
   }, [
-    isDirty,
+    shouldBlockNavigation,
   ]);
+
+  function requestNavigation(
+    href: string,
+  ) {
+    const destination =
+      new URL(
+        href,
+        window.location.href,
+      );
+
+    if (
+      shouldBlockNavigation
+    ) {
+      setPendingNavigation(
+        destination.href,
+      );
+
+      return;
+    }
+
+    router.push(
+      destination.pathname +
+      destination.search +
+      destination.hash,
+    );
+  }
+
+  function confirmNavigation() {
+    if (
+      !pendingNavigation
+    ) {
+      return;
+    }
+
+    const destination =
+      new URL(
+        pendingNavigation,
+        window.location.href,
+      );
+
+    allowLeaveRef.current =
+      true;
+
+    setPendingNavigation(
+      "",
+    );
+
+    if (
+      destination.origin ===
+      window.location.origin
+    ) {
+      router.push(
+        destination.pathname +
+        destination.search +
+        destination.hash,
+      );
+
+      return;
+    }
+
+    window.location.assign(
+      destination.href,
+    );
+  }
 
 
   /* =======================================================
@@ -672,6 +926,10 @@ export default function ProfilePage() {
       }),
     );
 
+
+    setHasEditedThisVisit(
+      true,
+    );
 
     setNotice(
       "",
@@ -722,6 +980,10 @@ export default function ProfilePage() {
     );
 
 
+    setHasEditedThisVisit(
+      true,
+    );
+
     setNotice(
       "",
     );
@@ -729,6 +991,10 @@ export default function ProfilePage() {
 
 
   function addOtherAllergen() {
+    setHasEditedThisVisit(
+      true,
+    );
+
     setProfile(
       (
         current,
@@ -782,8 +1048,13 @@ export default function ProfilePage() {
   ======================================================= */
 
   async function handleSave() {
+    setEmailTouched(
+      true,
+    );
+
     if (
-      saving
+      saving ||
+      !emailIsValid
     ) {
       return;
     }
@@ -860,6 +1131,10 @@ export default function ProfilePage() {
         profileToSave,
       );
 
+      setHasEditedThisVisit(
+        false,
+      );
+
       removeSession(
         `blink-profile-draft:${currentUserId}`,
       );
@@ -899,6 +1174,14 @@ export default function ProfilePage() {
 
     removeSession(
       `blink-profile-draft:${currentUserId}`,
+    );
+
+    setEmailTouched(
+      false,
+    );
+
+    setHasEditedThisVisit(
+      false,
     );
 
 
@@ -954,7 +1237,7 @@ export default function ProfilePage() {
         : "start";
 
 
-    router.push(
+    requestNavigation(
       `/chat?flow=customer_quiz&source=profile&mode=${mode}`,
     );
   }
@@ -1116,8 +1399,62 @@ export default function ProfilePage() {
                   event.target.value,
                 )
               }
+              onBlur={() =>
+                setEmailTouched(
+                  true,
+                )
+              }
+              aria-invalid={
+                Boolean(
+                  emailError,
+                )
+              }
+              aria-describedby="profile-email-feedback"
               placeholder="name@example.com"
+              style={
+                emailError
+                  ? {
+                      borderColor:
+                        "#c94f68",
+                      boxShadow:
+                        "0 0 0 3px rgba(201, 79, 104, 0.16)",
+                    }
+                  : undefined
+              }
             />
+
+            <small
+              id="profile-email-feedback"
+              style={{
+                display:
+                  "block",
+                minHeight:
+                  "20px",
+                marginTop:
+                  "6px",
+                color:
+                  emailError
+                    ? "#b43e57"
+                    : (
+                        emailIsVerified
+                          ? "#397a63"
+                          : "#9a7b66"
+                      ),
+                fontWeight:
+                  700,
+              }}
+            >
+              {emailError ||
+                (
+                  emailIsVerified
+                    ? "✓ Google 已驗證"
+                    : (
+                        emailIsValid
+                          ? "尚未驗證"
+                          : ""
+                      )
+                )}
+            </small>
 
           </label>
 
@@ -1430,7 +1767,8 @@ export default function ProfilePage() {
             handleSave
           }
           disabled={
-            saving
+            saving ||
+            !emailIsValid
           }
         >
           {saving
@@ -1439,6 +1777,119 @@ export default function ProfilePage() {
         </button>
 
       </div>
+
+      {pendingNavigation ? (
+        <div
+          className="profile-leave-backdrop"
+          role="presentation"
+        >
+          <section
+            className="profile-leave-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="profile-leave-title"
+            aria-describedby="profile-leave-description"
+          >
+            <span className="profile-leave-kicker">
+              UNSAVED CHANGES
+            </span>
+
+            <h2 id="profile-leave-title">
+              資料還沒儲存喔
+            </h2>
+
+            <p id="profile-leave-description">
+              這次的修改會保留成草稿。你要繼續編輯，還是先離開這一頁？
+            </p>
+
+            <div className="profile-leave-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() =>
+                  setPendingNavigation(
+                    "",
+                  )
+                }
+              >
+                繼續編輯
+              </button>
+
+              <button
+                type="button"
+                className="glossy-primary"
+                onClick={
+                  confirmNavigation
+                }
+              >
+                保留草稿並離開
+              </button>
+            </div>
+          </section>
+
+          <style jsx>{`
+            .profile-leave-backdrop {
+              position: fixed;
+              inset: 0;
+              z-index: 2000;
+              display: grid;
+              place-items: center;
+              padding: 24px;
+              background: rgba(91, 72, 94, 0.34);
+              backdrop-filter: blur(7px);
+            }
+
+            .profile-leave-dialog {
+              width: min(460px, 100%);
+              padding: 34px 30px 28px;
+              text-align: center;
+              color: #6f5359;
+              background:
+                radial-gradient(circle at top right, rgba(226, 244, 237, 0.8), transparent 42%),
+                #fffdf9;
+              border: 4px solid #ffffff;
+              outline: 3px solid #c7a7d5;
+              border-radius: 30px;
+              box-shadow:
+                0 18px 45px rgba(102, 76, 108, 0.24),
+                0 7px 0 rgba(183, 151, 197, 0.24);
+            }
+
+            .profile-leave-kicker {
+              display: inline-flex;
+              padding: 7px 14px;
+              margin-bottom: 14px;
+              color: #ffffff;
+              font-size: 12px;
+              font-weight: 900;
+              letter-spacing: 0.13em;
+              background: #a889b9;
+              border-radius: 999px;
+              box-shadow: 0 3px 0 #80658f;
+            }
+
+            .profile-leave-dialog h2 {
+              margin: 0 0 10px;
+              font-size: clamp(24px, 5vw, 32px);
+              color: #694f56;
+            }
+
+            .profile-leave-dialog p {
+              margin: 0 auto 24px;
+              max-width: 340px;
+              line-height: 1.75;
+              color: #90777d;
+            }
+
+            .profile-leave-actions {
+              display: flex;
+              justify-content: center;
+              gap: 12px;
+              flex-wrap: wrap;
+            }
+          `}</style>
+        </div>
+      ) : null}
 
     </div>
   );

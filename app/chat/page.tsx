@@ -218,11 +218,60 @@ interface ChatMessage {
 
 
 /* =========================================================
+   Internal Commands
+
+   這些值是前後端控制流程使用的指令，不是真正的使用者訊息。
+   不顯示成對話泡泡，也不寫入 localStorage。
+========================================================= */
+
+const INTERNAL_USER_MESSAGES =
+  new Set([
+    "cycle_skin_tracking",
+  ]);
+
+
+function isVisibleChatMessage(
+  message: ChatMessage,
+): boolean {
+  return !(
+    message.role === "user" &&
+    INTERNAL_USER_MESSAGES.has(
+      message.content.trim(),
+    )
+  );
+}
+
+
+/* =========================================================
    Local Storage
 ========================================================= */
 
 const CHAT_HISTORY_KEY =
   "blink_chat_history";
+
+
+const FACE_ZONE_VALUES =
+  new Set([
+    "T字部位（額頭、鼻子）",
+    "左臉頰區（含左眼周）",
+    "右臉頰區（含右眼周）",
+    "下巴區（嘴周、人中、下巴）",
+  ]);
+
+
+function isFaceZoneQuickReplyGroup(
+  quickReplies: QuickReply[],
+): boolean {
+  return (
+    quickReplies.length > 1 &&
+    quickReplies.every(
+      (quickReply) =>
+        FACE_ZONE_VALUES.has(
+          quickReply.value,
+        ),
+    )
+  );
+}
 
 
 /* =========================================================
@@ -406,6 +455,15 @@ function ChatPageContent() {
     );
 
 
+  const [
+    quickReplySelections,
+    setQuickReplySelections,
+  ] =
+    useState<
+      Record<string, string[]>
+    >({});
+
+
   /* =======================================================
      Customer Quiz State
   ======================================================= */
@@ -542,6 +600,10 @@ function ChatPageContent() {
       "",
     );
 
+    setQuickReplySelections(
+      {},
+    );
+
     setShowCustomerQuiz(
       false,
     );
@@ -587,10 +649,15 @@ function ChatPageContent() {
             (
               message,
             ) =>
-              message.role ===
-                "user" ||
-              message.role ===
-                "assistant",
+              (
+                message.role ===
+                  "user" ||
+                message.role ===
+                  "assistant"
+              ) &&
+              isVisibleChatMessage(
+                message,
+              ),
           );
       } catch (
         error
@@ -637,7 +704,10 @@ function ChatPageContent() {
                   message,
                 ) =>
                   message.id !==
-                  "loading-indicator",
+                    "loading-indicator" &&
+                  isVisibleChatMessage(
+                    message,
+                  ),
               );
           }
         } catch (
@@ -719,7 +789,10 @@ function ChatPageContent() {
             message,
           ) =>
             message.id !==
-            "loading-indicator",
+              "loading-indicator" &&
+            isVisibleChatMessage(
+              message,
+            ),
         );
 
 
@@ -1048,6 +1121,95 @@ function ChatPageContent() {
 
     void sendQuickReply(
       value,
+    );
+  }
+
+
+  function toggleQuickReplySelection(
+    messageId: string,
+    value: string,
+  ) {
+    if (isLoading) {
+      return;
+    }
+
+
+    setQuickReplySelections(
+      (current) => {
+        const selected =
+          current[messageId] ??
+          [];
+
+        const next =
+          selected.includes(value)
+            ? selected.filter(
+                (item) =>
+                  item !== value,
+              )
+            : [
+                ...selected,
+                value,
+              ];
+
+        return {
+          ...current,
+          [messageId]: next,
+        };
+      },
+    );
+  }
+
+
+  function submitQuickReplySelection(
+    messageId: string,
+    quickReplies: QuickReply[],
+  ) {
+    const selectedValues =
+      quickReplySelections[
+        messageId
+      ] ?? [];
+
+    const selectedReplies =
+      quickReplies.filter(
+        (quickReply) =>
+          selectedValues.includes(
+            quickReply.value,
+          ),
+      );
+
+    if (
+      isLoading ||
+      selectedReplies.length === 0
+    ) {
+      return;
+    }
+
+
+    setQuickReplySelections(
+      (current) => {
+        const next = {
+          ...current,
+        };
+
+        delete next[messageId];
+        return next;
+      },
+    );
+
+
+    handleOption(
+      selectedReplies
+        .map(
+          (quickReply) =>
+            quickReply.label,
+        )
+        .join("、"),
+      selectedReplies
+        .map(
+          (quickReply) =>
+            quickReply.value,
+        )
+        .join("、"),
     );
   }
 
@@ -1798,6 +1960,90 @@ function ChatPageContent() {
                           );
                         }}
                       />
+
+                    ) : isFaceZoneQuickReplyGroup(
+                      message.quickReplies,
+                    ) ? (
+
+                      <div
+                        className="quick-replies quick-replies--multi"
+                      >
+
+                        <p className="quick-replies__hint">
+                          可複選，選完後再送出
+                        </p>
+
+
+                        {message.quickReplies.map(
+                          (quickReply) => {
+                            const selected =
+                              (
+                                quickReplySelections[
+                                  message.id
+                                ] ?? []
+                              ).includes(
+                                quickReply.value,
+                              );
+
+                            return (
+                              <button
+                                key={
+                                  quickReply.value
+                                }
+                                type="button"
+                                className={
+                                  selected
+                                    ? "quick-reply-option is-selected"
+                                    : "quick-reply-option"
+                                }
+                                aria-pressed={
+                                  selected
+                                }
+                                disabled={
+                                  isLoading
+                                }
+                                onClick={() =>
+                                  toggleQuickReplySelection(
+                                    message.id,
+                                    quickReply.value,
+                                  )
+                                }
+                              >
+                                {quickReply.label}
+                              </button>
+                            );
+                          },
+                        )}
+
+
+                        <button
+                          type="button"
+                          className="quick-reply-submit"
+                          disabled={
+                            isLoading ||
+                            (
+                              quickReplySelections[
+                                message.id
+                              ] ?? []
+                            ).length === 0
+                          }
+                          onClick={() =>
+                            submitQuickReplySelection(
+                              message.id,
+                              message.quickReplies ?? [],
+                            )
+                          }
+                        >
+                          送出已選部位（{
+                            (
+                              quickReplySelections[
+                                message.id
+                              ] ?? []
+                            ).length
+                          }）
+                        </button>
+
+                      </div>
 
                     ) : (
 

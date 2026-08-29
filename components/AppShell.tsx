@@ -8,6 +8,7 @@ import {
 } from "next/navigation";
 
 import type {
+  MouseEvent as ReactMouseEvent,
   ReactNode,
 } from "react";
 
@@ -22,6 +23,8 @@ import {
 } from "./Icon";
 
 import {
+  createConversation,
+  deleteConversation,
   listConversations,
   type ConversationSummary,
 } from "@/lib/api";
@@ -39,6 +42,13 @@ type NavItem = {
   label: string;
   icon: IconName;
   external?: boolean;
+};
+
+type ConversationContextMenu = {
+  conversationId: string;
+  conversationTitle: string;
+  x: number;
+  y: number;
 };
 
 /* =========================================================
@@ -297,6 +307,25 @@ export function AppShell({
       "default",
     );
 
+  const [
+    conversationContextMenu,
+    setConversationContextMenu,
+  ] =
+    useState<
+      ConversationContextMenu
+      | null
+    >(
+      null,
+    );
+
+  const [
+    deletingConversationId,
+    setDeletingConversationId,
+  ] =
+    useState(
+      "",
+    );
+
   /* =======================================================
   Refresh Login State
   ======================================================= */
@@ -460,6 +489,10 @@ export function AppShell({
       [],
     );
 
+    setConversationContextMenu(
+      null,
+    );
+
     /*
      * 登出後留在 BLINK AI 首頁。
      */
@@ -584,6 +617,261 @@ export function AppShell({
         ),
     );
   }
+
+  function openConversationMenu(
+    event:
+      ReactMouseEvent<
+        HTMLButtonElement
+      >,
+    conversation:
+      ConversationSummary,
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const menuWidth =
+      190;
+
+    const menuHeight =
+      58;
+
+    const x =
+      Math.max(
+        8,
+        Math.min(
+          event.clientX,
+          window.innerWidth
+            - menuWidth
+            - 8,
+        ),
+      );
+
+    const y =
+      Math.max(
+        8,
+        Math.min(
+          event.clientY,
+          window.innerHeight
+            - menuHeight
+            - 8,
+        ),
+      );
+
+    setConversationContextMenu({
+      conversationId:
+        conversation
+          .conversation_id,
+
+      conversationTitle:
+        getConversationTitle(
+          conversation,
+        ),
+
+      x,
+      y,
+    });
+  }
+
+  async function handleDeleteConversation() {
+    const selected =
+      conversationContextMenu;
+
+    if (!selected) {
+      return;
+    }
+
+    const userId =
+      getCurrentUserId();
+
+    if (!userId) {
+      setConversationContextMenu(
+        null,
+      );
+
+      router.push(
+        "/login",
+      );
+
+      return;
+    }
+
+    const confirmed =
+      window.confirm(
+        `確定要刪除「${
+          selected.conversationTitle
+        }」嗎？\n\n刪除後無法復原。`,
+      );
+
+    if (!confirmed) {
+      setConversationContextMenu(
+        null,
+      );
+
+      return;
+    }
+
+    setDeletingConversationId(
+      selected.conversationId,
+    );
+
+    try {
+      await deleteConversation(
+        userId,
+        selected.conversationId,
+      );
+
+      const remainingConversations =
+        conversations.filter(
+          conversation =>
+            conversation
+              .conversation_id
+            !== selected
+              .conversationId,
+        );
+
+      setConversations(
+        remainingConversations,
+      );
+
+      setConversationContextMenu(
+        null,
+      );
+
+      if (
+        activeConversationId
+        === selected.conversationId
+      ) {
+        if (
+          remainingConversations
+            .length > 0
+        ) {
+          openConversation(
+            remainingConversations[0]
+              .conversation_id,
+          );
+
+        } else {
+          try {
+            const newConversation =
+              await createConversation(
+                userId,
+              );
+
+            setConversations([
+              newConversation,
+            ]);
+
+            openConversation(
+              newConversation
+                .conversation_id,
+            );
+
+          } catch (
+            createError
+          ) {
+            console.error(
+              "Create conversation after delete failed:",
+              createError,
+            );
+
+            setActiveConversationId(
+              "default",
+            );
+
+            router.push(
+              "/chat",
+            );
+          }
+        }
+      }
+
+      window.dispatchEvent(
+        new Event(
+          "blink-conversations-updated",
+        ),
+      );
+
+    } catch (
+      error
+    ) {
+      console.error(
+        "Delete conversation failed:",
+        error,
+      );
+
+      window.alert(
+        "刪除對話失敗，請稍後再試。",
+      );
+
+    } finally {
+      setDeletingConversationId(
+        "",
+      );
+    }
+  }
+
+  useEffect(() => {
+    function closeConversationMenu() {
+      setConversationContextMenu(
+        null,
+      );
+    }
+
+    function handleMenuKeyDown(
+      event: KeyboardEvent,
+    ) {
+      if (
+        event.key ===
+        "Escape"
+      ) {
+        closeConversationMenu();
+      }
+    }
+
+    window.addEventListener(
+      "click",
+      closeConversationMenu,
+    );
+
+    window.addEventListener(
+      "resize",
+      closeConversationMenu,
+    );
+
+    window.addEventListener(
+      "scroll",
+      closeConversationMenu,
+      true,
+    );
+
+    window.addEventListener(
+      "keydown",
+      handleMenuKeyDown,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "click",
+        closeConversationMenu,
+      );
+
+      window.removeEventListener(
+        "resize",
+        closeConversationMenu,
+      );
+
+      window.removeEventListener(
+        "scroll",
+        closeConversationMenu,
+        true,
+      );
+
+      window.removeEventListener(
+        "keydown",
+        handleMenuKeyDown,
+      );
+    };
+  }, []);
 
   /* =======================================================
   URL → Active Conversation
@@ -931,12 +1219,18 @@ export function AppShell({
                               : ""
                           }`}
                           title={
-                            conversationTitle
+                            `${conversationTitle}（按右鍵可刪除）`
                           }
                           onClick={() =>
                             openConversation(
                               conversation
                                 .conversation_id,
+                            )
+                          }
+                          onContextMenu={event =>
+                            openConversationMenu(
+                              event,
+                              conversation,
                             )
                           }
                         >
@@ -964,6 +1258,61 @@ export function AppShell({
         
             </div>
         
+          )}
+
+          {conversationContextMenu && (
+
+            <div
+              className="conversation-context-menu"
+              role="menu"
+              aria-label="對話操作"
+              style={{
+                left:
+                  conversationContextMenu.x,
+
+                top:
+                  conversationContextMenu.y,
+              }}
+              onClick={event =>
+                event.stopPropagation()
+              }
+              onContextMenu={event =>
+                event.preventDefault()
+              }
+            >
+
+              <button
+                type="button"
+                role="menuitem"
+                className="conversation-context-delete"
+                disabled={
+                  deletingConversationId
+                  === conversationContextMenu
+                    .conversationId
+                }
+                onClick={() =>
+                  void handleDeleteConversation()
+                }
+              >
+
+                <span
+                  aria-hidden="true"
+                >
+                  🗑
+                </span>
+
+                <span>
+                  {deletingConversationId
+                    === conversationContextMenu
+                      .conversationId
+                    ? "刪除中…"
+                    : "刪除對話"}
+                </span>
+
+              </button>
+
+            </div>
+
           )}
         
         </div>

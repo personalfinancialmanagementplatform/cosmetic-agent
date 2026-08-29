@@ -21,8 +21,31 @@ import {
   type CheckinStatus,
 } from "@/lib/checkin-api";
 
+import {
+  readLocal,
+  writeLocal,
+} from "@/lib/storage";
+
 
 const TOTAL_DAYS = 14;
+
+const CHECKIN_CACHE_PREFIX =
+  "blink-checkin-status:";
+
+
+function getCheckinCacheKey(
+  userId: string
+) {
+  return `${CHECKIN_CACHE_PREFIX}${userId}`;
+}
+
+
+function isStatusForUser(
+  value: CheckinStatus | null,
+  userId: string
+): value is CheckinStatus {
+  return value?.user_id === userId;
+}
 
 const BEAUTY_UNLOCK_DAY = 5;
 
@@ -160,6 +183,13 @@ export default function DailyCheckinPage() {
 
 
   const [
+    syncUnavailable,
+    setSyncUnavailable,
+  ] =
+    useState(false);
+
+
+  const [
     toast,
     setToast,
   ] =
@@ -245,6 +275,23 @@ export default function DailyCheckinPage() {
       );
 
 
+      const cachedStatus =
+        readLocal<CheckinStatus | null>(
+          getCheckinCacheKey(uid),
+          null
+        );
+
+
+      if (
+        !cancelled &&
+        isStatusForUser(cachedStatus, uid)
+      ) {
+        setStatus(
+          cachedStatus
+        );
+      }
+
+
       try {
 
         const result =
@@ -254,10 +301,28 @@ export default function DailyCheckinPage() {
 
 
         if (
+          !isStatusForUser(result, uid)
+        ) {
+          throw new Error(
+            "簽到資料與目前登入帳號不一致"
+          );
+        }
+
+
+        if (
           !cancelled
         ) {
           setStatus(
             result
+          );
+
+          writeLocal(
+            getCheckinCacheKey(uid),
+            result
+          );
+
+          setSyncUnavailable(
+            false
           );
         }
 
@@ -273,10 +338,17 @@ export default function DailyCheckinPage() {
           !cancelled
         ) {
 
+          setSyncUnavailable(
+            true
+          );
+
+
           showToast(
-            error instanceof Error
-              ? error.message
-              : "無法取得簽到資料"
+            isStatusForUser(cachedStatus, uid)
+              ? "目前顯示上次同步的簽到紀錄，連線恢復後再更新。"
+              : error instanceof Error
+                ? error.message
+                : "無法取得簽到資料"
           );
 
         }
@@ -432,8 +504,31 @@ export default function DailyCheckinPage() {
        *
        * 完全使用後端最新狀態。
        */
+      if (
+        !isStatusForUser(
+          result.status,
+          userId
+        )
+      ) {
+        throw new Error(
+          "簽到資料與目前登入帳號不一致"
+        );
+      }
+
+
       setStatus(
         result.status
+      );
+
+
+      writeLocal(
+        getCheckinCacheKey(userId),
+        result.status
+      );
+
+
+      setSyncUnavailable(
+        false
       );
 
 
@@ -495,7 +590,9 @@ export default function DailyCheckinPage() {
       ? "載入中..."
       : submitting
         ? "簽到中..."
-        : cycleCompleted
+        : syncUnavailable
+          ? "同步暫時中斷"
+          : cycleCompleted
           ? "本輪 14 天已完成"
           : checkedInToday
             ? "今日已簽到"
@@ -636,7 +733,14 @@ export default function DailyCheckinPage() {
 
           <button
             type="button"
-            className="glossy-primary checkin-button"
+            className={`glossy-primary checkin-button ${
+              !loaded || submitting
+                ? "is-loading"
+                : ""
+            }`}
+            aria-busy={
+              !loaded || submitting
+            }
             onClick={
               handleCheckin
             }
@@ -644,6 +748,7 @@ export default function DailyCheckinPage() {
               !loaded ||
               !status ||
               submitting ||
+              syncUnavailable ||
               cycleCompleted ||
               checkedInToday
             }
