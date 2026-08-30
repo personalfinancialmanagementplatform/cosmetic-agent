@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
 } from "react";
 
@@ -32,7 +33,7 @@ const AUTH_PROVIDER_KEY =
    LINE Login Success Page
 ========================================================= */
 
-export default function LineLoginSuccessPage() {
+function LineLoginSuccessContent() {
   const router =
     useRouter();
 
@@ -263,5 +264,35 @@ export default function LineLoginSuccessPage() {
       </section>
 
     </main>
+  );
+}
+
+export default function LineLoginSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="login-page">
+          <section
+            className="
+              login-window
+              login-window-single
+            "
+          >
+            <div
+              style={{
+                minHeight: "280px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              LINE 登入處理中…
+            </div>
+          </section>
+        </main>
+      }
+    >
+      <LineLoginSuccessContent />
+    </Suspense>
   );
 }

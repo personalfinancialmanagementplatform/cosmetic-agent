@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
 } from "react";
 
@@ -33,7 +34,7 @@ const EMAIL_KEY =
 Google Login Success Page
 ========================================================= */
 
-export default function GoogleLoginSuccessPage() {
+function GoogleLoginSuccessContent() {
   const router =
     useRouter();
 
@@ -286,5 +287,35 @@ export default function GoogleLoginSuccessPage() {
       </section>
 
     </main>
+  );
+}
+
+export default function GoogleLoginSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="login-page">
+          <section
+            className="
+              login-window
+              login-window-single
+            "
+          >
+            <div
+              style={{
+                minHeight: "280px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              Google 登入處理中…
+            </div>
+          </section>
+        </main>
+      }
+    >
+      <GoogleLoginSuccessContent />
+    </Suspense>
   );
 }
