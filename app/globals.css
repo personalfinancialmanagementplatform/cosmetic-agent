@@ -825,14 +825,6 @@ body::after {
     0 auto;
 }
 
-.checkin-button:disabled {
-  cursor: not-allowed;
-}
-
-.checkin-button.is-loading:disabled {
-  cursor: wait;
-}
-
 /* =========================================================
    Toast
    ========================================================= */
@@ -5063,447 +5055,417 @@ body::after {
 }
 
 
-/* =========================================================
-   BLINK AI
-   SIDEBAR INLINE CONVERSATION - FINAL
-========================================================= */
-
+/* BLINK MULTI CONVERSATION SIDEBAR */
 
 /* =========================================================
-   Conversation Section
-
-   與上面 nav-list 的 gap: 13px 對齊
+   Chat Navigation Toggle
 ========================================================= */
 
-.sidebar-chat-section {
+.sidebar-chat-toggle {
   width: 100%;
-  min-width: 0;
+  margin: 0;
+  padding: inherit;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 
-  margin-top: 13px;
+.sidebar-chat-toggle:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.nav-arrow {
+  transition:
+    transform 180ms ease;
+}
+
+.nav-arrow.is-open {
+  transform:
+    rotate(90deg);
+}
+
+
+/* =========================================================
+   Second Conversation Sidebar
+========================================================= */
+
+.conversation-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: var(
+    --sidebar-width,
+    396px
+  );
+  z-index: 80;
 
   display: flex;
   flex-direction: column;
 
-  box-sizing: border-box;
-}
-
-
-/* =========================================================
-   對話紀錄 Toggle
-========================================================= */
-
-.sidebar-chat-toggle {
-  width: 100%;
-  min-width: 0;
-
-  min-height: 54px;
-
-  margin: 0;
+  width: min(
+    350px,
+    calc(100vw - 32px)
+  );
 
   padding:
-    9px
-    13px;
-
-  box-sizing: border-box;
-
-  appearance: none;
-
-  font: inherit;
-
-  text-align: left;
-
-  cursor: pointer;
-}
-
-/* =========================================================
-   對話紀錄 Toggle
-========================================================= */
-
-.sidebar-chat-toggle {
-  width: 100%;
-  min-width: 0;
-
-  min-height: 54px;
-
-  margin: 0;
-
-  padding:
-    9px
-    13px;
-
-  box-sizing: border-box;
-
-  appearance: none;
-
-  font: inherit;
-
-  text-align: left;
-
-  cursor: pointer;
-}
-
-
-/* =========================================================
-   未展開狀態
-
-   必須把：
-   .nav-item
-   .nav-item.is-active
-
-   原本可能帶進來的背景、外框與陰影
-   全部明確蓋掉。
-
-   最後會跟圖片二上面的選單一樣：
-   沒有整張卡片底色。
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"],
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"] {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    transparent !important;
-
-  background-image:
-    none !important;
-
-  border-color:
-    transparent !important;
-
-  outline:
-    0 !important;
-
-  box-shadow:
-    none !important;
-
-  opacity:
-    1 !important;
-
-  transform:
-    translateX(
-      3px
-    );
-}
-
-/* =========================================================
-   對話紀錄｜未展開 Hover
-
-   Hover 時比照上方 nav-item 的設計：
-   白色底
-   Lavender 外框
-   淡陰影
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.96
-    ) !important;
-
-  background-image:
-    none !important;
-
-  border:
-    2px
-    solid
-    var(--lavender-300) !important;
-
-  border-radius:
-    18px !important;
-
-  box-shadow:
-    0
-    4px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.14
-    ),
-    0
-    10px
-    18px
-    rgba(
-      71,
-      54,
-      69,
-      0.06
-    ) !important;
-
-  opacity:
-    1 !important;
-
-  transform:
-    translate(
-      3px,
-      -1px
-    ) !important;
-}
-
-
-/* =========================================================
-   Hover Icon
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
-.nav-icon,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
-.nav-icon {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    rgba(
-      255,
-      255,
-      255,
-      0.96
-    ) !important;
-
-  box-shadow:
-    inset
-    0
-    -3px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.13
-    ),
-    0
-    3px
-    8px
-    rgba(
-      103,
-      79,
-      114,
-      0.06
-    ) !important;
-}
-
-
-/* =========================================================
-   Hover Label
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
-.sidebar-chat-toggle-label,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
-.sidebar-chat-toggle-label {
-  color:
-    var(--coffee-800) !important;
-}
-
-
-/* =========================================================
-   Hover Arrow
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
-.sidebar-chat-toggle-arrow,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
-.sidebar-chat-toggle-arrow {
-  color:
-    var(--coffee-500) !important;
-
-  opacity:
-    0.72 !important;
-}
-
-/* =========================================================
-   未展開 Icon
-
-   跟上面其他選單的白色 icon 一樣
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]
-.nav-icon,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
-.nav-icon {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    rgba(
-      255,
-      255,
-      255,
-      0.76
-    ) !important;
-
-  box-shadow:
-    inset
-    0
-    -3px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.11
-    ) !important;
-}
-
-
-/* =========================================================
-   未展開文字
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]
-.sidebar-chat-toggle-label,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
-.sidebar-chat-toggle-label {
-  color:
-    var(--coffee-800) !important;
-}
-
-
-/* =========================================================
-   未展開箭頭
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="false"]
-.sidebar-chat-toggle-arrow,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
-.sidebar-chat-toggle-arrow {
-  color:
-    var(--coffee-500) !important;
-
-  opacity:
-    0.58 !important;
-}
-
-
-/* =========================================================
-   展開狀態
-
-   點開之後才變灰色卡片。
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="true"],
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"] {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    rgba(
-      235,
-      234,
-      234,
-      0.88
-    ) !important;
-
-  background-image:
-    none !important;
-
-  border-color:
-    transparent !important;
-
-  outline:
-    0 !important;
-
-  box-shadow:
-    none !important;
-
-  opacity:
-    1 !important;
-
-  transform:
-    translateX(
-      3px
-    );
-}
-
-
-/* =========================================================
-   展開 Icon
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="true"]
-.nav-icon,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
-.nav-icon {
-  color:
-    var(--coffee-800) !important;
-
-  background:
-    rgba(
-      255,
-      255,
-      255,
-      0.88
-    ) !important;
-
-  box-shadow:
-    inset
-    0
-    -3px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.1
-    ) !important;
-}
-
-
-/* =========================================================
-   展開文字
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="true"]
-.sidebar-chat-toggle-label,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
-.sidebar-chat-toggle-label {
-  color:
-    var(--coffee-800) !important;
-}
-
-
-/* =========================================================
-   展開箭頭
-========================================================= */
-
-.nav-item.sidebar-chat-toggle[aria-expanded="true"]
-.sidebar-chat-toggle-arrow,
-.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
-.sidebar-chat-toggle-arrow {
-  color:
-    var(--coffee-500) !important;
-
-  opacity:
-    0.7 !important;
-}
-
-
-/* =========================================================
-   Chat Toggle Icon
-========================================================= */
-
-.sidebar-chat-toggle-icon {
-  flex-shrink: 0;
-}
-
-
-/* =========================================================
-   Chat Toggle Label
-========================================================= */
-
-.sidebar-chat-toggle-label {
-  min-width: 0;
+    28px 22px;
 
   overflow: hidden;
+
+  color: #513f39;
+
+  background:
+    radial-gradient(
+      circle at 20px 20px,
+      rgb(188 222 211 / 28%)
+        0 4px,
+      transparent 5px
+    )
+    0 0 / 44px 44px,
+    linear-gradient(
+      180deg,
+      #fffdfa 0%,
+      #f5fbf9 52%,
+      #f7f1f8 100%
+    );
+
+  border-right:
+    2px solid
+    #d8c1df;
+
+  box-shadow:
+    16px 0 34px
+    rgb(84 61 76 / 16%);
+
+  transform:
+    translateX(-105%);
+
+  visibility:
+    hidden;
+
+  pointer-events:
+    none;
+
+  opacity:
+    0;
+
+  transition:
+    transform 220ms ease,
+    opacity 180ms ease,
+    visibility 220ms ease;
+}
+
+.conversation-sidebar.is-open {
+  transform:
+    translateX(0);
+
+  visibility:
+    visible;
+
+  pointer-events:
+    auto;
+
+  opacity:
+    1;
+}
+
+
+/* =========================================================
+   Conversation Header
+========================================================= */
+
+.conversation-sidebar-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content:
+    space-between;
+  gap: 16px;
+
+  padding-bottom:
+    18px;
+
+  border-bottom:
+    1px dashed
+    #d5bdcf;
+}
+
+.conversation-sidebar-header small {
+  display: block;
+
+  color: #9871a5;
+
+  font-size: 11px;
+  font-weight: 900;
+
+  letter-spacing:
+    0.14em;
+}
+
+.conversation-sidebar-header h2 {
+  margin:
+    5px 0 0;
+
+  color: #513e37;
+
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+.conversation-close-button {
+  display: grid;
+  place-items: center;
+
+  flex:
+    0 0 auto;
+
+  width: 38px;
+  height: 38px;
+
+  padding: 0;
+
+  border:
+    1px solid
+    #d3b8dc;
+
+  border-radius:
+    50%;
+
+  background:
+    rgb(255 255 255 / 88%);
+
+  color: #765581;
+
+  cursor: pointer;
+
+  font-size: 25px;
+  line-height: 1;
+
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.conversation-close-button:hover {
+  border-color:
+    #a984b6;
+
+  background:
+    #fff;
+
+  transform:
+    scale(1.04);
+}
+
+
+/* =========================================================
+   New Conversation
+========================================================= */
+
+.conversation-new-button {
+  width: 100%;
+
+  margin:
+    18px 0;
+
+  padding:
+    12px 16px;
+
+  border:
+    1px solid
+    #9670a3;
+
+  border-radius:
+    18px;
+
+  background:
+    linear-gradient(
+      180deg,
+      #c9a8d4 0%,
+      #a27aad 100%
+    );
+
+  box-shadow:
+    0 5px 0
+    #705278,
+    0 10px 20px
+    rgb(97 71 105 / 15%);
+
+  color: #fff;
+
+  cursor: pointer;
+
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+
+  letter-spacing:
+    0.04em;
+
+  transition:
+    filter 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.conversation-new-button:hover:not(
+  :disabled
+) {
+  filter:
+    brightness(1.04);
+
+  transform:
+    translateY(-1px);
+
+  box-shadow:
+    0 6px 0
+    #705278,
+    0 12px 22px
+    rgb(97 71 105 / 18%);
+}
+
+.conversation-new-button:active:not(
+  :disabled
+) {
+  transform:
+    translateY(3px);
+
+  box-shadow:
+    0 2px 0
+    #705278;
+}
+
+.conversation-new-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+
+/* =========================================================
+   Conversation List
+========================================================= */
+
+.conversation-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+
+  min-height: 0;
+
+  padding:
+    2px 3px 20px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  scrollbar-color:
+    #c4a6cd transparent;
+
+  scrollbar-width:
+    thin;
+}
+
+.conversation-list::-webkit-scrollbar {
+  width: 7px;
+}
+
+.conversation-list::-webkit-scrollbar-track {
+  background:
+    transparent;
+}
+
+.conversation-list::-webkit-scrollbar-thumb {
+  border-radius:
+    999px;
+
+  background:
+    #c4a6cd;
+}
+
+.conversation-item {
+  display: grid;
+  gap: 6px;
+
+  width: 100%;
+
+  padding:
+    13px 14px;
+
+  appearance: none;
+
+  border:
+    1px solid
+    #decde4;
+
+  border-radius:
+    16px;
+
+  background:
+    rgb(255 255 255 / 84%);
+
+  box-shadow:
+    0 4px 12px
+    rgb(90 68 83 / 6%);
+
+  color: #513f39;
+
+  cursor: pointer;
+
+  font: inherit;
+  text-align: left;
+
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.conversation-item:hover {
+  border-color:
+    #ae8abb;
+
+  background:
+    #fff;
+
+  box-shadow:
+    0 6px 15px
+    rgb(90 68 83 / 10%);
+
+  transform:
+    translateY(-1px);
+}
+
+.conversation-item.is-active {
+  border-color:
+    #8e689b;
+
+  background:
+    linear-gradient(
+      135deg,
+      #f3e7f6 0%,
+      #edf8f4 100%
+    );
+
+  box-shadow:
+    inset 4px 0 0
+    #9d75aa,
+    0 6px 15px
+    rgb(90 68 83 / 10%);
+}
+
+.conversation-item strong {
+  display: block;
+
+  overflow: hidden;
+
+  color: #513f39;
+
+  font-size: 15px;
+  font-weight: 850;
 
   text-overflow:
     ellipsis;
@@ -5512,680 +5474,72 @@ body::after {
     nowrap;
 }
 
+.conversation-item small {
+  display: block;
 
-/* =========================================================
-   Chat Toggle Arrow
-========================================================= */
+  overflow: hidden;
 
-.sidebar-chat-toggle-arrow {
-  display: grid;
+  color: #927d76;
 
-  place-items: center;
+  font-size: 12px;
 
-  transition:
-    transform
-    180ms ease;
+  text-overflow:
+    ellipsis;
+
+  white-space:
+    nowrap;
 }
 
-
-/* 展開後箭頭轉向 */
-
-.sidebar-chat-toggle-arrow.is-open,
-.nav-arrow.is-open {
-  transform:
-    rotate(
-      90deg
-    );
-}
-
-
-/* =========================================================
-   Inline Conversation Panel
-
-   對話紀錄 ↓ 新對話
-
-   這裡從原本 8px 改成 13px，
-   跟上面 nav-list 的間距一致。
-========================================================= */
-
-.conversation-inline-panel {
-  width: 100%;
-  min-width: 0;
-
-  margin-top: 13px;
-
-  padding: 0;
-
-  box-sizing: border-box;
-}
-
-
-/* =========================================================
-   Conversation List
-========================================================= */
-
-.conversation-inline-panel
-.conversation-list {
-  width: 100%;
-  min-width: 0;
-
-  max-height: 270px;
-
-  margin: 0;
-
-  padding:
-    0
-    1px
-    4px;
-
-  display: flex;
-
-  flex-direction: column;
-
-  gap: 10px;
-
-  overflow-x: hidden;
-  overflow-y: auto;
-
-  box-sizing: border-box;
-
-  scrollbar-width: thin;
-
-  scrollbar-color:
-    rgba(
-      173,
-      141,
-      185,
-      0.5
-    )
-    transparent;
-}
-
-
-/* =========================================================
-   Scrollbar
-========================================================= */
-
-.conversation-inline-panel
-.conversation-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-
-.conversation-inline-panel
-.conversation-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-
-.conversation-inline-panel
-.conversation-list::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-
-  background:
-    rgba(
-      173,
-      141,
-      185,
-      0.5
-    );
-}
-
-
-/* =========================================================
-   Empty State
-========================================================= */
-
-.conversation-inline-panel
 .conversation-empty {
-  width: 100%;
+  margin:
+    24px 0;
 
-  margin: 0;
+  color: #927d76;
 
-  padding:
-    13px
-    14px;
-
-  box-sizing: border-box;
-
-  border:
-    1.5px
-    dashed
-    rgba(
-      173,
-      141,
-      185,
-      0.46
-    );
-
-  border-radius: 16px;
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.62
-    );
-
-  color:
-    var(--coffee-500);
-
-  font-size: 11px;
-
-  font-weight: 700;
-
-  line-height: 1.5;
+  font-size: 14px;
 
   text-align: center;
 }
 
 
 /* =========================================================
-   一般歷史對話
-
-   高度也跟 sidebar nav 接近
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item {
-  width: 100%;
-  min-width: 0;
-
-  min-height: 54px;
-
-  margin: 0;
-
-  padding:
-    9px
-    13px;
-
-  box-sizing: border-box;
-
-  display: grid;
-
-  grid-template-columns:
-    minmax(
-      0,
-      1fr
-    )
-    auto;
-
-  align-items: center;
-
-  gap: 10px;
-
-  appearance: none;
-
-  border:
-    2px
-    solid
-    rgba(
-      212,
-      190,
-      220,
-      0.72
-    );
-
-  border-radius: 18px;
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.78
-    );
-
-  color:
-    var(--coffee-800);
-
-  box-shadow:
-    0
-    3px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.08
-    );
-
-  font: inherit;
-
-  text-align: left;
-
-  cursor: pointer;
-
-  transition:
-    transform
-    160ms ease,
-    border-color
-    160ms ease,
-    background
-    160ms ease,
-    box-shadow
-    160ms ease;
-}
-
-
-/* =========================================================
-   Normal Hover
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item:hover {
-  transform:
-    translateY(
-      -1px
-    );
-
-  border-color:
-    var(--lavender-500);
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.96
-    );
-
-  box-shadow:
-    0
-    4px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.12
-    );
-}
-
-
-/* =========================================================
-   Conversation Title
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item-title {
-  min-width: 0;
-
-  display: block;
-
-  overflow: hidden;
-
-  color:
-    var(--coffee-800);
-
-  font-size: 14px;
-
-  font-weight: 900;
-
-  line-height: 1.35;
-
-  text-overflow: ellipsis;
-
-  white-space: nowrap;
-}
-
-
-/* =========================================================
-   More ...
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item-more {
-  display: block;
-
-  flex: 0 0 auto;
-
-  color:
-    rgba(
-      135,
-      107,
-      147,
-      0.78
-    );
-
-  font-size: 15px;
-
-  font-weight: 900;
-
-  letter-spacing: 2px;
-
-  line-height: 1;
-}
-
-
-/* =========================================================
-   Active Conversation
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item.is-active {
-  border-color:
-    var(--lavender-500);
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.9
-    );
-
-  box-shadow:
-    inset
-    4px
-    0
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.65
-    ),
-
-    0
-    4px
-    0
-    rgba(
-      103,
-      79,
-      114,
-      0.1
-    );
-}
-
-
-/* =========================================================
-   NEW CHAT
-
-   需求：
-   1. 高度跟上面的 nav 一樣
-   2. 不再使用高大的卡片
-   3. 底色改成圖片 3 的白色 / paper
-   4. lavender 外框
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item.is-new-chat,
-.conversation-inline-panel
-.conversation-item.is-new-chat.is-active {
-  width: 100%;
-
-  min-height: 54px;
-
-  margin: 0;
-
-  padding:
-    9px
-    13px;
-
-  border:
-    2px
-    solid
-    var(--lavender-300);
-
-  border-radius: 18px;
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.82
-    );
-
-  color:
-    var(--coffee-800);
-
-  box-shadow:
-    0
-    4px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.12
-    );
-}
-
-
-/* =========================================================
-   New Chat Hover
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item.is-new-chat:hover,
-.conversation-inline-panel
-.conversation-item.is-new-chat.is-active:hover {
-  transform:
-    translateY(
-      -1px
-    );
-
-  border-color:
-    var(--lavender-500);
-
-  background:
-    rgba(
-      255,
-      253,
-      248,
-      0.98
-    );
-
-  box-shadow:
-    0
-    5px
-    0
-    rgba(
-      173,
-      141,
-      185,
-      0.16
-    );
-}
-
-
-/* =========================================================
-   New Chat Title
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item.is-new-chat
-.conversation-item-title {
-  color:
-    var(--coffee-800);
-
-  font-size: 14px;
-
-  font-weight: 900;
-
-  line-height: 1.3;
-}
-
-
-/* =========================================================
-   New Chat ...
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item.is-new-chat
-.conversation-item-more {
-  color:
-    var(--lavender-700);
-
-  font-size: 15px;
-
-  font-weight: 900;
-
-  letter-spacing: 2px;
-}
-
-
-/* =========================================================
-   Disabled
-========================================================= */
-
-.conversation-inline-panel
-.conversation-item:disabled {
-  opacity: 0.55;
-
-  cursor: wait;
-
-  transform: none;
-}
-
-
-/* =========================================================
-   1050px
+   Responsive
 ========================================================= */
 
 @media (
-  max-width:
-  1050px
+  max-width: 1100px
 ) {
-
-  .sidebar-chat-section,
-  .conversation-inline-panel {
-    width: 100%;
-  }
-
-  .conversation-inline-panel
-  .conversation-item,
-  .conversation-inline-panel
-  .conversation-item.is-new-chat {
-    min-height: 54px;
-
-    padding:
-      9px
-      11px;
-  }
-
-  .conversation-inline-panel
-  .conversation-item-title,
-  .conversation-inline-panel
-  .conversation-item.is-new-chat
-  .conversation-item-title {
-    font-size: 13px;
-  }
-
-}
-
-
-/* =========================================================
-   Mobile
-========================================================= */
-
-@media (
-  max-width:
-  790px
-) {
-
-  .sidebar-chat-section {
-    min-width: 44px;
-
-    width: auto;
-
-    margin-top: 0;
-  }
-
-
-  .sidebar-chat-section
-  .sidebar-chat-toggle {
-    width: 44px;
-
-    min-width: 44px;
-
-    min-height: 44px;
-
-    padding: 5px;
-
-    grid-template-columns:
-      34px;
-
-    gap: 0;
-
-    border-radius: 14px;
-  }
-
-
-  .sidebar-chat-toggle-label,
-  .sidebar-chat-toggle-arrow {
-    display: none;
-  }
-
-
-  .conversation-inline-panel {
-    position: absolute;
-
-    top: 52px;
-
-    right: 0;
+  .conversation-sidebar {
+    left: var(
+      --sidebar-width,
+      340px
+    );
 
     width:
       min(
-        310px,
-        calc(
-          100vw - 30px
-        )
-      );
-
-    margin-top: 0;
-
-    padding: 10px;
-
-    border:
-      1.5px
-      solid
-      var(--lavender-300);
-
-    border-radius: 18px;
-
-    background:
-      linear-gradient(
-        145deg,
-        rgba(
-          255,
-          253,
-          248,
-          0.98
-        ),
-        rgba(
-          231,
-          245,
-          239,
-          0.97
-        )
-      );
-
-    box-shadow:
-      0
-      12px
-      28px
-      rgba(
-        71,
-        54,
-        69,
-        0.14
+        330px,
+        calc(100vw - 24px)
       );
   }
+}
 
+@media (
+  max-width: 760px
+) {
+  .conversation-sidebar {
+    left: 0;
 
-  .conversation-inline-panel
-  .conversation-list {
-    max-height:
+    width:
       min(
-        360px,
-        55vh
+        350px,
+        92vw
       );
-  }
 
+    padding:
+      22px 17px;
+
+    border-left: 0;
+  }
 }
 
 
@@ -6195,114 +5549,579 @@ body::after {
 
 @media (
   prefers-reduced-motion:
-  reduce
+    reduce
 ) {
-
-  .sidebar-chat-toggle-arrow,
-  .conversation-inline-panel
-  .conversation-item {
+  .conversation-sidebar,
+  .nav-arrow,
+  .conversation-item,
+  .conversation-new-button,
+  .conversation-close-button {
     transition: none;
   }
-
 }
+
 
 /* =========================================================
-   Chat Face Zone Multi-select
-   ========================================================= */
+   ChatGPT-style conversation rail
+   這一段放在檔案最後，覆蓋前面的舊大型浮動面板樣式。
+========================================================= */
 
-.quick-replies--multi {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
+.app-shell {
+  --primary-sidebar-width: 292px;
+  --conversation-sidebar-width: 268px;
 
-.quick-replies__hint {
-  flex-basis: 100%;
-  margin: 0 0 4px;
-  color: #806a88;
-  font-size: 13px;
-  font-weight: 800;
-}
+  grid-template-columns:
+    var(--primary-sidebar-width)
+    0
+    minmax(0, 1fr);
 
-.quick-reply-option,
-.quick-reply-submit {
-  padding: 8px 15px;
-  border: 2px solid #b48ead;
-  border-radius: 18px;
-  background: #fff;
-  color: #6b4f7a;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
   transition:
-    background 0.16s ease,
-    color 0.16s ease,
-    transform 0.16s ease;
+    grid-template-columns 220ms ease;
 }
 
-.quick-reply-option:hover:not(:disabled),
-.quick-reply-submit:hover:not(:disabled) {
-  transform: translateY(-1px);
+.app-shell.has-conversation-sidebar {
+  grid-template-columns:
+    var(--primary-sidebar-width)
+    var(--conversation-sidebar-width)
+    minmax(0, 1fr);
 }
 
-.quick-reply-option.is-selected {
-  background: #7c5b8d;
-  color: #fff;
-  box-shadow: 0 3px 0 #573d65;
+.main-content {
+  grid-column: 3;
 }
 
-.quick-reply-submit {
-  flex-basis: 100%;
-  width: fit-content;
-  margin-top: 4px;
-  background: #f2e8f5;
+.conversation-sidebar {
+  left:
+    var(--primary-sidebar-width);
+
+  z-index: 19;
+
+  width:
+    var(--conversation-sidebar-width);
+
+  padding:
+    14px 10px 18px;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(250, 247, 244, 0.98),
+      rgba(242, 248, 245, 0.98)
+    );
+
+  border-right:
+    1px solid
+    rgba(85, 63, 54, 0.14);
+
+  box-shadow:
+    8px 0 24px
+    rgba(71, 54, 69, 0.07);
 }
 
-.quick-reply-option:disabled,
-.quick-reply-submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.conversation-sidebar-header {
+  min-height: 42px;
+
+  padding:
+    0 5px 10px 10px;
+
+  align-items: center;
+
+  border-bottom: 0;
 }
 
-/* 對話紀錄：右鍵操作選單 */
-.conversation-context-menu {
-  position: fixed;
-  z-index: 9999;
-  min-width: 180px;
-  padding: 8px;
-  border: 1px solid rgba(133, 94, 148, 0.24);
-  border-radius: 14px;
-  background: rgba(255, 253, 249, 0.98);
-  box-shadow: 0 14px 36px rgba(75, 52, 68, 0.2);
-  backdrop-filter: blur(14px);
+.conversation-sidebar-header strong {
+  overflow: hidden;
+
+  color:
+    var(--coffee-800);
+
+  font-size: 15px;
+  font-weight: 900;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.conversation-context-delete {
+.conversation-close-button {
+  width: 30px;
+  height: 30px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: transparent;
+
+  color:
+    var(--coffee-700);
+
+  font-size: 25px;
+}
+
+.conversation-close-button:hover {
+  border-color: transparent;
+
+  background:
+    rgba(85, 63, 54, 0.08);
+
+  transform: none;
+}
+
+.conversation-new-button {
+  min-height: 42px;
+
+  margin:
+    2px 2px 14px;
+
+  padding:
+    9px 10px;
+
   display: flex;
-  width: 100%;
   align-items: center;
   gap: 10px;
-  padding: 11px 13px;
-  border: 0;
-  border-radius: 10px;
-  color: #b13f4c;
-  background: transparent;
-  font: inherit;
-  font-weight: 700;
+
+  border:
+    1px solid
+    rgba(85, 63, 54, 0.15);
+
+  border-radius: 11px;
+
+  background:
+    rgba(255, 255, 255, 0.64);
+
+  box-shadow: none;
+
+  color:
+    var(--coffee-800);
+
+  font-size: 14px;
+  letter-spacing: 0;
   text-align: left;
-  cursor: pointer;
 }
 
-.conversation-context-delete:hover:not(:disabled),
-.conversation-context-delete:focus-visible:not(:disabled) {
-  background: #fff0f2;
-  outline: none;
+.conversation-new-button > span:first-child {
+  width: 22px;
+
+  color:
+    var(--lavender-700);
+
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
 }
 
-.conversation-context-delete:disabled {
-  cursor: wait;
-  opacity: 0.58;
+.conversation-new-button:hover:not(:disabled) {
+  border-color:
+    rgba(135, 107, 147, 0.34);
+
+  background:
+    rgba(255, 255, 255, 0.92);
+
+  box-shadow: none;
+  filter: none;
+
+  transform: none;
 }
 
+.conversation-new-button:active:not(:disabled) {
+  background:
+    rgba(238, 228, 241, 0.72);
+
+  box-shadow: none;
+  transform: none;
+}
+
+.conversation-list {
+  gap: 0;
+
+  padding:
+    0 2px 22px;
+}
+
+.conversation-group {
+  margin-bottom: 17px;
+}
+
+.conversation-group h3 {
+  margin:
+    0 9px 5px;
+
+  color:
+    rgba(85, 63, 54, 0.62);
+
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.conversation-group-items {
+  display: grid;
+  gap: 2px;
+}
+
+.conversation-item {
+  min-height: 39px;
+
+  padding:
+    8px 8px 8px 10px;
+
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    24px;
+  align-items: center;
+  gap: 4px;
+
+  border:
+    1px solid transparent;
+
+  border-radius: 9px;
+
+  background: transparent;
+  box-shadow: none;
+}
+
+.conversation-item:hover {
+  border-color: transparent;
+
+  background:
+    rgba(255, 255, 255, 0.72);
+
+  box-shadow: none;
+  transform: none;
+}
+
+.conversation-item.is-active {
+  border-color: transparent;
+
+  background:
+    rgba(173, 141, 185, 0.16);
+
+  box-shadow: none;
+}
+
+.conversation-item-title {
+  display: block;
+
+  overflow: hidden;
+
+  color:
+    var(--coffee-800);
+
+  font-size: 13px;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-item-more {
+  opacity: 0;
+
+  color:
+    var(--coffee-500);
+
+  font-size: 14px;
+  letter-spacing: -2px;
+  text-align: center;
+
+  transition:
+    opacity 140ms ease;
+}
+
+.conversation-item:hover
+.conversation-item-more,
+.conversation-item.is-active
+.conversation-item-more {
+  opacity: 1;
+}
+
+.conversation-empty {
+  margin:
+    30px 10px;
+
+  font-size: 12px;
+}
+
+
+@media (max-width: 1050px) {
+  .app-shell {
+    --primary-sidebar-width: 230px;
+    --conversation-sidebar-width: 248px;
+  }
+}
+
+
+@media (max-width: 790px) {
+  .app-shell,
+  .app-shell.has-conversation-sidebar {
+    display: block;
+  }
+
+  .main-content {
+    grid-column: auto;
+  }
+
+  .conversation-sidebar {
+    top: 0;
+    left: 0;
+
+    z-index: 80;
+
+    width:
+      min(
+        286px,
+        88vw
+      );
+
+    padding:
+      14px 10px 18px;
+
+    box-shadow:
+      16px 0 38px
+      rgba(71, 54, 69, 0.18);
+  }
+}
+
+
+@media (
+  prefers-reduced-motion:
+    reduce
+) {
+  .app-shell,
+  .conversation-item-more {
+    transition: none;
+  }
+}
+
+
+/* =========================================================
+   Inline conversation accordion
+   對話紀錄直接在左側「對話紀錄」按鈕下方展開。
+========================================================= */
+
+.app-shell,
+.app-shell.has-conversation-sidebar {
+  display: grid;
+
+  grid-template-columns:
+    292px
+    minmax(0, 1fr);
+}
+
+.main-content {
+  grid-column: 2;
+}
+
+/* 舊的第二欄容器不再顯示。 */
+.conversation-sidebar {
+  display: none;
+}
+
+.sidebar-chat-section {
+  min-height: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  scrollbar-color:
+    rgba(135, 107, 147, 0.42)
+    transparent;
+
+  scrollbar-width: thin;
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+
+  background:
+    rgba(135, 107, 147, 0.42);
+}
+
+.sidebar-chat-toggle {
+  flex: 0 0 auto;
+}
+
+.conversation-inline-panel {
+  min-height: 0;
+
+  margin-top: 8px;
+  padding-left: 8px;
+
+  overflow: hidden;
+
+  animation:
+    conversation-inline-open
+    180ms ease-out;
+}
+
+@keyframes conversation-inline-open {
+  from {
+    opacity: 0;
+
+    transform:
+      translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      translateY(0);
+  }
+}
+
+.conversation-inline-panel
+.conversation-new-button {
+  min-height: 36px;
+
+  margin:
+    0 2px 10px;
+
+  padding:
+    7px 9px;
+
+  border: 0;
+
+  background: transparent;
+
+  font-size: 12px;
+}
+
+.conversation-inline-panel
+.conversation-new-button:hover:not(:disabled) {
+  background:
+    rgba(255, 255, 255, 0.72);
+}
+
+.conversation-inline-panel
+.conversation-list {
+  flex:
+    0 0 auto;
+
+  max-height: none;
+
+  padding:
+    0 0 10px;
+
+  overflow: visible;
+}
+
+.conversation-inline-panel
+.conversation-group {
+  margin-bottom: 12px;
+}
+
+.conversation-inline-panel
+.conversation-group h3 {
+  margin:
+    0 8px 4px;
+
+  font-size: 10px;
+}
+
+.conversation-inline-panel
+.conversation-item {
+  min-height: 34px;
+
+  padding:
+    6px 5px 6px 9px;
+}
+
+.conversation-inline-panel
+.conversation-item-title {
+  font-size: 12px;
+}
+
+.conversation-inline-panel
+.conversation-empty {
+  margin:
+    16px 8px;
+}
+
+
+@media (max-width: 1050px) {
+  .app-shell,
+  .app-shell.has-conversation-sidebar {
+    grid-template-columns:
+      230px
+      minmax(0, 1fr);
+  }
+}
+
+
+@media (max-width: 790px) {
+  .app-shell,
+  .app-shell.has-conversation-sidebar {
+    display: block;
+  }
+
+  .main-content {
+    grid-column: auto;
+  }
+
+  .sidebar-chat-section {
+    position: relative;
+  }
+
+  .conversation-inline-panel {
+    position: fixed;
+    top: 70px;
+    right: 12px;
+    left: 12px;
+
+    z-index: 90;
+
+    max-height:
+      calc(100vh - 86px);
+
+    padding:
+      12px;
+
+    overflow: hidden;
+
+    border:
+      1px solid
+      rgba(85, 63, 54, 0.15);
+
+    border-radius: 16px;
+
+    background:
+      rgba(250, 247, 244, 0.98);
+
+    box-shadow:
+      0 20px 48px
+      rgba(71, 54, 69, 0.2);
+  }
+
+  .conversation-inline-panel
+  .conversation-list {
+    max-height:
+      calc(100vh - 160px);
+
+    overflow-y: auto;
+  }
+}
+
+
+@media (
+  prefers-reduced-motion:
+    reduce
+) {
+  .conversation-inline-panel {
+    animation: none;
+  }
+}
