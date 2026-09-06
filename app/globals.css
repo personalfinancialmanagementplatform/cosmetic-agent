@@ -6125,3 +6125,471 @@ body::after {
     animation: none;
   }
 }
+/* =========================================================
+   MOBILE COLLAPSIBLE SIDEBAR
+
+   桌面版維持原本固定側邊欄；790px 以下改為：
+   頂部導覽列 + 左側滑出選單 + 背景遮罩。
+========================================================= */
+
+.mobile-app-bar,
+.mobile-sidebar-backdrop,
+.mobile-sidebar-heading {
+  display: none;
+}
+
+@media (max-width: 790px) {
+  .app-shell {
+    display: block;
+    min-height: 100dvh;
+    padding-top:
+      calc(
+        64px +
+        env(safe-area-inset-top)
+      );
+  }
+
+  /* 手機版固定頂部列 */
+  .mobile-app-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    min-height:
+      calc(
+        64px +
+        env(safe-area-inset-top)
+      );
+    padding:
+      env(safe-area-inset-top)
+      14px
+      0;
+    display: grid;
+    grid-template-columns:
+      46px
+      minmax(0, 1fr)
+      46px;
+    align-items: center;
+    border-bottom:
+      1.5px solid
+      rgba(85, 63, 54, 0.15);
+    background:
+      linear-gradient(
+        135deg,
+        rgba(247, 252, 249, 0.98),
+        rgba(255, 253, 248, 0.98)
+      );
+    box-shadow:
+      0 8px 24px
+      rgba(71, 54, 69, 0.08);
+    -webkit-backdrop-filter:
+      blur(16px);
+    backdrop-filter:
+      blur(16px);
+  }
+
+  .mobile-menu-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-content: center;
+    gap: 5px;
+    border:
+      1.5px solid
+      rgba(173, 141, 185, 0.34);
+    border-radius: 15px;
+    background:
+      rgba(255, 255, 255, 0.8);
+    box-shadow:
+      0 3px 0
+      rgba(103, 79, 114, 0.12);
+    cursor: pointer;
+  }
+
+  .mobile-menu-button span {
+    width: 21px;
+    height: 2.5px;
+    display: block;
+    border-radius: 999px;
+    background: var(--coffee-800);
+  }
+
+  .mobile-menu-button:focus-visible,
+  .mobile-sidebar-close:focus-visible {
+    outline:
+      3px solid
+      rgba(173, 141, 185, 0.38);
+    outline-offset: 2px;
+  }
+
+  .mobile-app-brand {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .mobile-app-brand strong {
+    color: var(--coffee-700);
+    font-family:
+      "Cooper Black",
+      "Arial Rounded MT Bold",
+      sans-serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    text-shadow:
+      0 2px 0 var(--cream),
+      0 4px 0
+      rgba(173, 141, 185, 0.18);
+  }
+
+  .mobile-app-brand small {
+    margin-top: 5px;
+    color: var(--lavender-700);
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 1.45px;
+  }
+
+  .mobile-app-bar-balance {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* 選單開啟時，蓋住右側內容的遮罩 */
+  .mobile-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    display: block;
+    border: 0;
+    border-radius: 0;
+    background:
+      rgba(48, 38, 43, 0.48);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    cursor: pointer;
+    transition:
+      opacity 220ms ease,
+      visibility 0s linear 220ms;
+    -webkit-backdrop-filter:
+      blur(1px);
+    backdrop-filter:
+      blur(1px);
+  }
+
+  .mobile-sidebar-backdrop.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  /* 原本的固定側邊欄改成由左側滑出的抽屜 */
+  .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 80;
+    width:
+      min(
+        344px,
+        86vw
+      ) !important;
+    height: 100dvh !important;
+    min-height: 0;
+    padding:
+      calc(
+        15px +
+        env(safe-area-inset-top)
+      )
+      20px
+      calc(
+        18px +
+        env(safe-area-inset-bottom)
+      ) !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background:
+      radial-gradient(
+        circle at 18px 18px,
+        rgba(173, 141, 185, 0.14)
+        0 2px,
+        transparent 2.8px
+      )
+      0 0 / 34px 34px,
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.99),
+        rgba(231, 245, 239, 0.99)
+      ) !important;
+    border-right:
+      2px solid
+      rgba(135, 107, 147, 0.24) !important;
+    border-bottom: 0 !important;
+    box-shadow:
+      18px 0 44px
+      rgba(50, 36, 47, 0.2),
+      inset -10px 0 24px
+      rgba(103, 79, 114, 0.05);
+    transform:
+      translate3d(-105%, 0, 0);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 260ms
+        cubic-bezier(.22, .8, .24, 1),
+      visibility 0s linear 260ms;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar.is-mobile-open {
+    transform:
+      translate3d(0, 0, 0);
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+
+  .sidebar::after {
+    display: block !important;
+    inset: 8px;
+    border-radius: 22px;
+  }
+
+  .mobile-sidebar-heading {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+  }
+
+  .mobile-sidebar-heading > span {
+    color: var(--lavender-700);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+  }
+
+  .mobile-sidebar-close {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    padding: 0;
+    border:
+      1.5px solid
+      rgba(173, 141, 185, 0.34);
+    border-radius: 14px;
+    background:
+      rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+  }
+
+  .mobile-sidebar-close span::before,
+  .mobile-sidebar-close span::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 21px;
+    height: 2.5px;
+    border-radius: 999px;
+    background: var(--coffee-800);
+  }
+
+  .mobile-sidebar-close span::before {
+    transform:
+      translate(-50%, -50%)
+      rotate(45deg);
+  }
+
+  .mobile-sidebar-close span::after {
+    transform:
+      translate(-50%, -50%)
+      rotate(-45deg);
+  }
+
+  .sidebar-window-dots {
+    display: none !important;
+  }
+
+  .sidebar .brand {
+    width: fit-content;
+    margin: 13px 0 0 5px;
+  }
+
+  .sidebar .brand-main {
+    font-size: 29px;
+  }
+
+  .sidebar .brand-sub {
+    display: block !important;
+    margin-top: 7px;
+  }
+
+  .sidebar .sidebar-ribbon {
+    margin: 24px 0 17px 2px;
+    display: block !important;
+  }
+
+  /* 抽屜內恢復完整的導覽文字，不再只顯示圖示 */
+  .sidebar .nav-list {
+    width: 100%;
+    display: grid !important;
+    justify-content: stretch;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .sidebar .nav-item,
+  .sidebar-chat-section
+  .sidebar-chat-toggle {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 8px 12px !important;
+    grid-template-columns:
+      36px
+      minmax(0, 1fr)
+      16px !important;
+    gap: 9px !important;
+    border-radius: 17px !important;
+  }
+
+  .sidebar .nav-item >
+  span:nth-child(2),
+  .sidebar .nav-arrow,
+  .sidebar-chat-toggle-label,
+  .sidebar-chat-toggle-arrow {
+    display: block !important;
+  }
+
+  .sidebar .nav-item >
+  span:nth-child(2),
+  .sidebar-chat-toggle-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar .nav-arrow {
+    justify-self: end;
+  }
+
+  /* 對話紀錄在抽屜內直接向下展開 */
+  .sidebar-chat-section {
+    position: relative;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 8px !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .conversation-inline-panel {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    margin-top: 9px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .conversation-inline-panel
+  .conversation-list {
+    max-height:
+      min(
+        320px,
+        36dvh
+      ) !important;
+  }
+
+  /* 登入／會員卡保留在抽屜底部 */
+  .sidebar .sidebar-footer {
+    width: 100%;
+    margin-top: auto;
+    padding: 22px 2px 2px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 11px;
+  }
+
+  .sidebar-footer
+  .sidebar-account-card {
+    min-height: 74px;
+    padding: 14px 16px !important;
+  }
+
+  .sidebar-copyright {
+    text-align: center;
+  }
+
+  /* 內容不再被大型手機版 sidebar 往下推 */
+  .main-content {
+    width: 100%;
+    min-width: 0;
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      );
+    grid-column: auto;
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content
+  .pure-chat-page,
+  .chat-main-content
+  .retro-chat-panel {
+    height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .sidebar {
+    width:
+      calc(
+        100vw - 44px
+      ) !important;
+    padding-inline: 16px !important;
+  }
+
+  .mobile-app-bar {
+    padding-inline: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .mobile-sidebar-backdrop {
+    transition: none !important;
+  }
+}
