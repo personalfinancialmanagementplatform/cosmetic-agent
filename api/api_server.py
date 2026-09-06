@@ -551,7 +551,10 @@ def line_login_callback(
             user_id=user_id,
             provider="line",
         )
-        frontend_url = build_onboarding_url("line")
+        frontend_url = build_frontend_success_url(
+            user_id=user_id,
+            display_name=display_name,
+        )
 
         response = RedirectResponse(
             url=frontend_url,
@@ -757,7 +760,11 @@ def google_login_callback(
             user_id=user_id,
             provider="google",
         )
-        frontend_url = build_onboarding_url("google")
+        frontend_url = build_frontend_google_success_url(
+            user_id=user_id,
+            display_name=display_name,
+            email=email,
+        )
 
         response = RedirectResponse(
             url=frontend_url,
