@@ -326,6 +326,14 @@ export function AppShell({
       "",
     );
 
+  const [
+    mobileSidebarOpen,
+    setMobileSidebarOpen,
+  ] =
+    useState(
+      false,
+    );
+
   /* =======================================================
   Refresh Login State
   ======================================================= */
@@ -367,9 +375,88 @@ export function AppShell({
   useEffect(() => {
     refreshAuthState();
 
+    /*
+     * 換頁後自動收起手機版側邊欄，
+     * 避免新頁面仍被選單與遮罩蓋住。
+     */
+    setMobileSidebarOpen(
+      false,
+    );
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pathname,
+  ]);
+
+  /* =======================================================
+  Mobile Sidebar
+  ======================================================= */
+
+  useEffect(() => {
+    if (
+      !mobileSidebarOpen
+    ) {
+      return;
+    }
+
+    const previousOverflow =
+      document.body.style
+        .overflow;
+
+    document.body.style
+      .overflow = "hidden";
+
+    function handleKeyDown(
+      event: KeyboardEvent,
+    ) {
+      if (
+        event.key ===
+        "Escape"
+      ) {
+        setMobileSidebarOpen(
+          false,
+        );
+      }
+    }
+
+    function handleResize() {
+      if (
+        window.innerWidth >
+        790
+      ) {
+        setMobileSidebarOpen(
+          false,
+        );
+      }
+    }
+
+    window.addEventListener(
+      "keydown",
+      handleKeyDown,
+    );
+
+    window.addEventListener(
+      "resize",
+      handleResize,
+    );
+
+    return () => {
+      document.body.style
+        .overflow =
+        previousOverflow;
+
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown,
+      );
+
+      window.removeEventListener(
+        "resize",
+        handleResize,
+      );
+    };
+  }, [
+    mobileSidebarOpen,
   ]);
 
   /* =======================================================
@@ -493,6 +580,10 @@ export function AppShell({
       null,
     );
 
+    setMobileSidebarOpen(
+      false,
+    );
+
     /*
      * 登出後留在 BLINK AI 首頁。
      */
@@ -610,6 +701,10 @@ export function AppShell({
       normalized,
     );
 
+    setMobileSidebarOpen(
+      false,
+    );
+
     router.push(
       "/chat?conversation_id=" +
         encodeURIComponent(
@@ -635,11 +730,16 @@ export function AppShell({
     const menuHeight =
       58;
 
+    const triggerRect =
+      event.currentTarget
+        .getBoundingClientRect();
+
     const x =
       Math.max(
         8,
         Math.min(
-          event.clientX,
+          triggerRect.right
+            - menuWidth,
           window.innerWidth
             - menuWidth
             - 8,
@@ -650,7 +750,7 @@ export function AppShell({
       Math.max(
         8,
         Math.min(
-          event.clientY,
+          triggerRect.bottom + 6,
           window.innerHeight
             - menuHeight
             - 8,
@@ -982,10 +1082,111 @@ export function AppShell({
     <div className="app-shell">
 
       {/* ===================================================
+          Mobile Top Bar
+      =================================================== */}
+
+      <header className="mobile-app-bar">
+
+        <button
+          type="button"
+          className="mobile-menu-button"
+          aria-label="開啟選單"
+          aria-controls="primary-sidebar"
+          aria-expanded={
+            mobileSidebarOpen
+          }
+          onClick={() => {
+            setConversationContextMenu(
+              null,
+            );
+
+            setMobileSidebarOpen(
+              true,
+            );
+          }}
+        >
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+        </button>
+
+        <Link
+          href="/"
+          className="mobile-app-brand"
+          aria-label="回到 BLINK AI 首頁"
+          onClick={() =>
+            setMobileSidebarOpen(
+              false,
+            )
+          }
+        >
+          <strong>
+            BLINK AI
+          </strong>
+
+          <small>
+            MY BEAUTY COMPANION
+          </small>
+        </Link>
+
+        <span
+          className="mobile-app-bar-balance"
+          aria-hidden="true"
+        />
+
+      </header>
+
+      <button
+        type="button"
+        className={`mobile-sidebar-backdrop ${
+          mobileSidebarOpen
+            ? "is-visible"
+            : ""
+        }`}
+        aria-label="關閉選單"
+        tabIndex={
+          mobileSidebarOpen
+            ? 0
+            : -1
+        }
+        onClick={() =>
+          setMobileSidebarOpen(
+            false,
+          )
+        }
+      />
+
+      {/* ===================================================
           Sidebar
       =================================================== */}
 
-      <aside className="sidebar">
+      <aside
+        id="primary-sidebar"
+        className={`sidebar ${
+          mobileSidebarOpen
+            ? "is-mobile-open"
+            : ""
+        }`}
+      >
+
+        <div className="mobile-sidebar-heading">
+          <span>
+            BEAUTY MENU
+          </span>
+
+          <button
+            type="button"
+            className="mobile-sidebar-close"
+            aria-label="關閉選單"
+            onClick={() =>
+              setMobileSidebarOpen(
+                false,
+              )
+            }
+          >
+            <span aria-hidden="true" />
+          </button>
+        </div>
 
         <div
           className="sidebar-window-dots"
@@ -998,6 +1199,11 @@ export function AppShell({
           href="/"
           className="brand"
           aria-label="回到 BLINK AI 首頁"
+          onClick={() =>
+            setMobileSidebarOpen(
+              false,
+            )
+          }
         >
 
           <span className="brand-main">
@@ -1038,6 +1244,11 @@ export function AppShell({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="nav-item"
+                    onClick={() =>
+                      setMobileSidebarOpen(
+                        false,
+                      )
+                    }
                   >
 
                     <span className="nav-icon">
@@ -1080,6 +1291,11 @@ export function AppShell({
                       ? "is-active"
                       : ""
                   }`}
+                  onClick={() =>
+                    setMobileSidebarOpen(
+                      false,
+                    )
+                  }
                 >
 
                   <span className="nav-icon">
@@ -1203,12 +1419,11 @@ export function AppShell({
         
                       return (
         
-                        <button
+                        <div
                           key={
                             conversation
                               .conversation_id
                           }
-                          type="button"
                           className={`conversation-item ${
                             active
                               ? "is-active"
@@ -1219,34 +1434,47 @@ export function AppShell({
                               : ""
                           }`}
                           title={
-                            `${conversationTitle}（按右鍵可刪除）`
-                          }
-                          onClick={() =>
-                            openConversation(
-                              conversation
-                                .conversation_id,
-                            )
-                          }
-                          onContextMenu={event =>
-                            openConversationMenu(
-                              event,
-                              conversation,
-                            )
+                            conversationTitle
                           }
                         >
-        
-                          <span className="conversation-item-title">
-                            {conversationTitle}
-                          </span>
-        
-                          <span
+
+                          <button
+                            type="button"
+                            className="conversation-item-open"
+                            onClick={() =>
+                              openConversation(
+                                conversation
+                                  .conversation_id,
+                              )
+                            }
+                          >
+                            <span className="conversation-item-title">
+                              {conversationTitle}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
                             className="conversation-item-more"
-                            aria-hidden="true"
+                            aria-label={`開啟「${conversationTitle}」的操作選單`}
+                            aria-haspopup="menu"
+                            aria-expanded={
+                              conversationContextMenu
+                                ?.conversationId ===
+                              conversation
+                                .conversation_id
+                            }
+                            onClick={event =>
+                              openConversationMenu(
+                                event,
+                                conversation,
+                              )
+                            }
                           >
                             ···
-                          </span>
-        
-                        </button>
+                          </button>
+
+                        </div>
         
                       );
                     },
@@ -1295,11 +1523,13 @@ export function AppShell({
                 }
               >
 
-                <span
+                <svg
+                  className="conversation-context-delete-icon"
+                  viewBox="0 0 24 24"
                   aria-hidden="true"
                 >
-                  🗑
-                </span>
+                  <path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5" />
+                </svg>
 
                 <span>
                   {deletingConversationId
@@ -1361,6 +1591,11 @@ export function AppShell({
             <Link
               href="/login"
               className="sidebar-account-card"
+              onClick={() =>
+                setMobileSidebarOpen(
+                  false,
+                )
+              }
             >
 
               <span className="sidebar-account-copy">
