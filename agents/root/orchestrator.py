@@ -26,6 +26,9 @@ from tools.getzep.conversation_memory_service import (
     ConversationMemoryService,
     ConversationMemoryContext,
 )
+from tools.getzep.conversation_title_service import (
+    ConversationTitleService,
+)
 from tools.agent.clarification_tool import (
     get_clarification,
     SKIN_TYPE_REPLIES,
@@ -41,6 +44,7 @@ except Exception as _e:
     print(f"[WARNING] A2A 包裝層載入失敗，直呼 product_agent：{_e}")
     from agents.product.product_agent import run as product_agent_run
 from tools.agent.input_guard import guard_input
+from core.observability import monitor_agent_turn
 
 
 try:
@@ -253,83 +257,338 @@ def _build_confirm_message(pain_gain: dict, intent: IntentParseResult) -> str:
 # ──────────────────────────────────────────
 # 商品推薦格式化（含排序理由 & 比較）
 # ──────────────────────────────────────────
+def _format_ranked_products(
+    result: dict,
+    pain_gain: dict,
+    intent: IntentParseResult,
+) -> str:
+    """
+    將 Product Agent 已排序的商品整理成前端顯示文字。
 
+    注意：
+    1. 這裡不會重新排序商品。
+    2. 商品順序由 Product Agent 決定。
+    3. 最多顯示五項商品。
+    4. 排名只顯示 1、2、3、4、5。
+    """
 
-def _format_ranked_products(result: dict, pain_gain: dict, intent: IntentParseResult) -> str:
-    products = result.get('products', [])
-    warnings = result.get('warnings', [])
+    products = (
+        result.get("products")
+        or []
+    )
 
+    warnings = (
+        result.get("warnings")
+        or []
+    )
 
     if not products:
-        return "目前找不到符合您需求的商品，請試試調整搜尋條件。"
+        return (
+            "目前沒有找到很符合的商品。"
+            "你可以再告訴我預算、偏好的品牌，"
+            "或喜歡清爽還是滋潤的質地，我再幫你找。"
+        )
 
+    # =====================================================
+    # 開頭文字
+    # =====================================================
 
-    # 開頭：回應使用者痛點（Pain&Gain fallback 佔位文字不輸出）
-    GENERIC_PAIN = "您提到了一些肌膚困擾"
-    GENERIC_GAIN = "希望找到適合的保養品"
+    pain_gain = (
+        pain_gain
+        or {}
+    )
 
+    generic_pain = (
+        "您提到了一些肌膚困擾"
+    )
+
+    generic_gain = (
+        "希望找到適合的保養品"
+    )
+
+    pain = str(
+        pain_gain.get("pain")
+        or ""
+    ).strip()
+
+    gain = str(
+        pain_gain.get("gain")
+        or ""
+    ).strip()
+
+    # 避免顯示分析失敗時的預設文字。
+    if pain == generic_pain:
+        pain = ""
+
+    if gain == generic_gain:
+        gain = ""
+
+    # 把偏系統分析的語氣改得自然一點。
+    pain = (
+        pain
+        .replace(
+            "使用者",
+            "你",
+        )
+        .replace(
+            "您的",
+            "你的",
+        )
+    )
+
+    gain = (
+        gain
+        .replace(
+            "使用者",
+            "你",
+        )
+        .replace(
+            "您的",
+            "你的",
+        )
+    )
 
     reply = ""
-    pain = pain_gain.get('pain', '')
-    gain = pain_gain.get('gain', '')
-    if pain and pain != GENERIC_PAIN:
-        reply += f"針對您「{pain}」的困擾，\n"
-    if gain and gain != GENERIC_GAIN:
-        reply += f"為您找到能「{gain}」的保養品推薦 ✨\n\n"
-    if not reply:
-        reply = "根據您的需求，為您精選以下保養品：\n\n"
-    elif not reply.endswith("\n\n"):
-        reply += "\n"
 
+    if pain and gain:
+        reply += (
+            f"依照你提到的情況，"
+            f"我先找了幾款比較接近「{gain}」需求的商品：\n\n"
+        )
 
-    rank_labels = ["🥇 首選推薦", "🥈 次選推薦", "🥉 第三推薦", "4️⃣ 第四推薦", "5️⃣ 第五推薦"]
+    elif gain:
+        reply += (
+            f"我先找了幾款比較接近「{gain}」需求的商品：\n\n"
+        )
 
+    elif pain:
+        reply += (
+            "依照你剛剛提到的肌膚情況，"
+            "我先整理了幾款可以參考的商品：\n\n"
+        )
 
-    for i, p in enumerate(products):
-        label       = rank_labels[i] if i < len(rank_labels) else f"{i+1}."
-        partner_tag = " ⭐三友獨家" if p.get('is_partner') else ""
-        rank_reason = p.get('rank_reason', '')
-        copy_text   = p.get('copy', '')
-        trending    = p.get('trending', '')
+    else:
+        reply += (
+            "我先整理了幾款比較符合你目前需求的商品：\n\n"
+        )
 
+    # =====================================================
+    # 商品內容
+    # =====================================================
 
-        budget_tag = "（略超預算）" if p.get('over_budget') else ""
-        reply += f"{label}{partner_tag}\n"
-        reply += f"**{p['name']}**\n"
-        reply += f"品牌：{p['brand']} | {p['category']} | NT${p['price']}{budget_tag}\n"
+    for index, product in enumerate(
+        products[:5]
+    ):
+        # 只顯示數字排名。
+        label = (
+            f"{index + 1}."
+        )
 
+        partner_tag = (
+            " 三友獨家"
+            if product.get("is_partner")
+            else ""
+        )
 
+        name = str(
+            product.get("name")
+            or "未提供商品名稱"
+        ).strip()
+
+        brand = str(
+            product.get("brand")
+            or ""
+        ).strip()
+
+        category = str(
+            product.get("category")
+            or ""
+        ).strip()
+
+        price = product.get(
+            "price"
+        )
+
+        rank_reason = str(
+            product.get("rank_reason")
+            or ""
+        ).strip()
+
+        copy_text = str(
+            product.get("copy")
+            or ""
+        ).strip()
+
+        trending = str(
+            product.get("trending")
+            or ""
+        ).strip()
+
+        over_budget = bool(
+            product.get("over_budget")
+        )
+
+        budget_tag = (
+            "（略超預算）"
+            if over_budget
+            else ""
+        )
+
+        # 例如：1. 三友獨家
+        reply += (
+            f"{label}{partner_tag}\n"
+        )
+
+        # 商品名稱
+        reply += (
+            f"**{name}**\n"
+        )
+
+        # 商品資料只顯示有內容的欄位，
+        # 避免出現「品牌： | 面膜」。
+        product_information = []
+
+        if (
+            brand
+            and brand not in {
+                "未知品牌",
+                "未提供",
+            }
+        ):
+            product_information.append(
+                f"品牌：{brand}"
+            )
+
+        if (
+            category
+            and category not in {
+                "未知分類",
+            }
+        ):
+            product_information.append(
+                category
+            )
+
+        if price not in {
+            None,
+            "",
+        }:
+            product_information.append(
+                f"NT${price}{budget_tag}"
+            )
+
+        if product_information:
+            reply += (
+                " | ".join(
+                    product_information
+                )
+                + "\n"
+            )
+
+        # 推薦原因
         if rank_reason:
-            reply += f"📌 推薦原因：{rank_reason}\n"
-        if copy_text:
-            reply += f"💬 {_trim_to_sentence(copy_text, 120)}\n"
-        if trending:
-            reply += f"🔥 {trending}\n"
-        if i > 0 and p.get('vs_prev'):
-            reply += f"💡 vs {rank_labels[i-1].split(' ')[-1]}：{p['vs_prev']}\n"
+            natural_reason = (
+                rank_reason
+                .replace(
+                    "使用者",
+                    "你",
+                )
+                .replace(
+                    "您的",
+                    "你的",
+                )
+            )
 
+            reply += (
+                f"適合你的原因：{natural_reason}\n"
+            )
+
+        # 商品介紹
+        if copy_text:
+            reply += (
+                "商品介紹："
+                f"{_trim_to_sentence(copy_text, 120)}\n"
+            )
+
+        # 熱門資訊
+        if trending:
+            reply += (
+                f"熱門資訊：{trending}\n"
+            )
 
         reply += "\n"
 
+    # =====================================================
+    # 注意事項
+    # =====================================================
 
     if warnings:
-        reply += f"⚠️ 注意：{'；'.join(warnings[:2])}\n\n"
+        warning_text = "；".join(
+            str(item)
+            for item in warnings[:2]
+            if item
+        )
 
+        if warning_text:
+            reply += (
+                f"注意事項：{warning_text}\n\n"
+            )
 
-    if result.get('graph_summary') and '無特殊禁忌' not in result['graph_summary']:
-        lines = [l for l in result['graph_summary'].split('\n') if '邊1' in l or '警告' in l]
-        if lines:
-            reply += f"🧪 成分分析：{lines[0].replace('【邊1 含有成分】', '')}\n\n"
+    # =====================================================
+    # Neo4j 成分資訊
+    # =====================================================
 
+    graph_summary = str(
+        result.get("graph_summary")
+        or ""
+    ).strip()
+
+    if (
+        graph_summary
+        and "無特殊禁忌"
+        not in graph_summary
+    ):
+        graph_lines = [
+            line.strip()
+            for line in graph_summary.splitlines()
+            if (
+                "邊1" in line
+                or "警告" in line
+            )
+        ]
+
+        if graph_lines:
+            ingredient_note = (
+                graph_lines[0]
+                .replace(
+                    "【邊1 含有成分】",
+                    "",
+                )
+                .strip()
+            )
+
+            if ingredient_note:
+                reply += (
+                    f"成分方面要注意：{ingredient_note}\n\n"
+                )
+
+    # =====================================================
+    # 結尾
+    # =====================================================
 
     reply += "─────────────────\n"
-    reply += "以上排序是根據您的膚質和訴求綜合評估的結果唷\n"
-    reply += "如果覺得排序不滿意，歡迎告訴我：\n"
-    reply += "「請問您覺得這樣的排序不好的原因？」\n"
-    reply += "我會根據您的回饋重新推薦！ 💪"
+    reply += "以上是依照你的膚質和需求整理的結果。\n"
+    reply += (
+        "如果你比較在意價格、品牌或質地，"
+        "可以直接告訴我，我再幫你調整。"
+    )
 
+
+    
 
     return reply
+
+
 
 
 
@@ -397,12 +656,61 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 class RootAgentOrchestrator:
 
 
-    def __init__(self, model: str = "openai/taide-12b", user_id: str = "anonymous"):
-        self.model  = model
-        self.state  = ConversationState()
-        self.memory = ZepMemoryAdapter(user_id=user_id)
-        self.memory_service = ConversationMemoryService(self.memory)
-        self._turn_memory: Optional[ConversationMemoryContext] = None
+    def __init__(
+        self,
+        model: str = "openai/taide-12b",
+        user_id: str = "anonymous",
+        conversation_id: str = "default",
+    ):
+        """
+        建立 Root Agent 對話實例。
+
+        user_id：
+            登入帳號 ID。
+            同一帳號的 Profile 與長期偏好共用。
+
+        conversation_id：
+            目前獨立對話 ID。
+            每個 conversation_id 使用不同 GetZep Thread。
+
+        未傳 conversation_id 時使用 default，
+        保持舊程式相容。
+        """
+
+        self.model = model
+
+        self.user_id = (
+            user_id
+            or "anonymous"
+        ).strip()
+
+        self.conversation_id = (
+            conversation_id
+            or "default"
+        ).strip()
+
+        if not self.user_id:
+            self.user_id = "anonymous"
+
+        if not self.conversation_id:
+            self.conversation_id = "default"
+
+        self.state = ConversationState()
+
+        self.memory = ZepMemoryAdapter(
+            user_id=self.user_id,
+            conversation_id=self.conversation_id,
+        )
+
+        self.memory_service = ConversationMemoryService(
+            self.memory
+        )
+
+        self.title_service = ConversationTitleService()
+
+        self._turn_memory: Optional[
+            ConversationMemoryContext
+        ] = None
 
 
     def _memory_prompt(self) -> str:
@@ -1074,8 +1382,38 @@ class RootAgentOrchestrator:
                 "intent": {}, "stage": "welcome"}
 
 
+    @monitor_agent_turn
     def process(self, user_input: str) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
+        # 必須在 begin_turn 寫入本輪 user message 前執行，
+        # 才能確認這是不是目前 conversation 的第一句真實訊息。
+        # Terra 或標題寫入失敗時，不能中斷原本聊天流程。
+        title_updated = False
+
+        try:
+            title_updated = bool(
+                self.title_service.maybe_title_conversation(
+                    adapter=self.memory,
+                    first_message=user_input,
+                )
+            )
+        except Exception as e:
+            self._log(
+                "WARNING",
+                f"ConversationTitleService 失敗：{e}",
+            )
+
+        # touch_conversation 同時負責刷新對話列表的 updated_at。
+        # 第一輪已由 TitleService 呼叫；後續輪次只更新時間，不改標題。
+        if not title_updated:
+            try:
+                self.memory.touch_conversation()
+            except Exception as e:
+                self._log(
+                    "WARNING",
+                    f"更新 conversation 時間失敗：{e}",
+                )
+
         try:
             self._turn_memory = self.memory_service.begin_turn(
                 user_message=user_input,

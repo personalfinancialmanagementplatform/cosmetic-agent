@@ -760,4 +760,95 @@ def record_quiz_result(
                 "confidence"
             ]
         )
+    }# =========================================================
+# Get Latest Quiz Result
+# =========================================================
+
+def get_latest_quiz_result(
+    user_id
+):
+    """
+    取得使用者最新一次消費人格 Quiz 結果。
+
+    用途：
+    - Profile 判斷是否做過 Quiz
+    - 顯示目前最新消費人格
+    """
+
+    if not user_id:
+        raise ValueError(
+            "user_id 不可為空"
+        )
+
+    document = db[
+        "user_quiz_results"
+    ].find_one(
+        {
+            "user_id": user_id
+        },
+        sort=[
+            (
+                "completed_at",
+                -1
+            )
+        ]
+    )
+
+    if not document:
+        return {
+            "ok": True,
+            "has_completed": False,
+            "result": None,
+        }
+
+    return {
+        "ok": True,
+
+        "has_completed":
+            True,
+
+        "result": {
+            "quiz_result_id":
+                document.get(
+                    "quiz_result_id"
+                ),
+
+            "quiz_version":
+                document.get(
+                    "quiz_version"
+                ),
+
+            "primary_type":
+                document.get(
+                    "primary_type"
+                ),
+
+            "secondary_type":
+                document.get(
+                    "secondary_type"
+                ),
+
+            "scores":
+                document.get(
+                    "scores",
+                    {}
+                ),
+
+            "confidence":
+                document.get(
+                    "confidence",
+                    0
+                ),
+
+            "completed_at":
+                (
+                    document.get(
+                        "completed_at"
+                    ).isoformat()
+                    if document.get(
+                        "completed_at"
+                    )
+                    else None
+                ),
+        },
     }

@@ -16,7 +16,7 @@ class ProfileForm(BaseModel):
         max_length=100,
     )
     gender: str = ""
-    birthday: str
+    birthday: str = ""
     email: EmailStr
     lineBound: bool = False
     skinType: str = ""

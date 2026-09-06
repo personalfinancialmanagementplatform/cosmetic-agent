@@ -134,12 +134,43 @@ class SkinTrackingAgent:
                          or (d.get("onset_date") is None and d.get("duration_days") is None)), None)
             if _cur is not None:
                 _CN = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10}
+
+                # 固定部位按鈕不需要依賴 LLM 猜測；複選時將同一問題拆成多筆草稿。
+                _selected_zones = [
+                    zone
+                    for zone, label in ZONE_LABELS.items()
+                    if label in msg
+                ]
+                if _cur.get("zone") is None and _selected_zones:
+                    _current_index = _drafts.index(_cur)
+                    _expanded = [
+                        {**_cur, "zone": zone.value}
+                        for zone in _selected_zones
+                    ]
+                    _drafts[_current_index:_current_index + 1] = _expanded
+                    ss.drafts = _drafts
+                    ss.draft = _drafts[0]
+                    return self._continue_create_flow(ss)
+
                 if _cur.get("severity") is None and re.fullmatch(r"[1-5]\s*分?", msg):
                     # 正在問 severity：純數字直填「這一筆」（不跨筆誤吃）
                     _cur["severity"] = int(msg[0])
                     ss.draft = _drafts[0]
                     return self._continue_create_flow(ss)
                 if _cur.get("severity") is not None:
+                    # 固定時間按鈕直接填值，避免模型漏抽取後重複同一題。
+                    _quick_time_days = {
+                        "今天開始": 0,
+                        "3天前開始": 3,
+                        "一週前開始": 7,
+                        "一個月以上": 30,
+                    }
+                    if msg in _quick_time_days:
+                        _cur["duration_days"] = _quick_time_days[msg]
+                        ss.drafts = _drafts
+                        ss.draft = _drafts[0]
+                        return self._continue_create_flow(ss)
+
                     # 正在問 onset：純數字/中文數字（含「天」可有可無）→ duration_days
                     _m = re.fullmatch(r"([一二三四五六七八九十\d]+)\s*天?", msg)
                     if _m:

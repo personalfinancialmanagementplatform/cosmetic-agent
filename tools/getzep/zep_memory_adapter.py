@@ -1,19 +1,59 @@
 """
 ZepMemoryAdapter
 ================
-取代原本的 GlobalMemory，但保留相同介面（get / update_from_intent / save / to_summary），
-讓 RootAgentOrchestrator 幾乎不用改動呼叫方式。
 
-儲存策略：
-- 結構化欄位（skin_type / concerns / budget_range / disliked_ingredients / preferred_categories）
-  存在 Zep User 物件的 metadata 裡（相當於原本 GlobalMemory 的持久化角色）
-- 對話歷史 + 知識圖譜事實抽取，走 Zep Thread（add_messages / get_user_context），
-  這是 GlobalMemory 原本沒有、但 Zep 額外多出來的能力
+取代原本的 GlobalMemory，但保留相同介面：
+
+- get
+- set
+- update_from_intent
+- save
+- to_summary
+
+同時提供 GetZep 對話記憶能力：
+
+- add_user_message
+- add_assistant_message
+- add_turn_to_zep
+- get_context_block
+- get_history
+- clear_thread
+
+多對話架構：
+
+user_id
+    使用者登入帳號，負責共用 Profile 與長期偏好。
+
+conversation_id
+    使用者帳號底下的某一個對話。
+
+thread_id
+    根據 user_id + conversation_id 產生，
+    每個對話會對應不同 GetZep Thread。
+
+這樣可以達成：
+
+- 同一帳號共用膚質、過敏原、商品偏好
+- 同一帳號擁有多個獨立對話
+- 不同對話的原始訊息不會混在一起
 """
-from copy import deepcopy
 
-from tools.getzep.zep_connection import get_zep_client
+import hashlib
+
+from copy import deepcopy
+from datetime import datetime, timezone
+from typing import Optional
+
+from tools.getzep.zep_connection import (
+    get_zep_client,
+)
+
 from zep_cloud.types import Message
+
+
+# =========================================================
+# Default Profile
+# =========================================================
 
 DEFAULT_PROFILE = {
     "skin_type": None,
@@ -27,233 +67,1410 @@ DEFAULT_PROFILE = {
 }
 
 
-class ZepMemoryAdapter:
+# =========================================================
+# Adapter
+# =========================================================
 
-    def __init__(self, user_id: str):
-        self.user_id = user_id
-        self.thread_id = f"thread_{user_id}"
+class ZepMemoryAdapter:
+    """
+    GetZep 記憶轉接器。
+
+    Profile：
+        儲存在 GetZep User metadata，
+        同一個 user_id 的所有對話共用。
+
+    Conversation：
+        每個 conversation_id 使用獨立 Thread。
+    """
+
+    def __init__(
+        self,
+        user_id: str,
+        conversation_id: str = "default",
+    ):
+        self.user_id = self._normalize_user_id(
+            user_id
+        )
+
+        self.conversation_id = (
+            self._normalize_conversation_id(
+                conversation_id
+            )
+        )
+
+        self.thread_id = (
+            self._build_thread_id(
+                user_id=self.user_id,
+                conversation_id=
+                    self.conversation_id,
+            )
+        )
+
         self.client = get_zep_client()
-        self._profile = deepcopy(DEFAULT_PROFILE)
+
+        self._profile = deepcopy(
+            DEFAULT_PROFILE
+        )
+
         self._ensure_user_and_thread()
         self._load_profile()
+        self._ensure_conversation_record()
 
-    # ------------------------------------------------------------------
-    # 內部初始化
-    # ------------------------------------------------------------------
-    def _ensure_user_and_thread(self):
+
+    # =====================================================
+    # ID Utilities
+    # =====================================================
+
+    @staticmethod
+    def _normalize_user_id(
+        user_id: Optional[str],
+    ) -> str:
+        normalized = (
+            str(
+                user_id
+                or "anonymous"
+            )
+            .strip()
+        )
+
+        return normalized or "anonymous"
+
+
+    @staticmethod
+    def _normalize_conversation_id(
+        conversation_id: Optional[str],
+    ) -> str:
+        normalized = (
+            str(
+                conversation_id
+                or "default"
+            )
+            .strip()
+        )
+
+        return normalized or "default"
+
+
+    @staticmethod
+    def _build_thread_id(
+        user_id: str,
+        conversation_id: str,
+    ) -> str:
+        """
+        使用 hash 產生穩定且長度固定的 GetZep Thread ID。
+
+        相同：
+            user_id + conversation_id
+
+        永遠會得到相同 thread_id。
+        """
+
+        source = (
+            f"{user_id}:{conversation_id}"
+        )
+
+        digest = hashlib.sha256(
+            source.encode(
+                "utf-8"
+            )
+        ).hexdigest()[:48]
+
+        return (
+            f"blink_chat_{digest}"
+        )
+
+
+    @staticmethod
+    def _utc_now() -> str:
+        return datetime.now(
+            timezone.utc
+        ).isoformat()
+
+
+    # =====================================================
+    # User / Thread Initialization
+    # =====================================================
+
+    def _ensure_user_and_thread(
+        self,
+    ) -> None:
+        """
+        確保 GetZep User 與本次 Conversation Thread 存在。
+
+        User 或 Thread 已存在時，
+        GetZep 可能拋出例外，此情況屬正常狀況。
+        """
+
         try:
-            self.client.user.add(user_id=self.user_id, email=f"{self.user_id}@example.com")
+            self.client.user.add(
+                user_id=self.user_id,
+                email=(
+                    f"{self.user_id}"
+                    "@example.com"
+                ),
+            )
         except Exception:
-            pass  # user 已存在屬正常情況
+            pass
+
         try:
-            self.client.thread.create(thread_id=self.thread_id, user_id=self.user_id)
+            self.client.thread.create(
+                thread_id=
+                    self.thread_id,
+
+                user_id=
+                    self.user_id,
+            )
         except Exception:
-            pass  # thread 已存在屬正常情況
+            pass
 
-    def _load_profile(self):
+
+    # =====================================================
+    # User Metadata
+    # =====================================================
+
+    def _get_user_metadata(
+        self,
+    ) -> dict:
+        """
+        取得完整 User metadata。
+
+        metadata 同時可能包含：
+
+        - profile
+        - conversations
+        - 其他未來欄位
+
+        更新時必須保留其他欄位，不能只寫 profile。
+        """
+
         try:
-            user = self.client.user.get(user_id=self.user_id)
-            metadata = getattr(user, "metadata", None) or {}
-            saved_profile = metadata.get("profile")
-            if saved_profile:
-                self._profile.update(saved_profile)
-        except Exception as e:
-            print(f"[ZepMemoryAdapter] 讀取 profile 失敗（可能是新使用者，屬正常情況）：{e}")
+            user = self.client.user.get(
+                user_id=self.user_id
+            )
 
-    # ------------------------------------------------------------------
-    # 與 GlobalMemory 相容的介面
-    # ------------------------------------------------------------------
-    def get(self, key, default=None):
-        return self._profile.get(key, default)
+            metadata = getattr(
+                user,
+                "metadata",
+                None,
+            ) or {}
 
-    def set(self, key, value):
-        """更新記憶體中的結構化欄位；由 save() 決定何時持久化。"""
+            if isinstance(
+                metadata,
+                dict,
+            ):
+                return deepcopy(
+                    metadata
+                )
+
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "讀取 User metadata 失敗："
+                f"{error}"
+            )
+
+        return {}
+
+
+    def _save_user_metadata(
+        self,
+        metadata: dict,
+    ) -> None:
+        self.client.user.update(
+            user_id=self.user_id,
+            metadata=metadata,
+        )
+
+
+    # =====================================================
+    # Profile
+    # =====================================================
+
+    def _load_profile(
+        self,
+    ) -> None:
+        """
+        從 GetZep User metadata 載入 Profile。
+
+        新使用者沒有 profile 時，
+        使用 DEFAULT_PROFILE。
+        """
+
+        try:
+            metadata = (
+                self._get_user_metadata()
+            )
+
+            saved_profile = (
+                metadata.get(
+                    "profile"
+                )
+            )
+
+            if isinstance(
+                saved_profile,
+                dict,
+            ):
+                self._profile.update(
+                    saved_profile
+                )
+
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "讀取 profile 失敗"
+                "（新使用者可忽略）："
+                f"{error}"
+            )
+
+
+    def get(
+        self,
+        key,
+        default=None,
+    ):
+        return self._profile.get(
+            key,
+            default,
+        )
+
+
+    def set(
+        self,
+        key,
+        value,
+    ) -> None:
+        """
+        只更新記憶體中的 Profile。
+
+        呼叫 save() 後才會寫回 GetZep。
+        """
+
         self._profile[key] = value
 
-    def update_from_intent(self, intent):
-        """比照原本 GlobalMemory.update_from_intent 的語意，從 IntentParseResult 更新結構化欄位"""
+
+    def update_from_intent(
+        self,
+        intent,
+    ) -> None:
+        """
+        從 IntentParseResult 更新結構化 Profile。
+        """
+
         if intent is None:
             return
 
-        if intent.skin_type and intent.skin_type.value != "unknown":
-            self._profile["skin_type"] = intent.skin_type.value
+        skin_type = getattr(
+            intent,
+            "skin_type",
+            None,
+        )
 
-        if intent.concern:
-            merged = self._profile.get("concerns", []) + list(intent.concern)
-            # 去重且保留順序，只留最近 5 個
-            self._profile["concerns"] = list(dict.fromkeys(merged))[-5:]
+        skin_type_value = getattr(
+            skin_type,
+            "value",
+            skin_type,
+        )
 
-        if getattr(intent, "budget_range", None):
-            self._profile["budget_range"] = intent.budget_range
+        if (
+            skin_type_value
+            and skin_type_value
+            != "unknown"
+        ):
+            self._profile[
+                "skin_type"
+            ] = skin_type_value
 
-        if intent.product_category and intent.product_category.value != "不明":
-            cats = self._profile.get("preferred_categories", [])
-            if intent.product_category.value not in cats:
-                cats.append(intent.product_category.value)
-            self._profile["preferred_categories"] = cats[-5:]
+
+        concerns = getattr(
+            intent,
+            "concern",
+            None,
+        )
+
+        if concerns:
+            merged = (
+                list(
+                    self._profile.get(
+                        "concerns",
+                        [],
+                    )
+                    or []
+                )
+                + list(concerns)
+            )
+
+            self._profile[
+                "concerns"
+            ] = list(
+                dict.fromkeys(
+                    merged
+                )
+            )[-5:]
+
+
+        budget_range = getattr(
+            intent,
+            "budget_range",
+            None,
+        )
+
+        if budget_range:
+            self._profile[
+                "budget_range"
+            ] = budget_range
+
+
+        product_category = getattr(
+            intent,
+            "product_category",
+            None,
+        )
+
+        category_value = getattr(
+            product_category,
+            "value",
+            product_category,
+        )
+
+        if (
+            category_value
+            and category_value
+            != "不明"
+        ):
+            categories = list(
+                self._profile.get(
+                    "preferred_categories",
+                    [],
+                )
+                or []
+            )
+
+            if (
+                category_value
+                not in categories
+            ):
+                categories.append(
+                    category_value
+                )
+
+            self._profile[
+                "preferred_categories"
+            ] = categories[-5:]
+
+
+    def save(
+        self,
+    ) -> None:
+        """
+        將 Profile 寫入 GetZep User metadata。
+
+        會保留 conversations 與其他 metadata，
+        不會整份覆蓋掉。
+        """
+
+        try:
+            metadata = (
+                self._get_user_metadata()
+            )
+
+            metadata["profile"] = (
+                deepcopy(
+                    self._profile
+                )
+            )
+
+            self._save_user_metadata(
+                metadata
+            )
+
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "寫入 profile 失敗："
+                f"{error}"
+            )
+
+
+    def to_summary(
+        self,
+    ) -> str:
+        """
+        將 Profile 整理為可交給 AI 的文字摘要。
+        """
+
+        parts: list[str] = []
+
+
+        skin_type = self._profile.get(
+            "skin_type"
+        )
+
+        if skin_type:
+            parts.append(
+                f"膚質：{skin_type}"
+            )
+
+
+        concerns = (
+            self._profile.get(
+                "concerns"
+            )
+            or []
+        )
+
+        if concerns:
+            parts.append(
+                "常見訴求："
+                + "、".join(
+                    concerns
+                )
+            )
+
+
+        budget_range = (
+            self._profile.get(
+                "budget_range"
+            )
+        )
+
+        if budget_range:
+            parts.append(
+                "預算偏好："
+                f"{budget_range}"
+            )
+
+
+        disliked_ingredients = (
+            self._profile.get(
+                "disliked_ingredients"
+            )
+            or []
+        )
+
+        if disliked_ingredients:
+            parts.append(
+                "忌用成分："
+                + "、".join(
+                    disliked_ingredients
+                )
+            )
+
+
+        preferred_categories = (
+            self._profile.get(
+                "preferred_categories"
+            )
+            or []
+        )
+
+        if preferred_categories:
+            parts.append(
+                "常買品類："
+                + "、".join(
+                    preferred_categories
+                )
+            )
+
+
+        avoid_preferences = (
+            self._profile.get(
+                "avoid_preferences"
+            )
+            or []
+        )
+
+        if avoid_preferences:
+            parts.append(
+                "應避開偏好："
+                + "、".join(
+                    avoid_preferences
+                )
+            )
+
+
+        preferred_features = (
+            self._profile.get(
+                "preferred_features"
+            )
+            or []
+        )
+
+        if preferred_features:
+            parts.append(
+                "偏好特徵："
+                + "、".join(
+                    preferred_features
+                )
+            )
+
+
+        experiences = (
+            self._profile.get(
+                "product_experiences"
+            )
+            or []
+        )
+
+        if experiences:
+            recent: list[str] = []
+
+            for item in experiences[-5:]:
+                product_name = (
+                    item.get(
+                        "product_name"
+                    )
+                    or "未命名商品"
+                )
+
+                brand_name = (
+                    item.get(
+                        "brand_name"
+                    )
+                    or ""
+                )
+
+                if (
+                    brand_name
+                    and brand_name
+                    not in product_name
+                ):
+                    display_name = (
+                        f"{brand_name} "
+                        f"{product_name}"
+                    ).strip()
+                else:
+                    display_name = (
+                        product_name
+                    )
+
+                attributes = "、".join(
+                    item.get(
+                        "attributes"
+                    )
+                    or []
+                )
+
+                sentiment = (
+                    item.get(
+                        "sentiment"
+                    )
+                    or "unknown"
+                )
+
+                detail = (
+                    attributes
+                    or sentiment
+                )
+
+                recent.append(
+                    f"{display_name}"
+                    f"（{detail}）"
+                )
+
+            parts.append(
+                "商品使用經驗："
+                + "；".join(
+                    recent
+                )
+            )
+
+
+        return "；".join(
+            parts
+        )
+
+
+    # =====================================================
+    # Product Experience
+    # =====================================================
 
     def record_product_experience(
         self,
         product_name: str,
         brand_name: str = "",
         sentiment: str = "unknown",
-        attributes: list = None,
-        avoid_preferences: list = None,
-        preferred_features: list = None,
-    ):
-        """保存使用者明確說過的商品經驗與偏好，供後續推薦穩定使用。"""
-        product_name = (product_name or "").strip()
-        brand_name = (brand_name or "").strip()
-        attributes = [str(x).strip() for x in (attributes or []) if str(x).strip()]
-        avoid_preferences = [
-            str(x).strip() for x in (avoid_preferences or []) if str(x).strip()
+        attributes: Optional[list] = None,
+        avoid_preferences:
+            Optional[list] = None,
+        preferred_features:
+            Optional[list] = None,
+    ) -> None:
+        """
+        保存使用者明確表達的商品使用經驗。
+        """
+
+        product_name = (
+            product_name
+            or ""
+        ).strip()
+
+        brand_name = (
+            brand_name
+            or ""
+        ).strip()
+
+        attributes = [
+            str(item).strip()
+            for item in (
+                attributes
+                or []
+            )
+            if str(item).strip()
         ]
+
+        avoid_preferences = [
+            str(item).strip()
+            for item in (
+                avoid_preferences
+                or []
+            )
+            if str(item).strip()
+        ]
+
         preferred_features = [
-            str(x).strip() for x in (preferred_features or []) if str(x).strip()
+            str(item).strip()
+            for item in (
+                preferred_features
+                or []
+            )
+            if str(item).strip()
         ]
 
         if not product_name:
             return
 
-        experiences = list(self._profile.get("product_experiences") or [])
-        entry = {
-            "product_name": product_name,
-            "brand_name": brand_name,
-            "sentiment": sentiment if sentiment in (
-                "positive", "negative", "neutral", "unknown"
-            ) else "unknown",
-            "attributes": list(dict.fromkeys(attributes))[:10],
+
+        allowed_sentiments = {
+            "positive",
+            "negative",
+            "neutral",
+            "unknown",
         }
 
-        # 相同商品與相同感受不重複存。
-        if entry not in experiences:
-            experiences.append(entry)
-        self._profile["product_experiences"] = experiences[-20:]
+        normalized_sentiment = (
+            sentiment
+            if sentiment
+            in allowed_sentiments
+            else "unknown"
+        )
 
-        old_avoid = list(self._profile.get("avoid_preferences") or [])
-        old_preferred = list(self._profile.get("preferred_features") or [])
-        self._profile["avoid_preferences"] = list(
-            dict.fromkeys(old_avoid + avoid_preferences)
+
+        experiences = list(
+            self._profile.get(
+                "product_experiences"
+            )
+            or []
+        )
+
+        entry = {
+            "product_name":
+                product_name,
+
+            "brand_name":
+                brand_name,
+
+            "sentiment":
+                normalized_sentiment,
+
+            "attributes":
+                list(
+                    dict.fromkeys(
+                        attributes
+                    )
+                )[:10],
+        }
+
+        if entry not in experiences:
+            experiences.append(
+                entry
+            )
+
+        self._profile[
+            "product_experiences"
+        ] = experiences[-20:]
+
+
+        old_avoid = list(
+            self._profile.get(
+                "avoid_preferences"
+            )
+            or []
+        )
+
+        self._profile[
+            "avoid_preferences"
+        ] = list(
+            dict.fromkeys(
+                old_avoid
+                + avoid_preferences
+            )
         )[-20:]
-        self._profile["preferred_features"] = list(
-            dict.fromkeys(old_preferred + preferred_features)
+
+
+        old_preferred = list(
+            self._profile.get(
+                "preferred_features"
+            )
+            or []
+        )
+
+        self._profile[
+            "preferred_features"
+        ] = list(
+            dict.fromkeys(
+                old_preferred
+                + preferred_features
+            )
         )[-20:]
+
+
         self.save()
 
-    def save(self):
-        """把目前的 profile 寫回 Zep User metadata（持久化）"""
-        try:
-            self.client.user.update(
-                user_id=self.user_id,
-                metadata={"profile": self._profile},
+
+    # =====================================================
+    # Conversation Registry
+    # =====================================================
+
+    def _ensure_conversation_record(
+        self,
+    ) -> None:
+        """
+        確保 User metadata 的 conversations 清單中，
+        存在目前 conversation_id。
+        """
+
+        metadata = (
+            self._get_user_metadata()
+        )
+
+        conversations = list(
+            metadata.get(
+                "conversations"
             )
-        except Exception as e:
-            print(f"[ZepMemoryAdapter] 寫入 profile 失敗：{e}")
+            or []
+        )
 
-    def to_summary(self) -> str:
-        """比照原本 GlobalMemory.to_summary，組成一段給 LLM 看的長期偏好摘要文字"""
-        parts = []
-        if self._profile.get("skin_type"):
-            parts.append(f"膚質：{self._profile['skin_type']}")
-        if self._profile.get("concerns"):
-            parts.append(f"常見訴求：{'、'.join(self._profile['concerns'])}")
-        if self._profile.get("budget_range"):
-            parts.append(f"預算偏好：{self._profile['budget_range']}")
-        if self._profile.get("disliked_ingredients"):
-            parts.append(f"忌用成分：{'、'.join(self._profile['disliked_ingredients'])}")
-        if self._profile.get("preferred_categories"):
-            parts.append(f"常買品類：{'、'.join(self._profile['preferred_categories'])}")
-        if self._profile.get("avoid_preferences"):
-            parts.append(f"應避開偏好：{'、'.join(self._profile['avoid_preferences'])}")
-        if self._profile.get("preferred_features"):
-            parts.append(f"偏好特徵：{'、'.join(self._profile['preferred_features'])}")
-        experiences = self._profile.get("product_experiences") or []
-        if experiences:
-            recent = []
-            for item in experiences[-5:]:
-                product_name = item.get("product_name") or "未命名商品"
-                brand_name = item.get("brand_name") or ""
-                display_name = (
-                    f"{brand_name} {product_name}".strip()
-                    if brand_name and brand_name not in product_name
-                    else product_name
+        exists = any(
+            item.get(
+                "conversation_id"
+            )
+            == self.conversation_id
+            for item in conversations
+        )
+
+        if exists:
+            return
+
+
+        now = self._utc_now()
+
+        conversations.insert(
+            0,
+            {
+                "conversation_id":
+                    self.conversation_id,
+
+                "title":
+                    "新對話",
+
+                "created_at":
+                    now,
+
+                "updated_at":
+                    now,
+            },
+        )
+
+        metadata[
+            "conversations"
+        ] = conversations[:100]
+
+        if (
+            "profile"
+            not in metadata
+        ):
+            metadata["profile"] = (
+                deepcopy(
+                    self._profile
                 )
-                attributes = "、".join(item.get("attributes") or [])
-                sentiment = item.get("sentiment") or "unknown"
-                detail = attributes or sentiment
-                recent.append(f"{display_name}（{detail}）")
-            parts.append(f"商品使用經驗：{'；'.join(recent)}")
-        return "；".join(parts)
+            )
 
-    # ------------------------------------------------------------------
-    # GlobalMemory 沒有、但 Zep 額外提供的能力：對話記憶 + 知識圖譜事實抽取
-    # ------------------------------------------------------------------
-    def add_user_message(self, content: str):
-        """寫入單一使用者訊息；失敗時拋出例外，交由 Service 做降級處理。"""
-        self.client.thread.add_messages(
-            thread_id=self.thread_id,
-            messages=[
-                Message(role="user", name=self.user_id, content=content),
-            ],
-        )
-
-    def add_assistant_message(self, content: str):
-        """寫入單一 AI 回答；失敗時拋出例外，交由 Service 做降級處理。"""
-        self.client.thread.add_messages(
-            thread_id=self.thread_id,
-            messages=[
-                Message(role="assistant", name="Assistant", content=content),
-            ],
-        )
-
-    def add_turn_to_zep(self, user_content: str, assistant_content: str):
-        """舊介面相容層；新流程請改用 ConversationMemoryService。"""
         try:
+            self._save_user_metadata(
+                metadata
+            )
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "建立對話索引失敗："
+                f"{error}"
+            )
+
+
+    def list_conversations(
+        self,
+    ) -> list:
+        """
+        列出目前使用者的對話清單，
+        依最後更新時間由新到舊排列。
+        """
+
+        metadata = (
+            self._get_user_metadata()
+        )
+
+        conversations = list(
+            metadata.get(
+                "conversations"
+            )
+            or []
+        )
+
+        conversations.sort(
+            key=lambda item:
+                item.get(
+                    "updated_at",
+                    "",
+                ),
+            reverse=True,
+        )
+
+        return conversations
+
+
+    def delete_conversation(
+        self,
+        conversation_id:
+            Optional[str] = None,
+    ) -> bool:
+        """
+        永久刪除指定 conversation_id 的對話。
+
+        會刪除：
+
+        - 對應的 GetZep Thread
+        - User metadata 中的 conversations 清單紀錄
+
+        不會刪除：
+
+        - 使用者 Profile
+        - 其他 conversation_id 的 Thread
+
+        回傳：
+
+        - True：找到對話並完成刪除
+        - False：conversations 清單中沒有該對話
+        """
+
+        target_conversation_id = (
+            self._normalize_conversation_id(
+                conversation_id
+                or self.conversation_id
+            )
+        )
+
+        metadata = (
+            self._get_user_metadata()
+        )
+
+        conversations = list(
+            metadata.get(
+                "conversations"
+            )
+            or []
+        )
+
+        conversation_exists = any(
+            item.get(
+                "conversation_id"
+            )
+            == target_conversation_id
+            for item in conversations
+        )
+
+        if not conversation_exists:
+            return False
+
+        target_thread_id = (
+            self._build_thread_id(
+                user_id=self.user_id,
+                conversation_id=
+                    target_conversation_id,
+            )
+        )
+
+        thread_delete_error = None
+
+        try:
+            self.client.thread.delete(
+                thread_id=
+                    target_thread_id
+            )
+
+        except Exception as error:
+            # Thread 可能已經不存在。
+            # 仍繼續移除 conversations 索引，
+            # 避免前端側欄一直顯示失效對話。
+            thread_delete_error = error
+
+        metadata[
+            "conversations"
+        ] = [
+            item
+            for item in conversations
+            if item.get(
+                "conversation_id"
+            )
+            != target_conversation_id
+        ]
+
+        # 使用原本取得的完整 metadata，
+        # 因此 Profile 與其他欄位都會保留。
+        self._save_user_metadata(
+            metadata
+        )
+
+        if thread_delete_error:
+            print(
+                "[ZepMemoryAdapter] "
+                "刪除 Thread 時發生例外，"
+                "但已移除 conversations 索引："
+                f"{thread_delete_error}"
+            )
+
+        return True
+
+
+    def touch_conversation(
+        self,
+        first_message:
+            Optional[str] = None,
+    ) -> None:
+        """
+        更新目前對話的 updated_at。
+
+        如果目前標題仍是「新對話」，
+        使用第一則訊息前 24 個字作為標題。
+        """
+
+        metadata = (
+            self._get_user_metadata()
+        )
+
+        conversations = list(
+            metadata.get(
+                "conversations"
+            )
+            or []
+        )
+
+        now = self._utc_now()
+
+        normalized_message = (
+            " ".join(
+                (
+                    first_message
+                    or ""
+                ).split()
+            )
+        )
+
+        found = False
+
+
+        for item in conversations:
+            if (
+                item.get(
+                    "conversation_id"
+                )
+                != self.conversation_id
+            ):
+                continue
+
+            found = True
+
+            item["updated_at"] = now
+
+            current_title = (
+                item.get(
+                    "title"
+                )
+                or ""
+            ).strip()
+
+            if (
+                normalized_message
+                and (
+                    not current_title
+                    or current_title
+                    == "新對話"
+                )
+            ):
+                item["title"] = (
+                    normalized_message[:24]
+                )
+
+            break
+
+
+        if not found:
+            conversations.append(
+                {
+                    "conversation_id":
+                        self.conversation_id,
+
+                    "title":
+                        (
+                            normalized_message[:24]
+                            or "新對話"
+                        ),
+
+                    "created_at":
+                        now,
+
+                    "updated_at":
+                        now,
+                }
+            )
+
+
+        conversations.sort(
+            key=lambda item:
+                item.get(
+                    "updated_at",
+                    "",
+                ),
+            reverse=True,
+        )
+
+        metadata[
+            "conversations"
+        ] = conversations[:100]
+
+        metadata["profile"] = (
+            deepcopy(
+                self._profile
+            )
+        )
+
+        try:
+            self._save_user_metadata(
+                metadata
+            )
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "更新對話索引失敗："
+                f"{error}"
+            )
+
+
+    # =====================================================
+    # GetZep Messages
+    # =====================================================
+
+    def add_user_message(
+        self,
+        content: str,
+    ) -> None:
+        """
+        寫入單一使用者訊息。
+
+        同時更新對話標題及 updated_at。
+        寫入失敗時拋出例外，由 Service 處理降級。
+        """
+
+        normalized = (
+            content
+            or ""
+        ).strip()
+
+        if not normalized:
+            raise ValueError(
+                "user message 不可為空"
+            )
+
+        self.touch_conversation(
+            first_message=normalized
+        )
+
+        self.client.thread.add_messages(
+            thread_id=self.thread_id,
+            messages=[
+                Message(
+                    role="user",
+                    name=self.user_id,
+                    content=normalized,
+                ),
+            ],
+        )
+
+
+    def add_assistant_message(
+        self,
+        content: str,
+    ) -> None:
+        """
+        寫入單一 AI 回答。
+        """
+
+        normalized = (
+            content
+            or ""
+        ).strip()
+
+        if not normalized:
+            raise ValueError(
+                "assistant message 不可為空"
+            )
+
+        self.client.thread.add_messages(
+            thread_id=self.thread_id,
+            messages=[
+                Message(
+                    role="assistant",
+                    name="Assistant",
+                    content=normalized,
+                ),
+            ],
+        )
+
+        self.touch_conversation()
+
+
+    def add_turn_to_zep(
+        self,
+        user_content: str,
+        assistant_content: str,
+    ) -> None:
+        """
+        舊介面相容層。
+
+        新流程建議使用：
+
+        ConversationMemoryService.begin_turn()
+        ConversationMemoryService.finish_turn()
+        """
+
+        try:
+            user_text = (
+                user_content
+                or ""
+            ).strip()
+
+            assistant_text = (
+                assistant_content
+                or ""
+            ).strip()
+
+            if not user_text:
+                return
+
+            self.touch_conversation(
+                first_message=user_text
+            )
+
+            messages = [
+                Message(
+                    role="user",
+                    name=self.user_id,
+                    content=user_text,
+                ),
+            ]
+
+            if assistant_text:
+                messages.append(
+                    Message(
+                        role="assistant",
+                        name="Assistant",
+                        content=
+                            assistant_text,
+                    )
+                )
+
             self.client.thread.add_messages(
                 thread_id=self.thread_id,
-                messages=[
-                    Message(role="user", name=self.user_id, content=user_content),
-                    Message(role="assistant", name="Assistant", content=assistant_content),
-                ],
+                messages=messages,
             )
-        except Exception as e:
-            print(f"[ZepMemoryAdapter] 寫入對話失敗：{e}")
 
-    def get_context_block(self) -> str:
-        """從 Zep 召回這位使用者的對話式 context（含知識圖譜抽取出的事實）"""
+            self.touch_conversation()
+
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "寫入對話失敗："
+                f"{error}"
+            )
+
+
+    def get_context_block(
+        self,
+    ) -> str:
+        """
+        取得目前 conversation_id 對應 Thread 的 AI Context。
+        """
+
         try:
-            memory = self.client.thread.get_user_context(thread_id=self.thread_id)
-            return memory.context or ""
-        except Exception as e:
-            print(f"[ZepMemoryAdapter] 取得 context 失敗：{e}")
+            memory = (
+                self.client.thread
+                .get_user_context(
+                    thread_id=
+                        self.thread_id
+                )
+            )
+
+            return (
+                getattr(
+                    memory,
+                    "context",
+                    None,
+                )
+                or ""
+            )
+
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] "
+                "取得 context 失敗："
+                f"{error}"
+            )
+
             return ""
 
-    def get_history(self, lastn: int = 100) -> list:
-        """取得 thread 最近的原始 user/assistant 訊息，供前端還原對話。"""
-        response = self.client.thread.get(
-            thread_id=self.thread_id,
-            lastn=max(1, min(lastn, 200)),
+
+    def get_history(
+        self,
+        lastn: int = 100,
+    ) -> list:
+        """
+        取得目前 Thread 最近的原始訊息，
+        供前端還原對話。
+        """
+
+        safe_lastn = max(
+            1,
+            min(
+                int(lastn),
+                200,
+            ),
         )
-        messages = getattr(response, "messages", None) or []
-        history = []
-        for index, message in enumerate(messages):
-            role = getattr(message, "role", None)
-            role = getattr(role, "value", role)
-            content = getattr(message, "content", None)
-            if role not in ("user", "assistant") or not content:
+
+        response = (
+            self.client.thread.get(
+                thread_id=
+                    self.thread_id,
+
+                lastn=
+                    safe_lastn,
+            )
+        )
+
+        messages = (
+            getattr(
+                response,
+                "messages",
+                None,
+            )
+            or []
+        )
+
+        history: list[dict] = []
+
+
+        for index, message in enumerate(
+            messages
+        ):
+            role = getattr(
+                message,
+                "role",
+                None,
+            )
+
+            role = getattr(
+                role,
+                "value",
+                role,
+            )
+
+            content = getattr(
+                message,
+                "content",
+                None,
+            )
+
+            if (
+                role not in (
+                    "user",
+                    "assistant",
+                )
+                or not content
+            ):
                 continue
-            history.append({
-                "id": getattr(message, "uuid", None) or f"zep-{index}",
-                "role": role,
-                "content": content,
-            })
+
+            message_id = (
+                getattr(
+                    message,
+                    "uuid",
+                    None,
+                )
+                or getattr(
+                    message,
+                    "id",
+                    None,
+                )
+                or (
+                    f"zep-"
+                    f"{self.conversation_id}-"
+                    f"{index}"
+                )
+            )
+
+            history.append(
+                {
+                    "id":
+                        str(message_id),
+
+                    "role":
+                        role,
+
+                    "content":
+                        str(content),
+                }
+            )
+
+
         return history
 
-    def clear_thread(self):
-        """清除這個使用者的對話 thread，但保留 User metadata/profile。"""
-        self.client.thread.delete(thread_id=self.thread_id)
+
+    def clear_thread(
+        self,
+    ) -> None:
+        """
+        清除目前 conversation_id 的 Thread。
+
+        只會清除目前對話，
+        不會清除：
+
+        - 使用者 Profile
+        - 其他 conversation_id 的 Thread
+        - conversations 清單
+        """
+
+        try:
+            self.client.thread.delete(
+                thread_id=
+                    self.thread_id
+            )
+        except Exception:
+            pass
+
         self.client.thread.create(
-            thread_id=self.thread_id,
-            user_id=self.user_id,
+            thread_id=
+                self.thread_id,
+
+            user_id=
+                self.user_id,
         )
 
+        self.touch_conversation()

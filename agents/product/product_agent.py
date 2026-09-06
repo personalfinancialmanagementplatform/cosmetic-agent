@@ -419,7 +419,8 @@ def run(
             'over_budget': bool(budget_val and (p.get('price') or 0) > budget_val),
         })
 
-    # 一次 TAIDE 呼叫批次生成文案/排序理由/比較
+    # 一次 TAIDE 呼叫批次生成文案與排序理由。
+    # 不生成商品間比較，避免回覆出現「和上一款相比」。
     output_products = _batch_generate_rank_content(
         output_products,
         skin_type or 'unknown',
@@ -448,7 +449,7 @@ def _batch_generate_rank_content(
     warnings: list,
     memory_context: str = "",
 ) -> list:
-    """一次 TAIDE 呼叫為全部商品生成 copy / rank_reason / vs_prev；失敗填 fallback 文案"""
+    """一次 TAIDE 呼叫為全部商品生成 copy / rank_reason；失敗填 fallback 文案。"""
     import json as _json
     import requests as _req
 
@@ -465,7 +466,7 @@ def _batch_generate_rank_content(
                 ing_str = "、".join((p.get('ingredients') or [])[:3]) or "多種保養成分"
                 p['copy'] = f"蘊含{ing_str}，有效{concern_str}，適合{skin_label}日常使用。"
             p.setdefault('rank_reason', reasons[i] if i < len(reasons) else "")
-            p.setdefault('vs_prev', "")
+            p.pop('vs_prev', None)
 
     lines = []
     for i, p in enumerate(products):
@@ -486,8 +487,8 @@ def _batch_generate_rank_content(
         "不得把該項寫成正面首選；若曾購買或使用過，可在文案中自然承接。\n\n"
         "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
         '{"copy": "推薦文案，50-70字，親切有記憶點，點出成分或使用情境，以句號或驚嘆號完整收尾",\n'
-        ' "rank_reason": "為何排這名次，扣緊膚質訴求與商品特點，30字內",\n'
-        ' "vs_prev": "與前一名相比的不同處（如更便宜/成分不同/質地不同），必須是比較句，不可重複任何文案內容，25字內，第1名填空字串"}\n'
+        ' "rank_reason": "適合使用者的原因，扣緊膚質訴求與商品特點，30字內"}\n'
+        "禁止輸出商品間比較，也禁止出現「和上一款相比」或「與前一名相比」。\n"
         "只輸出完整合法的 JSON 陣列（所有引號閉合、以]結尾），不要任何其他文字。"
     )
 
@@ -516,9 +517,18 @@ def _batch_generate_rank_content(
                 raise
         for p, item in zip(products, items):
             if item.get('copy'):
-                p['copy'] = str(item['copy'])[:120]
+                copy_text = str(item['copy'])
+                for marker in (
+                    '和上一款相比：', '和上一款相比:',
+                    '與上一款相比：', '與上一款相比:',
+                    '與前一名相比：', '與前一名相比:',
+                ):
+                    if marker in copy_text:
+                        copy_text = copy_text.split(marker, 1)[0].rstrip()
+                        break
+                p['copy'] = copy_text[:120]
             p['rank_reason'] = str(item.get('rank_reason', ''))[:50]
-            p['vs_prev']     = str(item.get('vs_prev', ''))[:40]
+            p.pop('vs_prev', None)
         _fill_fallback()   # TAIDE 少給幾筆時補齊
         _log("BATCH_COPY", f"批次生成成功 {len(items)} 筆（1 次 TAIDE 呼叫）")
     except Exception as e:
@@ -549,7 +559,7 @@ if __name__ == '__main__':
         tag  = "⭐" if p['is_partner'] else "  "
         over = " 💸超預算" if p.get('over_budget') else ""
         print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}{over}")
-        print(f"     理由：{p.get('rank_reason','')} | vs前名：{p.get('vs_prev','')}")
+        print(f"     理由：{p.get('rank_reason','')}")
         print(f"     文案：{p.get('copy','')}")
 
     print("\n=== 測試 2：敏感肌精華液（過濾維他命C）===")

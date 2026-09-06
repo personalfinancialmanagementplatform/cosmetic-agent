@@ -114,6 +114,68 @@ def test_single_followup_keeps_all_multi_zone_drafts():
     assert merged[1]["issue"] == "oiliness"
 
 
+def test_fixed_time_reply_advances_without_model_guessing():
+    store = FakeStore()
+    service = SkinTrackingService(
+        SkinTrackingAgent(StubExtractor(), store),
+        SkinSessionStore(),
+    )
+
+    service.send("u1", "time-buttons", "cycle_skin_tracking")
+    severity_question = service.send("u1", "time-buttons", "下巴長痘痘")
+    assert "嚴重" in severity_question["reply"]
+
+    time_question = service.send("u1", "time-buttons", "3")
+    assert "什麼時候" in time_question["reply"] or "持續多久" in time_question["reply"]
+
+    product_question = service.send("u1", "time-buttons", "一週前開始")
+    assert "保養品" in product_question["reply"]
+    entry = service.sessions.get("time-buttons", "u1")
+    assert entry is not None
+    assert entry.state["drafts"][0]["duration_days"] == 7
+
+
+def test_fixed_zone_buttons_expand_multi_select_without_model_guessing():
+    class ZoneButtonExtractor:
+        def __init__(self):
+            self.messages = []
+
+        def extract(self, message, *, today):
+            self.messages.append(message)
+            record = (
+                {"intent": "create", "issue": "acne"}
+                if message == "痘痘"
+                else {}
+            )
+            return SkinExtractionResult.model_validate({"records": [record]})
+
+    extractor = ZoneButtonExtractor()
+    service = SkinTrackingService(
+        SkinTrackingAgent(extractor, FakeStore()),
+        SkinSessionStore(),
+    )
+
+    service.send("u1", "zone-buttons", "cycle_skin_tracking")
+    zone_question = service.send("u1", "zone-buttons", "痘痘")
+    assert "部位" in zone_question["reply"]
+
+    selected = service.send(
+        "u1",
+        "zone-buttons",
+        "T字部位（額頭、鼻子）、左臉頰區（含左眼周）",
+    )
+    entry = service.sessions.get("zone-buttons", "u1")
+    assert entry is not None
+    assert [
+        draft["zone"]
+        for draft in entry.state["drafts"]
+    ] == ["t_zone", "left_cheek"]
+    assert all(
+        "T字部位" not in message
+        for message in extractor.messages
+    )
+
+
 def test_explicit_configuration():
     reset_configuration()
     try:

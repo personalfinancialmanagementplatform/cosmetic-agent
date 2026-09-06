@@ -1,17 +1,17 @@
-""@app.post
-"BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
+"""BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
 import sys
-import hashlib
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 import secrets
+from uuid import uuid4
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
+from core.observability import install_observability
 
 from tools.auth.line_login import (
     create_line_state,
@@ -20,6 +20,36 @@ from tools.auth.line_login import (
     get_line_profile,
     create_blink_user_id_from_line,
     build_frontend_success_url,
+)
+
+from tools.auth.google_login import (
+    create_google_state,
+    build_google_authorization_url,
+    exchange_google_code,
+    get_google_profile,
+    create_blink_user_id_from_google,
+    build_frontend_google_success_url,
+)
+from tools.auth.password_login import (
+    AccountNotFoundError,
+    InvalidCredentialsError,
+    LoginRateLimitedError,
+    PasswordAuthError,
+    PasswordValidationError,
+    UsernameAlreadyExistsError,
+    UsernameAlreadySetError,
+    UsernameValidationError,
+    create_password_auth_service,
+)
+from tools.auth.oauth_onboarding import (
+    ONBOARDING_COOKIE_NAME,
+    ONBOARDING_TOKEN_TTL_SECONDS,
+    OnboardingTokenError,
+    build_onboarding_url,
+    issue_onboarding_token,
+    onboarding_cookie_samesite,
+    onboarding_cookie_secure,
+    verify_onboarding_token,
 )
 
 # ── skin_tracking 新架構組裝（同學的 composition 層）──
@@ -46,7 +76,14 @@ install_skin_tracking(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:13001",
+        "http://127.0.0.1:13001",
+        "https://blinkai.tw",
+        "https://www.blinkai.tw",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -54,12 +91,51 @@ app.add_middleware(
 
 _sessions = {}
 
-def get_agent(user_id: str) -> RootAgentOrchestrator:
-    if user_id not in _sessions:
-        _sessions[user_id] = RootAgentOrchestrator(user_id=user_id)
-    return _sessions[user_id]
+install_observability(
+    app,
+    session_count_provider=lambda: len(_sessions),
+)
+
+
+def normalize_conversation_id(
+    conversation_id: Optional[str],
+) -> str:
+    value = (
+        conversation_id
+        or "default"
+    ).strip()
+
+    return value or "default"
+
+
+def get_agent(
+    user_id: str,
+    conversation_id: str = "default",
+) -> RootAgentOrchestrator:
+    conversation_id = (
+        normalize_conversation_id(
+            conversation_id
+        )
+    )
+
+    session_key = (
+        user_id,
+        conversation_id,
+    )
+
+    if session_key not in _sessions:
+        _sessions[session_key] = (
+            RootAgentOrchestrator(
+                user_id=user_id,
+                conversation_id=
+                    conversation_id,
+            )
+        )
+
+    return _sessions[session_key]
 def get_agent_with_profile(
     user_id: str,
+    conversation_id: str = "default",
 ) -> RootAgentOrchestrator:
     """
     取得 Agent 前，從 Neo4j 載入使用者 Profile。
@@ -76,7 +152,11 @@ def get_agent_with_profile(
             detail="缺少 user_id 或 session_id",
         )
 
-    agent = get_agent(user_id)
+    agent = get_agent(
+        user_id=user_id,
+        conversation_id=
+            conversation_id,
+    )
 
     try:
         from database.profile_repository import (
@@ -128,19 +208,46 @@ def get_agent_with_profile(
     return agent
 
 
-class IdentityRequest(BaseModel):
-    email: str
+class PasswordLoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class PasswordRegisterRequest(BaseModel):
+    username: str
+    password: str
+
+
+class UsernameClaimRequest(BaseModel):
+    username: str
 
 
 class ChatRequest(BaseModel):
     user_id: Optional[str] = None
-    session_id: Optional[str] = None   # 前端用 session_id，映射為 user_id
+    session_id: Optional[str] = None
+    conversation_id: Optional[str] = "default"
     message: str
     flow: Optional[str] = None
 
     @property
     def uid(self) -> str:
-        return self.user_id or self.session_id or "anonymous"
+        return (
+            self.user_id
+            or self.session_id
+            or "anonymous"
+        )
+
+    @property
+    def cid(self) -> str:
+        return normalize_conversation_id(
+            self.conversation_id
+        )
+
+
+class ConversationCreateRequest(
+    BaseModel
+):
+    user_id: str
 
 
 def _stage_to_route(stage: str) -> str:
@@ -165,17 +272,108 @@ def welcome(user_id: str = "anonymous"):
 
 
 @app.post("/api/auth/identity")
-def create_login_identity(req: IdentityRequest):
-    """建立穩定的不透明 user_id；正式登入上線後改用驗證服務的 user_id。"""
-    normalized = req.email.strip().lower()
-    if not normalized or "@" not in normalized:
-        raise HTTPException(status_code=400, detail="電子信箱格式不正確")
-    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
-    return {"ok": True, "user_id": f"user-{digest}"}
+def create_login_identity():
+    raise HTTPException(
+        status_code=410,
+        detail="舊版 Email 假登入已停用，請使用會員帳號登入",
+    )
+
+
+@app.post("/api/auth/password/register")
+def register_password_account(req: PasswordRegisterRequest):
+    try:
+        account = create_password_auth_service().register(
+            username=req.username,
+            password=req.password,
+        )
+    except UsernameValidationError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except PasswordValidationError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except UsernameAlreadyExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except PasswordAuthError as error:
+        raise HTTPException(status_code=500, detail="建立會員帳號失敗") from error
+
+    return {"ok": True, **account}
+
+
+@app.post("/api/auth/password/login")
+def login_password_account(req: PasswordLoginRequest, request: Request):
+    client_host = request.client.host if request.client else "unknown"
+    try:
+        account = create_password_auth_service().login(
+            username=req.username,
+            password=req.password,
+            client_key=client_host,
+        )
+    except LoginRateLimitedError as error:
+        raise HTTPException(status_code=429, detail=str(error)) from error
+    except InvalidCredentialsError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from error
+    except PasswordAuthError as error:
+        raise HTTPException(status_code=500, detail="會員登入服務暫時無法使用") from error
+
+    return {"ok": True, **account}
 
 # =========================================================
 # LINE Login
 # =========================================================
+
+@app.get("/api/auth/username/availability")
+def check_username_availability(username: str):
+    try:
+        available = create_password_auth_service().is_username_available(username)
+    except UsernameValidationError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"ok": True, "available": available}
+
+
+def _read_onboarding_payload(request: Request):
+    token = request.cookies.get(ONBOARDING_COOKIE_NAME, "")
+    try:
+        return verify_onboarding_token(token)
+    except OnboardingTokenError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from error
+
+
+@app.get("/api/auth/onboarding/status")
+def get_oauth_onboarding_status(request: Request, response: Response):
+    payload = _read_onboarding_payload(request)
+    account = create_password_auth_service().get_user_account(payload["user_id"])
+    if account is None:
+        raise HTTPException(status_code=404, detail="找不到快速登入會員資料，請重新登入")
+    if account["username"]:
+        response.delete_cookie(key=ONBOARDING_COOKIE_NAME, path="/")
+    return {"ok": True, "provider": payload["provider"], **account}
+
+
+@app.post("/api/auth/onboarding/username")
+def claim_oauth_username(
+    req: UsernameClaimRequest,
+    request: Request,
+    response: Response,
+):
+    payload = _read_onboarding_payload(request)
+    try:
+        account = create_password_auth_service().claim_username(
+            user_id=payload["user_id"],
+            username=req.username,
+        )
+    except UsernameValidationError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except UsernameAlreadyExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except UsernameAlreadySetError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except AccountNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except PasswordAuthError as error:
+        raise HTTPException(status_code=500, detail="會員帳號設定服務暫時無法使用") from error
+
+    response.delete_cookie(key=ONBOARDING_COOKIE_NAME, path="/")
+    return {"ok": True, **account}
+
 
 @app.get("/api/auth/line/login")
 def line_login():
@@ -343,19 +541,31 @@ def line_login_callback(
             )
         )
 
-        frontend_url = (
-            build_frontend_success_url(
-                user_id=
-                    user_id,
-
-                display_name=
-                    display_name,
-            )
+        account = create_password_auth_service().ensure_oauth_user(
+            user_id=user_id,
+            provider="line",
+            provider_subject=line_user_id,
+            display_name=display_name,
         )
+        onboarding_token = issue_onboarding_token(
+            user_id=user_id,
+            provider="line",
+        )
+        frontend_url = build_onboarding_url("line")
 
         response = RedirectResponse(
             url=frontend_url,
             status_code=302,
+        )
+
+        response.set_cookie(
+            key=ONBOARDING_COOKIE_NAME,
+            value=onboarding_token,
+            max_age=ONBOARDING_TOKEN_TTL_SECONDS,
+            httponly=True,
+            secure=onboarding_cookie_secure(request.url.hostname or ""),
+            samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+            path="/",
         )
 
         response.delete_cookie(
@@ -382,56 +592,602 @@ def line_login_callback(
             ),
         )
 
-@app.get("/api/chat/history")
-def chat_history(user_id: str, lastn: int = 100):
-    if not user_id or user_id == "anonymous":
-        raise HTTPException(status_code=400, detail="缺少登入 user_id")
+# =========================================================
+# Google Login
+# =========================================================
+
+@app.get("/api/auth/google/login")
+def google_login():
+    """
+    開始 Google OAuth Login。
+    """
+
     try:
-        messages = get_agent(user_id).memory.get_history(lastn=lastn)
-        return {"ok": True, "user_id": user_id, "messages": messages}
+        state = create_google_state()
+
+        authorization_url = (
+            build_google_authorization_url(
+                state=state
+            )
+        )
+
+        response = RedirectResponse(
+            url=authorization_url,
+            status_code=302,
+        )
+
+        # 儲存 OAuth state。
+        #
+        # localhost 開發環境使用 secure=False。
+        # 正式 HTTPS 上線後應改成 secure=True。
+        response.set_cookie(
+            key="google_oauth_state",
+            value=state,
+            httponly=True,
+            secure=False,
+            samesite="lax",
+            max_age=600,
+            path="/",
+        )
+
+        return response
+
     except Exception as error:
-        raise HTTPException(status_code=502, detail=f"讀取 GetZep 對話失敗：{error}")
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "啟動 Google Login 失敗："
+                f"{error}"
+            ),
+        )
+
+
+# =========================================================
+# Google Login Callback
+# =========================================================
+
+@app.get("/api/auth/google/callback")
+def google_login_callback(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+    error_description: Optional[str] = None,
+):
+    """
+    Google OAuth callback。
+
+    流程：
+    1. 檢查 Google 是否回傳錯誤
+    2. 驗證 state
+    3. authorization code 換 access token
+    4. 取得 Google UserInfo
+    5. 建立 BLINK user_id
+    6. Redirect 回前端
+    """
+
+    if error:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Google Login 被取消或失敗："
+                + (
+                    error_description
+                    or error
+                )
+            ),
+        )
+
+    if not code:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Google callback "
+                "缺少 authorization code"
+            ),
+        )
+
+    cookie_state = request.cookies.get(
+        "google_oauth_state"
+    )
+
+    if (
+        not cookie_state
+        or not state
+        or not secrets.compare_digest(
+            cookie_state,
+            state,
+        )
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Google OAuth state 驗證失敗",
+        )
+
+    try:
+        token_result = exchange_google_code(
+            code=code
+        )
+
+        access_token = token_result.get(
+            "access_token"
+        )
+
+        if not access_token:
+            raise RuntimeError(
+                "Google 沒有回傳 access_token"
+            )
+
+        profile = get_google_profile(
+            access_token=access_token
+        )
+
+        google_user_id = profile.get("sub")
+
+        if not google_user_id:
+            raise RuntimeError(
+                "Google UserInfo 缺少 sub"
+            )
+
+        user_id = (
+            create_blink_user_id_from_google(
+                google_user_id
+            )
+        )
+
+        display_name = (
+            profile.get("name")
+            or profile.get("email")
+            or "Google 使用者"
+        )
+
+        email = (
+            profile.get("email")
+            or ""
+        )
+
+        account = create_password_auth_service().ensure_oauth_user(
+            user_id=user_id,
+            provider="google",
+            provider_subject=google_user_id,
+            display_name=display_name,
+            email=email,
+        )
+        onboarding_token = issue_onboarding_token(
+            user_id=user_id,
+            provider="google",
+        )
+        frontend_url = build_onboarding_url("google")
+
+        response = RedirectResponse(
+            url=frontend_url,
+            status_code=302,
+        )
+
+        response.set_cookie(
+            key=ONBOARDING_COOKIE_NAME,
+            value=onboarding_token,
+            max_age=ONBOARDING_TOKEN_TTL_SECONDS,
+            httponly=True,
+            secure=onboarding_cookie_secure(request.url.hostname or ""),
+            samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+            path="/",
+        )
+
+        response.delete_cookie(
+            key="google_oauth_state",
+            path="/",
+        )
+
+        return response
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Google Login callback 失敗："
+                f"{error}"
+            ),
+        )
+
+@app.get("/api/conversations")
+def list_conversations(
+    user_id: str,
+):
+    if (
+        not user_id
+        or user_id == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少登入 user_id",
+        )
+
+    try:
+        agent = get_agent(
+            user_id=user_id,
+            conversation_id="default",
+        )
+
+        conversations = (
+            agent.memory
+            .list_conversations()
+        )
+
+        return {
+            "ok": True,
+            "user_id": user_id,
+            "conversations":
+                conversations,
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "讀取對話清單失敗："
+                f"{error}"
+            ),
+        )
+
+
+@app.post("/api/conversations")
+def create_conversation(
+    request:
+        ConversationCreateRequest,
+):
+    user_id = (
+        request.user_id
+        or ""
+    ).strip()
+
+    if (
+        not user_id
+        or user_id == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少登入 user_id",
+        )
+
+    conversation_id = (
+        uuid4().hex
+    )
+
+    try:
+        agent = get_agent(
+            user_id=user_id,
+            conversation_id=
+                conversation_id,
+        )
+
+        agent.memory.touch_conversation()
+
+        conversations = (
+            agent.memory
+            .list_conversations()
+        )
+
+        conversation = next(
+            (
+                item
+                for item
+                in conversations
+                if item.get(
+                    "conversation_id"
+                )
+                == conversation_id
+            ),
+            {
+                "conversation_id":
+                    conversation_id,
+
+                "title":
+                    "新對話",
+            },
+        )
+
+        return {
+            "ok": True,
+            "conversation":
+                conversation,
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "建立對話失敗："
+                f"{error}"
+            ),
+        )
+
+
+@app.delete(
+    "/api/conversations/{conversation_id}"
+)
+def delete_conversation(
+    conversation_id: str,
+    user_id: str,
+):
+    """
+    刪除登入使用者的指定對話。
+    """
+
+    normalized_user_id = (
+        user_id
+        or ""
+    ).strip()
+
+    if (
+        not normalized_user_id
+        or normalized_user_id
+        == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少登入 user_id",
+        )
+
+    normalized_conversation_id = (
+        normalize_conversation_id(
+            conversation_id
+        )
+    )
+
+    session_key = (
+        normalized_user_id,
+        normalized_conversation_id,
+    )
+
+    try:
+        agent = get_agent(
+            user_id=
+                normalized_user_id,
+
+            conversation_id=
+                normalized_conversation_id,
+        )
+
+        deleted = (
+            agent.memory
+            .delete_conversation(
+                normalized_conversation_id
+            )
+        )
+
+        _sessions.pop(
+            session_key,
+            None,
+        )
+
+        if not deleted:
+            raise HTTPException(
+                status_code=404,
+                detail="找不到指定的對話",
+            )
+
+        return {
+            "ok": True,
+
+            "user_id":
+                normalized_user_id,
+
+            "conversation_id":
+                normalized_conversation_id,
+
+            "message":
+                "對話已刪除",
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "刪除 GetZep 對話失敗："
+                f"{error}"
+            ),
+        )
+
+
+@app.get("/api/chat/history")
+def chat_history(
+    user_id: str,
+    conversation_id: str = "default",
+    lastn: int = 100,
+):
+    if (
+        not user_id
+        or user_id == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少登入 user_id",
+        )
+
+    try:
+        agent = get_agent(
+            user_id=user_id,
+            conversation_id=
+                conversation_id,
+        )
+
+        messages = (
+            agent.memory
+            .get_history(
+                lastn=lastn
+            )
+        )
+
+        return {
+            "ok": True,
+            "user_id":
+                user_id,
+
+            "conversation_id":
+                conversation_id,
+
+            "messages":
+                messages,
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "讀取 GetZep 對話失敗："
+                f"{error}"
+            ),
+        )
 
 
 @app.post("/api/v1/chat")
-def chat(req: ChatRequest):
-    agent = get_agent_with_profile(req.uid)
-    if (req.flow == "skin_record"
-            and not agent.state.history):
-        agent.process("cycle_skin_tracking")
-    result = agent.process(req.message)
-    return result
+def chat(
+    req: ChatRequest,
+):
+    agent = get_agent_with_profile(
+        user_id=req.uid,
+        conversation_id=req.cid,
+    )
+
+    if (
+        req.flow == "skin_record"
+        and not agent.state.history
+    ):
+        agent.process(
+            "cycle_skin_tracking"
+        )
+
+    return agent.process(
+        req.message
+    )
 
 
 @app.post("/api/chat/message")
-def chat_message(req: ChatRequest):
-    """前端統一入口；每一輪（包含追問與 guard）都完整寫入 GetZep。"""
-    agent = get_agent_with_profile(req.uid)
-    # 膚況類 flow：新 session 第一次進場時先切入 tracking。
-    # ConversationState 沒有 active_agent 欄位，以 history 判斷是否已進場。
-    if (req.flow in ("skin_record", "skin_consult")
-            and not agent.state.history):
-        agent.process("cycle_skin_tracking")
-    result = agent.process(req.message)
-    # 前端泡泡是純文字，清掉 markdown 粗體符號
-    if isinstance(result.get("reply"), str):
-        result["reply"] = result["reply"].replace("**", "")
-    result["route"] = _stage_to_route(result.get("stage", ""))
-    result["sessionId"] = req.uid
+def chat_message(
+    req: ChatRequest,
+):
+    """
+    前端統一聊天入口。
+
+    user_id：
+        登入帳號。
+
+    conversation_id：
+        目前獨立對話。
+    """
+
+    agent = get_agent_with_profile(
+        user_id=req.uid,
+        conversation_id=req.cid,
+    )
+
+    if (
+        req.flow in (
+            "skin_record",
+            "skin_consult",
+        )
+        and not agent.state.history
+    ):
+        agent.process(
+            "cycle_skin_tracking"
+        )
+
+    result = agent.process(
+        req.message
+    )
+
+    if isinstance(
+        result.get("reply"),
+        str,
+    ):
+        result["reply"] = (
+            result["reply"]
+            .replace(
+                "**",
+                "",
+            )
+        )
+
+    result["route"] = (
+        _stage_to_route(
+            result.get(
+                "stage",
+                "",
+            )
+        )
+    )
+
+    result["sessionId"] = (
+        req.cid
+    )
+
+    result["conversationId"] = (
+        req.cid
+    )
+
     return result
 
 
 @app.post("/api/v1/session/clear")
-def clear_session(user_id: str = "anonymous"):
-    if not user_id or user_id == "anonymous":
-        raise HTTPException(status_code=400, detail="缺少登入 user_id")
-    agent = get_agent(user_id)
+def clear_session(
+    user_id: str = "anonymous",
+    conversation_id: str = "default",
+):
+    if (
+        not user_id
+        or user_id == "anonymous"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="缺少登入 user_id",
+        )
+
+    normalized_conversation_id = (
+        normalize_conversation_id(
+            conversation_id
+        )
+    )
+
+    agent = get_agent(
+        user_id=user_id,
+        conversation_id=
+            normalized_conversation_id,
+    )
+
     try:
         agent.memory.clear_thread()
+
     except Exception as error:
-        raise HTTPException(status_code=502, detail=f"清除 GetZep 對話失敗：{error}")
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "清除 GetZep 對話失敗："
+                f"{error}"
+            ),
+        )
+
     agent.state.reset()
-    return {"ok": True, "message": "已清除 GetZep 對話並建立新 thread"}
+
+    return {
+        "ok": True,
+        "user_id":
+            user_id,
+
+        "conversation_id":
+            normalized_conversation_id,
+
+        "message":
+            "已清除指定的 GetZep 對話",
+    }
+
+
 """
 BLINK AI API 第三段：skin-records CRUD + reports
 用法：把本檔內容 append 到 api/api_server.py 尾端（或 import 進去），重啟 uvicorn。
@@ -1371,14 +2127,14 @@ def daily_checkin(
             message = (
                 f"✦ 第 {next_day} 天簽到成功，"
                 f"獲得 {CHECKIN_POINTS_PER_DAY}P，"
-                "皮膚科建議已解鎖 ♡"
+                "皮膚科建議已解鎖！"
             )
 
         elif beauty_just_unlocked:
             message = (
                 f"✦ 第 {next_day} 天簽到成功，"
                 f"獲得 {CHECKIN_POINTS_PER_DAY}P，"
-                "每日美妝小知識已解鎖 ♡"
+                "每日美妝小知識已解鎖！"
             )
 
         else:
@@ -1391,6 +2147,7 @@ def daily_checkin(
             key: value
             for key, value
             in checkin_document.items()
+            if key != "_id"
         }
 
         return {
