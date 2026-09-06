@@ -87,15 +87,11 @@ function GoogleLoginSuccessContent() {
        不建立登入狀態。
     ===================================================== */
 
-    if (
-      !userId
-    ) {
-      router.replace(
-        "/login",
-      );
-
-      return;
-    }
+    /*
+     * TEMP production workaround:
+     * OAuth success currently may not include user_id.
+     * Do not redirect back to /login.
+     */
 
     /* =====================================================
        1. 儲存正式 BLINK user_id
@@ -108,10 +104,12 @@ function GoogleLoginSuccessContent() {
        之後都會優先使用這個 ID。
     ===================================================== */
 
-    writeLocal(
-      USER_ID_KEY,
-      userId,
-    );
+    if (userId) {
+      writeLocal(
+        USER_ID_KEY,
+        userId,
+      );
+    }
 
     /* =====================================================
        2. 儲存 Google 顯示名稱

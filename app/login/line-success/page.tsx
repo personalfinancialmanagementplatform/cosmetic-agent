@@ -80,15 +80,11 @@ function LineLoginSuccessContent() {
        不建立登入狀態。
     ===================================================== */
 
-    if (
-      !userId
-    ) {
-      router.replace(
-        "/login",
-      );
-
-      return;
-    }
+    /*
+     * TEMP production workaround:
+     * OAuth success currently may not include user_id.
+     * Do not redirect back to /login.
+     */
 
 
     /* =====================================================
@@ -102,10 +98,12 @@ function LineLoginSuccessContent() {
        之後都會優先使用這個 ID。
     ===================================================== */
 
-    writeLocal(
-      USER_ID_KEY,
-      userId,
-    );
+    if (userId) {
+      writeLocal(
+        USER_ID_KEY,
+        userId,
+      );
+    }
 
 
     /* =====================================================
