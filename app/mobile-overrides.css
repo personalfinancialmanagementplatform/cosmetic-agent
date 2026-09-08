@@ -6,49 +6,39 @@
    1. 側邊欄頂部 BEAUTY MENU
    2. 首頁標題
    3. 首頁三張功能卡
-   4. 基本資料生日欄位
+   4. 生日欄位寬度
 ========================================================= */
 
 /* =========================================================
-   基本資料表單寬度保護
+   僅限制生日欄位寬度
+
+   不修改 profile-section 的 overflow，
+   避免「基本資訊／肌膚資訊」標籤被裁切。
 ========================================================= */
 
-.profile-page,
-.profile-section,
-.form-grid,
-.form-grid label,
-.form-row {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.form-grid input,
-.form-grid select {
+.profile-page
+.form-grid
+input[type="date"] {
   display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
+
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+
+  inline-size: 100% !important;
+  min-inline-size: 0 !important;
+  max-inline-size: 100% !important;
+
+  box-sizing: border-box !important;
+  overflow: hidden;
 }
 
-/*
- * Safari 與 iPhone 的日期欄位可能有預設最小寬度，
- * 因此需要另外限制。
- */
-.form-grid input[type="date"] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
+.profile-page
 .form-grid
 input[type="date"]
 ::-webkit-date-and-time-value {
   min-width: 0;
-  margin: 0;
-  text-align: left;
+  max-width: 100%;
 }
 
 /* =========================================================
@@ -75,7 +65,12 @@ input[type="date"]
   .home-page .home-hero {
     width: 100%;
     min-height: 176px !important;
-    padding: 27px 20px 25px !important;
+
+    padding:
+      27px
+      20px
+      25px !important;
+
     text-align: left !important;
   }
 
@@ -87,6 +82,7 @@ input[type="date"]
 
   .home-page .retro-kicker {
     padding: 6px 12px;
+
     font-size: 9px;
     letter-spacing: 1.35px;
   }
@@ -95,7 +91,11 @@ input[type="date"]
   .home-page .hero-copy h1 {
     width: 100%;
     max-width: 100%;
-    margin: 18px 0 0 !important;
+
+    margin:
+      18px
+      0
+      0 !important;
 
     font-size:
       clamp(
@@ -121,6 +121,7 @@ input[type="date"]
   .home-page .hero-sparkles {
     left: 19px;
     bottom: 13px;
+
     font-size: 12px;
     letter-spacing: 8px;
   }
@@ -131,6 +132,7 @@ input[type="date"]
 
   .home-page .feature-grid {
     width: 100%;
+
     margin-top: 27px !important;
 
     display: grid !important;
@@ -168,6 +170,7 @@ input[type="date"]
 
   .home-page .feature-card::after {
     inset: 6px;
+
     border-width: 1px;
     border-radius: 13px;
   }
@@ -176,7 +179,9 @@ input[type="date"]
     top: 9px;
     left: 9px;
 
-    padding: 4px 6px;
+    padding:
+      4px
+      6px;
 
     border-radius: 8px;
 
@@ -187,13 +192,18 @@ input[type="date"]
   .home-page .card-bow {
     top: 7px;
     right: 8px;
+
     font-size: 15px;
   }
 
   .home-page .feature-icon {
     width: 43px;
     height: 43px;
-    flex: 0 0 43px;
+
+    flex:
+      0
+      0
+      43px;
 
     margin:
       8px
@@ -204,7 +214,8 @@ input[type="date"]
     border-radius: 14px;
 
     box-shadow:
-      0 4px 0 var(--lavender-300),
+      0 4px 0
+      var(--lavender-300),
       inset 0 2px 0
       rgba(
         255,
@@ -220,6 +231,7 @@ input[type="date"]
 
   .home-page .feature-card h2 {
     min-width: 0;
+
     margin: 0;
 
     font-size: 14px;
@@ -229,8 +241,8 @@ input[type="date"]
   }
 
   /*
-   * 三欄寬度有限，手機版隱藏描述，
-   * 保留標籤、圖示、功能名稱與開始對話。
+   * 三欄空間有限，
+   * 手機版隱藏說明文字。
    */
   .home-page .feature-card p {
     display: none;
@@ -238,6 +250,7 @@ input[type="date"]
 
   .home-page .feature-action {
     margin-top: auto;
+
     padding-top: 11px;
 
     gap: 3px;
@@ -257,45 +270,15 @@ input[type="date"]
   }
 
   /* -------------------------------------------------------
-     4. 修正基本資料生日欄位超出外框
+     4. 只修正生日欄位超出外框
+
+     不修改：
+     - profile-section
+     - form-grid 排版
+     - 其他 input
+     - 其他 select
+     - 卡片 overflow
   ------------------------------------------------------- */
-
-  .profile-page .profile-section {
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-
-  .profile-page .form-grid,
-  .profile-page .form-grid label {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .profile-page .form-grid label,
-  .profile-page .form-row {
-    grid-template-columns:
-      minmax(
-        0,
-        1fr
-      ) !important;
-
-    gap: 8px;
-  }
-
-  .profile-page .form-grid input,
-  .profile-page .form-grid select {
-    display: block;
-
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-
-    box-sizing: border-box !important;
-    font-size: 16px;
-  }
 
   .profile-page
   .form-grid
@@ -306,12 +289,12 @@ input[type="date"]
     min-width: 0 !important;
     max-width: 100% !important;
 
-    padding-right: 14px;
+    inline-size: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
 
     box-sizing: border-box !important;
-
-    -webkit-appearance: none;
-    appearance: none;
+    overflow: hidden;
   }
 }
 
