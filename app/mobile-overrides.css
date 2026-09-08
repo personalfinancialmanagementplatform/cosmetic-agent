@@ -1,0 +1,339 @@
+/* =========================================================
+   BLINK AI 手機版指定修正
+
+   此檔案必須在 globals.css 後面載入。
+   僅處理：
+   1. 側邊欄頂部 BEAUTY MENU
+   2. 首頁標題
+   3. 首頁三張功能卡
+   4. 基本資料生日欄位
+========================================================= */
+
+/* =========================================================
+   基本資料表單寬度保護
+========================================================= */
+
+.profile-page,
+.profile-section,
+.form-grid,
+.form-grid label,
+.form-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.form-grid input,
+.form-grid select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/*
+ * Safari 與 iPhone 的日期欄位可能有預設最小寬度，
+ * 因此需要另外限制。
+ */
+.form-grid input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.form-grid
+input[type="date"]
+::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+
+/* =========================================================
+   手機版
+========================================================= */
+
+@media (max-width: 790px) {
+  /* -------------------------------------------------------
+     1. 隱藏側邊欄左上角 BEAUTY MENU
+  ------------------------------------------------------- */
+
+  .mobile-sidebar-heading {
+    justify-content: flex-end !important;
+  }
+
+  .mobile-sidebar-heading > span {
+    display: none !important;
+  }
+
+  /* -------------------------------------------------------
+     2. 首頁標題縮小並靠左
+  ------------------------------------------------------- */
+
+  .home-page .home-hero {
+    width: 100%;
+    min-height: 176px !important;
+    padding: 27px 20px 25px !important;
+    text-align: left !important;
+  }
+
+  .home-page .hero-copy {
+    width: 100%;
+    min-width: 0;
+    text-align: left !important;
+  }
+
+  .home-page .retro-kicker {
+    padding: 6px 12px;
+    font-size: 9px;
+    letter-spacing: 1.35px;
+  }
+
+  .home-page .home-main-title,
+  .home-page .hero-copy h1 {
+    width: 100%;
+    max-width: 100%;
+    margin: 18px 0 0 !important;
+
+    font-size:
+      clamp(
+        21px,
+        6.1vw,
+        28px
+      ) !important;
+
+    line-height: 1.24 !important;
+    letter-spacing: -0.65px !important;
+    text-align: left !important;
+
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .home-page .home-main-title em,
+  .home-page .hero-copy h1 em {
+    white-space: nowrap;
+  }
+
+  .home-page .hero-sparkles {
+    left: 19px;
+    bottom: 13px;
+    font-size: 12px;
+    letter-spacing: 8px;
+  }
+
+  /* -------------------------------------------------------
+     3. 手機版三張功能卡保持並排
+  ------------------------------------------------------- */
+
+  .home-page .feature-grid {
+    width: 100%;
+    margin-top: 27px !important;
+
+    display: grid !important;
+
+    grid-template-columns:
+      repeat(
+        3,
+        minmax(0, 1fr)
+      ) !important;
+
+    gap: 9px !important;
+  }
+
+  .home-page .feature-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 160px !important;
+
+    padding:
+      31px
+      6px
+      13px !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    overflow: hidden;
+    text-align: center;
+
+    border-width: 2px;
+    outline-width: 1.5px;
+    border-radius: 18px;
+  }
+
+  .home-page .feature-card::after {
+    inset: 6px;
+    border-width: 1px;
+    border-radius: 13px;
+  }
+
+  .home-page .card-sticker {
+    top: 9px;
+    left: 9px;
+
+    padding: 4px 6px;
+
+    border-radius: 8px;
+
+    font-size: 7px;
+    letter-spacing: 0.65px;
+  }
+
+  .home-page .card-bow {
+    top: 7px;
+    right: 8px;
+    font-size: 15px;
+  }
+
+  .home-page .feature-icon {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+
+    margin:
+      8px
+      auto
+      10px;
+
+    border-width: 2px;
+    border-radius: 14px;
+
+    box-shadow:
+      0 4px 0 var(--lavender-300),
+      inset 0 2px 0
+      rgba(
+        255,
+        255,
+        255,
+        0.8
+      );
+  }
+
+  .home-page .feature-icon svg {
+    width: 21px;
+  }
+
+  .home-page .feature-card h2 {
+    min-width: 0;
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 1.25;
+
+    white-space: nowrap;
+  }
+
+  /*
+   * 三欄寬度有限，手機版隱藏描述，
+   * 保留標籤、圖示、功能名稱與開始對話。
+   */
+  .home-page .feature-card p {
+    display: none;
+  }
+
+  .home-page .feature-action {
+    margin-top: auto;
+    padding-top: 11px;
+
+    gap: 3px;
+
+    font-size: 10px;
+    line-height: 1;
+
+    white-space: nowrap;
+  }
+
+  .home-page .feature-action svg {
+    width: 11px;
+  }
+
+  .home-page .composer-panel {
+    margin-top: 29px;
+  }
+
+  /* -------------------------------------------------------
+     4. 修正基本資料生日欄位超出外框
+  ------------------------------------------------------- */
+
+  .profile-page .profile-section {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .profile-page .form-grid,
+  .profile-page .form-grid label {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .profile-page .form-grid label,
+  .profile-page .form-row {
+    grid-template-columns:
+      minmax(
+        0,
+        1fr
+      ) !important;
+
+    gap: 8px;
+  }
+
+  .profile-page .form-grid input,
+  .profile-page .form-grid select {
+    display: block;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    box-sizing: border-box !important;
+    font-size: 16px;
+  }
+
+  .profile-page
+  .form-grid
+  input[type="date"] {
+    display: block;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+
+    padding-right: 14px;
+
+    box-sizing: border-box !important;
+
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+/* =========================================================
+   較小尺寸手機
+========================================================= */
+
+@media (max-width: 390px) {
+  .home-page .feature-grid {
+    gap: 7px !important;
+  }
+
+  .home-page .feature-card {
+    min-height: 154px !important;
+    padding-inline: 4px !important;
+  }
+
+  .home-page .feature-card h2 {
+    font-size: 13px;
+  }
+
+  .home-page .feature-action {
+    font-size: 9px;
+  }
+}

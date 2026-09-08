@@ -115,12 +115,6 @@ export default function HomePage() {
             HELLO!
           </span>
 
-
-          <p className="hero-greeting">
-            哈囉 👋🏻
-          </p>
-
-
           {/*
            * 重要：
            * 這裡不要放 <br />
