@@ -1143,9 +1143,36 @@ class RootAgentOrchestrator:
         current = intent.model_dump()
         changed = False
         if current['skin_type'] == 'unknown' and self.memory.get('skin_type'):
-            current['skin_type'] = self.memory.get('skin_type')
-            self._log("MEMORY", f"補入膚質：{current['skin_type']}")
-            changed = True
+            memory_skin = str(self.memory.get('skin_type') or '').strip()
+
+            skin_type_map = {
+                '油性肌': 'oily',
+                '油肌': 'oily',
+                'oily': 'oily',
+                '乾性肌': 'dry',
+                '乾肌': 'dry',
+                'dry': 'dry',
+                '混合肌': 'combination',
+                '混合性肌': 'combination',
+                'combination': 'combination',
+                '敏感肌': 'sensitive',
+                'sensitive': 'sensitive',
+                '中性肌': 'normal',
+                'normal': 'normal',
+            }
+
+            normalized_skin = skin_type_map.get(
+                memory_skin.lower(),
+                skin_type_map.get(memory_skin),
+            )
+
+            if normalized_skin:
+                current['skin_type'] = normalized_skin
+                self._log(
+                    "MEMORY",
+                    f"補入膚質：{memory_skin} -> {normalized_skin}",
+                )
+                changed = True
         if not current['concern'] and self.memory.get('concerns'):
             current['concern'] = self.memory.get('concerns')[-2:]
             self._log("MEMORY", f"補入訴求：{current['concern']}")
@@ -1442,6 +1469,116 @@ class RootAgentOrchestrator:
         self._log("INPUT", f"turn={self.state.turn_count}, input={user_input!r}")
 
 
+        # ── Default question deterministic routing ──
+        #
+        # 這兩類入口不交給 LLM 自由判斷：
+        #
+        # 1. 「你最想改善哪個肌膚問題？」
+        #    → 固定進 concern clarification
+        #
+        # 2. 「你的/我的膚質最適合哪個保養品？」
+        #    → 有已知膚質：改寫成明確商品推薦 query
+        #    → 無已知膚質：固定進 skin_type clarification
+        #
+        normalized_input = (
+            user_input
+            .strip()
+            .replace("？", "")
+            .replace("?", "")
+        )
+
+        concern_default_triggers = (
+            "你最想改善哪個肌膚問題",
+            "您最想改善哪個肌膚問題",
+            "我最想改善哪個肌膚問題",
+        )
+
+        if any(
+            trigger in normalized_input
+            for trigger in concern_default_triggers
+        ):
+            self.state.intent = IntentParseResult(
+                raw_query=user_input,
+            )
+            return self._ask_clarification(
+                "concern"
+            )
+
+        skin_product_triggers = (
+            "你的膚質最適合哪個保養品",
+            "我的膚質最適合哪個保養品",
+            "依我的膚質推薦保養品",
+            "依膚質推薦保養品",
+            "什麼保養品適合我的膚質",
+            "什麼保養品最適合我的膚質",
+        )
+
+        if any(
+            trigger in normalized_input
+            for trigger in skin_product_triggers
+        ):
+            memory_skin = str(
+                self.memory.get("skin_type")
+                or ""
+            ).strip()
+
+            skin_type_map = {
+                "油性肌": "oily",
+                "油肌": "oily",
+                "oily": "oily",
+                "乾性肌": "dry",
+                "乾肌": "dry",
+                "dry": "dry",
+                "混合肌": "combination",
+                "混合性肌": "combination",
+                "combination": "combination",
+                "敏感肌": "sensitive",
+                "sensitive": "sensitive",
+                "中性肌": "normal",
+                "normal": "normal",
+            }
+
+            normalized_skin = (
+                skin_type_map.get(
+                    memory_skin.lower()
+                )
+                or skin_type_map.get(
+                    memory_skin
+                )
+            )
+
+            if not normalized_skin:
+                self.state.intent = IntentParseResult(
+                    raw_query=user_input,
+                )
+                return self._ask_clarification(
+                    "skin_type"
+                )
+
+            skin_zh_map = {
+                "oily": "油性肌",
+                "dry": "乾性肌",
+                "combination": "混合肌",
+                "sensitive": "敏感肌",
+                "normal": "中性肌",
+            }
+
+            original_input = user_input
+
+            user_input = (
+                f"{skin_zh_map[normalized_skin]}"
+                "找適合的保養品"
+            )
+
+            self._log(
+                "DEFAULT_ROUTE",
+                (
+                    f"{original_input!r} -> "
+                    f"{user_input!r}"
+                ),
+            )
+
+
         # ── ① Input Guard（最前面）──
         # 按鈕指令（cycle_/confirm_/skip）不用檢查
         if not self.state.is_waiting_skin_tracking and \
@@ -1461,6 +1598,32 @@ class RootAgentOrchestrator:
         # ── ② Cycle 指令 ──
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
+
+        # 膚況諮詢由 API 明確指定時，固定交給 Knowledge Agent。
+        # 放在膚況追蹤狀態判斷之前，避免被追蹤流程或商品意圖攔截。
+        if user_input.startswith("__knowledge_consult__:"):
+            knowledge_query = user_input.split(":", 1)[1].strip()
+            try:
+                knowledge_result = knowledge_agent_run(
+                    user_query=knowledge_query,
+                    user_skin_type="unknown",
+                    session_id=self.memory.user_id,
+                    memory_context=self._memory_prompt(),
+                )
+                knowledge_reply = knowledge_result.get(
+                    "reply",
+                    "目前無法取得相關肌膚知識，請稍後再試。",
+                )
+            except Exception as error:
+                self._log("WARNING", f"knowledge_consult 查詢失敗：{error}")
+                knowledge_reply = "目前無法取得相關肌膚知識，請稍後再試。"
+            return {
+                "reply": knowledge_reply,
+                "intent": {
+                    "intent_type": IntentType.KNOWLEDGE_QUERY.value,
+                },
+                "stage": "dispatch",
+            }
 
 
         # ── ③ 膚況紀錄多輪流程 ──

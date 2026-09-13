@@ -387,6 +387,74 @@ def run(
         -p.get('score', 0)
     ))
 
+    # ── Step 5.5：近似商品名稱去重 ──
+    #
+    # 同系列不同資料來源常會有：
+    # Mentholatum曼秀雷敦 / 曼秀雷敦
+    # 洗面乳 / 潔面乳
+    # 容量尾碼
+    #
+    # 避免前五名被同一商品系列佔滿。
+    def _normalize_product_name(name: str) -> str:
+        value = str(name or "").lower()
+
+        value = re.sub(
+            r"mentholatum",
+            "",
+            value,
+            flags=re.I,
+        )
+
+        value = value.replace(
+            "潔面乳",
+            "洗面乳",
+        )
+
+        value = re.sub(
+            r"\d+(?:\.\d+)?\s*(ml|g|枚|片|入|盒)",
+            "",
+            value,
+            flags=re.I,
+        )
+
+        value = re.sub(
+            r"[^0-9a-z\u4e00-\u9fff]+",
+            "",
+            value,
+        )
+
+        return value
+
+    deduped = []
+    seen_names = set()
+
+    for product in candidates:
+        normalized_name = _normalize_product_name(
+            product.get("name", "")
+        )
+
+        if (
+            normalized_name
+            and normalized_name in seen_names
+        ):
+            continue
+
+        seen_names.add(
+            normalized_name
+        )
+        deduped.append(
+            product
+        )
+
+    if len(deduped) != len(candidates):
+        _log(
+            "STEP5.5",
+            f"近似商品去重：{len(candidates)}→{len(deduped)}",
+        )
+
+    candidates = deduped
+
+
     # ── Step 6：生成合規文案 ──
     output_products = []
     for p in candidates[:5]:
@@ -406,9 +474,22 @@ def run(
         concern_str = "、".join(concerns[:2]) if concerns else "日常保養"
         copy_text   = ""
 
+        name_text = p.get('name', '')
+
+        matched_claim_terms = []
+        for concern in concerns:
+            for keyword in CONCERN_SYNONYM.get(concern, [concern]):
+                if keyword and keyword in name_text:
+                    matched_claim_terms.append(keyword)
+
+        # 去重但保留順序
+        matched_claim_terms = list(
+            dict.fromkeys(matched_claim_terms)
+        )[:4]
+
         output_products.append({
             'id':          p['id'],
-            'name':        p.get('name', ''),
+            'name':        name_text,
             'brand':       p.get('brand', ''),
             'category':    p.get('category', ''),
             'price':       p.get('price', 0),
@@ -416,7 +497,12 @@ def run(
             'is_partner':  p.get('is_partner', False),
             'score':       round(p.get('score', 0), 3),
             'ingredients': ing_for_copy,
-            'over_budget': bool(budget_val and (p.get('price') or 0) > budget_val),
+            'concern_hits': p.get('concern_hits', 0),
+            'matched_claim_terms': matched_claim_terms,
+            'over_budget': bool(
+                budget_val
+                and (p.get('price') or 0) > budget_val
+            ),
         })
 
     # 一次 TAIDE 呼叫批次生成文案與排序理由。
@@ -449,30 +535,102 @@ def _batch_generate_rank_content(
     warnings: list,
     memory_context: str = "",
 ) -> list:
-    """一次 TAIDE 呼叫為全部商品生成 copy / rank_reason；失敗填 fallback 文案。"""
+    """一次 TAIDE 呼叫為全部商品生成 copy；失敗填 fallback 文案。"""
     import json as _json
     import requests as _req
 
     skin_map = {"oily": "油性肌", "dry": "乾性肌", "sensitive": "敏感肌",
                 "combination": "混合肌", "normal": "中性肌"}
-    skin_label  = skin_map.get(skin_type, "各膚質")
+    skin_label = skin_map.get(
+        skin_type,
+        "膚質尚未確認",
+    )
     concern_str = "、".join(concerns[:3]) if concerns else "日常保養"
 
     def _fill_fallback():
-        reasons = ["語意相符度最高，成分最貼近您的訴求", "同樣優秀的次選",
-                   "高CP值替代選擇", "多一種質地風格選項", "備選推薦"]
-        for i, p in enumerate(products):
-            if not p.get('copy'):
-                ing_str = "、".join((p.get('ingredients') or [])[:3]) or "多種保養成分"
-                p['copy'] = f"蘊含{ing_str}，有效{concern_str}，適合{skin_label}日常使用。"
-            p.setdefault('rank_reason', reasons[i] if i < len(reasons) else "")
-            p.pop('vs_prev', None)
+        for p in products:
+            ingredients = [
+                str(x).strip()
+                for x in (p.get("ingredients") or [])
+                if str(x).strip()
+            ]
+
+            ing_str = "、".join(ingredients[:3])
+
+            if not p.get("copy"):
+                if ing_str:
+                    p["copy"] = (
+                        f"商品資料標示含{ing_str}。"
+                        f"本輪需求為{concern_str}，"
+                        "可作為進一步比較的候選。"
+                    )
+                else:
+                    p["copy"] = (
+                        f"此商品與{concern_str}搜尋條件相符，"
+                        "但目前成分資料不足，"
+                        "建議搭配商品完整標示一起確認。"
+                    )
+
+            # 每個商品依自己的 evidence 產生不同 fallback reason
+            reason_parts = []
+
+            if p.get("concern_hits", 0) > 0 and concern_str:
+                reason_parts.append(
+                    f"與「{concern_str}」需求有直接匹配"
+                )
+
+            if ing_str:
+                reason_parts.append(
+                    f"商品資料標示含{'、'.join(ingredients[:2])}"
+                )
+
+            if p.get("is_partner"):
+                reason_parts.append(
+                    "可取得較完整的商品關聯資料"
+                )
+
+            if p.get("over_budget"):
+                reason_parts.append(
+                    "價格超出目前預算，排序已往後調整"
+                )
+
+            if not reason_parts:
+                reason_parts.append(
+                    "依商品類別與搜尋相似度排序"
+                )
+
+            p.pop("vs_prev", None)
 
     lines = []
     for i, p in enumerate(products):
-        ing = "、".join((p.get('ingredients') or [])[:4]) or "未標示"
-        lines.append(f"{i+1}. {p['name']}｜{p.get('category','')}｜NT${p.get('price',0)}｜成分：{ing}")
-    product_block = "\n".join(lines)
+        ing = (
+            "、".join((p.get("ingredients") or [])[:4])
+            or "未標示"
+        )
+
+        claim_terms = (
+            "、".join(
+                p.get("matched_claim_terms") or []
+            )
+            or "無"
+        )
+
+        lines.append(
+            "\n".join([
+                f"商品{i+1}",
+                f"名稱：{p.get('name', '')}",
+                f"品牌：{p.get('brand', '') or '未標示'}",
+                f"品類：{p.get('category', '')}",
+                f"價格：NT${p.get('price', 0)}",
+                f"成分資料：{ing}",
+                f"商品名稱明確命中的需求詞：{claim_terms}",
+                f"需求命中數：{p.get('concern_hits', 0)}",
+                f"合作商品：{'是' if p.get('is_partner') else '否'}",
+                f"超出預算：{'是' if p.get('over_budget') else '否'}",
+            ])
+        )
+
+    product_block = "\n\n".join(lines)
     warning_note  = f"\n共同注意事項：{'；'.join(warnings[:2])}" if warnings else ""
     memory_note = (memory_context or "").strip()[:6000]
 
@@ -486,9 +644,13 @@ def _batch_generate_rank_content(
         "若歷史顯示使用者曾不喜歡、使用不適或明確拒絕某商品/成分，"
         "不得把該項寫成正面首選；若曾購買或使用過，可在文案中自然承接。\n\n"
         "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
-        '{"copy": "推薦文案，50-70字，親切有記憶點，點出成分或使用情境，以句號或驚嘆號完整收尾",\n'
-        ' "rank_reason": "適合使用者的原因，扣緊膚質訴求與商品特點，30字內"}\n'
+        '{"copy": "推薦文案，50-70字，親切自然，只能根據已提供的商品資料撰寫，以句號或驚嘆號完整收尾"}\n'
         "禁止輸出商品間比較，也禁止出現「和上一款相比」或「與前一名相比」。\n"
+        "重要事實限制：\n"
+        "1. 不得自行產生、修改或推測價格、折扣、百分比、容量、排名、評分或銷量。\n"
+        "2. 不得捏造未提供的成分。\n"
+        "3. 不得因商品名稱自行推測成分功效。\n"
+        "4. 膚質若是「膚質尚未確認」，不得宣稱商品適合使用者的特定膚質。\n"
         "只輸出完整合法的 JSON 陣列（所有引號閉合、以]結尾），不要任何其他文字。"
     )
 
@@ -527,9 +689,9 @@ def _batch_generate_rank_content(
                         copy_text = copy_text.split(marker, 1)[0].rstrip()
                         break
                 p['copy'] = copy_text[:120]
-            p['rank_reason'] = str(item.get('rank_reason', ''))[:50]
             p.pop('vs_prev', None)
         _fill_fallback()   # TAIDE 少給幾筆時補齊
+
         _log("BATCH_COPY", f"批次生成成功 {len(items)} 筆（1 次 TAIDE 呼叫）")
     except Exception as e:
         _log("BATCH_COPY", f"批次生成失敗，用 fallback：{e}")
@@ -559,7 +721,6 @@ if __name__ == '__main__':
         tag  = "⭐" if p['is_partner'] else "  "
         over = " 💸超預算" if p.get('over_budget') else ""
         print(f"  {tag}[{p['score']}] {p['name']} | NT${p['price']}{over}")
-        print(f"     理由：{p.get('rank_reason','')}")
         print(f"     文案：{p.get('copy','')}")
 
     print("\n=== 測試 2：敏感肌精華液（過濾維他命C）===")
