@@ -1,0 +1,2 @@
+# PostgreSQL 3 driver used by the backend relational repositories.
+psycopg[binary]==3.3.5

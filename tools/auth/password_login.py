@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import threading
@@ -48,6 +49,14 @@ class PasswordValidationError(PasswordAuthError):
     pass
 
 
+class PasswordAlreadySetError(PasswordAuthError):
+    pass
+
+
+class PasswordNotSetError(PasswordAuthError):
+    pass
+
+
 class UsernameAlreadyExistsError(PasswordAuthError):
     pass
 
@@ -68,11 +77,23 @@ class LoginRateLimitedError(PasswordAuthError):
     pass
 
 
+class OAuthIdentityAlreadyLinkedError(PasswordAuthError):
+    pass
+
+
+class EmailIdentityConflictError(PasswordAuthError):
+    pass
+
+
 def normalize_username(value: str) -> str:
     normalized = (value or "").strip().lower()
     if normalized.startswith("@"):
         normalized = normalized[1:]
     return normalized
+
+
+def normalize_email(value: str) -> str:
+    return (value or "").strip().lower()
 
 
 def validate_username(value: str) -> str:
@@ -234,6 +255,19 @@ class PasswordAuthService:
                 FOR (identity:OAuthIdentity)
                 REQUIRE identity.identity_key IS UNIQUE
                 """,
+                """
+                MATCH (user:User)
+                WHERE user.email_normalized IS NULL
+                  AND user.oauth_email IS NOT NULL
+                  AND trim(user.oauth_email) <> ''
+                SET user.email_normalized = toLower(trim(user.oauth_email)),
+                    user.email_verified = true
+                """,
+                """
+                CREATE CONSTRAINT user_verified_email_unique IF NOT EXISTS
+                FOR (user:User)
+                REQUIRE user.email_normalized IS UNIQUE
+                """,
             )
             with self.driver.session() as session:
                 for query in queries:
@@ -351,6 +385,7 @@ class PasswordAuthService:
         provider_subject: str,
         display_name: str = "",
         email: str = "",
+        email_verified: bool = False,
     ) -> dict[str, str | None]:
         if provider not in {"google", "line"}:
             raise PasswordAuthError("不支援的快速登入來源")
@@ -359,32 +394,74 @@ class PasswordAuthService:
 
         self._ensure_constraints()
         now = datetime.now(timezone.utc).isoformat()
-        query = """
-        MERGE (user:User {user_id: $user_id})
-        ON CREATE SET user.created_at = datetime($now)
-        SET user.updated_at = datetime($now),
-            user.oauth_display_name = coalesce($display_name, user.oauth_display_name),
-            user.oauth_email = coalesce($email, user.oauth_email)
-        MERGE (identity:OAuthIdentity {identity_key: $identity_key})
-        ON CREATE SET identity.provider = $provider,
-                      identity.provider_subject = $provider_subject,
-                      identity.created_at = datetime($now)
-        SET identity.updated_at = datetime($now)
-        MERGE (user)-[:HAS_OAUTH_IDENTITY]->(identity)
-        RETURN user.user_id AS user_id,
-               user.username AS username,
-               user.oauth_display_name AS display_name,
-               user.oauth_email AS email
-        """
+        normalized_email = normalize_email(email) if email_verified else ""
+        identity_key = f"{provider}:{provider_subject}"
         with self.driver.session() as session:
+            existing_identity = session.run(
+                """
+                MATCH (user:User)-[:HAS_OAUTH_IDENTITY]->(
+                    identity:OAuthIdentity {identity_key: $identity_key}
+                )
+                RETURN user.user_id AS user_id
+                """,
+                identity_key=identity_key,
+            ).single()
+            email_user = None
+            if normalized_email:
+                email_user = session.run(
+                    """
+                    MATCH (user:User {email_normalized: $email})
+                    RETURN user.user_id AS user_id
+                    """,
+                    email=normalized_email,
+                ).single()
+
+            resolved_user_id = (
+                existing_identity["user_id"]
+                if existing_identity is not None
+                else email_user["user_id"]
+                if email_user is not None
+                else user_id
+            )
+            if (
+                existing_identity is not None
+                and email_user is not None
+                and existing_identity["user_id"] != email_user["user_id"]
+            ):
+                raise EmailIdentityConflictError(
+                    "此 Email 與快速登入資料分屬不同會員，請聯絡客服協助合併"
+                )
+
             record = session.run(
-                query,
-                user_id=user_id,
+                """
+                MERGE (user:User {user_id: $user_id})
+                ON CREATE SET user.created_at = datetime($now)
+                SET user.updated_at = datetime($now),
+                    user.oauth_display_name = coalesce($display_name, user.oauth_display_name),
+                    user.oauth_email = coalesce($email, user.oauth_email),
+                    user.email_normalized = coalesce($email_normalized, user.email_normalized),
+                    user.email_verified = CASE
+                        WHEN $email_normalized IS NOT NULL THEN true
+                        ELSE coalesce(user.email_verified, false)
+                    END
+                MERGE (identity:OAuthIdentity {identity_key: $identity_key})
+                ON CREATE SET identity.provider = $provider,
+                              identity.provider_subject = $provider_subject,
+                              identity.created_at = datetime($now)
+                SET identity.updated_at = datetime($now)
+                MERGE (user)-[:HAS_OAUTH_IDENTITY]->(identity)
+                RETURN user.user_id AS user_id,
+                       user.username AS username,
+                       user.oauth_display_name AS display_name,
+                       user.oauth_email AS email
+                """,
+                user_id=resolved_user_id,
                 provider=provider,
                 provider_subject=provider_subject,
-                identity_key=f"{provider}:{provider_subject}",
+                identity_key=identity_key,
                 display_name=(display_name or "").strip() or None,
-                email=(email or "").strip() or None,
+                email=normalized_email or None,
+                email_normalized=normalized_email or None,
                 now=now,
             ).single()
         if record is None:
@@ -403,14 +480,104 @@ class PasswordAuthService:
             )
         return account
 
-    def get_user_account(self, user_id: str) -> dict[str, str | None] | None:
+    def link_oauth_identity(
+        self,
+        *,
+        user_id: str,
+        provider: str,
+        provider_subject: str,
+        display_name: str = "",
+        email: str = "",
+        email_verified: bool = False,
+    ) -> dict[str, Any]:
+        if provider not in {"google", "line"}:
+            raise PasswordAuthError("不支援的快速登入來源")
+        if not user_id or not provider_subject:
+            raise PasswordAuthError("快速登入資料不完整")
+
+        self._ensure_constraints()
+        identity_key = f"{provider}:{provider_subject}"
+        normalized_email = normalize_email(email) if email_verified else ""
+        now = datetime.now(timezone.utc).isoformat()
+        with self.driver.session() as session:
+            owner = session.run(
+                """
+                MATCH (owner:User)-[:HAS_OAUTH_IDENTITY]->(
+                    identity:OAuthIdentity {identity_key: $identity_key}
+                )
+                RETURN owner.user_id AS user_id
+                """,
+                identity_key=identity_key,
+            ).single()
+            if owner is not None and owner["user_id"] != user_id:
+                raise OAuthIdentityAlreadyLinkedError(
+                    f"此 {provider.upper()} 帳號已綁定其他會員"
+                )
+
+            if normalized_email:
+                email_owner = session.run(
+                    """
+                    MATCH (owner:User {email_normalized: $email})
+                    RETURN owner.user_id AS user_id
+                    """,
+                    email=normalized_email,
+                ).single()
+                if email_owner is not None and email_owner["user_id"] != user_id:
+                    raise EmailIdentityConflictError(
+                        "此 Email 已屬於其他會員，請改以該會員登入"
+                    )
+
+            record = session.run(
+                """
+                MATCH (user:User {user_id: $user_id})
+                SET user.updated_at = datetime($now),
+                    user.oauth_display_name = coalesce(user.oauth_display_name, $display_name),
+                    user.oauth_email = coalesce($email, user.oauth_email),
+                    user.email_normalized = coalesce($email_normalized, user.email_normalized),
+                    user.email_verified = CASE
+                        WHEN $email_normalized IS NOT NULL THEN true
+                        ELSE coalesce(user.email_verified, false)
+                    END
+                MERGE (identity:OAuthIdentity {identity_key: $identity_key})
+                ON CREATE SET identity.provider = $provider,
+                              identity.provider_subject = $provider_subject,
+                              identity.created_at = datetime($now)
+                SET identity.updated_at = datetime($now)
+                MERGE (user)-[:HAS_OAUTH_IDENTITY]->(identity)
+                RETURN user.user_id AS user_id
+                """,
+                user_id=user_id,
+                identity_key=identity_key,
+                provider=provider,
+                provider_subject=provider_subject,
+                display_name=(display_name or "").strip() or None,
+                email=normalized_email or None,
+                email_normalized=normalized_email or None,
+                now=now,
+            ).single()
+        if record is None:
+            raise AccountNotFoundError("找不到目前登入的會員")
+        return self.get_user_account(user_id) or {"user_id": user_id}
+
+    def get_user_account(self, user_id: str) -> dict[str, Any] | None:
         self._ensure_constraints()
         query = """
         MATCH (user:User {user_id: $user_id})
+        OPTIONAL MATCH (user)-[:HAS_PASSWORD_IDENTITY]->(
+            password_identity:PasswordIdentity
+        )
+        WITH user, password_identity
+        OPTIONAL MATCH (user)-[:HAS_OAUTH_IDENTITY]->(
+            oauth_identity:OAuthIdentity
+        )
         RETURN user.user_id AS user_id,
                user.username AS username,
                user.oauth_display_name AS display_name,
-               user.oauth_email AS email
+               user.oauth_email AS email,
+               coalesce(user.email_verified, false) AS email_verified,
+               password_identity IS NOT NULL AS password_set,
+               [provider IN collect(DISTINCT oauth_identity.provider)
+                WHERE provider IS NOT NULL] AS providers
         """
         with self.driver.session() as session:
             record = session.run(query, user_id=user_id).single()
@@ -421,7 +588,179 @@ class PasswordAuthService:
             "username": record["username"],
             "display_name": record["display_name"],
             "email": record["email"],
+            "email_verified": bool(record["email_verified"]),
+            "password_set": bool(record["password_set"]),
+            "providers": list(record["providers"] or []),
         }
+
+    def set_initial_password(self, *, user_id: str, password: str) -> dict[str, str]:
+        validate_password(password)
+        self._ensure_constraints()
+        now = datetime.now(timezone.utc).isoformat()
+        encoded_password = hash_password(password)
+        query = """
+        MATCH (user:User {user_id: $user_id})
+        WHERE user.username_normalized IS NOT NULL
+        OPTIONAL MATCH (user)-[:HAS_PASSWORD_IDENTITY]->(
+            existing_identity:PasswordIdentity
+        )
+        WITH user, existing_identity
+        WHERE existing_identity IS NULL
+        CREATE (identity:PasswordIdentity {
+            username: user.username,
+            username_normalized: user.username_normalized,
+            password_hash: $password_hash,
+            created_at: datetime($now),
+            updated_at: datetime($now)
+        })
+        CREATE (user)-[:HAS_PASSWORD_IDENTITY]->(identity)
+        RETURN user.user_id AS user_id, user.username AS username
+        """
+        try:
+            with self.driver.session() as session:
+                record = session.run(
+                    query,
+                    user_id=user_id,
+                    password_hash=encoded_password,
+                    now=now,
+                ).single()
+        except Neo4jError as error:
+            error_code = getattr(error, "code", "") or ""
+            if "ConstraintValidationFailed" in error_code:
+                raise PasswordAlreadySetError("會員密碼已設定") from error
+            raise
+
+        if record is not None:
+            return {"user_id": record["user_id"], "username": record["username"]}
+        account = self.get_user_account(user_id)
+        if account is None:
+            raise AccountNotFoundError("找不到會員資料，請重新登入")
+        if account["password_set"]:
+            raise PasswordAlreadySetError("會員密碼已設定")
+        raise PasswordAuthError("會員帳號尚未設定，無法建立密碼")
+
+    def change_password(
+        self,
+        *,
+        user_id: str,
+        current_password: str,
+        new_password: str,
+        client_key: str = "unknown",
+    ) -> dict[str, str]:
+        validate_password(new_password)
+        self._ensure_constraints()
+        limiter_key = f"password-change:{client_key}:{user_id}"
+        self._limiter.ensure_allowed(limiter_key)
+
+        with self.driver.session() as session:
+            record = session.run(
+                """
+                MATCH (user:User {user_id: $user_id})-[:HAS_PASSWORD_IDENTITY]->(
+                    identity:PasswordIdentity
+                )
+                RETURN user.user_id AS user_id,
+                       user.username AS username,
+                       identity.password_hash AS password_hash
+                """,
+                user_id=user_id,
+            ).single()
+        if record is None:
+            raise PasswordNotSetError("尚未設定會員密碼")
+        if not verify_password(current_password or "", record["password_hash"]):
+            self._limiter.record_failure(limiter_key)
+            raise InvalidCredentialsError("原密碼不正確")
+
+        encoded_password = hash_password(new_password)
+        now = datetime.now(timezone.utc).isoformat()
+        with self.driver.session() as session:
+            updated = session.run(
+                """
+                MATCH (user:User {user_id: $user_id})-[:HAS_PASSWORD_IDENTITY]->(
+                    identity:PasswordIdentity
+                )
+                SET identity.password_hash = $password_hash,
+                    identity.updated_at = datetime($now),
+                    user.updated_at = datetime($now)
+                RETURN user.user_id AS user_id, user.username AS username
+                """,
+                user_id=user_id,
+                password_hash=encoded_password,
+                now=now,
+            ).single()
+        if updated is None:
+            raise PasswordAuthError("變更會員密碼失敗")
+        self._limiter.clear(limiter_key)
+        return {"user_id": updated["user_id"], "username": updated["username"]}
+
+    def verify_current_password(
+        self,
+        *,
+        user_id: str,
+        current_password: str,
+        client_key: str = "unknown",
+    ) -> None:
+        limiter_key = f"password-verify:{client_key}:{user_id}"
+        self._limiter.ensure_allowed(limiter_key)
+        with self.driver.session() as session:
+            record = session.run(
+                """
+                MATCH (:User {user_id: $user_id})-[:HAS_PASSWORD_IDENTITY]->(
+                    identity:PasswordIdentity
+                )
+                RETURN identity.password_hash AS password_hash
+                """,
+                user_id=user_id,
+            ).single()
+        if record is None:
+            raise PasswordNotSetError("尚未設定會員密碼")
+        if not verify_password(current_password or "", record["password_hash"]):
+            self._limiter.record_failure(limiter_key)
+            raise InvalidCredentialsError("原密碼不正確")
+        self._limiter.clear(limiter_key)
+
+    def reset_password(self, *, user_id: str, new_password: str) -> dict[str, str]:
+        validate_password(new_password)
+        self._ensure_constraints()
+        account = self.get_user_account(user_id)
+        if account is None:
+            raise AccountNotFoundError("找不到會員資料，請重新登入")
+
+        encoded_password = hash_password(new_password)
+        now = datetime.now(timezone.utc).isoformat()
+        if account["password_set"]:
+            query = """
+            MATCH (user:User {user_id: $user_id})-[:HAS_PASSWORD_IDENTITY]->(
+                identity:PasswordIdentity
+            )
+            SET identity.password_hash = $password_hash,
+                identity.updated_at = datetime($now),
+                user.updated_at = datetime($now)
+            RETURN user.user_id AS user_id, user.username AS username
+            """
+        else:
+            query = """
+            MATCH (user:User {user_id: $user_id})
+            CREATE (identity:PasswordIdentity {
+                username: user.username,
+                username_normalized: user.username_normalized,
+                password_hash: $password_hash,
+                created_at: datetime($now),
+                updated_at: datetime($now)
+            })
+            CREATE (user)-[:HAS_PASSWORD_IDENTITY]->(identity)
+            SET user.updated_at = datetime($now)
+            RETURN user.user_id AS user_id, user.username AS username
+            """
+        with self.driver.session() as session:
+            record = session.run(
+                query,
+                user_id=user_id,
+                password_hash=encoded_password,
+                now=now,
+            ).single()
+        if record is None:
+            raise PasswordAuthError("重設會員密碼失敗")
+        return {"user_id": record["user_id"], "username": record["username"]}
 
     def claim_username(self, *, user_id: str, username: str) -> dict[str, str]:
         normalized = validate_username(username)
@@ -504,7 +843,14 @@ def create_password_auth_service() -> PasswordAuthService:
         return _service_instance
     with _service_lock:
         if _service_instance is None:
-            from database.profile_repository import profile_repository
+            if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+                from tools.auth.postgres_password_login import (
+                    PostgresPasswordAuthService,
+                )
 
-            _service_instance = PasswordAuthService(profile_repository.neo4j_driver)
+                _service_instance = PostgresPasswordAuthService()
+            else:
+                from database.profile_repository import profile_repository
+
+                _service_instance = PasswordAuthService(profile_repository.neo4j_driver)
     return _service_instance

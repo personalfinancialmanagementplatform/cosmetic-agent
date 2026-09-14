@@ -29,6 +29,10 @@ from tools.getzep.conversation_memory_service import (
 from tools.getzep.conversation_title_service import (
     ConversationTitleService,
 )
+from tools.user.profile_context_bridge import (
+    ProfileContextBridge,
+    ProfileSyncResult,
+)
 from tools.agent.clarification_tool import (
     get_clarification,
     SKIN_TYPE_REPLIES,
@@ -731,6 +735,18 @@ class RootAgentOrchestrator:
             ConversationMemoryContext
         ] = None
 
+        self.profile_bridge = ProfileContextBridge(
+            user_id=self.user_id,
+        )
+
+        self.basic_profile: dict = {}
+
+        self._profile_load_error: str = ""
+
+        self._pending_profile_sync: Optional[
+            ProfileSyncResult
+        ] = None
+
 
     def _memory_prompt(self) -> str:
         return self._turn_memory.prompt if self._turn_memory else ""
@@ -745,6 +761,102 @@ class RootAgentOrchestrator:
         if self._turn_memory.zep_context:
             parts.append(self._turn_memory.zep_context)
         return "\n\n".join(parts)
+
+
+    def refresh_profile_context(self) -> dict:
+        """Reload the canonical member profile and mirror safe fields to Zep."""
+        self.basic_profile = self.profile_bridge.refresh(
+            memory=self.memory,
+        )
+        self._profile_load_error = ""
+        return self.basic_profile
+
+
+    def _profile_summary_for_prompt(self) -> str:
+        parts = []
+        verified_profile = self.profile_bridge.build_prompt_context(
+            self.basic_profile,
+        )
+        zep_summary = self.memory.to_summary() or ""
+
+        if verified_profile:
+            parts.append(verified_profile)
+        if zep_summary:
+            parts.append("【長期對話偏好】\n" + zep_summary)
+
+        return "\n\n".join(parts)
+
+
+    def _prepare_profile_context(self, user_input: str) -> None:
+        """Refresh profile, then persist only explicit first-person skin facts."""
+        try:
+            self.refresh_profile_context()
+        except Exception as error:
+            self.basic_profile = {}
+            self._profile_load_error = str(error)
+            self._log("PROFILE", f"載入基本資料失敗：{error}")
+
+        if self._profile_load_error:
+            self._pending_profile_sync = None
+            return
+
+        try:
+            self._pending_profile_sync = self.profile_bridge.sync_explicit_facts(
+                message=user_input,
+                current_profile=self.basic_profile,
+                memory=self.memory,
+            )
+            if self._pending_profile_sync.changed:
+                self.basic_profile = self._pending_profile_sync.profile
+                self.memory.save()
+                self._log(
+                    "PROFILE",
+                    "聊天已同步欄位："
+                    + ", ".join(self._pending_profile_sync.changed_fields),
+                )
+            elif self._pending_profile_sync.error:
+                self._log(
+                    "PROFILE",
+                    f"聊天同步基本資料失敗：{self._pending_profile_sync.error}",
+                )
+        except Exception as error:
+            self._pending_profile_sync = None
+            self._log("PROFILE", f"解析基本資料失敗：{error}")
+
+
+    def _handle_profile_interaction(self, user_input: str) -> Optional[dict]:
+        """Answer self-profile questions before the generic intent/LLM path."""
+        profile_reply = self.profile_bridge.answer_profile_question(
+            message=user_input,
+            profile=self.basic_profile,
+        )
+        if profile_reply:
+            if self._profile_load_error:
+                profile_reply = "目前無法讀取您的基本資料，請稍後再試。"
+            self.state.add_turn("assistant", profile_reply)
+            return {
+                "reply": profile_reply,
+                "quick_replies": [],
+                "intent": {},
+                "stage": "profile_query",
+            }
+
+        sync_result = self._pending_profile_sync
+        if (
+            sync_result is not None
+            and sync_result.changed_fields
+            and sync_result.update_only
+        ):
+            reply = sync_result.acknowledgement
+            self.state.add_turn("assistant", reply)
+            return {
+                "reply": reply,
+                "quick_replies": [],
+                "intent": {},
+                "stage": "profile_update" if not sync_result.error else "profile_update_error",
+            }
+
+        return None
 
 
     def _run_product_agent(self, intent: IntentParseResult) -> dict:
@@ -1431,6 +1543,10 @@ class RootAgentOrchestrator:
     @monitor_agent_turn
     def process(self, user_input: str) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
+        # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
+        # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
+        self._prepare_profile_context(user_input)
+
         # 必須在 begin_turn 寫入本輪 user message 前執行，
         # 才能確認這是不是目前 conversation 的第一句真實訊息。
         # Terra 或標題寫入失敗時，不能中斷原本聊天流程。
@@ -1463,7 +1579,7 @@ class RootAgentOrchestrator:
         try:
             self._turn_memory = self.memory_service.begin_turn(
                 user_message=_clean_internal_user_message(user_input),
-                profile_summary=self.memory.to_summary(),
+                profile_summary=self._profile_summary_for_prompt(),
             )
         except Exception as e:
             self._turn_memory = None
@@ -1473,19 +1589,37 @@ class RootAgentOrchestrator:
         try:
             result = self._process_current_turn(user_input)
         except Exception:
+            self._pending_profile_sync = None
             self.memory_service.finish_error_turn(
                 "抱歉，系統忙碌中，請稍後再試一次。"
             )
             raise
 
 
+        sync_result = self._pending_profile_sync
+        if (
+            sync_result is not None
+            and sync_result.changed_fields
+            and not sync_result.update_only
+            and isinstance(result.get("reply"), str)
+        ):
+            result["reply"] = sync_result.acknowledgement + "\n\n" + result["reply"]
+
+
         self.memory_service.finish_turn(result.get("reply", ""))
+        self._pending_profile_sync = None
         return result
 
 
     def _process_current_turn(self, user_input: str) -> dict:
-        self.state.add_turn("user", user_input)
+        self.state.add_turn("user", _clean_internal_user_message(user_input))
         self._log("INPUT", f"turn={self.state.turn_count}, input={user_input!r}")
+
+        # 基本資料查詢與純資料更新不交給 LLM 猜測，也必須放在
+        # Input Guard 與多輪狀態之前，避免「我是什麼膚質」被誤攔截。
+        profile_result = self._handle_profile_interaction(user_input)
+        if profile_result is not None:
+            return profile_result
 
 
         # ── Default question deterministic routing ──

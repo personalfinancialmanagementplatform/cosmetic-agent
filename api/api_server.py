@@ -1,8 +1,10 @@
 """BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
+import os
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 import secrets
 from uuid import uuid4
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,12 +36,24 @@ from tools.auth.password_login import (
     AccountNotFoundError,
     InvalidCredentialsError,
     LoginRateLimitedError,
+    EmailIdentityConflictError,
+    OAuthIdentityAlreadyLinkedError,
+    PasswordAlreadySetError,
     PasswordAuthError,
+    PasswordNotSetError,
     PasswordValidationError,
     UsernameAlreadyExistsError,
     UsernameAlreadySetError,
     UsernameValidationError,
     create_password_auth_service,
+)
+from tools.auth.auth_session import (
+    SESSION_COOKIE_NAME,
+    AuthSessionError,
+    InvalidSessionError,
+    RecentAuthenticationRequiredError,
+    create_auth_session_service,
+    session_cookie_options,
 )
 from tools.auth.oauth_onboarding import (
     ONBOARDING_COOKIE_NAME,
@@ -50,6 +64,14 @@ from tools.auth.oauth_onboarding import (
     onboarding_cookie_samesite,
     onboarding_cookie_secure,
     verify_onboarding_token,
+)
+from tools.auth.password_reset import (
+    InvalidPasswordResetCodeError,
+    PasswordResetError,
+    PasswordResetNotConfiguredError,
+    PasswordResetRateLimitedError,
+    VerifiedEmailRequiredError,
+    create_password_reset_service,
 )
 
 # ── skin_tracking 新架構組裝（同學的 composition 層）──
@@ -69,6 +91,7 @@ from tools.user.quiz_analysis_tool import (
     record_quiz_result,
     get_latest_quiz_result,
 )
+from app.api.routes.quiz import create_quiz_router
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
 install_skin_tracking(app)
@@ -118,6 +141,16 @@ def get_agent(
         )
     )
 
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        from database.postgres.repositories.conversation import (
+            postgres_conversation_repository,
+        )
+
+        postgres_conversation_repository.ensure(
+            user_id=user_id,
+            conversation_id=conversation_id,
+        )
+
     session_key = (
         user_id,
         conversation_id,
@@ -138,10 +171,10 @@ def get_agent_with_profile(
     conversation_id: str = "default",
 ) -> RootAgentOrchestrator:
     """
-    取得 Agent 前，從 Neo4j 載入使用者 Profile。
+    取得會在每輪 process() 前重新載入 Profile 的 Agent。
 
-    Neo4j 是 Profile 的正式資料來源；
-    Agent Memory 負責讓本次回答考量膚質與過敏原。
+    Profile 的讀取、正規化與聊天同步統一由 Root Agent 的
+    ProfileContextBridge 處理，避免 API 與 Agent 各讀一次資料庫。
     """
     if (
         not user_id
@@ -152,74 +185,11 @@ def get_agent_with_profile(
             detail="缺少 user_id 或 session_id",
         )
 
-    agent = get_agent(
+    return get_agent(
         user_id=user_id,
         conversation_id=
             conversation_id,
     )
-
-    try:
-        from database.profile_repository import (
-            profile_repository,
-        )
-
-        profile = profile_repository.get_profile(
-            user_id=user_id,
-        )
-
-        if profile:
-            skin_type = profile.get(
-                "skinType",
-                "",
-            )
-
-            allergens = profile.get(
-                "allergens",
-                [],
-            ) or []
-
-            agent.memory.set(
-                "skin_type",
-                skin_type,
-            )
-
-            agent.memory.set(
-                "disliked_ingredients",
-                allergens,
-            )
-
-            print(
-                "[profile_context] "
-                f"已載入 user_id={user_id} 的 Profile"
-            )
-        else:
-            print(
-                "[profile_context] "
-                f"找不到 user_id={user_id} 的 Profile"
-            )
-
-    except Exception as error:
-        # Neo4j 暫時失敗時仍允許聊天，但會記錄錯誤
-        print(
-            "[profile_context] "
-            f"載入 Profile 失敗：{error}"
-        )
-
-    return agent
-
-
-class PasswordLoginRequest(BaseModel):
-    username: str
-    password: str
-
-
-class PasswordRegisterRequest(BaseModel):
-    username: str
-    password: str
-
-
-class UsernameClaimRequest(BaseModel):
-    username: str
 
 
 class ChatRequest(BaseModel):
@@ -250,6 +220,75 @@ class ConversationCreateRequest(
     user_id: str
 
 
+def _chat_user_id(request: Request, proposed_user_id: str = "anonymous") -> str:
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        return str(_require_auth_session(request)["user_id"])
+    return (proposed_user_id or "anonymous").strip() or "anonymous"
+
+
+def _client_host(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _issue_auth_session(
+    *,
+    request: Request,
+    response: Response,
+    user_id: str,
+    auth_method: str,
+) -> None:
+    token = create_auth_session_service().create(
+        user_id=user_id,
+        auth_method=auth_method,
+        client_ip=_client_host(request),
+        user_agent=request.headers.get("user-agent", ""),
+    )
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        **session_cookie_options(request.url.hostname or ""),
+    )
+
+
+def _require_auth_session(
+    request: Request,
+    *,
+    require_recent: bool = False,
+):
+    token = request.cookies.get(SESSION_COOKIE_NAME, "")
+    try:
+        return create_auth_session_service().authenticate(
+            token,
+            require_recent=require_recent,
+        )
+    except RecentAuthenticationRequiredError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except InvalidSessionError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from error
+    except AuthSessionError as error:
+        raise HTTPException(status_code=500, detail="登入狀態服務暫時無法使用") from error
+
+
+OAUTH_LINK_COOKIE_NAME = "blink_oauth_link_provider"
+
+
+def _frontend_profile_url(provider: str, *, error: str = "") -> str:
+    configured = os.getenv("FRONTEND_PROFILE_URL", "").strip()
+    if configured:
+        base_url = configured
+    else:
+        onboarding_url = os.getenv(
+            "FRONTEND_ONBOARDING_URL",
+            "http://localhost:3000/login/setup-username",
+        ).strip()
+        parsed = urlsplit(onboarding_url)
+        base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
+    query = {"linked": provider}
+    if error:
+        query = {"link_error": error}
+    return f"{base_url}?{urlencode(query)}"
+
+
 def _stage_to_route(stage: str) -> str:
     """把後端 stage 映射成前端的 RootRoute"""
     if stage.startswith("skin_tracking"):
@@ -261,9 +300,8 @@ def _stage_to_route(stage: str) -> str:
     return "product_search"
 
 
-@app.get("/api/v1/health")
-def health():
-    return {"status": "ok", "sessions": len(_sessions)}
+from app.api.routes.health import create_health_router
+app.include_router(create_health_router(lambda: len(_sessions)))
 
 
 @app.get("/api/v1/welcome")
@@ -271,117 +309,114 @@ def welcome(user_id: str = "anonymous"):
     return get_agent(user_id).get_welcome()
 
 
-@app.post("/api/auth/identity")
-def create_login_identity():
-    raise HTTPException(
-        status_code=410,
-        detail="舊版 Email 假登入已停用，請使用會員帳號登入",
-    )
-
-
-@app.post("/api/auth/password/register")
-def register_password_account(req: PasswordRegisterRequest):
-    try:
-        account = create_password_auth_service().register(
-            username=req.username,
-            password=req.password,
-        )
-    except UsernameValidationError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
-    except PasswordValidationError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
-    except UsernameAlreadyExistsError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    except PasswordAuthError as error:
-        raise HTTPException(status_code=500, detail="建立會員帳號失敗") from error
-
-    return {"ok": True, **account}
-
-
-@app.post("/api/auth/password/login")
-def login_password_account(req: PasswordLoginRequest, request: Request):
-    client_host = request.client.host if request.client else "unknown"
-    try:
-        account = create_password_auth_service().login(
-            username=req.username,
-            password=req.password,
-            client_key=client_host,
-        )
-    except LoginRateLimitedError as error:
-        raise HTTPException(status_code=429, detail=str(error)) from error
-    except InvalidCredentialsError as error:
-        raise HTTPException(status_code=401, detail=str(error)) from error
-    except PasswordAuthError as error:
-        raise HTTPException(status_code=500, detail="會員登入服務暫時無法使用") from error
-
-    return {"ok": True, **account}
-
-# =========================================================
-# LINE Login
-# =========================================================
-
-@app.get("/api/auth/username/availability")
-def check_username_availability(username: str):
-    try:
-        available = create_password_auth_service().is_username_available(username)
-    except UsernameValidationError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
-    return {"ok": True, "available": available}
-
-
-def _read_onboarding_payload(request: Request):
-    token = request.cookies.get(ONBOARDING_COOKIE_NAME, "")
-    try:
-        return verify_onboarding_token(token)
-    except OnboardingTokenError as error:
-        raise HTTPException(status_code=401, detail=str(error)) from error
-
-
-@app.get("/api/auth/onboarding/status")
-def get_oauth_onboarding_status(request: Request, response: Response):
-    payload = _read_onboarding_payload(request)
-    account = create_password_auth_service().get_user_account(payload["user_id"])
-    if account is None:
-        raise HTTPException(status_code=404, detail="找不到快速登入會員資料，請重新登入")
-    if account["username"]:
-        response.delete_cookie(key=ONBOARDING_COOKIE_NAME, path="/")
-    return {"ok": True, "provider": payload["provider"], **account}
-
-
-@app.post("/api/auth/onboarding/username")
-def claim_oauth_username(
-    req: UsernameClaimRequest,
-    request: Request,
-    response: Response,
-):
-    payload = _read_onboarding_payload(request)
-    try:
-        account = create_password_auth_service().claim_username(
-            user_id=payload["user_id"],
-            username=req.username,
-        )
-    except UsernameValidationError as error:
-        raise HTTPException(status_code=400, detail=str(error)) from error
-    except UsernameAlreadyExistsError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    except UsernameAlreadySetError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
-    except AccountNotFoundError as error:
-        raise HTTPException(status_code=404, detail=str(error)) from error
-    except PasswordAuthError as error:
-        raise HTTPException(status_code=500, detail="會員帳號設定服務暫時無法使用") from error
-
-    response.delete_cookie(key=ONBOARDING_COOKIE_NAME, path="/")
-    return {"ok": True, **account}
-
-
+from app.api.routes.auth import (
+    router as auth_router,
+    register_onboarding_status_route,
+    register_password_entry_routes,
+    register_password_management_routes,
+    register_session_routes,
+    register_username_routes,
+)
+from app.api.routes.password_recovery import (
+    register_password_recovery_routes,
+    router as password_recovery_router,
+)
+from app.api.routes.email_registration import (
+    register_email_registration_routes,
+    router as email_registration_router,
+)
+from database.repositories.password_auth import (
+    PasswordAuthValidationError as PostgresPasswordValidationError,
+)
+from database.repositories.password_reset import (
+    InvalidPasswordResetCodeError as PostgresInvalidPasswordResetCodeError,
+    PasswordResetError as PostgresPasswordResetError,
+    PasswordResetRateLimitedError as PostgresPasswordResetRateLimitedError,
+)
+from tools.auth.postgres_password_recovery import (
+    create_postgres_password_recovery_service,
+)
+from tools.auth.postgres_email_registration import (
+    create_postgres_email_registration_service,
+)
+register_session_routes(
+    require_auth_session=_require_auth_session,
+    password_auth_service_factory=create_password_auth_service,
+    auth_session_service_factory=create_auth_session_service,
+    session_cookie_name=SESSION_COOKIE_NAME,
+)
+register_password_entry_routes(
+    password_auth_service_factory=create_password_auth_service,
+    issue_auth_session=_issue_auth_session,
+    client_host=_client_host,
+    username_validation_error=UsernameValidationError,
+    password_validation_error=PasswordValidationError,
+    username_already_exists_error=UsernameAlreadyExistsError,
+    login_rate_limited_error=LoginRateLimitedError,
+    invalid_credentials_error=InvalidCredentialsError,
+    password_auth_error=PasswordAuthError,
+)
+register_password_management_routes(
+    require_auth_session=_require_auth_session,
+    password_auth_service_factory=create_password_auth_service,
+    password_reset_service_factory=create_password_reset_service,
+    auth_session_service_factory=create_auth_session_service,
+    issue_auth_session=_issue_auth_session,
+    client_host=_client_host,
+    password_validation_error=PasswordValidationError,
+    password_already_set_error=PasswordAlreadySetError,
+    account_not_found_error=AccountNotFoundError,
+    invalid_credentials_error=InvalidCredentialsError,
+    login_rate_limited_error=LoginRateLimitedError,
+    password_not_set_error=PasswordNotSetError,
+    password_auth_error=PasswordAuthError,
+    password_reset_not_configured_error=PasswordResetNotConfiguredError,
+    verified_email_required_error=VerifiedEmailRequiredError,
+    password_reset_rate_limited_error=PasswordResetRateLimitedError,
+    invalid_password_reset_code_error=InvalidPasswordResetCodeError,
+    password_reset_error=PasswordResetError,
+)
+register_username_routes(
+    password_auth_service_factory=create_password_auth_service,
+    username_validation_error=UsernameValidationError,
+)
+register_onboarding_status_route(
+    password_auth_service_factory=create_password_auth_service,
+    verify_onboarding_token=verify_onboarding_token,
+    onboarding_token_error=OnboardingTokenError,
+    onboarding_cookie_name=ONBOARDING_COOKIE_NAME,
+    username_validation_error=UsernameValidationError,
+    username_already_exists_error=UsernameAlreadyExistsError,
+    username_already_set_error=UsernameAlreadySetError,
+    account_not_found_error=AccountNotFoundError,
+    password_auth_error=PasswordAuthError,
+)
+app.include_router(auth_router)
+register_password_recovery_routes(
+    recovery_service_factory=create_postgres_password_recovery_service,
+    issue_auth_session=_issue_auth_session,
+    invalid_code_error=PostgresInvalidPasswordResetCodeError,
+    rate_limited_error=PostgresPasswordResetRateLimitedError,
+    password_validation_error=PostgresPasswordValidationError,
+    recovery_error=PostgresPasswordResetError,
+)
+app.include_router(password_recovery_router)
+register_email_registration_routes(
+    service_factory=create_postgres_email_registration_service,
+    issue_auth_session=_issue_auth_session,
+)
+app.include_router(email_registration_router)
 @app.get("/api/auth/line/login")
-def line_login():
+def line_login(request: Request):
     """
     開始 LINE Login。
     """
 
     try:
+        link_mode = request.query_params.get("mode") == "link"
+        if link_mode:
+            _require_auth_session(request)
+
         state = (
             create_line_state()
         )
@@ -424,7 +459,21 @@ def line_login():
                 "/",
         )
 
+        if link_mode:
+            response.set_cookie(
+                key=OAUTH_LINK_COOKIE_NAME,
+                value="line",
+                max_age=600,
+                httponly=True,
+                secure=onboarding_cookie_secure(request.url.hostname or ""),
+                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+                path="/",
+            )
+
         return response
+
+    except HTTPException:
+        raise
 
     except Exception as error:
         raise HTTPException(
@@ -534,42 +583,61 @@ def line_login_callback(
             )
         )
 
-        user_id = (
+        proposed_user_id = (
             create_blink_user_id_from_line(
                 line_user_id=
                     line_user_id
             )
         )
 
-        account = create_password_auth_service().ensure_oauth_user(
-            user_id=user_id,
-            provider="line",
-            provider_subject=line_user_id,
-            display_name=display_name,
-        )
-        onboarding_token = issue_onboarding_token(
-            user_id=user_id,
-            provider="line",
-        )
-        frontend_url = build_frontend_success_url(
-            user_id=user_id,
-            display_name=display_name,
-        )
+        link_mode = request.cookies.get(OAUTH_LINK_COOKIE_NAME) == "line"
+        if link_mode:
+            session_account = _require_auth_session(request)
+            account = create_password_auth_service().link_oauth_identity(
+                user_id=session_account["user_id"],
+                provider="line",
+                provider_subject=line_user_id,
+                display_name=display_name,
+            )
+            frontend_url = _frontend_profile_url("line")
+            onboarding_token = ""
+        else:
+            account = create_password_auth_service().ensure_oauth_user(
+                user_id=proposed_user_id,
+                provider="line",
+                provider_subject=line_user_id,
+                display_name=display_name,
+            )
+            onboarding_token = issue_onboarding_token(
+                user_id=account["user_id"],
+                provider="line",
+            )
+            frontend_url = build_onboarding_url("line")
 
         response = RedirectResponse(
             url=frontend_url,
             status_code=302,
         )
 
-        response.set_cookie(
-            key=ONBOARDING_COOKIE_NAME,
-            value=onboarding_token,
-            max_age=ONBOARDING_TOKEN_TTL_SECONDS,
-            httponly=True,
-            secure=onboarding_cookie_secure(request.url.hostname or ""),
-            samesite=onboarding_cookie_samesite(request.url.hostname or ""),
-            path="/",
-        )
+        if not link_mode:
+            _issue_auth_session(
+                request=request,
+                response=response,
+                user_id=account["user_id"],
+                auth_method="line",
+            )
+
+            response.set_cookie(
+                key=ONBOARDING_COOKIE_NAME,
+                value=onboarding_token,
+                max_age=ONBOARDING_TOKEN_TTL_SECONDS,
+                httponly=True,
+                secure=onboarding_cookie_secure(request.url.hostname or ""),
+                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+                path="/",
+            )
+
+        response.delete_cookie(key=OAUTH_LINK_COOKIE_NAME, path="/")
 
         response.delete_cookie(
             key=
@@ -580,6 +648,12 @@ def line_login_callback(
         )
 
         return response
+
+    except (OAuthIdentityAlreadyLinkedError, EmailIdentityConflictError) as error:
+        return RedirectResponse(
+            url=_frontend_profile_url("line", error=str(error)),
+            status_code=302,
+        )
 
     except HTTPException:
         raise
@@ -600,12 +674,16 @@ def line_login_callback(
 # =========================================================
 
 @app.get("/api/auth/google/login")
-def google_login():
+def google_login(request: Request):
     """
     開始 Google OAuth Login。
     """
 
     try:
+        link_mode = request.query_params.get("mode") == "link"
+        if link_mode:
+            _require_auth_session(request)
+
         state = create_google_state()
 
         authorization_url = (
@@ -633,7 +711,21 @@ def google_login():
             path="/",
         )
 
+        if link_mode:
+            response.set_cookie(
+                key=OAUTH_LINK_COOKIE_NAME,
+                value="google",
+                max_age=600,
+                httponly=True,
+                secure=onboarding_cookie_secure(request.url.hostname or ""),
+                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+                path="/",
+            )
+
         return response
+
+    except HTTPException:
+        raise
 
     except Exception as error:
         raise HTTPException(
@@ -732,7 +824,7 @@ def google_login_callback(
                 "Google UserInfo 缺少 sub"
             )
 
-        user_id = (
+        proposed_user_id = (
             create_blink_user_id_from_google(
                 google_user_id
             )
@@ -748,38 +840,59 @@ def google_login_callback(
             profile.get("email")
             or ""
         )
-
-        account = create_password_auth_service().ensure_oauth_user(
-            user_id=user_id,
-            provider="google",
-            provider_subject=google_user_id,
-            display_name=display_name,
-            email=email,
-        )
-        onboarding_token = issue_onboarding_token(
-            user_id=user_id,
-            provider="google",
-        )
-        frontend_url = build_frontend_google_success_url(
-            user_id=user_id,
-            display_name=display_name,
-            email=email,
-        )
+        email_verified = bool(profile.get("email_verified"))
+        link_mode = request.cookies.get(OAUTH_LINK_COOKIE_NAME) == "google"
+        if link_mode:
+            session_account = _require_auth_session(request)
+            account = create_password_auth_service().link_oauth_identity(
+                user_id=session_account["user_id"],
+                provider="google",
+                provider_subject=google_user_id,
+                display_name=display_name,
+                email=email,
+                email_verified=email_verified,
+            )
+            frontend_url = _frontend_profile_url("google")
+            onboarding_token = ""
+        else:
+            account = create_password_auth_service().ensure_oauth_user(
+                user_id=proposed_user_id,
+                provider="google",
+                provider_subject=google_user_id,
+                display_name=display_name,
+                email=email,
+                email_verified=email_verified,
+            )
+            onboarding_token = issue_onboarding_token(
+                user_id=account["user_id"],
+                provider="google",
+            )
+            frontend_url = build_onboarding_url("google")
 
         response = RedirectResponse(
             url=frontend_url,
             status_code=302,
         )
 
-        response.set_cookie(
-            key=ONBOARDING_COOKIE_NAME,
-            value=onboarding_token,
-            max_age=ONBOARDING_TOKEN_TTL_SECONDS,
-            httponly=True,
-            secure=onboarding_cookie_secure(request.url.hostname or ""),
-            samesite=onboarding_cookie_samesite(request.url.hostname or ""),
-            path="/",
-        )
+        if not link_mode:
+            _issue_auth_session(
+                request=request,
+                response=response,
+                user_id=account["user_id"],
+                auth_method="google",
+            )
+
+            response.set_cookie(
+                key=ONBOARDING_COOKIE_NAME,
+                value=onboarding_token,
+                max_age=ONBOARDING_TOKEN_TTL_SECONDS,
+                httponly=True,
+                secure=onboarding_cookie_secure(request.url.hostname or ""),
+                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
+                path="/",
+            )
+
+        response.delete_cookie(key=OAUTH_LINK_COOKIE_NAME, path="/")
 
         response.delete_cookie(
             key="google_oauth_state",
@@ -787,6 +900,12 @@ def google_login_callback(
         )
 
         return response
+
+    except (OAuthIdentityAlreadyLinkedError, EmailIdentityConflictError) as error:
+        return RedirectResponse(
+            url=_frontend_profile_url("google", error=str(error)),
+            status_code=302,
+        )
 
     except HTTPException:
         raise
@@ -802,8 +921,10 @@ def google_login_callback(
 
 @app.get("/api/conversations")
 def list_conversations(
-    user_id: str,
+    request: Request,
+    user_id: str = "anonymous",
 ):
+    user_id = _chat_user_id(request, user_id)
     if (
         not user_id
         or user_id == "anonymous"
@@ -843,13 +964,14 @@ def list_conversations(
 
 @app.post("/api/conversations")
 def create_conversation(
-    request:
+    payload:
         ConversationCreateRequest,
+    request: Request,
 ):
-    user_id = (
-        request.user_id
-        or ""
-    ).strip()
+    user_id = _chat_user_id(
+        request,
+        payload.user_id,
+    )
 
     if (
         not user_id
@@ -918,16 +1040,17 @@ def create_conversation(
 )
 def delete_conversation(
     conversation_id: str,
-    user_id: str,
+    request: Request,
+    user_id: str = "anonymous",
 ):
     """
     刪除登入使用者的指定對話。
     """
 
-    normalized_user_id = (
-        user_id
-        or ""
-    ).strip()
+    normalized_user_id = _chat_user_id(
+        request,
+        user_id,
+    )
 
     if (
         not normalized_user_id
@@ -977,6 +1100,16 @@ def delete_conversation(
                 detail="找不到指定的對話",
             )
 
+        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+            from database.postgres.repositories.conversation import (
+                postgres_conversation_repository,
+            )
+
+            postgres_conversation_repository.delete(
+                user_id=normalized_user_id,
+                conversation_id=normalized_conversation_id,
+            )
+
         return {
             "ok": True,
 
@@ -1005,10 +1138,12 @@ def delete_conversation(
 
 @app.get("/api/chat/history")
 def chat_history(
-    user_id: str,
+    request: Request,
+    user_id: str = "anonymous",
     conversation_id: str = "default",
     lastn: int = 100,
 ):
+    user_id = _chat_user_id(request, user_id)
     if (
         not user_id
         or user_id == "anonymous"
@@ -1057,9 +1192,11 @@ def chat_history(
 @app.post("/api/v1/chat")
 def chat(
     req: ChatRequest,
+    request: Request,
 ):
+    user_id = _chat_user_id(request, req.uid)
     agent = get_agent_with_profile(
-        user_id=req.uid,
+        user_id=user_id,
         conversation_id=req.cid,
     )
 
@@ -1079,6 +1216,7 @@ def chat(
 @app.post("/api/chat/message")
 def chat_message(
     req: ChatRequest,
+    request: Request,
 ):
     """
     前端統一聊天入口。
@@ -1090,15 +1228,17 @@ def chat_message(
         目前獨立對話。
     """
 
+    user_id = _chat_user_id(request, req.uid)
+    conversation_id = normalize_conversation_id(req.cid)
+
     agent = get_agent_with_profile(
-        user_id=req.uid,
-        conversation_id=req.cid,
+        user_id=user_id,
+        conversation_id=conversation_id,
     )
 
     if (
         req.flow in (
-            "skin_record",
-            "skin_consult",
+            "skin_record"
         )
         and not agent.state.history
     ):
@@ -1106,9 +1246,14 @@ def chat_message(
             "cycle_skin_tracking"
         )
 
-    result = agent.process(
-        req.message
-    )
+    if req.flow == "skin_consult":
+        result = agent.process(
+            f"__knowledge_consult__:{req.message}"
+        )
+    else:
+        result = agent.process(
+            req.message
+        )
 
     if isinstance(
         result.get("reply"),
@@ -1132,11 +1277,11 @@ def chat_message(
     )
 
     result["sessionId"] = (
-        req.cid
+        conversation_id
     )
 
     result["conversationId"] = (
-        req.cid
+        conversation_id
     )
 
     return result
@@ -1144,9 +1289,11 @@ def chat_message(
 
 @app.post("/api/v1/session/clear")
 def clear_session(
+    request: Request,
     user_id: str = "anonymous",
     conversation_id: str = "default",
 ):
+    user_id = _chat_user_id(request, user_id)
     if (
         not user_id
         or user_id == "anonymous"
@@ -1211,10 +1358,22 @@ from tools.agent.tracking.skin_report_tool import build_report, render_report_te
 
 _store = None
 
+def _current_skin_user_id(request: Request, requested_user_id: str = "anonymous") -> str:
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        return str(_require_auth_session(request)["user_id"])
+    return requested_user_id or "anonymous"
+
 def get_store() -> SkinRecordStore:
     global _store
     if _store is None:
-        _store = SkinRecordStore()   # 讀 .env 的 NEO4J_URI/USER/PASSWORD
+        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+            from database.postgres.repositories.skin_record import (
+                postgres_skin_record_store,
+            )
+
+            _store = postgres_skin_record_store
+        else:
+            _store = SkinRecordStore()   # 讀 .env 的 NEO4J_URI/USER/PASSWORD
     return _store
 
 
@@ -1237,7 +1396,7 @@ class SkinRecordPatch(BaseModel):
 
 
 @app.post("/api/skin-records")
-def create_skin_record(req: SkinRecordCreate):
+def create_skin_record(req: SkinRecordCreate, request: Request):
     """膚況紀錄表單直存（結構化路徑，不經 TAIDE）
     走 save_skin_record 以套用同學的標準化＋連勝天數計算"""
     if not (1 <= req.severity <= 5):
@@ -1252,30 +1411,33 @@ def create_skin_record(req: SkinRecordCreate):
         "duration_days": req.duration_days,
     }
     try:
-        result = save_skin_record(get_store(), req.user_id, draft)
+        result = save_skin_record(
+            get_store(), _current_skin_user_id(request, req.user_id), draft
+        )
         return {"ok": True, **(result or {})}
     except Exception as e:
         raise HTTPException(500, f"存檔失敗：{e}")
 
 
 @app.get("/api/skin-records")
-def list_skin_records(user_id: str = "anonymous",
+def list_skin_records(request: Request, user_id: str = "anonymous",
                       date_from: Optional[str] = None,
                       date_to: Optional[str] = None):
     """歷史紀錄查詢（date_from/date_to 格式 YYYY-MM-DD，可省略）"""
     try:
-        records = get_store().query(user_id, date_from=date_from, date_to=date_to)
+        uid = _current_skin_user_id(request, user_id)
+        records = get_store().query(uid, date_from=date_from, date_to=date_to)
         return {"ok": True, "count": len(records), "records": records}
     except TypeError:
         # 同學的 query 若沒有 date_to 參數
-        records = get_store().query(user_id, date_from=date_from)
+        records = get_store().query(uid, date_from=date_from)
         return {"ok": True, "count": len(records), "records": records}
     except Exception as e:
         raise HTTPException(500, f"查詢失敗：{e}")
 
 
 @app.patch("/api/skin-records/{record_id}")
-def patch_skin_record(record_id: str, req: SkinRecordPatch):
+def patch_skin_record(record_id: str, req: SkinRecordPatch, request: Request):
     """修改紀錄（只更新有帶的欄位）"""
     fields = {k: v for k, v in req.model_dump().items()
               if k != "user_id" and v is not None}
@@ -1283,24 +1445,27 @@ def patch_skin_record(record_id: str, req: SkinRecordPatch):
         raise HTTPException(400, "沒有要更新的欄位")
     if "severity" in fields and not (1 <= fields["severity"] <= 5):
         raise HTTPException(400, "severity 必須是 1~5")
-    ok = get_store().update(req.user_id, record_id, fields)
+    ok = get_store().update(
+        _current_skin_user_id(request, req.user_id), record_id, fields
+    )
     if not ok:
         raise HTTPException(404, "找不到這筆紀錄")
     return {"ok": True, "updated": list(fields.keys())}
 
 
 @app.delete("/api/skin-records/{record_id}")
-def delete_skin_record(record_id: str, user_id: str = "anonymous"):
-    ok = get_store().delete(user_id, record_id)
+def delete_skin_record(record_id: str, request: Request, user_id: str = "anonymous"):
+    ok = get_store().delete(_current_skin_user_id(request, user_id), record_id)
     if not ok:
         raise HTTPException(404, "找不到這筆紀錄，可能已被刪除")
     return {"ok": True}
 
 
 @app.get("/api/skin-reports/current")
-def current_skin_report(user_id: str = "anonymous"):
+def current_skin_report(request: Request, user_id: str = "anonymous"):
     """最新膚況分析：先查連續天數資格，不足回進度非error（前端畫進度條）"""
     store = get_store()
+    user_id = _current_skin_user_id(request, user_id)
     try:
         elig = store.check_eligibility(user_id, min_days=5)
     except Exception as e:
@@ -1341,7 +1506,14 @@ _store = None
 def get_store() -> SkinRecordStore:
     global _store
     if _store is None:
-        _store = SkinRecordStore()
+        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+            from database.postgres.repositories.skin_record import (
+                postgres_skin_record_store,
+            )
+
+            _store = postgres_skin_record_store
+        else:
+            _store = SkinRecordStore()
     return _store
 
 
@@ -1364,7 +1536,7 @@ class SkinRecordPatch(BaseModel):
 
 
 @app.post("/api/skin-records")
-def create_skin_record(req: SkinRecordCreate):
+def create_skin_record(req: SkinRecordCreate, request: Request):
     if not (1 <= req.severity <= 5):
         raise HTTPException(400, "severity 必須是 1~5")
     draft = {
@@ -1373,50 +1545,56 @@ def create_skin_record(req: SkinRecordCreate):
         "products": req.products, "duration_days": req.duration_days,
     }
     try:
-        result = save_skin_record(get_store(), req.user_id, draft)
+        result = save_skin_record(
+            get_store(), _current_skin_user_id(request, req.user_id), draft
+        )
         return {"ok": True, **(result or {})}
     except Exception as e:
         raise HTTPException(500, f"存檔失敗：{e}")
 
 
 @app.get("/api/skin-records")
-def list_skin_records(user_id: str = "anonymous",
+def list_skin_records(request: Request, user_id: str = "anonymous",
                       date_from: Optional[str] = None,
                       date_to: Optional[str] = None):
     try:
-        records = get_store().query(user_id, date_from=date_from, date_to=date_to)
+        uid = _current_skin_user_id(request, user_id)
+        records = get_store().query(uid, date_from=date_from, date_to=date_to)
     except TypeError:
-        records = get_store().query(user_id, date_from=date_from)
+        records = get_store().query(uid, date_from=date_from)
     except Exception as e:
         raise HTTPException(500, f"查詢失敗：{e}")
     return {"ok": True, "count": len(records), "records": records}
 
 
 @app.patch("/api/skin-records/{record_id}")
-def patch_skin_record(record_id: str, req: SkinRecordPatch):
+def patch_skin_record(record_id: str, req: SkinRecordPatch, request: Request):
     fields = {k: v for k, v in req.model_dump().items()
               if k != "user_id" and v is not None}
     if not fields:
         raise HTTPException(400, "沒有要更新的欄位")
     if "severity" in fields and not (1 <= fields["severity"] <= 5):
         raise HTTPException(400, "severity 必須是 1~5")
-    ok = get_store().update(req.user_id, record_id, fields)
+    ok = get_store().update(
+        _current_skin_user_id(request, req.user_id), record_id, fields
+    )
     if not ok:
         raise HTTPException(404, "找不到這筆紀錄")
     return {"ok": True, "updated": list(fields.keys())}
 
 
 @app.delete("/api/skin-records/{record_id}")
-def delete_skin_record(record_id: str, user_id: str = "anonymous"):
-    ok = get_store().delete(user_id, record_id)
+def delete_skin_record(record_id: str, request: Request, user_id: str = "anonymous"):
+    ok = get_store().delete(_current_skin_user_id(request, user_id), record_id)
     if not ok:
         raise HTTPException(404, "找不到這筆紀錄，可能已被刪除")
     return {"ok": True}
 
 
 @app.get("/api/skin-reports/current")
-def current_skin_report(user_id: str = "anonymous"):
+def current_skin_report(request: Request, user_id: str = "anonymous"):
     store = get_store()
+    user_id = _current_skin_user_id(request, user_id)
     try:
         elig = store.check_eligibility(user_id, min_days=5)
     except Exception as e:
@@ -1462,9 +1640,11 @@ class FrontendSkinRecord(BaseModel):
 
 
 @app.post("/api/skin-records/frontend")
-def create_skin_record_frontend(req: FrontendSkinRecord):
+def create_skin_record_frontend(req: FrontendSkinRecord, request: Request):
     """前端 SkinRecordPayload 直入口（欄位映射後走同一 save）"""
-    uid = req.user_id or req.session_id or "anonymous"
+    uid = _current_skin_user_id(
+        request, req.user_id or req.session_id or "anonymous"
+    )
     issue = _CONDITION_TO_ISSUE.get(req.conditions[0], req.conditions[0]) \
             if req.conditions else "stable"
     extra = "、".join(req.conditions[1:]) if len(req.conditions) > 1 else ""
@@ -1515,6 +1695,7 @@ CHECKIN_TIMEZONE = ZoneInfo(CHECKIN_TIMEZONE_NAME)
 def _resolve_checkin_uid(
     user_id: str = "anonymous",
     session_id: Optional[str] = None,
+    request: Optional[Request] = None,
 ) -> str:
     """
     目前相容既有前端：
@@ -1522,6 +1703,10 @@ def _resolve_checkin_uid(
     - 沒有 user_id 但有 session_id 就使用 session_id
     - 都沒有則 anonymous
     """
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        if request is None:
+            raise InvalidSessionError("請先登入")
+        return str(_require_auth_session(request)["user_id"])
     if user_id and user_id != "anonymous":
         return user_id
 
@@ -1536,6 +1721,12 @@ def _get_checkin_collection():
     沿用目前專案既有的 MongoDB router。
     不新增新的 DB connection。
     """
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        from database.postgres.repositories.checkin import (
+            postgres_daily_checkin_collection,
+        )
+
+        return postgres_daily_checkin_collection
     from database.cosmetic_db_router import db_router as db
 
     return db["daily_checkins"]
@@ -1903,6 +2094,7 @@ def _build_checkin_status(
 
 @app.get("/api/checkin/status")
 def get_daily_checkin_status(
+    request: Request,
     user_id: str = "anonymous",
     session_id: Optional[str] = None,
 ):
@@ -1919,6 +2111,7 @@ def get_daily_checkin_status(
     uid = _resolve_checkin_uid(
         user_id,
         session_id,
+        request,
     )
 
     try:
@@ -1939,6 +2132,7 @@ def get_daily_checkin_status(
 
 @app.post("/api/checkin")
 def daily_checkin(
+    request: Request,
     user_id: str = "anonymous",
     session_id: Optional[str] = None,
 ):
@@ -1956,6 +2150,7 @@ def daily_checkin(
     uid = _resolve_checkin_uid(
         user_id,
         session_id,
+        request,
     )
 
     try:
@@ -2186,6 +2381,7 @@ def daily_checkin(
 
 @app.get("/api/checkin/history")
 def get_daily_checkin_history(
+    request: Request,
     user_id: str = "anonymous",
     session_id: Optional[str] = None,
 ):
@@ -2199,6 +2395,7 @@ def get_daily_checkin_history(
     uid = _resolve_checkin_uid(
         user_id,
         session_id,
+        request,
     )
 
     try:
@@ -2287,72 +2484,14 @@ from api.profile_api import (
  )
 
 app.include_router(
-    create_profile_router(get_agent)
+    create_profile_router(get_agent, _require_auth_session)
 )
 
-class QuizSubmitRequest(BaseModel):
-    user_id: str
-    selected_answers: Dict[str, str]
-    session_id: Optional[str] = None
-    message_id: Optional[str] = None
-
-@app.get("/api/quiz/questions")
-def get_customer_quiz_questions():
-    """
-    提供消費人格 Quiz 題目給前端。
-    """
-
-    questions = get_quiz_questions()
-
-    return {
-        "ok": True,
-        "questions": questions,
-    }
-
-
-@app.post("/api/quiz/submit")
-def submit_customer_quiz(
-    payload: QuizSubmitRequest
-):
-    """
-    接收完整 Quiz 答案，
-    產生 Quiz 分析結果，
-    並寫入：
-
-    1. user_behavior_events
-    2. user_quiz_results
-    """
-
-    result = record_quiz_result(
-        user_id=payload.user_id,
-        selected_answers=payload.selected_answers,
-        session_id=payload.session_id,
-        message_id=payload.message_id,
+app.include_router(
+    create_quiz_router(
+        require_auth_session=_require_auth_session,
+        get_questions=get_quiz_questions,
+        record_result=record_quiz_result,
+        get_latest_result=get_latest_quiz_result,
     )
-
-    return result
-
-@app.get("/api/quiz/latest")
-def get_customer_latest_quiz(
-    user_id: str
-):
-    """
-    取得使用者最新一次消費人格測驗結果。
-
-    如果從未測驗：
-    has_completed = False
-    """
-
-    try:
-        return get_latest_quiz_result(
-            user_id=user_id
-        )
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=(
-                "取得 Quiz 結果失敗："
-                f"{error}"
-            ),
-        )
+)

@@ -1,3 +1,4 @@
+import os
 from typing import Optional
 
 from neo4j import GraphDatabase
@@ -5,12 +6,12 @@ from neo4j import GraphDatabase
 
 class ProfileRepository:
     def __init__(self):
-        # 使用與 KnowledgeSubAgent 相同的 Neo4j 連線方式
-        self.neo4j_uri = (
-            "neo4j+s://d0b78ab0.databases.neo4j.io"
-        )
-        self.neo4j_user = "neo4j"
-        self.neo4j_password = "REMOVED_EXPOSED_CREDENTIAL"
+        # Legacy compatibility only. Personal data uses PostgreSQL when
+        # AUTH_STORAGE_BACKEND=postgres; Neo4j credentials must never be
+        # embedded in source control.
+        self.neo4j_uri = os.environ["NEO4J_URI"]
+        self.neo4j_user = os.environ["NEO4J_USER"]
+        self.neo4j_password = os.environ["NEO4J_PASSWORD"]
 
         self.neo4j_driver = GraphDatabase.driver(
             self.neo4j_uri,
@@ -88,6 +89,9 @@ class ProfileRepository:
             u.skin_type = $skin_type,
             u.allergens = $allergens,
             u.customer_type = $customer_type,
+            u.wellness_status = $wellness_status,
+            u.period_start_date = $period_start_date,
+            u.period_end_date = $period_end_date,
             u.updated_at = datetime()
 
         RETURN {
@@ -100,7 +104,10 @@ class ProfileRepository:
             skinType: u.skin_type,
             allergens: u.allergens,
             otherAllergen: "",
-            customerType: u.customer_type
+            customerType: u.customer_type,
+            wellnessStatus: u.wellness_status,
+            periodStartDate: u.period_start_date,
+            periodEndDate: u.period_end_date
         } AS profile
         """
 
@@ -133,6 +140,18 @@ class ProfileRepository:
             "allergens": allergens,
             "customer_type": profile.get(
                 "customerType",
+                "",
+            ),
+            "wellness_status": profile.get(
+                "wellnessStatus",
+                "",
+            ),
+            "period_start_date": profile.get(
+                "periodStartDate",
+                "",
+            ),
+            "period_end_date": profile.get(
+                "periodEndDate",
                 "",
             ),
         }
@@ -180,6 +199,18 @@ class ProfileRepository:
             customerType: coalesce(
                 u.customer_type,
                 ""
+            ),
+            wellnessStatus: coalesce(
+                u.wellness_status,
+                ""
+            ),
+            periodStartDate: coalesce(
+                u.period_start_date,
+                ""
+            ),
+            periodEndDate: coalesce(
+                u.period_end_date,
+                ""
             )
         } AS profile
         """
@@ -194,6 +225,71 @@ class ProfileRepository:
             return None
 
         return dict(record["profile"])
+
+    def update_skin_profile(
+        self,
+        user_id: str,
+        skin_type: Optional[str] = None,
+        allergens: Optional[list[str]] = None,
+    ) -> dict:
+        """Partially update stable skin facts learned explicitly in chat."""
+        normalized_allergens = None
+        if allergens is not None:
+            normalized_allergens = list(
+                dict.fromkeys(
+                    item.strip()
+                    for item in allergens
+                    if isinstance(item, str) and item.strip()
+                )
+            )
+
+        query = """
+        MERGE (u:User {user_id: $user_id})
+        ON CREATE SET u.created_at = datetime()
+        SET
+            u.skin_type = CASE
+                WHEN $set_skin_type THEN $skin_type
+                ELSE u.skin_type
+            END,
+            u.allergens = CASE
+                WHEN $set_allergens THEN $allergens
+                ELSE u.allergens
+            END,
+            u.updated_at = datetime()
+        """
+
+        with self.neo4j_driver.session() as session:
+            session.run(
+                query,
+                user_id=user_id,
+                set_skin_type=skin_type is not None,
+                skin_type=skin_type or "",
+                set_allergens=allergens is not None,
+                allergens=normalized_allergens or [],
+            ).consume()
+
+        return self.get_profile(user_id=user_id) or {}
+
+    def update_customer_type(
+        self,
+        user_id: str,
+        customer_type: str,
+    ) -> dict:
+        """Mirror the latest completed customer quiz into the member profile."""
+        query = """
+        MERGE (u:User {user_id: $user_id})
+        ON CREATE SET u.created_at = datetime()
+        SET
+            u.customer_type = $customer_type,
+            u.updated_at = datetime()
+        """
+        with self.neo4j_driver.session() as session:
+            session.run(
+                query,
+                user_id=user_id,
+                customer_type=str(customer_type or "").strip(),
+            ).consume()
+        return self.get_profile(user_id=user_id) or {}
 
     def close(self) -> None:
         """關閉 Neo4j driver。"""

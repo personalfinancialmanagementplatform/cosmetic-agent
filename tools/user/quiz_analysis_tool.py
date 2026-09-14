@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import os
 from uuid import uuid4
 
 from database.cosmetic_db_router import db_router as db
@@ -676,6 +677,18 @@ def record_quiz_result(
         selected_answers
     )
 
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        from database.postgres.repositories.quiz import postgres_quiz_repository
+
+        return postgres_quiz_repository.record(
+            user_id=user_id,
+            quiz_version=QUIZ_VERSION,
+            selected_answers=selected_answers,
+            quiz_result=quiz_result,
+            session_id=session_id,
+            message_id=message_id,
+        )
+
     behavior_event = (
         build_quiz_behavior_event(
             user_id=user_id,
@@ -779,6 +792,11 @@ def get_latest_quiz_result(
         raise ValueError(
             "user_id 不可為空"
         )
+
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        from database.postgres.repositories.quiz import postgres_quiz_repository
+
+        return postgres_quiz_repository.latest(user_id=user_id)
 
     document = db[
         "user_quiz_results"
