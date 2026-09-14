@@ -653,6 +653,25 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 # ──────────────────────────────────────────
 
 
+
+def _clean_internal_user_message(value: str) -> str:
+    """
+    移除只供 Root Agent 分流使用的內部標記。
+    這個標記不能寫入 GetZep、對話標題或前端紀錄。
+    """
+    message = str(value or "").strip()
+
+    internal_prefixes = (
+        "__knowledge_consult__:",
+    )
+
+    for prefix in internal_prefixes:
+        if message.startswith(prefix):
+            return message[len(prefix):].strip()
+
+    return message
+
+
 class RootAgentOrchestrator:
 
 
@@ -1421,7 +1440,7 @@ class RootAgentOrchestrator:
             title_updated = bool(
                 self.title_service.maybe_title_conversation(
                     adapter=self.memory,
-                    first_message=user_input,
+                    first_message=_clean_internal_user_message(user_input),
                 )
             )
         except Exception as e:
@@ -1443,7 +1462,7 @@ class RootAgentOrchestrator:
 
         try:
             self._turn_memory = self.memory_service.begin_turn(
-                user_message=user_input,
+                user_message=_clean_internal_user_message(user_input),
                 profile_summary=self.memory.to_summary(),
             )
         except Exception as e:
