@@ -10,15 +10,19 @@ import {
   useRouter,
 } from "next/navigation";
 
+import Image from "next/image";
+
 import {
   PageHeader,
 } from "@/components/PageHeader";
 
 import {
+  getDailyContents,
   getCheckinStatus,
   getOrCreateCheckinUserId,
   submitDailyCheckin,
   type CheckinStatus,
+  type DailyContentsResponse,
 } from "@/lib/checkin-api";
 
 import {
@@ -51,6 +55,35 @@ const BEAUTY_UNLOCK_DAY = 5;
 
 const DOCTOR_UNLOCK_DAY = 7;
 
+const TESTING_UNLOCK_ALL =
+  process.env
+    .NEXT_PUBLIC_TESTING_UNLOCK_ALL !==
+  "0";
+
+const FALLBACK_DAILY_CONTENTS:
+DailyContentsResponse["contents"] = {
+  beauty_tip: {
+    id: "fallback-beauty-tip",
+    content_type: "beauty_tip",
+    title: "保養不是步驟越多越好，而是越適合自己越好。",
+    summary: "從清潔、保濕與防曬開始，建立能長期維持的基礎習慣。",
+    source_name: null,
+    source_url: null,
+    source_published_at: null,
+    published_at: null,
+  },
+  dermatologist_faq: {
+    id: "fallback-dermatologist-faq",
+    content_type: "dermatologist_faq",
+    title: "最近有肌膚問題嗎？先記錄症狀與持續時間。",
+    summary: "點擊後可進入膚況諮詢，整理部位、程度與目前使用產品。",
+    source_name: null,
+    source_url: null,
+    source_published_at: null,
+    published_at: null,
+  },
+};
+
 
 type ToastState = {
   visible: boolean;
@@ -65,44 +98,13 @@ type ToastState = {
 
 function BeautyCompactIcon() {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      className="reward-svg"
-    >
-      <path
-        d="M17 28c0-8.5 6.9-15.4 15.4-15.4S47.8 19.5 47.8 28 40.9 43.4 32.4 43.4 17 36.5 17 28Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-      />
-
-      <path
-        d="M13.5 45.5c8.3-6.5 28.1-7 37.2-.8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M18.2 48.8c8.8 3.1 19.3 3 28.2-.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M49 14l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8L49 14Z"
-        fill="currentColor"
-      />
-
-      <path
-        d="M13 18l1.2 2.9 2.9 1.2-2.9 1.2-1.2 2.9-1.2-2.9-2.9-1.2 2.9-1.2L13 18Z"
-        fill="currentColor"
-      />
-    </svg>
+    <Image
+      src="/daily-icons/woman.png"
+      alt=""
+      width={512}
+      height={512}
+      className="reward-icon-image beauty-icon-image"
+    />
   );
 }
 
@@ -113,31 +115,13 @@ function BeautyCompactIcon() {
 
 function DoctorHeartIcon() {
   return (
-    <svg
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      className="reward-svg"
-    >
-      <path
-        d="M32 51.6 14.2 35.7C5.9 28.3 10.5 14.2 21.7 14.2c5.1 0 8.1 2.8 10.3 6.1 2.2-3.3 5.2-6.1 10.3-6.1 11.2 0 15.8 14.1 7.5 21.5L32 51.6Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinejoin="round"
-      />
-
-      <path
-        d="M32 24v16M24 32h16"
-        stroke="currentColor"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M51 12l1.4 3.5 3.5 1.4-3.5 1.4L51 21.8l-1.4-3.5-3.5-1.4 3.5-1.4L51 12Z"
-        fill="currentColor"
-      />
-    </svg>
+    <Image
+      src="/daily-icons/medical-team.png"
+      alt=""
+      width={512}
+      height={512}
+      className="reward-icon-image doctor-icon-image"
+    />
   );
 }
 
@@ -187,6 +171,14 @@ export default function DailyCheckinPage() {
     setSyncUnavailable,
   ] =
     useState(false);
+
+
+  const [
+    dailyContents,
+    setDailyContents,
+  ] = useState<DailyContentsResponse["contents"]>(
+    FALLBACK_DAILY_CONTENTS,
+  );
 
 
   const [
@@ -405,6 +397,32 @@ export default function DailyCheckinPage() {
 
 
   /* =======================================================
+     每日內容：只使用 PostgreSQL 已審核發布資料
+     ======================================================= */
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getDailyContents()
+      .then((result) => {
+        if (!cancelled && result.ok) {
+          setDailyContents(result.contents);
+        }
+      })
+      .catch((error) => {
+        console.error(
+          "Failed to load reviewed daily content:",
+          error,
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+
+  /* =======================================================
      Derived State
      ======================================================= */
 
@@ -439,15 +457,21 @@ export default function DailyCheckinPage() {
 
 
   const beautyUnlocked =
-    status
-      ?.beauty_unlocked
-      ?? false;
+    TESTING_UNLOCK_ALL ||
+    (
+      status
+        ?.beauty_unlocked
+        ?? false
+    );
 
 
   const doctorUnlocked =
-    status
-      ?.doctor_unlocked
-      ?? false;
+    TESTING_UNLOCK_ALL ||
+    (
+      status
+        ?.doctor_unlocked
+        ?? false
+    );
 
 
   const beautyRemaining =
@@ -822,13 +846,12 @@ export default function DailyCheckinPage() {
 
 
             <h2>
-              保養不是步驟越多越好，而是越適合自己越好。
+              {dailyContents.beauty_tip.title}
             </h2>
 
 
             <p>
-              從清潔、保濕與防曬開始，
-              建立能長期維持的基礎習慣。
+              {dailyContents.beauty_tip.summary}
             </p>
 
           </div>
@@ -973,13 +996,12 @@ export default function DailyCheckinPage() {
 
 
             <h2>
-              最近有肌膚問題嗎？先記錄症狀與持續時間。
+              {dailyContents.dermatologist_faq.title}
             </h2>
 
 
             <p>
-              點擊後可進入膚況諮詢，
-              整理部位、程度與目前使用產品。
+              {dailyContents.dermatologist_faq.summary}
             </p>
 
           </div>

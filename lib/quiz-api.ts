@@ -1,6 +1,10 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://localhost:8010";
+import { API_ORIGIN } from "@/lib/api-origin";
+
+const API_BASE = API_ORIGIN;
+
+function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  return fetch(input, { ...init, credentials: "include" });
+}
 
 
 /* =========================================================
@@ -140,7 +144,7 @@ async function getErrorMessage(
 export async function getQuizQuestions():
 Promise<QuizQuestion[]> {
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/quiz/questions`,
       {
         method:
@@ -236,7 +240,7 @@ export async function submitQuiz(
   messageId?: string,
 ): Promise<QuizSubmitResponse> {
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/quiz/submit`,
       {
         method:
@@ -314,7 +318,7 @@ export async function getLatestQuizResult(
 
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/quiz/latest?${params.toString()}`,
       {
         method:

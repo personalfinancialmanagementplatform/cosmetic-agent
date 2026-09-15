@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./mobile-overrides.css";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {

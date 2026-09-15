@@ -1,0 +1,557 @@
+/* =========================================================
+   BLINK AI 手機版指定修正
+
+   此檔案必須在 globals.css 後面載入。
+
+   僅處理：
+   1. 側邊欄頂部 BEAUTY MENU
+   2. 首頁標題
+   3. 首頁三張功能卡
+   4. 首頁上／中／下平均分布
+   5. iPhone 生日欄位寬度
+========================================================= */
+
+/* =========================================================
+   生日欄位
+
+   iPhone Safari 的原生 date input 可能帶有自己的
+   最小寬度，因此需要單獨處理。
+========================================================= */
+
+.profile-page
+.form-grid
+input[type="date"] {
+  display: block;
+
+  width: 100% !important;
+  width: -webkit-fill-available !important;
+
+  min-width: 0 !important;
+  max-width: 100% !important;
+
+  inline-size: 100% !important;
+  min-inline-size: 0 !important;
+  max-inline-size: 100% !important;
+
+  height: 48px;
+  min-height: 48px;
+
+  padding:
+    0
+    15px;
+
+  box-sizing:
+    border-box !important;
+
+  overflow: hidden;
+
+  color:
+    var(--coffee-800);
+
+  -webkit-text-fill-color:
+    var(--coffee-800);
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.86
+    );
+
+  -webkit-appearance:
+    none !important;
+
+  appearance:
+    none !important;
+}
+
+.profile-page
+.form-grid
+input[type="date"]
+::-webkit-date-and-time-value {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  margin: 0;
+
+  color:
+    var(--coffee-800);
+
+  -webkit-text-fill-color:
+    var(--coffee-800);
+
+  text-align: left;
+}
+
+.profile-page
+.form-grid
+input[type="date"]
+::-webkit-calendar-picker-indicator {
+  flex: 0 0 auto;
+
+  margin-left: auto;
+
+  opacity: 0.7;
+
+  cursor: pointer;
+}
+
+/* =========================================================
+   手機版
+========================================================= */
+
+@media (max-width: 790px) {
+  /* -------------------------------------------------------
+     1. 隱藏側邊欄左上角 BEAUTY MENU
+  ------------------------------------------------------- */
+
+  .mobile-sidebar-heading {
+    justify-content:
+      flex-end !important;
+  }
+
+  .mobile-sidebar-heading
+  > span {
+    display:
+      none !important;
+  }
+
+  /* -------------------------------------------------------
+     2. 首頁整體改成上／中／下三列
+
+     上：Hero
+     中：功能卡
+     下：輸入框
+  ------------------------------------------------------- */
+
+  .home-page {
+    width: 100%;
+
+    min-height:
+      calc(
+        100dvh
+        - 64px
+        - env(
+          safe-area-inset-top
+        )
+        - 59px
+      );
+
+    display:
+      grid !important;
+
+    grid-template-rows:
+      auto
+      auto
+      auto;
+
+    align-content:
+      space-between;
+
+    gap: 24px;
+  }
+
+  /* -------------------------------------------------------
+     3. 首頁標題縮小並靠左
+  ------------------------------------------------------- */
+
+  .home-page
+  .home-hero {
+    width: 100%;
+    min-height:
+      176px !important;
+
+    margin: 0 !important;
+
+    padding:
+      27px
+      20px
+      25px !important;
+
+    text-align:
+      left !important;
+  }
+
+  .home-page
+  .hero-copy {
+    width: 100%;
+    min-width: 0;
+
+    text-align:
+      left !important;
+  }
+
+  .home-page
+  .retro-kicker {
+    padding:
+      6px
+      12px;
+
+    font-size: 9px;
+
+    letter-spacing:
+      1.35px;
+  }
+
+  .home-page
+  .home-main-title,
+  .home-page
+  .hero-copy
+  h1 {
+    width: 100%;
+    max-width: 100%;
+
+    margin:
+      18px
+      0
+      0 !important;
+
+    font-size:
+      clamp(
+        21px,
+        6.1vw,
+        28px
+      ) !important;
+
+    line-height:
+      1.24 !important;
+
+    letter-spacing:
+      -0.65px !important;
+
+    text-align:
+      left !important;
+
+    white-space:
+      normal !important;
+
+    word-break:
+      normal !important;
+
+    overflow-wrap:
+      anywhere !important;
+  }
+
+  .home-page
+  .home-main-title
+  em,
+  .home-page
+  .hero-copy
+  h1
+  em {
+    white-space:
+      nowrap;
+  }
+
+  .home-page
+  .hero-sparkles {
+    left: 19px;
+    bottom: 13px;
+
+    font-size: 12px;
+
+    letter-spacing:
+      8px;
+  }
+
+  /* -------------------------------------------------------
+     4. 三張功能卡維持一排並置於畫面中間
+  ------------------------------------------------------- */
+
+  .home-page
+  .feature-grid {
+    width: 100%;
+
+    margin:
+      0 !important;
+
+    display:
+      grid !important;
+
+    grid-template-columns:
+      repeat(
+        3,
+        minmax(
+          0,
+          1fr
+        )
+      ) !important;
+
+    align-self: center;
+
+    gap:
+      9px !important;
+  }
+
+  .home-page
+  .feature-card {
+    width: 100%;
+    min-width: 0;
+
+    min-height:
+      160px !important;
+
+    padding:
+      31px
+      6px
+      13px !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    overflow: hidden;
+
+    text-align: center;
+
+    border-width: 2px;
+
+    outline-width:
+      1.5px;
+
+    border-radius:
+      18px;
+  }
+
+  .home-page
+  .feature-card::after {
+    inset: 6px;
+
+    border-width:
+      1px;
+
+    border-radius:
+      13px;
+  }
+
+  .home-page
+  .card-sticker {
+    top: 9px;
+    left: 9px;
+
+    padding:
+      4px
+      6px;
+
+    border-radius:
+      8px;
+
+    font-size:
+      7px;
+
+    letter-spacing:
+      0.65px;
+  }
+
+  .home-page
+  .card-bow {
+    top: 7px;
+    right: 8px;
+
+    font-size:
+      15px;
+  }
+
+  .home-page
+  .feature-icon {
+    width: 43px;
+    height: 43px;
+
+    flex:
+      0
+      0
+      43px;
+
+    margin:
+      8px
+      auto
+      10px;
+
+    border-width:
+      2px;
+
+    border-radius:
+      14px;
+
+    box-shadow:
+      0 4px 0
+      var(--lavender-300),
+      inset
+      0 2px 0
+      rgba(
+        255,
+        255,
+        255,
+        0.8
+      );
+  }
+
+  .home-page
+  .feature-icon
+  svg {
+    width: 21px;
+  }
+
+  .home-page
+  .feature-card
+  h2 {
+    min-width: 0;
+
+    margin: 0;
+
+    font-size: 14px;
+
+    line-height:
+      1.25;
+
+    white-space:
+      nowrap;
+  }
+
+  /*
+   * 手機三欄空間有限，
+   * 隱藏說明文字以保持操作清楚。
+   */
+  .home-page
+  .feature-card
+  p {
+    display: none;
+  }
+
+  .home-page
+  .feature-action {
+    margin-top: auto;
+
+    padding-top:
+      11px;
+
+    gap: 3px;
+
+    font-size:
+      10px;
+
+    line-height: 1;
+
+    white-space:
+      nowrap;
+  }
+
+  .home-page
+  .feature-action
+  svg {
+    width: 11px;
+  }
+
+  /* -------------------------------------------------------
+     5. 首頁輸入框固定在內容區域最底部
+  ------------------------------------------------------- */
+
+  .home-page
+  .composer-panel {
+    width: 100%;
+
+    margin:
+      0 !important;
+
+    align-self:
+      end;
+
+    box-sizing:
+      border-box;
+  }
+
+  /* -------------------------------------------------------
+     6. 手機生日欄位
+
+     只影響 date input，
+     不修改整張 profile-section，
+     不裁切基本資訊或肌膚資訊標籤。
+  ------------------------------------------------------- */
+
+  .profile-page
+  .form-grid
+  input[type="date"] {
+    display: block;
+
+    width:
+      100% !important;
+
+    width:
+      -webkit-fill-available !important;
+
+    min-width:
+      0 !important;
+
+    max-width:
+      100% !important;
+
+    inline-size:
+      100% !important;
+
+    min-inline-size:
+      0 !important;
+
+    max-inline-size:
+      100% !important;
+
+    height: 48px;
+
+    padding:
+      0
+      15px;
+
+    box-sizing:
+      border-box !important;
+
+    overflow:
+      hidden;
+
+    -webkit-appearance:
+      none !important;
+
+    appearance:
+      none !important;
+  }
+}
+
+/* =========================================================
+   較小尺寸手機
+========================================================= */
+
+@media (max-width: 390px) {
+  .home-page {
+    gap: 18px;
+  }
+
+  .home-page
+  .feature-grid {
+    gap:
+      7px !important;
+  }
+
+  .home-page
+  .feature-card {
+    min-height:
+      154px !important;
+
+    padding-inline:
+      4px !important;
+  }
+
+  .home-page
+  .feature-card
+  h2 {
+    font-size:
+      13px;
+  }
+
+  .home-page
+  .feature-action {
+    font-size:
+      9px;
+  }
+}

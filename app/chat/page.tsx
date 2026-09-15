@@ -229,6 +229,9 @@ const INTERNAL_USER_MESSAGES =
     "cycle_skin_tracking",
   ]);
 
+const SKIN_RECORD_ENTRY_PROMPT =
+  "嗨～一起看看今天的肌膚在說什麼吧 ♡ 最近有哪個變化讓你特別在意？你可以直接說完整一點，例如「這兩天下巴冒了幾顆痘，摸起來有點痛」。";
+
 
 function isVisibleChatMessage(
   message: ChatMessage,
@@ -238,6 +241,52 @@ function isVisibleChatMessage(
     INTERNAL_USER_MESSAGES.has(
       message.content.trim(),
     )
+  );
+}
+
+
+function dedupeConsecutiveMessages(
+  messages: ChatMessage[],
+): ChatMessage[] {
+  let skinRecordEntrySeen =
+    false;
+
+  return messages.filter(
+    (
+      message,
+      index,
+      allMessages,
+    ) => {
+      if (
+        message.role ===
+          "assistant" &&
+        message.content.trim() ===
+          SKIN_RECORD_ENTRY_PROMPT
+      ) {
+        if (
+          skinRecordEntrySeen
+        ) {
+          return false;
+        }
+
+        skinRecordEntrySeen =
+          true;
+      }
+
+      if (index === 0) {
+        return true;
+      }
+
+      const previous =
+        allMessages[index - 1];
+
+      return !(
+        previous.role ===
+          message.role &&
+        previous.content.trim() ===
+          message.content.trim()
+      );
+    },
   );
 }
 
@@ -297,14 +346,12 @@ function ChatPageContent() {
    * 使用 default，保留舊資料相容性。
    */
 
-  const conversationId =
-    (
-      searchParams.get(
-        "conversation_id",
-      )
-      || "default"
-    ).trim()
-    || "default";
+  const newConversationRequested =
+    searchParams.get("new") === "1";
+
+  const conversationId = newConversationRequested
+    ? ""
+    : (searchParams.get("conversation_id") || "default").trim() || "default";
 
 
   /* =======================================================
@@ -543,10 +590,9 @@ function ChatPageContent() {
     );
 
 
-  const autoSent =
-    useRef(
-      false,
-    );
+  const autoSent = useRef(false);
+  const newConversationStarted = useRef(false);
+  const messageAreaRef = useRef<HTMLDivElement | null>(null);
 
 
   const initialMessage =
@@ -564,6 +610,31 @@ function ChatPageContent() {
      localStorage：
      備援來源
   ======================================================= */
+
+  useEffect(() => {
+    if (
+      !newConversationRequested ||
+      !userId ||
+      newConversationStarted.current
+    ) {
+      return;
+    }
+
+    newConversationStarted.current = true;
+
+    void createConversation(userId)
+      .then((conversation) => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("new");
+        params.set("conversation_id", conversation.conversation_id);
+        window.dispatchEvent(new Event("blink-conversations-updated"));
+        router.replace("/chat?" + params.toString());
+      })
+      .catch((error) => {
+        newConversationStarted.current = false;
+        console.error("Create homepage conversation failed:", error);
+      });
+  }, [newConversationRequested, router, searchParams, userId]);
 
   useEffect(() => {
     let cancelled =
@@ -618,7 +689,7 @@ function ChatPageContent() {
 
     async function loadHistory() {
       if (
-        !userId
+        !userId || !conversationId
       ) {
         setLoadedConversationId(
           conversationId,
@@ -645,7 +716,8 @@ function ChatPageContent() {
 
 
         restored =
-          remote.filter(
+          dedupeConsecutiveMessages(
+            remote.filter(
             (
               message,
             ) =>
@@ -658,6 +730,7 @@ function ChatPageContent() {
               isVisibleChatMessage(
                 message,
               ),
+            ),
           );
       } catch (
         error
@@ -699,7 +772,8 @@ function ChatPageContent() {
             )
           ) {
             restored =
-              parsed.filter(
+              dedupeConsecutiveMessages(
+                parsed.filter(
                 (
                   message,
                 ) =>
@@ -708,6 +782,7 @@ function ChatPageContent() {
                   isVisibleChatMessage(
                     message,
                   ),
+                ),
               );
           }
         } catch (
@@ -734,6 +809,7 @@ function ChatPageContent() {
         }
 
 
+      setLoadedConversationId(conversationId);
         setHistoryLoaded(
           true,
         );
@@ -754,6 +830,31 @@ function ChatPageContent() {
     conversationId,
     initialGreeting,
   ]);
+
+  useEffect(() => {
+    if (
+      !historyLoaded ||
+      loadedConversationId !== conversationId ||
+      !messageAreaRef.current
+    ) {
+      return;
+    }
+
+    const scrollToLatest = () => {
+      const area = messageAreaRef.current;
+      if (area) area.scrollTop = area.scrollHeight;
+    };
+
+    const frame = window.requestAnimationFrame(scrollToLatest);
+    const shortDelay = window.setTimeout(scrollToLatest, 120);
+    const layoutDelay = window.setTimeout(scrollToLatest, 450);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(shortDelay);
+      window.clearTimeout(layoutDelay);
+    };
+  }, [conversationId, historyLoaded, loadedConversationId, messages.length]);
 
 
   /* =======================================================
@@ -836,9 +937,11 @@ function ChatPageContent() {
       (
         current,
       ) => {
-        const next = [
-          ...current,
-        ];
+        const next = showUserMessage
+          ? [...current]
+          : current.filter(
+              (message) => message.id !== "initial-greeting",
+            );
 
 
         if (
@@ -1088,6 +1191,21 @@ function ChatPageContent() {
     }
 
 
+    const opensSkinReport =
+      value === "open_skin_report" ||
+      value === "我要看膚況分析表" ||
+      value === "我要看膚況分析報告";
+
+
+    if (opensSkinReport) {
+      router.push(
+        "/skin-report",
+      );
+
+      return;
+    }
+
+
     setMessages(
       (
         current,
@@ -1326,7 +1444,9 @@ function ChatPageContent() {
 
   useEffect(() => {
     if (
-      !historyLoaded
+      !historyLoaded ||
+      newConversationRequested ||
+      !conversationId
     ) {
       return;
     }
@@ -1405,7 +1525,9 @@ function ChatPageContent() {
      */
 
     if (
-      !historyLoaded
+      !historyLoaded ||
+      newConversationRequested ||
+      !conversationId
     ) {
       return;
     }
@@ -1435,7 +1557,10 @@ function ChatPageContent() {
 
     if (
       entryMessage &&
-      !autoSent.current
+      !autoSent.current &&
+      messages.length === 1 &&
+      messages[0]?.id ===
+        "initial-greeting"
     ) {
       autoSent.current =
         true;
@@ -1454,6 +1579,9 @@ function ChatPageContent() {
     flow,
     initialMessage,
     historyLoaded,
+    messages,
+    newConversationRequested,
+    conversationId,
   ]);
 
 
@@ -1681,7 +1809,7 @@ function ChatPageContent() {
             Message Area
         ========================== */}
 
-        <div className="chat-message-area">
+        <div className="chat-message-area" ref={messageAreaRef}>
 
           {messages.map(
             (
@@ -1970,7 +2098,7 @@ function ChatPageContent() {
                       >
 
                         <p className="quick-replies__hint">
-                          可複選，選完後再送出
+                          可以選不只一個，也可以直接在下方用自己的話描述
                         </p>
 
 
@@ -2034,7 +2162,7 @@ function ChatPageContent() {
                             )
                           }
                         >
-                          送出已選部位（{
+                          就記這些部位（{
                             (
                               quickReplySelections[
                                 message.id

@@ -73,3 +73,22 @@ export interface SkinReportResponse {
   report: SkinReportData | null;
   records: SkinTrackingRecord[];
 }
+
+
+export interface SkinRecommendationProduct {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  price: number | null;
+  ingredients: string[];
+  reason: string;
+  is_partner: boolean;
+}
+
+export interface SkinRecommendationsResponse {
+  basis: string;
+  products: SkinRecommendationProduct[];
+  excluded_ingredients: string[];
+  message: string;
+}

@@ -7,12 +7,12 @@ import {
 
 import {
   useRouter,
-  useSearchParams,
 } from "next/navigation";
 
 import {
   writeLocal,
 } from "@/lib/storage";
+import { API_ORIGIN } from "@/lib/api-origin";
 
 
 /* =========================================================
@@ -37,141 +37,68 @@ function LineLoginSuccessContent() {
   const router =
     useRouter();
 
-  const searchParams =
-    useSearchParams();
-
 
   /* =======================================================
      Save Login Identity
   ======================================================= */
 
   useEffect(() => {
-    /*
-     * 後端 LINE callback 成功後，
-     * 目前會導向：
-     *
-     * /login/line-success
-     * ?user_id=user_xxx
-     * &display_name=LINE名稱
-     */
+    let cancelled = false;
 
-    const userId =
-      searchParams
-        .get(
-          "user_id",
-        )
-        ?.trim() ??
-      "";
+    async function completeLogin() {
+      try {
+        const response = await fetch(
+          API_ORIGIN + "/api/auth/session",
+          {
+            credentials: "include",
+            cache: "no-store",
+          },
+        );
 
+        if (!response.ok) {
+          throw new Error("Session validation failed");
+        }
 
-    const displayName =
-      searchParams
-        .get(
-          "display_name",
-        )
-        ?.trim() ??
-      "";
+        const payload = (await response.json()) as {
+          account?: {
+            user_id?: string;
+            username?: string;
+            display_name?: string;
+            email?: string;
+          };
+        };
+        const account = payload.account ?? (payload as NonNullable<typeof payload.account>);
+        const userId = account?.user_id?.trim() ?? "";
 
+        if (!account || !userId) {
+          throw new Error("Session user is missing");
+        }
+        if (cancelled) return;
 
-    /* =====================================================
-       沒有 user_id
-
-       表示 LINE Login 流程不完整，
-       不建立登入狀態。
-    ===================================================== */
-
-    if (
-      !userId
-    ) {
-      router.replace(
-        "/login",
-      );
-
-      return;
+        writeLocal(USER_ID_KEY, userId);
+        writeLocal(
+          DISPLAY_NAME_KEY,
+          account.display_name?.trim() ||
+            account.username?.trim() ||
+            "LINE user",
+        );
+        writeLocal(AUTH_PROVIDER_KEY, "line");
+        window.dispatchEvent(
+          new Event("blink-auth-updated"),
+        );
+        router.replace("/");
+      } catch {
+        if (!cancelled) {
+          router.replace("/login");
+        }
+      }
     }
 
-
-    /* =====================================================
-       1. 儲存正式 BLINK user_id
-
-       Chat
-       Check-in
-       CustomerQuiz
-       Profile Quiz
-
-       之後都會優先使用這個 ID。
-    ===================================================== */
-
-    writeLocal(
-      USER_ID_KEY,
-      userId,
-    );
-
-
-    /* =====================================================
-       2. 儲存 LINE 顯示名稱
-
-       LINE callback 已經透過
-       LINE Profile API 取得 displayName。
-
-       如果 LINE 沒有回傳名稱，
-       使用簡單 fallback，
-       避免保留上一個登入者的名稱。
-    ===================================================== */
-
-    writeLocal(
-      DISPLAY_NAME_KEY,
-      displayName ||
-        "LINE 使用者",
-    );
-
-
-    /* =====================================================
-       3. 儲存登入來源
-
-       之後 AppShell / Profile
-       可以判斷：
-
-       line
-       google
-       email
-    ===================================================== */
-
-    writeLocal(
-      AUTH_PROVIDER_KEY,
-      "line",
-    );
-
-
-    /* =====================================================
-       4. 通知目前頁面上的元件
-
-       如果未來 Login Success
-       不立即跳頁，
-       AppShell 也可以監聽這個事件
-       即時刷新登入狀態。
-    ===================================================== */
-
-    window.dispatchEvent(
-      new Event(
-        "blink-auth-updated",
-      ),
-    );
-
-
-    /* =====================================================
-       5. LINE 登入完成
-
-       回 BLINK AI 首頁。
-    ===================================================== */
-
-    router.replace(
-      "/",
-    );
-  }, [
-    router,
-    searchParams,
-  ]);
+    void completeLogin();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
 
   /* =======================================================

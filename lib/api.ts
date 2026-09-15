@@ -1,6 +1,10 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://localhost:8010";
+import { API_ORIGIN } from "@/lib/api-origin";
+
+const API_BASE = API_ORIGIN;
+
+function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  return fetch(input, { ...init, credentials: "include" });
+}
 
 
 /* =========================================================
@@ -115,7 +119,7 @@ export type LatestQuizResponse = {
 export async function getQuizQuestions(): Promise<
   QuizQuestion[]
 > {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE}/api/quiz/questions`,
     {
       method: "GET",
@@ -201,7 +205,7 @@ export async function submitQuiz(
   sessionId?: string,
   messageId?: string
 ): Promise<QuizSubmitResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE}/api/quiz/submit`,
     {
       method: "POST",
@@ -259,7 +263,7 @@ export async function submitQuiz(
 export async function getLatestQuizResult(
   userId: string
 ): Promise<LatestQuizResponse> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE}/api/quiz/latest?user_id=${encodeURIComponent(
       userId
     )}`,
@@ -341,7 +345,7 @@ export async function listConversations(
     });
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/conversations?${params.toString()}`,
       {
         method:
@@ -420,7 +424,7 @@ export async function createConversation(
   }
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/conversations`,
       {
         method:
@@ -518,7 +522,7 @@ export async function deleteConversation(
     });
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/conversations/${
         encodeURIComponent(
           normalizedConversationId,
@@ -575,7 +579,7 @@ export async function getChatHistory(
     });
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/chat/history?${params.toString()}`,
       {
         method:
@@ -663,11 +667,12 @@ export async function sendRootMessage(
   }
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/chat/message`,
       {
         method:
           "POST",
+      keepalive: true,
 
         headers: {
           "Content-Type":
@@ -713,9 +718,13 @@ export async function sendRootMessage(
     );
   }
 
-  return (
-    await response.json()
-  ) as RootAgentResponse;
+  const data = (await response.json()) as RootAgentResponse;
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("blink-conversations-updated"));
+  }
+
+  return data;
 }
 
 
@@ -745,7 +754,7 @@ export async function clearSession(
     });
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE}/api/v1/session/clear?${params.toString()}`,
       {
         method:
@@ -768,19 +777,81 @@ export async function clearSession(
 }
 
 
-export async function saveProfile(profile: ProfileForm, token?: string): Promise<void> {
-  if (USE_MOCK) { await new Promise((r) => setTimeout(r, 280)); return; }
-  const response = await fetch(`${API_BASE}/api/user/profile`, {
+export async function saveProfile(
+  profile: ProfileForm,
+  userId: string,
+  token?: string,
+): Promise<void> {
+  if (!userId.trim()) {
+    throw new Error("Profile save failed: missing user id");
+  }
+
+  if (USE_MOCK) {
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    return;
+  }
+
+  const response = await apiFetch(`${API_BASE}/api/user/profile`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(profile),
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      ...profile,
+      birthday: profile.birthday || undefined,
+      user_id: userId.trim(),
+    }),
   });
-  if (!response.ok) throw new Error(`Profile save failed: ${response.status}`);
+
+  if (!response.ok) {
+    let message = `儲存基本資料失敗 (${response.status})`;
+    try {
+      const data = (await response.json()) as { detail?: string };
+      message = data.detail || message;
+    } catch {
+      // Keep the status-based message when the response is not JSON.
+    }
+    throw new Error(message);
+  }
+}
+
+export async function getProfile(
+  userId: string,
+): Promise<Partial<ProfileForm>> {
+  if (!userId.trim()) {
+    throw new Error("無法讀取基本資料：缺少會員識別碼");
+  }
+
+  const response = await apiFetch(
+    `${API_BASE}/api/v1/profile?user_id=${encodeURIComponent(userId.trim())}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    let message = `讀取基本資料失敗 (${response.status})`;
+    try {
+      const data = (await response.json()) as { detail?: string };
+      message = data.detail || message;
+    } catch {
+      // Keep the status-based message when the response is not JSON.
+    }
+    throw new Error(message);
+  }
+
+  const data = (await response.json()) as {
+    ok?: boolean;
+    profile?: Partial<ProfileForm>;
+  };
+  return data.profile || {};
 }
 
 export async function submitDailyCheckin(token?: string): Promise<{ points: number }> {
   if (USE_MOCK) { await new Promise((r) => setTimeout(r, 260)); return { points: 10 }; }
-  const response = await fetch(`${API_BASE}/api/checkin`, {
+  const response = await apiFetch(`${API_BASE}/api/checkin`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
@@ -790,7 +861,7 @@ export async function submitDailyCheckin(token?: string): Promise<{ points: numb
 
 export async function saveSkinRecord(payload: SkinRecordPayload, token?: string): Promise<void> {
   if (USE_MOCK) { await new Promise((r) => setTimeout(r, 360)); return; }
-  const response = await fetch(`${API_BASE}/api/skin-records/frontend`, {
+  const response = await apiFetch(`${API_BASE}/api/skin-records/frontend`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(payload),

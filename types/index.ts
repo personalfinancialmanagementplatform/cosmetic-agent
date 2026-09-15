@@ -58,6 +58,9 @@ export interface ProfileForm {
   allergens: string[];
   otherAllergen: string;
   customerType: string;
+  wellnessStatus: string;
+  periodStartDate: string;
+  periodEndDate: string;
 }
 
 export interface SkinRecordPayload {

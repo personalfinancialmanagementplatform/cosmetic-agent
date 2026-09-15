@@ -1,4 +1,5 @@
 export type ChatFlow =
+  | "auto"
   | "product_search"
   | "skin_record"
   | "skin_consult"
@@ -14,6 +15,13 @@ export const CHAT_FLOW_CONFIG: Record<
   ChatFlow,
   ChatFlowConfig
 > = {
+  auto: {
+    assistantName: "BLINK AI",
+    greeting:
+      "嗨～你可以直接告訴我想找產品、比較商品、詢問成分，或分享使用感受。",
+    inputPlaceholder:
+      "直接輸入任何保養相關問題...",
+  },
   product_search: {
     assistantName: "BLINK AI",
 
@@ -28,7 +36,7 @@ export const CHAT_FLOW_CONFIG: Record<
     assistantName: "BLINK AI",
 
     greeting:
-      "嗨～我們來完成今天的膚況紀錄。請先告訴我想記錄的臉部部位，以及今天觀察到的肌膚狀況。",
+      "嗨～一起看看今天的肌膚在說什麼吧 ♡ 最近有哪個變化讓你特別在意？你可以直接說完整一點，例如「這兩天下巴冒了幾顆痘，摸起來有點痛」。",
 
     inputPlaceholder:
       "例如：今天下巴長痘痘，而且有點泛紅……",
@@ -38,7 +46,7 @@ export const CHAT_FLOW_CONFIG: Record<
     assistantName: "BLINK AI",
 
     greeting:
-      "嗨～我會用一問一答的方式，協助你整理症狀、部位、程度與持續時間。請先描述最近最困擾你的肌膚問題。",
+      "我會用一問一答的方式，解答你皮膚膚況、保養品成分功效等問題。",
 
     inputPlaceholder:
       "例如：最近兩頰洗完臉會刺痛和脫皮……",
@@ -70,6 +78,7 @@ export function isChatFlow(
   value: string | null,
 ): value is ChatFlow {
   return (
+    value === "auto" ||
     value === "product_search" ||
     value === "skin_record" ||
     value === "skin_consult" ||

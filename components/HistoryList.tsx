@@ -5,18 +5,32 @@ import { format, parseISO } from "date-fns";
 
 import { HistoryCard } from "@/components/HistoryCard";
 import type { SkinHistoryRecord } from "@/components/HistoryCard";
+import type { SkinRecommendationsResponse } from "@/types/skin-tracking";
 
 type HistoryListProps = {
   records: SkinHistoryRecord[];
   careTips: string[];
+  recommendations: SkinRecommendationsResponse | null;
+  recommendationsLoading: boolean;
 };
+
+function splitCareTip(tip: string): { label: string; detail: string } {
+  const separator = tip.indexOf("：");
+  if (separator <= 0 || separator > 12) return { label: "", detail: tip };
+  return {
+    label: tip.slice(0, separator),
+    detail: tip.slice(separator + 1).trim()
+  };
+}
 
 export function HistoryList({
   records,
-  careTips
+  careTips,
+  recommendations,
+  recommendationsLoading
 }: HistoryListProps) {
   const [activeDate, setActiveDate] = useState<string>(
-    records[0]?.date ?? ""
+    records[records.length - 1]?.date ?? ""
   );
 
   /*
@@ -24,7 +38,7 @@ export function HistoryList({
     自動切換到新區間的第一筆紀錄。
   */
   useEffect(() => {
-    setActiveDate(records[0]?.date ?? "");
+    setActiveDate(records[records.length - 1]?.date ?? "");
   }, [records]);
 
   /*
@@ -34,7 +48,7 @@ export function HistoryList({
   const activeRecord = useMemo(
     () =>
       records.find((record) => record.date === activeDate) ??
-      records[0],
+      records[records.length - 1],
     [activeDate, records]
   );
 
@@ -101,16 +115,82 @@ export function HistoryList({
         </div>
 
         <div className="history-care-tips">
-          {careTips.map((tip) => (
-            <p key={tip}>
-              <span aria-hidden="true">♡</span>
-              {tip}
-            </p>
-          ))}
+          {careTips.map((tip, index) => {
+            const { label, detail } = splitCareTip(tip);
+            return (
+              <article className="history-care-tip-card" key={tip}>
+                <span className="history-care-tip-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="history-care-tip-copy">
+                  {label ? <strong>{label}</strong> : <strong>照護重點</strong>}
+                  <p>{detail}</p>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
+        <section className="history-product-recommendations">
+          <div className="history-product-heading">
+            <div>
+              <span>PRODUCT PICKS</span>
+              <h4>依近期紀錄篩選的商品候選</h4>
+            </div>
+            <p>{recommendations?.basis ?? "正在比對膚況與商品資料…"}</p>
+          </div>
+
+          {recommendationsLoading ? (
+            <div className="history-product-grid" aria-live="polite">
+              {[0, 1, 2].map((item) => (
+                <div className="history-product-card is-loading" key={item}>
+                  正在整理商品候選…
+                </div>
+              ))}
+            </div>
+          ) : recommendations?.products.length ? (
+            <div className="history-product-grid">
+              {recommendations.products.map((product) => (
+                <article className="history-product-card" key={product.id}>
+                  <div className="history-product-meta">
+                    <span>{product.brand || "品牌未標示"}</span>
+                    <small>{product.category || "臉部保養"}</small>
+                  </div>
+                  <h5>{product.name}</h5>
+                  <p>{product.reason}</p>
+                  {product.ingredients.length > 0 ? (
+                    <div className="history-product-ingredients">
+                      {product.ingredients.map((ingredient) => (
+                        <span key={ingredient}>{ingredient}</span>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="history-product-footer">
+                    <strong>
+                      {product.price !== null && product.price > 0
+                        ? `NT$${product.price.toLocaleString()}`
+                        : "價格請以通路為準"}
+                    </strong>
+                    {product.is_partner ? <span>合作商品</span> : <span>商品資料庫</span>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="history-product-empty">
+              {recommendations?.message ?? "目前沒有適合顯示的商品候選。"}
+            </p>
+          )}
+
+          {recommendations?.excluded_ingredients.length ? (
+            <p className="history-product-exclusions">
+              已依個人設定避開：{recommendations.excluded_ingredients.join("、")}
+            </p>
+          ) : null}
+        </section>
+
         <small>
-          保養方向僅供日常參考，實際狀況仍以你的膚感、紀錄及專業建議為主。
+          商品為依紀錄篩選的保養候選，不代表治療效果；初次使用請查看完整標示並先做局部測試。
         </small>
       </section>
     </div>

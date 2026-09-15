@@ -245,8 +245,52 @@ export default function CustomerQuiz({
               null,
             );
 
-          const safeIndex =
+          /*
+           * 問卷版本更新時，瀏覽器可能仍保存上一版的三題草稿。
+           * 只保留目前題目與選項都仍然存在的答案，避免把舊 answer_id
+           * 送到新版後端，造成「缺少答案／答案無效」的錯誤。
+           */
+          const validAnswers =
             draft
+              ? quizQuestions.reduce<
+                  Record<string, string>
+                >(
+                  (
+                    sanitizedAnswers,
+                    question,
+                  ) => {
+                    const answerId =
+                      draft.answers[
+                        question.id
+                      ];
+
+                    if (
+                      answerId &&
+                      question.options.some(
+                        (option) =>
+                          option.id ===
+                          answerId,
+                      )
+                    ) {
+                      sanitizedAnswers[
+                        question.id
+                      ] = answerId;
+                    }
+
+                    return sanitizedAnswers;
+                  },
+                  {},
+                )
+              : {};
+
+          const hasValidAnswers =
+            Object.keys(
+              validAnswers,
+            ).length > 0;
+
+          const safeIndex =
+            draft &&
+            hasValidAnswers
               ? Math.min(
                   Math.max(
                     draft.currentIndex,
@@ -276,23 +320,29 @@ export default function CustomerQuiz({
             );
 
             setAnswers(
-              draft.answers,
+              validAnswers,
             );
 
             setSelectedOptionId(
-              draft.selectedOptionId ??
-              (
-                activeQuestion
-                  ? draft.answers[
-                      activeQuestion.id
-                    ] ??
-                    null
-                  : null
-              ),
+              activeQuestion
+                ? validAnswers[
+                    activeQuestion.id
+                  ] ??
+                  null
+                : null,
             );
 
             setFinished(
-              draft.finished,
+              draft.finished &&
+                quizQuestions.length > 0 &&
+                quizQuestions.every(
+                  (question) =>
+                    Boolean(
+                      validAnswers[
+                        question.id
+                      ],
+                    ),
+                ),
             );
           }
         }

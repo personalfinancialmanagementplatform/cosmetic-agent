@@ -7,12 +7,12 @@ import {
 
 import {
   useRouter,
-  useSearchParams,
 } from "next/navigation";
 
 import {
   writeLocal,
 } from "@/lib/storage";
+import { API_ORIGIN } from "@/lib/api-origin";
 
 /* =========================================================
 Storage Keys
@@ -38,164 +38,71 @@ function GoogleLoginSuccessContent() {
   const router =
     useRouter();
 
-  const searchParams =
-    useSearchParams();
-
   /* =======================================================
   Save Login Identity
   ======================================================= */
 
   useEffect(() => {
-    /*
-     * 後端 Google callback 成功後，
-     * 目前會導向：
-     *
-     * /login/google-success
-     * ?user_id=user_xxx
-     * &display_name=Google名稱
-     * &email=Google信箱
-     */
+    let cancelled = false;
 
-    const userId =
-      searchParams
-        .get(
-          "user_id",
-        )
-        ?.trim() ??
-      "";
-
-    const displayName =
-      searchParams
-        .get(
-          "display_name",
-        )
-        ?.trim() ??
-      "";
-
-    const email =
-      searchParams
-        .get(
-          "email",
-        )
-        ?.trim() ??
-      "";
-
-    /* =====================================================
-       沒有 user_id
-
-       表示 Google Login 流程不完整，
-       不建立登入狀態。
-    ===================================================== */
-
-    if (
-      !userId
-    ) {
-      router.replace(
-        "/login",
-      );
-
-      return;
-    }
-
-    /* =====================================================
-       1. 儲存正式 BLINK user_id
-
-       Chat
-       Check-in
-       CustomerQuiz
-       Profile Quiz
-
-       之後都會優先使用這個 ID。
-    ===================================================== */
-
-    writeLocal(
-      USER_ID_KEY,
-      userId,
-    );
-
-    /* =====================================================
-       2. 儲存 Google 顯示名稱
-
-       Google callback 已經透過
-       Google UserInfo API 取得 name。
-
-       如果 Google 沒有回傳名稱，
-       使用簡單 fallback，
-       避免保留上一個登入者的名稱。
-    ===================================================== */
-
-    writeLocal(
-      DISPLAY_NAME_KEY,
-      displayName ||
-        "Google 使用者",
-    );
-
-    /* =====================================================
-       3. 儲存 Google Email
-
-       Profile 基本資料頁
-       可以直接取得 Google 信箱。
-    ===================================================== */
-
-    if (
-      email
-    ) {
-      writeLocal(
-        EMAIL_KEY,
-        email,
-      );
-    } else {
-      window.localStorage
-        .removeItem(
-          EMAIL_KEY,
+    async function completeLogin() {
+      try {
+        const response = await fetch(
+          API_ORIGIN + "/api/auth/session",
+          {
+            credentials: "include",
+            cache: "no-store",
+          },
         );
+
+        if (!response.ok) {
+          throw new Error("Session validation failed");
+        }
+
+        const payload = (await response.json()) as {
+          account?: {
+            user_id?: string;
+            username?: string;
+            display_name?: string;
+            email?: string;
+          };
+        };
+        const account = payload.account ?? (payload as NonNullable<typeof payload.account>);
+        const userId = account?.user_id?.trim() ?? "";
+
+        if (!account || !userId) {
+          throw new Error("Session user is missing");
+        }
+        if (cancelled) return;
+
+        writeLocal(USER_ID_KEY, userId);
+        writeLocal(
+          DISPLAY_NAME_KEY,
+          account.display_name?.trim() ||
+            account.username?.trim() ||
+            "Google user",
+        );
+        writeLocal(
+          EMAIL_KEY,
+          account.email?.trim() ?? "",
+        );
+        writeLocal(AUTH_PROVIDER_KEY, "google");
+        window.dispatchEvent(
+          new Event("blink-auth-updated"),
+        );
+        router.replace("/");
+      } catch {
+        if (!cancelled) {
+          router.replace("/login");
+        }
+      }
     }
 
-    /* =====================================================
-       4. 儲存登入來源
-
-       AppShell / Profile
-       可以判斷：
-
-       line
-       google
-       email
-    ===================================================== */
-
-    writeLocal(
-      AUTH_PROVIDER_KEY,
-      "google",
-    );
-
-    /* =====================================================
-       5. 通知目前頁面上的元件
-
-       AppShell 可以監聽：
-
-       blink-auth-updated
-
-       即時刷新登入狀態。
-    ===================================================== */
-
-    window.dispatchEvent(
-      new Event(
-        "blink-auth-updated",
-      ),
-    );
-
-    /* =====================================================
-       6. Google 登入完成
-
-       回 BLINK AI 首頁。
-    ===================================================== */
-
-    router.replace(
-      "/",
-    );
-  }, [
-    router,
-    searchParams,
-  ]);
+    void completeLogin();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   /* =======================================================
   Render

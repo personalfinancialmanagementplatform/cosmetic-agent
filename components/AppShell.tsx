@@ -25,6 +25,7 @@ import {
 import {
   createConversation,
   deleteConversation,
+  getChatHistory,
   listConversations,
   type ConversationSummary,
 } from "@/lib/api";
@@ -56,6 +57,7 @@ Navigation
 ========================================================= */
 
 const navItems: NavItem[] = [
+  { href: "/", label: "首頁", icon: "home" },
   {
     href:
       "/profile",
@@ -103,6 +105,42 @@ const navItems: NavItem[] = [
       true,
   },
 ];
+
+const sidebarIconPaths:
+  Partial<Record<IconName, string>> = {
+  home: "/blink-home-icon-v3.png",
+  user:
+    "/sidebar-icons/profile-v3.png",
+  calendar:
+    "/sidebar-icons/calendar-v2.png",
+  chart:
+    "/sidebar-icons/skin-report-v2.png",
+  store:
+    "/sidebar-icons/store-v3.png",
+  chat:
+    "/sidebar-icons/chat-v3.png",
+};
+
+function SidebarImageIcon({
+  name,
+}: {
+  name: IconName;
+}) {
+  const src = sidebarIconPaths[name];
+
+  if (!src) {
+    return <Icon name={name} />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      className="sidebar-image-icon"
+    />
+  );
+}
 
 /* =========================================================
 Login Storage Keys
@@ -224,6 +262,12 @@ function getConversationTitle(
   }
 
   return title;
+}
+
+function summarizeConversationTitle(content: string): string {
+  const normalized = content.replace(/s+/g, " " ).trim();
+  if (!normalized) return "新對話";
+  return normalized.length > 18 ? normalized.slice(0, 18) + "…" : normalized;
 }
 
 /* =========================================================
@@ -634,9 +678,23 @@ export function AppShell({
           userId,
         );
 
-      setConversations(
-        result,
+      const hydrated = await Promise.all(
+        result.map(async (conversation) => {
+          if (getConversationTitle(conversation) !== "新對話") return conversation;
+          try {
+            const history = await getChatHistory(userId, conversation.conversation_id);
+            const firstUserMessage = history.find(
+              (message) => message.role === "user" && message.content.trim(),
+            );
+            return firstUserMessage
+              ? { ...conversation, title: summarizeConversationTitle(firstUserMessage.content) }
+              : conversation;
+          } catch {
+            return conversation;
+          }
+        }),
       );
+      setConversations(hydrated);
     } catch (
       error
     ) {
@@ -1252,10 +1310,8 @@ export function AppShell({
                   >
 
                     <span className="nav-icon">
-                      <Icon
-                        name={
-                          item.icon
-                        }
+                      <SidebarImageIcon
+                        name={item.icon}
                       />
                     </span>
 
@@ -1299,11 +1355,9 @@ export function AppShell({
                 >
 
                   <span className="nav-icon">
-                    <Icon
-                      name={
-                        item.icon
-                      }
-                    />
+                    <SidebarImageIcon
+                        name={item.icon}
+                      />
                   </span>
 
                   <span>
@@ -1347,7 +1401,7 @@ export function AppShell({
           >
         
             <span className="nav-icon sidebar-chat-toggle-icon">
-              <Icon
+              <SidebarImageIcon
                 name="chat"
               />
             </span>
@@ -1471,7 +1525,14 @@ export function AppShell({
                               )
                             }
                           >
-                            ···
+                            <span
+                              className="conversation-more-dots"
+                              aria-hidden="true"
+                            >
+                              <i />
+                              <i />
+                              <i />
+                            </span>
                           </button>
 
                         </div>

@@ -7,10 +7,13 @@ import { isWithinInterval, parseISO } from "date-fns";
 import Calendar from "@/components/Calendar";
 import { HistoryList } from "@/components/HistoryList";
 import type { SkinHistoryRecord } from "@/components/HistoryCard";
+import type { SkinRecommendationsResponse } from "@/types/skin-tracking";
 
 type OverallSkinDiaryProps = {
   records: SkinHistoryRecord[];
   careTips: string[];
+  recommendations?: SkinRecommendationsResponse | null;
+  recommendationsLoading?: boolean;
 };
 
 function defaultRange(records: SkinHistoryRecord[]): DateRange | undefined {
@@ -22,7 +25,12 @@ function defaultRange(records: SkinHistoryRecord[]): DateRange | undefined {
   };
 }
 
-export function OverallSkinDiary({ records, careTips }: OverallSkinDiaryProps) {
+export function OverallSkinDiary({
+  records,
+  careTips,
+  recommendations = null,
+  recommendationsLoading = false
+}: OverallSkinDiaryProps) {
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>(() =>
     defaultRange(records)
   );
@@ -66,7 +74,12 @@ export function OverallSkinDiary({ records, careTips }: OverallSkinDiaryProps) {
             onRangeChange={setSelectedRange}
           />
         </aside>
-        <HistoryList records={selectedRecords} careTips={careTips} />
+        <HistoryList
+          records={selectedRecords}
+          careTips={careTips}
+          recommendations={recommendations}
+          recommendationsLoading={recommendationsLoading}
+        />
       </div>
     </section>
   );

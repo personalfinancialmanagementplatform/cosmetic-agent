@@ -1,16 +1,18 @@
 import {
   readLocal,
 } from "@/lib/storage";
+import { API_ORIGIN } from "@/lib/api-origin";
 
 
 /* =========================================================
    API
 ========================================================= */
 
-const API_BASE_URL =
-  process.env
-    .NEXT_PUBLIC_API_BASE_URL ??
-  "http://localhost:8010";
+const API_BASE_URL = API_ORIGIN;
+
+function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  return fetch(input, { ...init, credentials: "include" });
+}
 
 
 /* =========================================================
@@ -187,6 +189,30 @@ export type CheckinHistoryResponse = {
 
   history:
     CheckinHistoryEntry[];
+};
+
+
+export type DailyContent = {
+  id: string;
+  content_type:
+    | "beauty_tip"
+    | "dermatologist_faq";
+  title: string;
+  summary: string;
+  source_name: string | null;
+  source_url: string | null;
+  source_published_at: string | null;
+  published_at: string | null;
+};
+
+
+export type DailyContentsResponse = {
+  ok: boolean;
+  date: string;
+  contents: {
+    beauty_tip: DailyContent;
+    dermatologist_faq: DailyContent;
+  };
 };
 
 
@@ -485,7 +511,7 @@ export async function getCheckinStatus(
 
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE_URL}/api/checkin/status?${params.toString()}`,
       {
         method:
@@ -514,6 +540,34 @@ export async function getCheckinStatus(
 
 
 /* =========================================================
+   GET Reviewed Daily Content
+========================================================= */
+
+export async function getDailyContents(): Promise<
+  DailyContentsResponse
+> {
+  const response = await apiFetch(
+    `${API_BASE_URL}/api/daily-contents`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(
+        response,
+        "取得每日內容失敗",
+      ),
+    );
+  }
+
+  return response.json();
+}
+
+
+/* =========================================================
    POST Check-in
 ========================================================= */
 
@@ -528,7 +582,7 @@ export async function submitDailyCheckin(
 
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE_URL}/api/checkin?${params.toString()}`,
       {
         method:
@@ -568,7 +622,7 @@ export async function getCheckinHistory(
 
 
   const response =
-    await fetch(
+    await apiFetch(
       `${API_BASE_URL}/api/checkin/history?${params.toString()}`,
       {
         method:

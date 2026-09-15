@@ -16,6 +16,7 @@ export type IconName =
   | "arrow"
   | "gift"
   | "lock"
+  | "key"
   | "check"
   | "refresh"
   | "logout";
@@ -46,6 +47,7 @@ export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconN
     arrow: <><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></>,
     gift: <><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8H7.5a2.5 2.5 0 1 1 2.1-3.8L12 8Zm0 0h4.5a2.5 2.5 0 1 0-2.1-3.8L12 8Z"/></>,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,
+    key: <><circle cx="7" cy="12" r="3.25"/><path d="M10.25 12H21M17 12v3M14 12v2"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
     refresh: <><path d="M20 7h-5V2"/><path d="M20 7a8 8 0 1 0 1 7"/></>,
     logout: <><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></>

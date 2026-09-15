@@ -20,8 +20,17 @@ import {
 } from "@/components/Icon";
 
 import {
+  AccountSecurityPanel,
+} from "@/components/AccountSecurityPanel";
+
+import {
+  getProfile,
   saveProfile,
 } from "@/lib/api";
+
+import {
+  getAccountSecurity,
+} from "@/lib/account-api";
 
 import {
   readLocal,
@@ -55,6 +64,9 @@ const LOGIN_USER_ID_KEY =
 const DISPLAY_NAME_KEY =
   "blink_display_name";
 
+const USERNAME_KEY =
+  "blink_username";
+
 const AUTH_PROVIDER_KEY =
   "blink_auth_provider";
 
@@ -74,13 +86,106 @@ const skinTypes = [
 ];
 
 
-const allergenOptions = [
-  "酒精",
-  "香料",
-  "水楊酸",
-  "果酸",
+const MAX_OTHER_ALLERGEN_LENGTH = 30;
+
+
+const allergenOptionGroups = [
+  {
+    label: "香味與植物成分",
+    options: [
+      { value: "香料", label: "香精／香料（Fragrance／Parfum）" },
+      { value: "精油", label: "精油／植物香料" },
+      { value: "常見香料成分", label: "常見香料成分（Limonene／Linalool）" },
+      { value: "茶樹精油", label: "茶樹精油" },
+      { value: "蜂膠", label: "蜂膠（Propolis）" },
+    ],
+  },
+  {
+    label: "防腐劑",
+    options: [
+      { value: "MI／MCI 防腐劑", label: "異噻唑啉酮類（MI／MCI）" },
+      { value: "甲醛釋放型防腐劑", label: "甲醛釋放型防腐劑" },
+      { value: "苯氧乙醇", label: "苯氧乙醇（Phenoxyethanol）" },
+      { value: "IPBC 防腐劑", label: "IPBC 防腐劑" },
+      { value: "苯扎氯銨", label: "苯扎氯銨（Benzalkonium Chloride）" },
+    ],
+  },
+  {
+    label: "清潔與起泡成分",
+    options: [
+      { value: "椰油醯胺丙基甜菜鹼", label: "椰油醯胺丙基甜菜鹼（CAPB）" },
+      { value: "葡糖苷類清潔成分", label: "葡糖苷類清潔成分" },
+      { value: "椰油醯胺 DEA", label: "椰油醯胺 DEA（Cocamide DEA）" },
+    ],
+  },
+  {
+    label: "彩妝、染髮與美甲成分",
+    options: [
+      { value: "PPD 染髮劑", label: "染髮劑成分（PPD）" },
+      { value: "壓克力酸酯", label: "美甲膠／睫毛膠成分（Acrylates／HEMA）" },
+      { value: "胭脂紅", label: "胭脂紅（Carmine）" },
+      { value: "蟲膠", label: "蟲膠（Shellac）" },
+    ],
+  },
+  {
+    label: "天然材質、油脂與金屬",
+    options: [
+      { value: "羊毛脂", label: "羊毛脂（Lanolin）" },
+      { value: "乳膠", label: "天然乳膠" },
+      { value: "鎳", label: "鎳" },
+      { value: "鈷", label: "鈷" },
+    ],
+  },
+  {
+    label: "防曬成分",
+    options: [
+      { value: "二苯甲酮-3", label: "二苯甲酮-3（Oxybenzone）" },
+      { value: "奧克立林", label: "奧克立林（Octocrylene）" },
+      { value: "桂皮酸鹽防曬劑", label: "桂皮酸鹽防曬劑（Octinoxate）" },
+    ],
+  },
+  {
+    label: "容易刺激或不耐受的成分",
+    options: [
+      { value: "酒精", label: "酒精" },
+      { value: "水楊酸", label: "水楊酸（BHA）" },
+      { value: "果酸", label: "果酸（AHA）" },
+      { value: "維生素 A 類", label: "維生素 A 類（A 醇／Retinoids）" },
+      { value: "過氧化苯", label: "過氧化苯（Benzoyl Peroxide）" },
+      { value: "高濃度維生素 C", label: "高濃度維生素 C" },
+    ],
+  },
 ];
 
+
+type ProfileFieldIconName =
+  | "name"
+  | "email"
+  | "birthday"
+  | "gender";
+
+
+function ProfileFieldIcon({
+  name,
+}: {
+  name: ProfileFieldIconName;
+}) {
+  const iconSources: Record<ProfileFieldIconName, string> = {
+    name: "/profile-field-icons/name-v3.png",
+    email: "/profile-field-icons/email-v3.png",
+    birthday: "/profile-field-icons/birthday-v3.png",
+    gender: "/profile-field-icons/gender-v3.png",
+  };
+
+  return (
+    <img
+      src={iconSources[name]}
+      alt=""
+      aria-hidden="true"
+      className="profile-field-icon"
+    />
+  );
+}
 
 /* =========================================================
    Customer Type Display
@@ -182,6 +287,15 @@ ProfileForm = {
 
   customerType:
     "",
+
+  wellnessStatus:
+    "",
+
+  periodStartDate:
+    "",
+
+  periodEndDate:
+    "",
 };
 
 
@@ -205,6 +319,17 @@ function parseAllergenInput(
     .filter(
       Boolean,
     );
+}
+
+
+function getLocalDateInputValue(
+  date: Date,
+): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 
@@ -269,6 +394,11 @@ export default function ProfilePage() {
   const router =
     useRouter();
 
+  const todayDate =
+    getLocalDateInputValue(
+      new Date(),
+    );
+
 
   const [
     profile,
@@ -320,8 +450,8 @@ export default function ProfilePage() {
 
 
   const [
-    authProvider,
-    setAuthProvider,
+    username,
+    setUsername,
   ] =
     useState(
       "",
@@ -333,6 +463,14 @@ export default function ProfilePage() {
   ] =
     useState(
       "",
+    );
+
+  const [
+    emailVerified,
+    setEmailVerified,
+  ] =
+    useState(
+      false,
     );
 
   const [
@@ -419,8 +557,51 @@ export default function ProfilePage() {
          → guest
       =================================================== */
 
-      const userId =
+      let userId =
         getOrCreateCheckinUserId();
+
+      let account:
+        Awaited<ReturnType<typeof getAccountSecurity>> |
+        null = null;
+
+      try {
+        account =
+          await getAccountSecurity();
+
+        userId =
+          account.user_id;
+
+        writeLocal(
+          LOGIN_USER_ID_KEY,
+          account.user_id,
+        );
+
+        writeLocal(
+          USERNAME_KEY,
+          account.username,
+        );
+
+        writeLocal(
+          EMAIL_KEY,
+          account.email,
+        );
+
+        if (
+          account.display_name?.trim()
+        ) {
+          writeLocal(
+            DISPLAY_NAME_KEY,
+            account.display_name.trim(),
+          );
+        }
+      } catch (
+        error
+      ) {
+        console.warn(
+          "Load account session failed:",
+          error,
+        );
+      }
 
 
       if (
@@ -443,15 +624,23 @@ export default function ProfilePage() {
         );
 
 
+      const loginUsername =
+        account?.username ||
+        readLocal<string>(
+          USERNAME_KEY,
+          "",
+        );
+
       if (
         !cancelled
       ) {
-        setAuthProvider(
-          provider,
+        setUsername(
+          loginUsername.trim(),
         );
       }
 
       const loginEmail =
+        account?.email ||
         readLocal<string>(
           EMAIL_KEY,
           "",
@@ -462,6 +651,12 @@ export default function ProfilePage() {
       ) {
         setVerifiedEmail(
           loginEmail.trim(),
+        );
+
+        setEmailVerified(
+          Boolean(
+            account?.email_verified,
+          ),
         );
       }
 
@@ -488,6 +683,23 @@ export default function ProfilePage() {
           initialProfile,
         );
 
+      let serverProfile:
+        Partial<ProfileForm> = {};
+
+      try {
+        serverProfile =
+          await getProfile(
+            userId,
+          );
+      } catch (
+        error
+      ) {
+        console.warn(
+          "Load server profile failed:",
+          error,
+        );
+      }
+
 
       /* ===================================================
          4. 讀取登入名稱
@@ -500,6 +712,7 @@ export default function ProfilePage() {
       =================================================== */
 
       const displayName =
+        account?.display_name?.trim() ||
         readLocal<string>(
           DISPLAY_NAME_KEY,
           "",
@@ -514,13 +727,28 @@ export default function ProfilePage() {
       =================================================== */
 
       const lineBound =
-        provider ===
-        "line";
+        account
+          ? account.providers.includes(
+              "line",
+            )
+          : provider ===
+            "line";
+
+      const resolvedProfile:
+      ProfileForm = {
+        ...initialProfile,
+        ...storedProfile,
+        ...serverProfile,
+        allergens:
+          serverProfile.allergens ??
+          storedProfile.allergens ??
+          [],
+      };
 
 
       const mergedProfile:
       ProfileForm = {
-        ...storedProfile,
+        ...resolvedProfile,
 
         /*
          * 如果 Profile 本身還沒有姓名，
@@ -530,18 +758,16 @@ export default function ProfilePage() {
          * 不會每次重新被 LINE 名稱覆蓋。
          */
         name:
-          storedProfile
+          resolvedProfile
             .name
             ?.trim()
-            ? storedProfile.name
+            ? resolvedProfile.name
             : displayName,
 
         email:
-          storedProfile
-            .email
-            ?.trim()
-            ? storedProfile.email
-            : loginEmail,
+          account?.email?.trim() ||
+          resolvedProfile.email?.trim() ||
+          loginEmail,
 
         lineBound,
       };
@@ -560,7 +786,14 @@ export default function ProfilePage() {
         !cancelled
       ) {
         setProfile(
-          draftProfile ?? mergedProfile,
+          draftProfile
+            ? {
+                ...initialProfile,
+                ...draftProfile,
+                allergens:
+                  draftProfile.allergens ?? [],
+              }
+            : mergedProfile,
         );
 
         setSavedProfile(
@@ -667,6 +900,7 @@ export default function ProfilePage() {
     profile.email.trim();
 
   const emailIsValid =
+    !normalizedEmail ||
     isValidEmail(
       normalizedEmail,
     );
@@ -674,19 +908,15 @@ export default function ProfilePage() {
   const emailError =
     emailTouched
       ? (
-          !normalizedEmail
-            ? "請輸入 Email"
-            : (
-                !emailIsValid
-                  ? "Email 格式不正確"
-                  : ""
-              )
+          normalizedEmail &&
+          !emailIsValid
+            ? "Email 格式不正確"
+            : ""
         )
       : "";
 
   const emailIsVerified =
-    authProvider ===
-      "google" &&
+    emailVerified &&
     emailIsValid &&
     normalizedEmail
       .toLowerCase() ===
@@ -941,44 +1171,32 @@ export default function ProfilePage() {
      Allergen
   ======================================================= */
 
-  function toggleAllergen(
+  function removeCustomAllergen(
     value: string,
   ) {
     setProfile(
       (
         current,
-      ) => {
-        const exists =
-          current
-            .allergens
-            .includes(
-              value,
-            );
-
-
-        return {
-          ...current,
-
-          allergens:
-            exists
-              ? current
-                  .allergens
-                  .filter(
-                    (
-                      item,
-                    ) =>
-                      item !==
-                      value,
-                  )
-              : [
-                  ...current
-                    .allergens,
-                  value,
-                ],
-        };
-      },
+      ) => ({
+        ...current,
+        allergens:
+          current.allergens.filter(
+            (
+              item,
+            ) => item !== value,
+          ),
+        otherAllergen:
+          parseAllergenInput(
+            current.otherAllergen,
+          )
+            .filter(
+              (
+                item,
+              ) => item !== value,
+            )
+            .join("、"),
+      }),
     );
-
 
     setHasEditedThisVisit(
       true,
@@ -1030,19 +1248,6 @@ export default function ProfilePage() {
   }
 
 
-  const customAllergens =
-    profile.allergens
-      .filter(
-        (
-          item,
-        ) =>
-          !allergenOptions
-            .includes(
-              item,
-            ),
-      );
-
-
   /* =======================================================
      Save
   ======================================================= */
@@ -1087,6 +1292,7 @@ export default function ProfilePage() {
        */
       await saveProfile(
         profileToSave,
+        currentUserId,
       );
 
 
@@ -1153,7 +1359,9 @@ export default function ProfilePage() {
 
 
       setNotice(
-        "儲存失敗，請稍後再試。",
+        error instanceof Error
+          ? error.message
+          : "儲存失敗，請稍後再試。",
       );
     } finally {
       setSaving(
@@ -1244,23 +1452,6 @@ export default function ProfilePage() {
 
 
   /* =======================================================
-     Auth Provider Text
-  ======================================================= */
-
-  const bindingLabel =
-    authProvider ===
-    "line"
-      ? "LINE 已綁定"
-      : authProvider ===
-        "google"
-        ? "Google 登入"
-        : authProvider ===
-          "email"
-          ? "BLINK 帳號"
-          : "尚未綁定";
-
-
-  /* =======================================================
      Render
   ======================================================= */
 
@@ -1285,12 +1476,13 @@ export default function ProfilePage() {
         </span>
 
 
-        <div className="form-grid">
+        <div className="form-grid profile-basic-grid">
 
           <label>
 
-            <span>
+            <span className="profile-field-label">
               姓名
+              <ProfileFieldIcon name="name" />
             </span>
 
 
@@ -1314,8 +1506,130 @@ export default function ProfilePage() {
 
           <label>
 
-            <span>
+            <span className="profile-field-label">
+              Email
+              <ProfileFieldIcon name="email" />
+            </span>
+
+
+            <div className="profile-email-control">
+
+              <input
+                type="email"
+                value={
+                  profile.email
+                }
+                readOnly
+                aria-readonly="true"
+                title="如需更換 Email，請從登入與安全設定"
+                onBlur={() =>
+                  setEmailTouched(
+                    true,
+                  )
+                }
+                aria-invalid={
+                  Boolean(
+                    emailError,
+                  )
+                }
+                aria-describedby={
+                  emailError ||
+                  (
+                    !emailIsVerified &&
+                    emailIsValid
+                  )
+                    ? "profile-email-feedback"
+                    : undefined
+                }
+                placeholder="name@example.com"
+                style={
+                  emailError
+                    ? {
+                        borderColor:
+                          "#c94f68",
+                        boxShadow:
+                          "0 0 0 3px rgba(201, 79, 104, 0.16)",
+                      }
+                    : undefined
+                }
+              />
+
+              {emailIsVerified &&
+              !emailError ? (
+                <span
+                  className="profile-email-verified"
+                  aria-label="Email 已驗證"
+                  title="Email 已驗證"
+                >
+                  <Icon name="check" />
+                </span>
+              ) : null}
+
+            </div>
+
+
+            {emailError ||
+            (
+              !emailIsVerified &&
+              normalizedEmail &&
+              emailIsValid
+            ) ? (
+              <small
+                id="profile-email-feedback"
+                className={
+                  emailError
+                    ? "profile-email-feedback error"
+                    : "profile-email-feedback"
+                }
+              >
+                {emailError || "尚未驗證"}
+              </small>
+            ) : null}
+
+            {!normalizedEmail &&
+            profile.lineBound ? (
+              <small
+                id="profile-email-feedback"
+                className="profile-email-feedback"
+              >
+                LINE 未提供 Email，可先儲存其他基本資料
+              </small>
+            ) : null}
+
+          </label>
+
+
+          <label>
+
+            <span className="profile-field-label">
+              生日
+              <ProfileFieldIcon name="birthday" />
+            </span>
+
+
+            <input
+              type="date"
+              value={
+                profile.birthday
+              }
+              onChange={(
+                event,
+              ) =>
+                update(
+                  "birthday",
+                  event.target.value,
+                )
+              }
+            />
+
+          </label>
+
+
+          <label>
+
+            <span className="profile-field-label">
               性別
+              <ProfileFieldIcon name="gender" />
             </span>
 
 
@@ -1354,146 +1668,8 @@ export default function ProfilePage() {
           </label>
 
 
-          <label>
+          <AccountSecurityPanel />
 
-            <span>
-              生日
-            </span>
-
-
-            <input
-              type="date"
-              value={
-                profile.birthday
-              }
-              onChange={(
-                event,
-              ) =>
-                update(
-                  "birthday",
-                  event.target.value,
-                )
-              }
-            />
-
-          </label>
-
-
-          <label>
-
-            <span>
-              Email
-            </span>
-
-
-            <input
-              type="email"
-              value={
-                profile.email
-              }
-              onChange={(
-                event,
-              ) =>
-                update(
-                  "email",
-                  event.target.value,
-                )
-              }
-              onBlur={() =>
-                setEmailTouched(
-                  true,
-                )
-              }
-              aria-invalid={
-                Boolean(
-                  emailError,
-                )
-              }
-              aria-describedby="profile-email-feedback"
-              placeholder="name@example.com"
-              style={
-                emailError
-                  ? {
-                      borderColor:
-                        "#c94f68",
-                      boxShadow:
-                        "0 0 0 3px rgba(201, 79, 104, 0.16)",
-                    }
-                  : undefined
-              }
-            />
-
-            <small
-              id="profile-email-feedback"
-              style={{
-                display:
-                  "block",
-                minHeight:
-                  "20px",
-                marginTop:
-                  "6px",
-                color:
-                  emailError
-                    ? "#b43e57"
-                    : (
-                        emailIsVerified
-                          ? "#397a63"
-                          : "#9a7b66"
-                      ),
-                fontWeight:
-                  700,
-              }}
-            >
-              {emailError ||
-                (
-                  emailIsVerified
-                    ? "✓ Google 已驗證"
-                    : (
-                        emailIsValid
-                          ? "尚未驗證"
-                          : ""
-                      )
-                )}
-            </small>
-
-          </label>
-
-
-          {/* =========================
-              登入 / 綁定方式
-          ========================== */}
-
-          <div className="form-row">
-
-            <span>
-              帳號綁定
-            </span>
-
-
-            <div
-              className={
-                `binding-status ${
-                  authProvider
-                    ? "bound"
-                    : ""
-                }`
-              }
-            >
-
-              <Icon
-                name={
-                  authProvider
-                    ? "check"
-                    : "lock"
-                }
-              />
-
-
-              {bindingLabel}
-
-            </div>
-
-          </div>
 
         </div>
 
@@ -1504,7 +1680,7 @@ export default function ProfilePage() {
           肌膚資訊
       ========================== */}
 
-      <section className="retro-frame profile-section">
+      <section className="retro-frame profile-section skin-profile-section">
 
         <span className="section-tab lavender">
           肌膚資訊
@@ -1554,18 +1730,19 @@ export default function ProfilePage() {
         </div>
 
 
-        <div className="choice-row align-start">
+        <div className="choice-row align-start allergen-row">
 
           <strong>
-            過敏原
+            禁忌成分
           </strong>
 
 
           <div className="allergen-area">
 
-            <div className="choice-list">
+            {profile.allergens.length > 0 ? (
+              <div className="choice-list selected-allergen-list">
 
-              {allergenOptions.map(
+              {profile.allergens.map(
                 (
                   item,
                 ) => (
@@ -1575,61 +1752,65 @@ export default function ProfilePage() {
                       item
                     }
                     type="button"
-                    className={
-                      profile
-                        .allergens
-                        .includes(
-                          item,
-                        )
-                        ? "selected"
-                        : ""
-                    }
+                    className="allergen-chip"
+                    title={`移除 ${item}`}
                     onClick={() =>
-                      toggleAllergen(
+                      removeCustomAllergen(
                         item,
                       )
                     }
                   >
-                    {item}
+                    <span>{item}</span>
+                    <span aria-hidden="true">×</span>
                   </button>
 
                 ),
               )}
 
-
-              {customAllergens.map(
-                (
-                  item,
-                ) => (
-
-                  <button
-                    key={
-                      item
-                    }
-                    type="button"
-                    className="selected"
-                    title="點擊即可移除此過敏原"
-                    onClick={() =>
-                      toggleAllergen(
-                        item,
-                      )
-                    }
-                  >
-                    {item}
-                  </button>
-
-                ),
-              )}
-
-            </div>
+              </div>
+            ) : null}
 
 
-            <div className="allergen-input-wrap">
+            <select
+              className="allergen-preset-select"
+              value=""
+              aria-label="選擇常見禁忌成分"
+              onChange={(event) => {
+                if (event.target.value) {
+                  update(
+                    "otherAllergen",
+                    event.target.value,
+                  );
+                }
+              }}
+            >
+              <option value="">
+                選擇常見禁忌成分
+              </option>
+
+              {allergenOptionGroups.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.options.map((option) => (
+                    <option
+                      key={option.value}
+                      value={option.value}
+                      disabled={profile.allergens.includes(option.value)}
+                    >
+                      {option.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+
+
+            <div className="allergen-input-wrap allergen-composer">
 
               <input
                 value={
                   profile.otherAllergen
                 }
+                maxLength={MAX_OTHER_ALLERGEN_LENGTH}
                 onChange={(
                   event,
                 ) =>
@@ -1641,13 +1822,112 @@ export default function ProfilePage() {
                 onKeyDown={
                   handleAllergenKeyDown
                 }
-                placeholder="其他過敏原，輸入後按 Enter 新增"
-                aria-label="輸入其他過敏原"
+                placeholder="其他成分名稱"
+                aria-label="輸入其他禁忌成分"
               />
+
+              <button
+                type="button"
+                className="allergen-add-button"
+                disabled={!profile.otherAllergen.trim()}
+                onClick={addOtherAllergen}
+              >
+                ＋ 加入
+              </button>
 
             </div>
 
           </div>
+
+        </div>
+
+
+        <div className="profile-soft-divider" />
+
+
+        <div className="wellness-heading">
+          <strong>週期與身體狀態</strong>
+
+          <span>選填</span>
+        </div>
+
+
+        <div className="wellness-grid">
+          <label>
+            <span>目前狀態</span>
+            <select
+              value={profile.wellnessStatus}
+              onChange={(event) =>
+                update(
+                  "wellnessStatus",
+                  event.target.value,
+                )
+              }
+            >
+              <option value="">未設定</option>
+              <option value="none">目前無特殊狀態</option>
+              <option value="trying">備孕中</option>
+              <option value="pregnant">懷孕中</option>
+              <option value="breastfeeding">哺乳中</option>
+              <option value="prefer_not_to_say">不方便透露</option>
+            </select>
+          </label>
+
+          <label>
+            <span>最近一次月經開始日</span>
+            <input
+              type="date"
+              max={todayDate}
+              value={profile.periodStartDate}
+              onChange={(event) => {
+                const value = event.target.value;
+
+                if (value && value > todayDate) {
+                  return;
+                }
+
+                setProfile((current) => ({
+                  ...current,
+                  periodStartDate: value,
+                  periodEndDate:
+                    current.periodEndDate &&
+                    value &&
+                    current.periodEndDate < value
+                      ? ""
+                      : current.periodEndDate,
+                }));
+                setHasEditedThisVisit(true);
+                setNotice("");
+              }}
+            />
+          </label>
+
+          <label>
+            <span>最近一次月經結束日</span>
+            <input
+              type="date"
+              min={profile.periodStartDate || undefined}
+              max={todayDate}
+              value={profile.periodEndDate}
+              onChange={(event) => {
+                const value = event.target.value;
+
+                if (
+                  (value && value > todayDate) ||
+                  (value &&
+                    profile.periodStartDate &&
+                    value < profile.periodStartDate)
+                ) {
+                  return;
+                }
+
+                update(
+                  "periodEndDate",
+                  value,
+                );
+              }}
+            />
+          </label>
 
         </div>
 

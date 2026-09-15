@@ -71,6 +71,18 @@ function careTip(zone: SkinReportZone): string {
   return `${name}目前趨勢持平，持續用相同尺度記錄會更容易比較。`;
 }
 
+function summaryPoints(summary: string): string[] {
+  return summary
+    .split(/\s*[｜\n]+\s*/)
+    .map((point) => point.trim())
+    .filter(Boolean);
+}
+
+function summaryLead(summary: string): string {
+  const firstPoint = summaryPoints(summary)[0] ?? "";
+  return firstPoint.replace(/^[^：]{1,12}：\s*/, "");
+}
+
 export function buildRegionSummaries(payload: SkinReportResponse): RegionSummary[] {
   const report = payload.report;
   if (!report) return [];
@@ -102,7 +114,7 @@ export function buildRegionSummaries(payload: SkinReportResponse): RegionSummary
       possibleReason: "僅依你實際確認的紀錄整理，不推測未回報的原因。",
       recordCount: zone.record_count,
       weeklyDays: dates.length,
-      encouragement: report.summary_text || `已完成連續 ${report.consecutive_days} 天紀錄。`,
+      encouragement: summaryLead(report.summary_text) || `已完成連續 ${report.consecutive_days} 天紀錄。`,
       careTips: [careTip(zone)],
       recentRecords
     };
@@ -112,8 +124,7 @@ export function buildRegionSummaries(payload: SkinReportResponse): RegionSummary
 export function buildHistoryRecords(records: SkinTrackingRecord[]): SkinHistoryRecord[] {
   const validRecords = records.filter((record) => isFaceRegion(record.zone));
   const dates = Array.from(new Set(validRecords.map((record) => record.date)))
-    .sort()
-    .reverse();
+    .sort();
 
   return dates.map((date) => ({
     date,
@@ -141,6 +152,6 @@ export function buildHistoryRecords(records: SkinTrackingRecord[]): SkinHistoryR
 
 export function buildReportCareTips(payload: SkinReportResponse): string[] {
   if (!payload.report) return [];
-  if (payload.report.summary_text) return [payload.report.summary_text];
+  if (payload.report.summary_text) return summaryPoints(payload.report.summary_text);
   return payload.report.zones.map(careTip);
 }

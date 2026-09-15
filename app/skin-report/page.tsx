@@ -8,6 +8,7 @@ import { OverallSkinDiary } from "@/components/OverallSkinDiary";
 import { PageHeader } from "@/components/PageHeader";
 import {
   getCurrentSkinReport,
+  getSkinReportRecommendations,
   SkinTrackingApiError
 } from "@/lib/skin-tracking-api";
 import {
@@ -15,7 +16,12 @@ import {
   buildRegionSummaries,
   buildReportCareTips
 } from "@/lib/skin-report";
-import type { FaceRegion, SkinReportResponse } from "@/types/skin-tracking";
+import { readLocal } from "@/lib/storage";
+import type {
+  FaceRegion,
+  SkinRecommendationsResponse,
+  SkinReportResponse
+} from "@/types/skin-tracking";
 
 function reportErrorMessage(error: unknown): string {
   if (error instanceof SkinTrackingApiError && error.status === 503) {
@@ -29,10 +35,14 @@ export default function SkinReportPage() {
   const [payload, setPayload] = useState<SkinReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [recommendations, setRecommendations] =
+    useState<SkinRecommendationsResponse | null>(null);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
-    getCurrentSkinReport(14)
+    const userId = readLocal<string>("blink_user_id", "");
+    getCurrentSkinReport(14, undefined, userId)
       .then((result) => {
         if (!active) return;
         setPayload(result);
@@ -48,6 +58,38 @@ export default function SkinReportPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!payload?.report) {
+      setRecommendations(null);
+      setRecommendationsLoading(false);
+      return;
+    }
+
+    let active = true;
+    const userId = readLocal<string>("blink_user_id", "");
+    setRecommendationsLoading(true);
+    getSkinReportRecommendations(14, 3, undefined, userId)
+      .then((result) => {
+        if (active) setRecommendations(result);
+      })
+      .catch(() => {
+        if (active) {
+          setRecommendations({
+            basis: "近期膚況分析已完成。",
+            products: [],
+            excluded_ingredients: [],
+            message: "商品資料暫時無法讀取，稍後重新整理即可再試。"
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setRecommendationsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [payload]);
 
   const summaries = useMemo(
     () => (payload ? buildRegionSummaries(payload) : []),
@@ -92,7 +134,7 @@ export default function SkinReportPage() {
         <>
           <section className="retro-frame zone-record-panel">
             <span className="section-tab lavender">REPORT STATUS</span>
-            <h2>再記錄 {payload.eligibility.days_needed} 天即可產生分析表</h2>
+            <h2>再記錄 {payload.eligibility.days_needed} 天即可產生分析報告</h2>
             <p>
               目前連續 {payload.eligibility.consecutive_days} 天；未達五天前只顯示原始紀錄，
               不提前推測趨勢。
@@ -195,7 +237,12 @@ export default function SkinReportPage() {
             </div>
           </section>
 
-          <OverallSkinDiary records={historyRecords} careTips={careTips} />
+          <OverallSkinDiary
+            records={historyRecords}
+            careTips={careTips}
+            recommendations={recommendations}
+            recommendationsLoading={recommendationsLoading}
+          />
         </>
       ) : null}
     </div>
