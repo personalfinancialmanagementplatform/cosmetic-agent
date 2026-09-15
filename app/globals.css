@@ -8294,3 +8294,17 @@ button.provider-link-card:hover {
 .conversation-inline-panel .conversation-item-more[aria-expanded="true"] {
   transform: translate(-2px, -1px);
 }
+
+/* Skin report request states: keep deployment/auth errors actionable. */
+.report-status-actions {
+  position: relative;
+  z-index: 1;
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-status-actions .glossy-primary {
+  text-decoration: none;
+}

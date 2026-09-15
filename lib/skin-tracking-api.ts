@@ -22,6 +22,33 @@ export class SkinTrackingApiError extends Error {
   }
 }
 
+const REPORT_REQUEST_TIMEOUT_MS = 30_000;
+
+async function reportFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    REPORT_REQUEST_TIMEOUT_MS
+  );
+
+  try {
+    return await apiFetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new SkinTrackingApiError(
+        408,
+        "Skin report request timed out"
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function sendSkinTrackingMessage(
   input: { message: string; sessionId: string },
   token?: string
@@ -53,7 +80,7 @@ export async function getCurrentSkinReport(
 ): Promise<SkinReportResponse> {
   const params = new URLSearchParams({ period_days: String(periodDays) });
   if (userId?.trim()) params.set("user_id", userId.trim());
-  const response = await apiFetch(
+  const response = await reportFetch(
     `${API_BASE}/api/skin-tracking/reports/current?${params.toString()}`,
     {
       method: "GET",
@@ -82,7 +109,7 @@ export async function getSkinReportRecommendations(
     limit: String(limit)
   });
   if (userId?.trim()) params.set("user_id", userId.trim());
-  const response = await apiFetch(
+  const response = await reportFetch(
     `${API_BASE}/api/skin-tracking/reports/recommendations?${params.toString()}`,
     {
       method: "GET",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { FaceMap } from "@/components/FaceMap";
@@ -23,24 +24,57 @@ import type {
   SkinReportResponse
 } from "@/types/skin-tracking";
 
-function reportErrorMessage(error: unknown): string {
-  if (error instanceof SkinTrackingApiError && error.status === 503) {
-    return "膚況分析服務暫時忙碌，請稍後再試。";
+type ReportErrorInfo = {
+  status: number;
+  title: string;
+  message: string;
+};
+
+function reportErrorMessage(error: unknown): ReportErrorInfo {
+  if (error instanceof SkinTrackingApiError) {
+    if (error.status === 401 || error.status === 403) {
+      return {
+        status: error.status,
+        title: "登入後就能查看你的膚況報告",
+        message: "正式網站不會沿用 localhost 的登入資料；登入同一個 BLINK AI 帳號後，就能安全讀取你的紀錄。"
+      };
+    }
+    if (error.status === 408) {
+      return {
+        status: error.status,
+        title: "這次整理花得比較久",
+        message: "我們已停止持續等待，請重新整理一次；你的原始膚況紀錄不會因此遺失。"
+      };
+    }
+    if (error.status === 503) {
+      return {
+        status: error.status,
+        title: "膚況分析服務暫時忙碌",
+        message: "請稍後再試，你已儲存的紀錄仍然會保留。"
+      };
+    }
   }
-  return "目前無法讀取膚況分析，請稍後再試。";
+  return {
+    status: 0,
+    title: "目前無法顯示膚況報告",
+    message: "網路或服務可能短暫不穩定，請重新整理一次。"
+  };
 }
 
 export default function SkinReportPage() {
   const [selectedRegion, setSelectedRegion] = useState<FaceRegion>("t_zone");
   const [payload, setPayload] = useState<SkinReportResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ReportErrorInfo | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [recommendations, setRecommendations] =
     useState<SkinRecommendationsResponse | null>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
     const userId = readLocal<string>("blink_user_id", "");
     getCurrentSkinReport(14, undefined, userId)
       .then((result) => {
@@ -57,7 +91,7 @@ export default function SkinReportPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   useEffect(() => {
     if (!payload?.report) {
@@ -127,8 +161,23 @@ export default function SkinReportPage() {
         </section>
       ) : error ? (
         <section className="retro-frame zone-record-panel" role="alert">
-          <h2>暫時無法顯示報告</h2>
-          <p>{error}</p>
+          <h2>{error.title}</h2>
+          <p>{error.message}</p>
+          <div className="report-status-actions">
+            {error.status === 401 || error.status === 403 ? (
+              <Link className="glossy-primary" href="/login">
+                前往登入
+              </Link>
+            ) : (
+              <button
+                className="glossy-primary"
+                type="button"
+                onClick={() => setReloadKey((value) => value + 1)}
+              >
+                重新整理報告
+              </button>
+            )}
+          </div>
         </section>
       ) : payload && !payload.report ? (
         <>
