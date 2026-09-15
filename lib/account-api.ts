@@ -4,11 +4,11 @@ const DIRECT_API_BASE = API_ORIGIN;
 
 function accountApiBase(): string {
   if (typeof window === "undefined") {
-    return DIRECT_API_BASE;
+    return `${DIRECT_API_BASE}/api/auth`;
   }
   return ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? "/member-auth"
-    : DIRECT_API_BASE;
+    : `${DIRECT_API_BASE}/api/auth`;
 }
 
 export type AuthProvider = "google" | "line";
