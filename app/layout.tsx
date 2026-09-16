@@ -4,8 +4,25 @@ import "./globals.css";
 import "./mobile-overrides.css";
 import { AppShell } from "@/components/AppShell";
 
+const siteDescription = "最懂你的美妝小助手!";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.blinkai.tw"),
   title: "BLINK AI",
+  description: siteDescription,
+  openGraph: {
+    title: "BLINK AI",
+    description: siteDescription,
+    url: "https://www.blinkai.tw/",
+    siteName: "BLINK AI",
+    locale: "zh_TW",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "BLINK AI",
+    description: siteDescription,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
