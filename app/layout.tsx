@@ -6,7 +6,6 @@ import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "BLINK AI",
-  description: "薄荷綠、咖啡色與紫色的少女復古藥妝 AI 介面"
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
