@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -27,6 +28,7 @@ from database.repositories.password_auth import (
 from tools.auth.password_login import (
     AccountNotFoundError,
     EmailIdentityConflictError,
+    ensure_oauth_unlink_allowed,
     InvalidCredentialsError,
     LoginRateLimitedError,
     OAuthIdentityAlreadyLinkedError,
@@ -37,6 +39,7 @@ from tools.auth.password_login import (
     UsernameAlreadyExistsError,
     UsernameAlreadySetError,
     UsernameValidationError,
+    ensure_username_change_allowed,
     validate_password,
     validate_username,
 )
@@ -60,14 +63,30 @@ class PostgresPasswordAuthService:
 
     @staticmethod
     def _account_dict(account: Any) -> dict[str, Any]:
+        username_changed_at = account.username_changed_at
+        username_change_available_at = (
+            username_changed_at + timedelta(days=7)
+            if username_changed_at is not None
+            else None
+        )
         return {
             "user_id": str(account.user_id),
             "username": account.username,
-            "display_name": None,
+            "display_name": account.display_name,
             "email": account.primary_email,
             "email_verified": account.email_verified,
             "password_set": account.has_password,
             "providers": list(account.providers),
+            "username_changed_at": (
+                username_changed_at.isoformat()
+                if username_changed_at is not None
+                else None
+            ),
+            "username_change_available_at": (
+                username_change_available_at.isoformat()
+                if username_change_available_at is not None
+                else None
+            ),
         }
 
     def is_username_available(self, username: str) -> bool:
@@ -211,6 +230,56 @@ class PostgresPasswordAuthService:
             raise AccountNotFoundError("找不到目前登入的會員")
         return account
 
+    def unlink_oauth_identity(
+        self,
+        *,
+        user_id: str,
+        provider: str,
+    ) -> dict[str, Any]:
+        canonical_user_id = self._uuid(user_id)
+        normalized_provider = (provider or "").strip().lower()
+
+        with postgres_connection() as connection:
+            connection.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                (f"oauth-unlink:{canonical_user_id}",),
+            )
+            if not connection.execute(
+                "SELECT 1 FROM users "
+                "WHERE id = %s AND deleted_at IS NULL FOR UPDATE",
+                (canonical_user_id,),
+            ).fetchone():
+                raise AccountNotFoundError("找不到目前登入的會員")
+
+            identity_rows = connection.execute(
+                "SELECT provider FROM auth_identities "
+                "WHERE user_id = %s FOR UPDATE",
+                (canonical_user_id,),
+            ).fetchall()
+            has_password = bool(
+                connection.execute(
+                    "SELECT 1 FROM password_credentials WHERE user_id = %s",
+                    (canonical_user_id,),
+                ).fetchone()
+            )
+            providers = [row["provider"] for row in identity_rows]
+            ensure_oauth_unlink_allowed(
+                providers=providers,
+                has_password=has_password,
+                provider=normalized_provider,
+            )
+            if normalized_provider in providers:
+                connection.execute(
+                    "DELETE FROM auth_identities "
+                    "WHERE user_id = %s AND provider = %s",
+                    (canonical_user_id, normalized_provider),
+                )
+
+        account = self.get_user_account(str(canonical_user_id))
+        if account is None:
+            raise AccountNotFoundError("找不到目前登入的會員")
+        return account
+
     def claim_username(self, *, user_id: str, username: str) -> dict[str, str]:
         normalized = validate_username(username)
         canonical_user_id = self._uuid(user_id)
@@ -230,6 +299,66 @@ class PostgresPasswordAuthService:
         except psycopg.errors.UniqueViolation as error:
             raise UsernameAlreadyExistsError("這個會員帳號已被使用") from error
         return {"user_id": str(canonical_user_id), "username": normalized}
+
+    def change_username(self, *, user_id: str, username: str) -> dict[str, Any]:
+        normalized = validate_username(username)
+        canonical_user_id = self._uuid(user_id)
+        now = datetime.now(timezone.utc)
+
+        try:
+            with postgres_connection() as connection:
+                connection.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                    (f"username-change:{canonical_user_id}",),
+                )
+                current = connection.execute(
+                    "SELECT username FROM usernames "
+                    "WHERE user_id = %s FOR UPDATE",
+                    (canonical_user_id,),
+                ).fetchone()
+                if current is None:
+                    raise AccountNotFoundError("找不到會員帳號")
+                if current["username"].lower() == normalized:
+                    return self.get_user_account(str(canonical_user_id)) or {
+                        "user_id": str(canonical_user_id),
+                        "username": normalized,
+                    }
+
+                history = connection.execute(
+                    "SELECT changed_at FROM username_history "
+                    "WHERE user_id = %s ORDER BY changed_at DESC LIMIT 1",
+                    (canonical_user_id,),
+                ).fetchone()
+                ensure_username_change_allowed(
+                    history["changed_at"] if history else None,
+                    now=now,
+                )
+
+                owner = connection.execute(
+                    "SELECT user_id FROM usernames "
+                    "WHERE lower(username) = %s AND user_id <> %s",
+                    (normalized, canonical_user_id),
+                ).fetchone()
+                if owner is not None:
+                    raise UsernameAlreadyExistsError("這個會員帳號已被使用")
+
+                connection.execute(
+                    "INSERT INTO username_history "
+                    "(user_id, old_username, changed_at) VALUES (%s, %s, %s)",
+                    (canonical_user_id, current["username"], now),
+                )
+                connection.execute(
+                    "UPDATE usernames SET username = %s, updated_at = %s "
+                    "WHERE user_id = %s",
+                    (normalized, now, canonical_user_id),
+                )
+        except psycopg.errors.UniqueViolation as error:
+            raise UsernameAlreadyExistsError("這個會員帳號已被使用") from error
+
+        account = self.get_user_account(str(canonical_user_id))
+        if account is None:
+            raise AccountNotFoundError("找不到會員帳號")
+        return account
 
     def register(self, *, username: str, password: str) -> dict[str, str]:
         del username, password

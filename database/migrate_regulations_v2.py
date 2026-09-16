@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+
+load_dotenv()
 # tools/database/migrate_regulations_v2.py
 import os
 import sys
@@ -10,9 +13,9 @@ sys.stdout.reconfigure(encoding='utf-8')
 MONGO_URI = "REMOVED_EXPOSED_CREDENTIAL"
 MONGO_DB_NAME = "cosmetic_rag" 
 
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("📡 [Regulations & Category Auto-Pipeline] 啟動自動化法規與品類建圖管線...")
 

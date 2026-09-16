@@ -12,6 +12,23 @@ from agents.skin_tracking.extraction import (
 from schemas.tracking_schema import RecordDraft, RecordStatus, StabilitySource
 
 
+AMBIGUOUS_EYE_TERMS = ("眼下", "眼睛下面", "眼瞼下面", "眼皮下面", "眼周")
+EXPLICIT_EYE_SIDES = ("左眼", "右眼", "左右眼", "兩眼", "雙眼", "兩邊")
+
+
+def _without_guessed_eye_side(
+    records: list[ExtractedSkinRecord],
+    message: str,
+) -> list[ExtractedSkinRecord]:
+    """Never let the model invent left/right for a generically described eye area."""
+    text = (message or "").strip()
+    has_ambiguous_eye_area = any(term in text for term in AMBIGUOUS_EYE_TERMS)
+    has_explicit_side = any(term in text for term in EXPLICIT_EYE_SIDES)
+    if not has_ambiguous_eye_area or has_explicit_side:
+        return records
+    return [record.model_copy(update={"zone": None}) for record in records]
+
+
 @dataclass(frozen=True)
 class DraftExtraction:
     """Merged drafts plus transient stability questions for the state machine."""
@@ -91,7 +108,8 @@ def extract_skin_drafts_with_metadata(
 ) -> DraftExtraction:
     """Extract one message and preserve transient confirmation metadata."""
     result = extractor.extract(message, today=today or Date.today())
-    return merge_extraction(current_drafts, result.records)
+    records = _without_guessed_eye_side(result.records, message)
+    return merge_extraction(current_drafts, records)
 
 
 def extract_skin_drafts_from_message(

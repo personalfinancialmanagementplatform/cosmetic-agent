@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+
+load_dotenv()
 # tools/database/patch_seven_embeddings.py
 import os
 import sys
@@ -15,9 +18,9 @@ except ImportError:
     sys.exit(1)
 
 # 💡 延用妳原本的美妝專案設定
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 # 💡 精準指定妳剛才抓到那 7 個落單的內部元件 ID
 TARGET_IDS = [293, 294, 295, 296, 297, 298, 299]

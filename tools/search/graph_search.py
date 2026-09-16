@@ -7,14 +7,18 @@ Knowledge Graph RAG 查詢 — Neo4j AuraDB 版本（橋接兩種 Ingredient 節
 
 橋接方式：用 name_en 做 JOIN
 """
+from dotenv import load_dotenv
+
+load_dotenv()
+import os
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
 from neo4j import GraphDatabase
 
-NEO4J_URI      = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER     = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 _driver = None
 

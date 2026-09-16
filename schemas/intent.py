@@ -116,6 +116,20 @@ class IntentParseResult(BaseModel):
         description="意圖模糊程度，由 function 計算",
     )
 
+    routing_confidence: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="路由到目前意圖對應 Agent 的信心",
+    )
+
+    task_completeness: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="目前資料是否足以讓目標 Agent 開始處理",
+    )
+
     query_expansion: List[str] = Field(
         default_factory=list,
         description="同義詞展開",
@@ -171,3 +185,47 @@ def calculate_ambiguity_score(
         max(0.0, min(1.0, score)),
         2,
     )
+
+def calculate_routing_confidence(
+    result: IntentParseResult,
+) -> float:
+    """判斷目前 intent 是否足以確定目標 Agent。"""
+    if not result.raw_query.strip():
+        return 0.0
+    if result.intent_type == IntentType.UNCLEAR:
+        return 0.0
+    return 1.0
+
+
+def calculate_task_completeness(
+    result: IntentParseResult,
+) -> float:
+    """依目標 Agent 判斷目前資料是否足以開始工作。"""
+    if (
+        not result.raw_query.strip()
+        or result.intent_type == IntentType.UNCLEAR
+    ):
+        return 0.0
+
+    if result.intent_type == IntentType.KNOWLEDGE_QUERY:
+        return 1.0
+
+    if result.intent_type in (
+        IntentType.FIND_PRODUCT,
+        IntentType.RECOMMENDATION,
+    ):
+        has_product_context = (
+            bool(result.concern)
+            or result.product_category != ProductCategory.UNKNOWN
+            or result.skin_type != SkinType.UNKNOWN
+            or bool(result.brand_preference)
+        )
+        return 1.0 if has_product_context else 0.4
+
+    if result.intent_type in (
+        IntentType.SYMPTOM_SOLVING,
+        IntentType.PRICE_COMPARISON,
+    ):
+        return 1.0
+
+    return 0.5

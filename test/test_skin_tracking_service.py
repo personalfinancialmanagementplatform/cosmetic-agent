@@ -8,7 +8,7 @@ from datetime import date
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agents.skin_tracking.extraction import SkinExtractionResult
+from agents.skin_tracking.extraction import SkinConcernAssessment, SkinExtractionResult
 from agents.skin_tracking.service import SkinRecordService, SkinTrackingService
 from agents.skin_tracking.session_store import SkinSessionStore
 from agents.skin_tracking.tracking_agent import (
@@ -82,13 +82,13 @@ def test_session_continues_until_confirmed():
     assert first["stage"] == "skin_tracking_collect"
 
     second = service.send("u1", "s1", "下巴長痘痘")
-    assert "嚴重" in second["reply"]
+    assert "我確認一下" in second["reply"]
+    assert len(second["quick_replies"]) == 5
 
-    third = service.send("u1", "s1", "3分，持續一天")
-    assert "保養品" in third["reply"]
-
-    confirm_card = service.send("u1", "s1", "沒有")
+    confirm_card = service.send("u1", "s1", "3分，持續一天")
     assert confirm_card["stage"] == "skin_tracking_confirm"
+    assert "下巴" in confirm_card["reply"]
+    assert not confirm_card["cards"]
     assert not store.records
 
     completed = service.send("u1", "s1", "確認")
@@ -114,25 +114,115 @@ def test_single_followup_keeps_all_multi_zone_drafts():
     assert merged[1]["issue"] == "oiliness"
 
 
-def test_fixed_time_reply_advances_without_model_guessing():
-    store = FakeStore()
+def test_other_quick_reply_requests_a_real_description_before_zone():
+    class OtherIssueExtractor:
+        def extract(self, message, *, today):
+            if "開始記錄膚況" in message:
+                record = {"intent": "create"}
+            elif "刺刺" in message:
+                record = {"issue": "other", "note": message}
+            else:
+                record = {}
+            return SkinExtractionResult.model_validate({"records": [record]})
+
     service = SkinTrackingService(
-        SkinTrackingAgent(StubExtractor(), store),
+        SkinTrackingAgent(OtherIssueExtractor(), FakeStore()),
         SkinSessionStore(),
     )
 
-    service.send("u1", "time-buttons", "cycle_skin_tracking")
-    severity_question = service.send("u1", "time-buttons", "下巴長痘痘")
-    assert "嚴重" in severity_question["reply"]
+    service.send("u1", "other-issue", "cycle_skin_tracking")
+    description_question = service.send("u1", "other-issue", "其他")
+    assert description_question["stage"] == "skin_tracking_describe_issue"
+    assert "形容" in description_question["reply"]
+    assert "部位" not in description_question["reply"]
 
-    time_question = service.send("u1", "time-buttons", "3")
-    assert "什麼時候" in time_question["reply"] or "持續多久" in time_question["reply"]
+    zone_question = service.send("u1", "other-issue", "洗完臉會刺刺的")
+    assert zone_question["stage"] == "skin_tracking_collect"
+    assert "哪個部位" in zone_question["reply"]
+    assert "洗完臉會刺刺的" in zone_question["reply"]
+    assert "不是確診" in zone_question["reply"]
+    assert "是其他" not in zone_question["reply"]
 
-    product_question = service.send("u1", "time-buttons", "一週前開始")
-    assert "保養品" in product_question["reply"]
-    entry = service.sessions.get("time-buttons", "u1")
-    assert entry is not None
-    assert entry.state["drafts"][0]["duration_days"] == 7
+
+def test_unspecified_eye_area_never_invents_a_left_or_right_side():
+    class GuessingExtractor:
+        def extract(self, message, *, today):
+            return SkinExtractionResult.model_validate({
+                "records": [{
+                    "intent": "create",
+                    "issue": "other",
+                    "zone": "left_cheek",
+                    "note": message,
+                }]
+            })
+
+    drafts = extract_skin_drafts_from_message(
+        GuessingExtractor(),
+        [],
+        "眼瞼下面有很多小顆粒",
+    )
+    assert drafts[0]["zone"] is None
+
+    explicit = extract_skin_drafts_from_message(
+        GuessingExtractor(),
+        [],
+        "左眼下面有很多小顆粒",
+    )
+    assert explicit[0]["zone"] == "left_cheek"
+
+
+def test_model_reasons_about_the_specific_concern_before_severity():
+    class ReasoningExtractor:
+        def __init__(self):
+            self.assessment_calls = []
+
+        def extract(self, message, *, today):
+            if "開始記錄膚況" in message:
+                record = {"intent": "create"}
+            elif "脂肪粒" in message:
+                record = {"issue": "other", "note": message}
+            else:
+                record = {}
+            return SkinExtractionResult.model_validate({"records": [record]})
+
+        def assess_concern(self, **kwargs):
+            self.assessment_calls.append(kwargs)
+            return SkinConcernAssessment.model_validate({
+                "concern_summary": "眼下出現像脂肪粒的小顆粒",
+                "clarifying_question": "這些小顆粒是在左眼下、右眼下，還是兩邊都有？",
+                "severity_levels": [
+                    {"level": 1, "description": "摸起來才感覺得到"},
+                    {"level": 2, "description": "近看有少量小顆粒"},
+                    {"level": 3, "description": "一眼可見或數量變多"},
+                    {"level": 4, "description": "範圍擴大並伴隨不適"},
+                    {"level": 5, "description": "快速變多、紅腫或疼痛"},
+                ],
+            })
+
+    extractor = ReasoningExtractor()
+    service = SkinTrackingService(
+        SkinTrackingAgent(extractor, FakeStore()),
+        SkinSessionStore(),
+    )
+
+    service.send("u1", "reasoned-severity", "cycle_skin_tracking")
+    zone_question = service.send(
+        "u1", "reasoned-severity", "眼睛下面長一粒粒很像脂肪粒的東西"
+    )
+    assert "眼下出現像脂肪粒的小顆粒" in zone_question["reply"]
+    assert "左眼下、右眼下，還是兩邊" in zone_question["reply"]
+    assert "不是確診" in zone_question["reply"]
+
+    severity_question = service.send(
+        "u1", "reasoned-severity", "左臉頰區（含左眼周）"
+    )
+    assert "眼下出現像脂肪粒的小顆粒" in severity_question["reply"]
+    assert "對嗎" in severity_question["reply"]
+    assert severity_question["quick_replies"][0]["label"] == "1｜摸起來才感覺得到"
+    assert severity_question["quick_replies"][4]["label"] == "5｜快速變多、紅腫或疼痛"
+    assert extractor.assessment_calls[0]["user_description"] == (
+        "眼睛下面長一粒粒很像脂肪粒的東西"
+    )
 
 
 def test_fixed_zone_buttons_expand_multi_select_without_model_guessing():
@@ -209,6 +299,101 @@ def test_current_report_stays_locked_before_five_consecutive_days():
     assert result["eligibility"]["days_needed"] == 4
     assert result["report"] is None
     assert len(result["records"]) == 1
+
+
+def test_chat_report_intent_links_to_visual_report_without_generating_long_text():
+    class ReportIntentExtractor:
+        def extract(self, _message, *, today):
+            return SkinExtractionResult.model_validate(
+                {"records": [{"intent": "report"}]}
+            )
+
+    class ReportModelMustNotRun:
+        def chat(self, *_args, **_kwargs):
+            raise AssertionError("chat report must not generate a text report")
+
+    store = FakeStore()
+    store.create(
+        "u1",
+        {
+            "date": date.today(),
+            "issue": "acne",
+            "severity": 2,
+            "zone": "chin",
+            "products": [],
+        },
+    )
+    result = SkinTrackingAgent(
+        ReportIntentExtractor(),
+        store,
+        report_model=ReportModelMustNotRun(),
+    ).handle("我要看膚況分析表", "u1")
+
+    assert result["done"] is True
+    assert "report" not in result
+    assert len(result["reply"]) < 80
+    assert result["quick_replies"] == [
+        {"label": "前往膚況分析報告", "value": "open_skin_report"}
+    ]
+
+
+def test_bilateral_same_concern_asks_severity_once_and_deduplicates_completion(monkeypatch):
+    class BilateralExtractor:
+        def extract(self, message, *, today):
+            if "雙臉" in message:
+                records = [
+                    {
+                        "intent": "create",
+                        "issue": "redness",
+                        "zone": "left_cheek",
+                        "note": message,
+                    },
+                    {
+                        "intent": "create",
+                        "issue": "redness",
+                        "zone": "right_cheek",
+                        "note": message,
+                    },
+                ]
+            else:
+                records = [{}]
+            return SkinExtractionResult.model_validate({"records": records})
+
+        def assess_concern(self, **kwargs):
+            assert kwargs["zone_label"] == "雙側臉頰區（含左右眼周）"
+            return SkinConcernAssessment.model_validate({
+                "concern_summary": "使用者自述脂漏性皮膚炎相關的雙側泛紅",
+                "clarifying_question": "目前有沒有伴隨脫屑、刺癢或灼熱感？",
+                "severity_levels": [
+                    {"level": 1, "description": "少量淡紅，近看才明顯"},
+                    {"level": 2, "description": "局部淡紅，平時不太明顯"},
+                    {"level": 3, "description": "雙側有明顯泛紅區域"},
+                    {"level": 4, "description": "大片持續泛紅，遠看也明顯"},
+                    {"level": 5, "description": "廣泛深紅並伴隨明顯不適"},
+                ],
+            })
+
+    monkeypatch.setenv("BLINK_TESTING_UNLOCK_ALL", "true")
+    store = FakeStore()
+    agent = SkinTrackingAgent(BilateralExtractor(), store)
+
+    severity_question = agent.handle("我的泛紅是雙臉脂漏性皮膚炎", "u1")
+    assert "雙側" in severity_question["reply"]
+    assert "只要選一次" in severity_question["reply"]
+    assert "再看另一個部位" not in severity_question["reply"]
+
+    confirmation = agent.handle("4", "u1", severity_question["session"])
+    assert confirmation["stage"] == "skin_tracking_confirm"
+    assert "雙側臉頰區" in confirmation["reply"]
+    assert "第 2 筆" not in confirmation["reply"]
+
+    completed = agent.handle("確認", "u1", confirmation["session"])
+    assert completed["done"] is True
+    assert len(store.records) == 2
+    assert completed["reply"].count("今天的膚況我幫你收好了") == 1
+    assert completed["quick_replies"] == [
+        {"label": "前往膚況分析報告", "value": "open_skin_report"}
+    ]
 
 
 if __name__ == "__main__":

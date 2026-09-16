@@ -1,13 +1,14 @@
 """Structured semantic extraction boundary for Skin Tracking."""
 from __future__ import annotations
 
+import json
 import os
 from datetime import date as Date
 from enum import Enum
 from pathlib import Path
 from typing import Any, Literal, Optional, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from schemas.tracking_schema import Issue, Zone
 
@@ -23,8 +24,8 @@ ZONE_EXTRACTION_RULES = """部位 zone 規則：
 - right_cheek：使用者本人的右臉頰、右顴骨、右眼周。
 - chin：人中、唇周、嘴周、嘴角、下巴。
 - 同一句提到同一 zone 的多個部位時合併為一筆；提到不同 zone 時拆成多筆 records。
-- 「兩頰、雙頰、兩邊臉頰」拆成 left_cheek 與 right_cheek 兩筆，即使 issue 相同也不可合併。
-- 只說「臉頰、眼周、全臉、整張臉」而未提供可判定區域的資訊時，zone 保持 null，交由對話追問，不可猜測。
+- 「兩頰、雙頰、雙臉、雙側臉頰、兩邊臉頰」拆成 left_cheek 與 right_cheek 兩筆；資料仍分區保存，但同一問題與程度的對話只確認一次。
+- 只說「臉頰、眼周、眼睛下面、眼下、全臉、整張臉」而未提供左右或可判定區域的資訊時，zone 保持 null，交由對話追問，不可猜測。
 - 「鼻子旁邊、臉中央、法令紋、太陽穴、下顎線」邊界不明時，zone 保持 null；除非同一句另有明確部位資訊。
 """
 
@@ -35,11 +36,12 @@ EXTRACTION_INSTRUCTIONS = """你是膚況紀錄的語意抽取器。今日日期
 
 映射規則：
 - intent：新增紀錄 create、查詢紀錄 query、修改紀錄 update、刪除紀錄 delete、分析報告 report。只有意圖明確時才填。
-- issue：痘痘/粉刺 acne、乾燥/脫皮 dryness、泛紅/紅腫 redness、出油 oiliness、搔癢 itching、斑點/痘疤/暗沉 dark_spot、其他 other。
+- issue：痘痘/粉刺 acne、乾燥/脫皮 dryness、泛紅/紅腫 redness、出油 oiliness、搔癢 itching、斑點/痘疤/暗沉 dark_spot。刺痛、灼熱、緊繃、粗糙、不明小顆粒或不屬於前述分類的狀況填 other，並把使用者的原始描述保留在 note。
 """ + ZONE_EXTRACTION_RULES + """
 - severity：只填明確分數或可直接對應的 1 到 5 程度。
 - onset_date：依今日日期換算昨天、前天等相對日期，格式 YYYY-MM-DD。
-- duration_days：持續天數；products：有明確提到才列入；note：只放無法歸入其他欄位的重要補充。
+- duration_days：持續天數；products：有明確提到才列入。
+- 新增紀錄時，note 要保留使用者描述膚況問題的原始語句，讓後續對話能依照具體狀況判斷；不要只寫分類名稱。
 - stability_signal：
   - 使用者明確肯定「穩定、維持穩定、一直都很穩定」才填 stable_explicit。
   - 「還好、差不多、沒什麼變化」等可能表示穩定但不夠明確時，填 stable_ambiguous。
@@ -78,6 +80,47 @@ class SkinExtractionResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     records: list[ExtractedSkinRecord] = Field(min_length=1)
+
+
+CONCERN_ASSESSMENT_INSTRUCTIONS = """你是膚況紀錄中的理解與分級助手。你會收到使用者原話、已抽取的膚況分類與部位。
+
+你的任務不是診斷，而是：
+1. 理解口語描述，把外觀、觸感、數量與部位整理成一個可記錄的具體症狀名稱；不是照抄整句。
+2. 產生一句針對缺漏資訊的自然追問。若左右位置不清楚，要問左邊、右邊或兩邊；不要只問籠統的「在哪裡」。
+3. 依這個具體問題產生 1～5 級、由輕到重的五個可觀察描述。每一級都要針對本次問題，不能只寫「輕微／嚴重」。可以使用數量、範圍、持續程度、不適感與日常影響等使用者可自行判斷的線索。
+
+安全與語氣規則：
+- 不可把推測寫成診斷。若使用者說「像脂肪粒」，只能重述為「像脂肪粒的小顆粒」。
+- 不新增使用者沒有描述的疾病名稱、成因或治療建議。
+- concern_summary 不超過 45 個中文字，不要以「其他」作為膚況名稱，也不要保留「不知道是不是」等猶豫語句。
+- 若使用者猜測疾病或名稱，concern_summary 要改寫成「外觀像⋯⋯的⋯⋯」，不可直接確認該診斷。
+- 若使用者明確表示自己已有某個疾病或曾被告知診斷，保留這項背景，但必須寫成「使用者自述／曾被告知⋯⋯相關」，不可由 Agent 再次確診，也不可把疾病名稱直接當成 issue 分類。
+- clarifying_question 不超過 45 個中文字；已知部位時可追問最有助於描述嚴重程度的外觀或感受。
+- 每個 severity description 不超過 32 個中文字，五級必須有明確、逐步增加的差異。
+- 只輸出結構化結果，不輸出思考過程。
+"""
+
+
+class ConcernSeverityLevel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    level: Literal[1, 2, 3, 4, 5]
+    description: str = Field(min_length=2, max_length=48)
+
+
+class SkinConcernAssessment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    concern_summary: str = Field(min_length=2, max_length=80)
+    clarifying_question: str = Field(min_length=2, max_length=80)
+    severity_levels: list[ConcernSeverityLevel] = Field(min_length=5, max_length=5)
+
+    @field_validator("severity_levels")
+    @classmethod
+    def _levels_must_be_ordered(cls, value):
+        if [item.level for item in value] != [1, 2, 3, 4, 5]:
+            raise ValueError("severity levels must be ordered from 1 to 5")
+        return value
 
 
 class SkinExtractionProvider(Protocol):
@@ -172,4 +215,42 @@ class OpenAISkinExtractor:
         except Exception as exc:
             raise SkinExtractionProviderError(
                 f"{self.model} returned invalid structured output for Skin Tracking."
+            ) from exc
+
+    def assess_concern(
+        self,
+        *,
+        issue_label: str,
+        user_description: str,
+        zone_label: str,
+    ) -> SkinConcernAssessment:
+        """Reason about one concrete concern and create a tailored user scale."""
+        payload = {
+            "issue_category": issue_label,
+            "user_description": user_description or issue_label,
+            "zone": zone_label or "尚未指定",
+        }
+        try:
+            response = self._client.responses.parse(
+                model=self.model,
+                instructions=CONCERN_ASSESSMENT_INSTRUCTIONS,
+                input=json.dumps(payload, ensure_ascii=False),
+                text_format=SkinConcernAssessment,
+                store=False,
+            )
+        except Exception as exc:
+            raise SkinExtractionProviderError(
+                f"Skin concern assessment request to {self.model} failed."
+            ) from exc
+
+        parsed = getattr(response, "output_parsed", None)
+        if parsed is None:
+            raise SkinExtractionProviderError(
+                f"{self.model} returned no structured concern assessment."
+            )
+        try:
+            return SkinConcernAssessment.model_validate(parsed)
+        except Exception as exc:
+            raise SkinExtractionProviderError(
+                f"{self.model} returned an invalid concern assessment."
             ) from exc

@@ -14,6 +14,9 @@ the conversation-memory store. Every integration is keyed by `users.id`.
 - `skin_records` N:M face-area codes through `skin_record_areas`.
 - `users` 1:N external assets and 1:1 per memory provider through
   `external_memory_links`.
+- `daily_contents` is independent editorial content. It stores reviewed
+  `beauty_tip` and `dermatologist_faq` cards plus provenance and publication
+  state; it contains no user data.
 
 ## Identity invariants
 
@@ -35,6 +38,8 @@ the conversation-memory store. Every integration is keyed by `users.id`.
 - Message bodies and summaries stay in Zep. `conversations` stores only
   ownership and lookup metadata.
 - Uploaded image bytes stay in object storage; PostgreSQL stores metadata.
+- Crawled or graph-derived daily content enters PostgreSQL as
+  `pending_review`; only active `published` rows are served to the frontend.
 
 ## Migration rule
 

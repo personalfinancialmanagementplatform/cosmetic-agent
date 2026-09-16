@@ -182,13 +182,13 @@ class PostgresOAuthIdentityRepository:
                         user_id=user_id,
                         email=verified_email,
                     )
-                    if status == "pending":
-                        connection.execute(
-                            "UPDATE users SET status = 'active', updated_at = now() "
-                            "WHERE id = %s",
-                            (user_id,),
-                        )
-                        status = "active"
+                if status == "pending":
+                    connection.execute(
+                        "UPDATE users SET status = 'active', updated_at = now() "
+                        "WHERE id = %s",
+                        (user_id,),
+                    )
+                    status = "active"
                 connection.execute(
                     """
                     UPDATE auth_identities
@@ -227,7 +227,9 @@ class PostgresOAuthIdentityRepository:
 
             created_user = email_owner is None
             if created_user:
-                status = "active" if verified_email else "pending"
+                # A verified LINE/Google identity is sufficient for an active
+                # account. Email is optional for LINE Login.
+                status = "active"
                 user_id = connection.execute(
                     "INSERT INTO users (status) VALUES (%s) RETURNING id",
                     (status,),

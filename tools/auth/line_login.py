@@ -103,6 +103,7 @@ def create_line_state() -> str:
 
 def build_line_authorization_url(
     state: str,
+    callback_url: str = "",
 ) -> str:
     """
     建立 LINE Login authorization URL。
@@ -114,6 +115,10 @@ def build_line_authorization_url(
     """
 
     validate_line_config()
+    resolved_callback_url = (
+        callback_url.strip()
+        or LINE_CALLBACK_URL
+    )
 
     params = {
         "response_type": "code",
@@ -122,7 +127,7 @@ def build_line_authorization_url(
             LINE_CHANNEL_ID,
 
         "redirect_uri":
-            LINE_CALLBACK_URL,
+            resolved_callback_url,
 
         "state":
             state,
@@ -174,6 +179,7 @@ def _read_json_response(
 
 def exchange_line_code(
     code: str,
+    callback_url: str = "",
 ) -> Dict[str, Any]:
     """
     使用 LINE callback 收到的 code
@@ -181,6 +187,10 @@ def exchange_line_code(
     """
 
     validate_line_config()
+    resolved_callback_url = (
+        callback_url.strip()
+        or LINE_CALLBACK_URL
+    )
 
     if not code:
         raise ValueError(
@@ -196,7 +206,7 @@ def exchange_line_code(
                 code,
 
             "redirect_uri":
-                LINE_CALLBACK_URL,
+                resolved_callback_url,
 
             "client_id":
                 LINE_CHANNEL_ID,

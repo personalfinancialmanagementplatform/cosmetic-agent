@@ -40,6 +40,7 @@ TITLE_SYSTEM_PROMPT = """
 4. 不要使用完整句子，不要加入敬語。
 5. 不要加入引號、句號、emoji、Markdown 或任何解釋。
 6. 只能輸出標題本身。
+7. 如果訊息很長或包含多個主題，只保留最先出現、最明確的主要需求，不要嘗試摘要全部內容。
 
 範例：
 輸入：我最近臉頰一直長痘痘，想找適合的保養品
@@ -54,6 +55,15 @@ TITLE_SYSTEM_PROMPT = """
 輸入：我的鼻翼最近容易泛紅脫皮
 輸出：鼻翼泛紅脫皮
 """.strip()
+
+
+FLOW_TITLE_PREFIXES = {
+    "product_search": "找產品",
+    "skin_record": "膚況紀錄",
+    "skin_consult": "膚況諮詢",
+    "customer_quiz": "消費測驗",
+    "general": "一般對話",
+}
 
 
 class ConversationTitleService:
@@ -257,6 +267,62 @@ class ConversationTitleService:
             or "新對話"
         )
 
+    @classmethod
+    def _infer_flow(
+        cls,
+        first_message: str,
+    ) -> str:
+        """替首頁自由輸入判斷最接近的對話分類。"""
+        text = cls.normalize_message(first_message).lower()
+
+        if re.search(
+            r"(記錄|紀錄|追蹤|今天.*膚況|膚況.*今天|第\s*[一二三四五六七八九十0-9]+\s*天)",
+            text,
+        ):
+            return "skin_record"
+
+        if re.search(
+            r"(找|推薦|挑|比較|預算|價格|哪款|產品|商品|面膜|防曬|洗面|精華|乳液|化妝水)",
+            text,
+        ):
+            return "product_search"
+
+        if re.search(
+            r"(為什麼|怎麼|如何|是什麼|差在哪|能不能|可以嗎|成分|痘|粉刺|泛紅|乾燥|脫皮|刺痛|敏感|出油|毛孔|搔癢|斑|疤)",
+            text,
+        ):
+            return "skin_consult"
+
+        return "general"
+
+    @classmethod
+    def _resolved_flow(
+        cls,
+        flow: str | None,
+        first_message: str,
+    ) -> str:
+        normalized = str(flow or "").strip().lower()
+
+        if normalized in FLOW_TITLE_PREFIXES:
+            return normalized
+
+        return cls._infer_flow(first_message)
+
+    def _with_flow_prefix(
+        self,
+        title: str,
+        flow: str | None,
+        first_message: str,
+    ) -> str:
+        resolved = self._resolved_flow(flow, first_message)
+        prefix = FLOW_TITLE_PREFIXES[resolved]
+        core = self._clean_generated_title(title)
+
+        if not core or core == "新對話":
+            return prefix
+
+        return f"{prefix}｜{core}"
+
     def generate_title(
         self,
         first_message: str,
@@ -384,6 +450,7 @@ class ConversationTitleService:
         self,
         adapter: Any,
         first_message: str,
+        flow: str | None = None,
     ) -> str:
         """
         若這是目前 thread 的第一句真實使用者訊息，就產生並保存標題。
@@ -401,8 +468,10 @@ class ConversationTitleService:
         ):
             return ""
 
-        title = self.generate_title(
-            first_message
+        title = self._with_flow_prefix(
+            self.generate_title(first_message),
+            flow,
+            first_message,
         )
 
         if not title:
@@ -420,4 +489,3 @@ class ConversationTitleService:
         )
 
         return title
-

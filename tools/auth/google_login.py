@@ -48,6 +48,7 @@ def create_google_state() -> str:
 
 def build_google_authorization_url(
     state: str,
+    callback_url: str = "",
 ) -> str:
     """
     建立 Google OAuth 授權網址。
@@ -56,8 +57,9 @@ def build_google_authorization_url(
         "GOOGLE_CLIENT_ID"
     )
 
-    callback_url = _required_env(
-        "GOOGLE_CALLBACK_URL"
+    callback_url = (
+        callback_url.strip()
+        or _required_env("GOOGLE_CALLBACK_URL")
     )
 
     params = {
@@ -87,6 +89,7 @@ def build_google_authorization_url(
 
 def exchange_google_code(
     code: str,
+    callback_url: str = "",
 ) -> dict:
     """
     使用 Google callback 回傳的 authorization code
@@ -100,8 +103,9 @@ def exchange_google_code(
         "GOOGLE_CLIENT_SECRET"
     )
 
-    callback_url = _required_env(
-        "GOOGLE_CALLBACK_URL"
+    callback_url = (
+        callback_url.strip()
+        or _required_env("GOOGLE_CALLBACK_URL")
     )
 
     response = requests.post(

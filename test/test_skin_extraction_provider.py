@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from agents.skin_tracking.extraction import (
     OpenAISkinExtractor,
+    SkinConcernAssessment,
     SkinExtractionConfigurationError,
     SkinExtractionProviderError,
     SkinExtractionResult,
@@ -67,6 +68,36 @@ def test_terra_request_uses_structured_outputs():
     assert "2026-08-16" in request["instructions"]
     assert request["store"] is False
     assert result.records[0].stability_signal == "stable_explicit"
+
+
+def test_concern_assessment_uses_model_reasoning_and_structured_output():
+    parsed = SkinConcernAssessment.model_validate({
+        "concern_summary": "眼下出現像脂肪粒的小顆粒",
+        "clarifying_question": "這些小顆粒是在左眼下、右眼下，還是兩邊都有？",
+        "severity_levels": [
+            {"level": 1, "description": "摸起來才感覺得到"},
+            {"level": 2, "description": "近看有少量小顆粒"},
+            {"level": 3, "description": "一眼可見或數量變多"},
+            {"level": 4, "description": "範圍擴大並伴隨不適"},
+            {"level": 5, "description": "快速變多、紅腫或疼痛"},
+        ],
+    })
+    responses = RecordingResponses(parsed=parsed)
+    extractor = OpenAISkinExtractor(client=RecordingOpenAIClient(responses))
+
+    result = extractor.assess_concern(
+        issue_label="其他",
+        user_description="眼睛下面長一粒粒很像脂肪粒的東西",
+        zone_label="左臉頰區（含左眼周）",
+    )
+
+    assert result == parsed
+    request = responses.calls[0]
+    assert request["text_format"] is SkinConcernAssessment
+    assert "眼睛下面長一粒粒" in request["input"]
+    assert "不是診斷" in request["instructions"]
+    assert "不是照抄整句" in request["instructions"]
+    assert request["store"] is False
 
 
 def test_missing_api_key_is_a_configuration_error():

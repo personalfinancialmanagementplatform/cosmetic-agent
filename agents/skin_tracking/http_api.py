@@ -107,4 +107,16 @@ def create_router(
     ):
         return get_record_service().current_report(user_id, period_days)
 
+    @router.get("/reports/recommendations")
+    def current_recommendations(
+        period_days: int = Query(default=14, ge=5, le=90),
+        limit: int = Query(default=3, ge=1, le=4),
+        user_id: str = Depends(get_user_id),
+    ):
+        return get_record_service().current_recommendations(
+            user_id,
+            period_days=period_days,
+            limit=limit,
+        )
+
     return router

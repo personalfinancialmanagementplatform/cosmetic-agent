@@ -4,13 +4,12 @@ Product Experience Parser
 使用 System Prompt 理解使用者的購買／使用經驗，輸出結構化資料。
 外層 Orchestrator 仍負責對話狀態，避免 clarification 把插話誤當答案。
 """
+import os
 
 import json
-import os
 from typing import Optional
 
 from dotenv import load_dotenv
-from litellm import completion
 from openai import OpenAI
 
 
@@ -20,9 +19,13 @@ load_dotenv()
 # OpenAI 設定
 # 請填入「新建立」的 API Key
 # 剛才公開過的 Key 不可繼續使用
-API_KEY = "REMOVED_EXPOSED_CREDENTIAL"
+API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 MODEL_NAME = "gpt-5.6-terra"
+
+if not API_KEY:
+    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+
 
 client = OpenAI(
     api_key=API_KEY,
@@ -153,7 +156,7 @@ def _fallback_parse(
     conversation_stage: str = "",
 ) -> dict:
     """
-    當 OpenAI／TAIDE 無法使用或模型輸出錯誤時，
+    當 Terra 無法使用或模型輸出錯誤時，
     使用關鍵字規則維持基本的商品經驗判斷能力。
     """
     text = (user_input or "").strip()
@@ -305,14 +308,14 @@ def parse_product_experience(
     session_history: Optional[list] = None,
     memory_context: str = "",
     last_product_names: Optional[list[str]] = None,
-    model: str = "openai/taide-12b",
+    model: str | None = None,
 ) -> dict:
     """
     使用 OpenAI Terra 理解商品使用經驗。
 
-    如果沒有 OPENAI_API_KEY，則使用原本 TAIDE。
-    如果模型呼叫或 JSON 解析失敗，則使用規則 fallback。
+    如果 Terra 呼叫或 JSON 解析失敗，則使用規則 fallback。
     """
+    _ = model  # 保留舊參數相容性；實際語意抽取固定使用 Terra。
     fallback = _fallback_parse(
         user_input=user_input,
         pending_product_name=pending_product_name,
@@ -353,40 +356,17 @@ def parse_product_experience(
     ]
 
     try:
-        if client is not None:
-            # 使用 OpenAI GPT-5.6 Terra。
-            response = client.chat.completions.create(
-                model=MODEL_NAME,
-                messages=messages,
-                reasoning_effort="none",
-                max_completion_tokens=700,
-                response_format={
-                    "type": "json_object",
-                },
-            )
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            reasoning_effort="none",
+            max_completion_tokens=700,
+            response_format={
+                "type": "json_object",
+            },
+        )
 
-            raw_content = (
-                response.choices[0].message.content or ""
-            )
-
-        else:
-            # 沒有 OPENAI_API_KEY 時，
-            # 保留原本的 TAIDE 呼叫方式。
-            response = completion(
-                model=model,
-                messages=messages,
-                temperature=0.1,
-                max_tokens=700,
-                api_base=os.getenv("TAIDE_BASE_URL"),
-                api_key=os.getenv(
-                    "TAIDE_API_KEY",
-                    "dummy",
-                ),
-            )
-
-            raw_content = (
-                response.choices[0].message.content or ""
-            )
+        raw_content = response.choices[0].message.content or ""
 
         parsed = _extract_json(raw_content)
 

@@ -172,7 +172,7 @@ def test_components_close_only_the_store_it_owns():
     assert owned_store.close_calls == 1
 
 
-def test_build_wires_explicit_credentials_without_running_health_or_schema():
+def test_build_wires_postgres_store_without_running_health_or_schema():
     settings = SkinTrackingSettings(
         openai_api_key="fake-openai",
         neo4j_uri="neo4j+s://fake.example",
@@ -186,7 +186,10 @@ def test_build_wires_explicit_credentials_without_running_health_or_schema():
 
     with (
         patch("agents.skin_tracking.composition.OpenAISkinExtractor", return_value=extractor) as extractor_type,
-        patch("agents.skin_tracking.composition.SkinRecordStore", return_value=store) as store_type,
+        patch(
+            "database.postgres.repositories.skin_record.postgres_skin_record_store",
+            store,
+        ),
     ):
         components = build_skin_tracking(settings)
 
@@ -195,17 +198,13 @@ def test_build_wires_explicit_credentials_without_running_health_or_schema():
         model="fake-terra",
         env_file=None,
     )
-    store_type.assert_called_once_with(
-        uri="neo4j+s://fake.example",
-        user="fake-user",
-        password="fake-password",
-    )
+    assert components.store is store
     assert components.sessions.ttl_seconds == 45
     assert store.verify_calls == 0
     assert store.schema_calls == 0
     assert store.crud_calls == 0
     components.close()
-    assert store.close_calls == 1
+    assert store.close_calls == 0
 
 
 def test_same_session_id_is_isolated_between_users():
@@ -224,6 +223,6 @@ if __name__ == "__main__":
     test_health_is_read_only_and_sanitized()
     test_health_does_not_expose_database_exception_details()
     test_components_close_only_the_store_it_owns()
-    test_build_wires_explicit_credentials_without_running_health_or_schema()
+    test_build_wires_postgres_store_without_running_health_or_schema()
     test_same_session_id_is_isolated_between_users()
     print("Skin Tracking composition tests passed")

@@ -2,7 +2,7 @@ import os
 import sys
 import traceback
 
-os.environ["OPENAI_API_KEY"] = "sk-dummy-key-for-local-taide"
+# OPENAI_API_KEY must come from the runtime environment; never place a production key in tests.
 os.environ["OPENAI_API_BASE"] = "http://localhost:8000/v1"
 
 base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))

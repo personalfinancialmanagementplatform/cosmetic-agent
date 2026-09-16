@@ -1,11 +1,17 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from tools.auth.password_login import (
     LoginAttemptLimiter,
     LoginRateLimitedError,
+    LastLoginMethodError,
     PasswordValidationError,
+    UsernameChangeCooldownError,
     UsernameValidationError,
     build_default_username_base,
+    ensure_oauth_unlink_allowed,
+    ensure_username_change_allowed,
     hash_password,
     normalize_username,
     validate_password,
@@ -71,3 +77,62 @@ def test_login_attempt_limiter_blocks_after_five_failures():
 
     limiter.clear("client:user")
     limiter.ensure_allowed("client:user")
+
+
+def test_first_username_change_is_allowed_immediately():
+    assert ensure_username_change_allowed(None) is None
+
+
+def test_username_change_is_blocked_for_seven_days():
+    now = datetime(2026, 9, 15, tzinfo=timezone.utc)
+
+    with pytest.raises(UsernameChangeCooldownError) as error:
+        ensure_username_change_allowed(
+            now - timedelta(days=6),
+            now=now,
+        )
+
+    assert error.value.available_at == now + timedelta(days=1)
+
+
+def test_username_change_is_allowed_after_seven_days():
+    now = datetime(2026, 9, 15, tzinfo=timezone.utc)
+    last_changed_at = now - timedelta(days=7)
+
+    assert ensure_username_change_allowed(
+        last_changed_at,
+        now=now,
+    ) == now
+
+
+def test_oauth_unlink_allows_removing_one_of_two_linked_providers():
+    ensure_oauth_unlink_allowed(
+        providers=["google", "line"],
+        has_password=False,
+        provider="google",
+    )
+
+
+def test_oauth_unlink_allows_last_provider_when_password_is_set():
+    ensure_oauth_unlink_allowed(
+        providers=["line"],
+        has_password=True,
+        provider="line",
+    )
+
+
+def test_oauth_unlink_blocks_removing_the_only_login_method():
+    with pytest.raises(LastLoginMethodError):
+        ensure_oauth_unlink_allowed(
+            providers=["line"],
+            has_password=False,
+            provider="line",
+        )
+
+
+def test_oauth_unlink_is_idempotent_when_provider_is_not_linked():
+    ensure_oauth_unlink_allowed(
+        providers=["google"],
+        has_password=False,
+        provider="line",
+    )

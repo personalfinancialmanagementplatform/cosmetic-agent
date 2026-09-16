@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -18,6 +19,8 @@ class AccountIdentity:
     email_verified: bool
     providers: tuple[str, ...]
     has_password: bool
+    display_name: str | None = None
+    username_changed_at: datetime | None = None
 
 
 class IdentityRepository(Protocol):

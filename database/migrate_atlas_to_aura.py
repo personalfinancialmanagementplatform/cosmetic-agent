@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+
+load_dotenv()
 # tools/database/migrate_atlas_to_aura.py
 import os
 import sys
@@ -13,9 +16,9 @@ MONGO_DB_NAME = "cosmetic_rag"
 # ============================================================
 # 🎯 核心設定 2：Neo4j AuraDB 雲端大腦設定（NCCU 專案對齊）
 # ============================================================
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("☁️  [Cloud-to-Cloud Pipeline] 啟動純雲端傳輸：MongoDB Atlas ──► Neo4j AuraDB...")
 

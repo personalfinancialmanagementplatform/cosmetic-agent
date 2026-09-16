@@ -4,6 +4,7 @@ Skin Save Tool
 職責：將確認無誤的膚況草稿寫入 Neo4j 資料庫，並檢查連續紀錄天數與報表資格
 """
 
+import os
 from datetime import date as Date, timedelta
 from typing import Dict, Any, Optional
 
@@ -11,6 +12,15 @@ from schemas.tracking_schema import RecordDraft
 from tools.agent.tracking.skin_record_tool import SkinRecordStore
 
 MIN_REPORT_DAYS = 5
+
+
+def _testing_unlock_all() -> bool:
+    return os.getenv("BLINK_TESTING_UNLOCK_ALL", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
 
 def _to_str(val: Any) -> str:
@@ -51,18 +61,23 @@ def save_skin_record(
         "stability_source": d.stability_source.value if d.stability_source else None,
     })
 
-    elig = store.check_eligibility(user_id, Date.today(), min_days=MIN_REPORT_DAYS)
+    testing_unlock_all = _testing_unlock_all()
+    minimum_days = 1 if testing_unlock_all else MIN_REPORT_DAYS
+    elig = store.check_eligibility(user_id, Date.today(), min_days=minimum_days)
 
-    if elig["eligible"]:
-        extra_msg = "已經連續滿 5 天，可以看膚況分析表囉！"
-        quick_replies = [{"label": "📋 看膚況分析表", "value": "我要看膚況分析表"}]
+    if testing_unlock_all:
+        extra_msg = "想看整理後的變化，可以前往膚況分析報告。"
+        quick_replies = [{"label": "前往膚況分析報告", "value": "open_skin_report"}]
+    elif elig["eligible"]:
+        extra_msg = "你已經連續記滿 5 天，現在可以到膚況分析報告看看這段時間的變化囉！"
+        quick_replies = [{"label": "查看膚況分析報告", "value": "open_skin_report"}]
     else:
-        extra_msg = f"目前連續記錄 {elig['consecutive_days']} 天，滿 {MIN_REPORT_DAYS} 天就能開膚況分析表！"
+        extra_msg = f"這是連續第 {elig['consecutive_days']} 天；累積滿 {MIN_REPORT_DAYS} 天後，我就能幫你整理膚況變化。"
         quick_replies = []
 
     return {
         "record_id": record_id,
-        "message": f"記錄好了！{extra_msg}",
+        "message": f"好，今天的膚況我幫你收好了 ♡ {extra_msg}",
         "quick_replies": quick_replies,
         "eligibility": elig,
     }

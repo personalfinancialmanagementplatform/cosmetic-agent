@@ -19,9 +19,11 @@ def main():
     print(questions)
 
     selected_answers = {
-        "q1": "q1_photo_review",
-        "q2": "q2_review_based",
-        "q3": "q3_compare_again"
+        "q1": "q1_save_for_later",
+        "q2": "q2_observe_more_cases",
+        "q3": "q3_familiar_routine",
+        "q4": "q4_check_expected_timing",
+        "q5": "q5_wait_for_clarity"
     }
 
     print("送出使用者實際選擇：")

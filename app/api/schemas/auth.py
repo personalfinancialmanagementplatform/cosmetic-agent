@@ -17,6 +17,10 @@ class UsernameClaimRequest(BaseModel):
     username: str
 
 
+class ChangeUsernameRequest(BaseModel):
+    username: str
+
+
 class SetPasswordRequest(BaseModel):
     new_password: str
 

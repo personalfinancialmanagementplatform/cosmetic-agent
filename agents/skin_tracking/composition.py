@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import os
+import hashlib
+import json
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
@@ -20,6 +24,90 @@ from tools.agent.tracking.skin_record_tool import SkinRecordStore
 
 class SkinTrackingConfigurationError(RuntimeError):
     """Raised when Skin Tracking cannot be assembled from local configuration."""
+
+
+class OpenAISkinReportModel:
+    """Fast Terra adapter used only for the professional skin-report narrative."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        model: str = "gpt-5.6-terra",
+        timeout_seconds: float = 8.0,
+        client: Any | None = None,
+        cache_size: int = 128,
+    ):
+        self.model = model
+        self.cache_size = max(1, cache_size)
+        self._cache: OrderedDict[str, str] = OrderedDict()
+        self._cache_lock = threading.Lock()
+        if client is not None:
+            self._client = client
+            return
+
+        try:
+            from openai import OpenAI
+
+            # Report loading must never inherit the SDK's automatic retry delay.
+            # If Terra is temporarily unavailable, the report tool immediately
+            # uses its evidence-based deterministic fallback.
+            self._client = OpenAI(
+                api_key=api_key,
+                timeout=timeout_seconds,
+                max_retries=0,
+            )
+        except ImportError as exc:
+            raise SkinTrackingConfigurationError(
+                "The openai Python package is required for Skin Tracking reports."
+            ) from exc
+
+    def chat(self, messages: list[dict], **kwargs) -> str:
+        """Generate once per unique report input, then serve page revisits from memory."""
+        cache_key = hashlib.sha256(
+            json.dumps(messages, ensure_ascii=False, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        with self._cache_lock:
+            cached = self._cache.get(cache_key)
+            if cached is not None:
+                self._cache.move_to_end(cache_key)
+                return cached
+
+        response = self._client.responses.create(
+            model=self.model,
+            input=messages,
+            reasoning={"effort": "none"},
+            max_output_tokens=700,
+            store=False,
+        )
+        result = str(getattr(response, "output_text", "") or "").strip()
+        if not result:
+            raise RuntimeError(f"{self.model} returned an empty skin report summary")
+
+        with self._cache_lock:
+            self._cache[cache_key] = result
+            self._cache.move_to_end(cache_key)
+            while len(self._cache) > self.cache_size:
+                self._cache.popitem(last=False)
+        return result
+
+
+def build_default_terra_report_model(api_key: str) -> OpenAISkinReportModel:
+    """Build the dedicated Terra model for the final skin-report interpretation."""
+    try:
+        timeout_seconds = float(os.getenv("OPENAI_SKIN_REPORT_TIMEOUT_SECONDS", "8"))
+        if timeout_seconds <= 0:
+            raise ValueError
+    except ValueError as exc:
+        raise SkinTrackingConfigurationError(
+            "OPENAI_SKIN_REPORT_TIMEOUT_SECONDS must be a positive number."
+        ) from exc
+    return OpenAISkinReportModel(
+        api_key=api_key,
+        model=os.getenv("OPENAI_SKIN_REPORT_MODEL", "gpt-5.6-terra").strip()
+        or "gpt-5.6-terra",
+        timeout_seconds=timeout_seconds,
+    )
 
 
 @dataclass(frozen=True)
@@ -177,18 +265,18 @@ def build_skin_tracking(
         model=settings.extraction_model,
         env_file=None,
     )
-    store = SkinRecordStore(
-        uri=settings.neo4j_uri,
-        user=settings.neo4j_user,
-        password=settings.neo4j_password,
+    resolved_report_model = (
+        report_model or build_default_terra_report_model(settings.openai_api_key)
     )
+    from database.postgres.repositories.skin_record import postgres_skin_record_store
+    store = postgres_skin_record_store
     try:
         return assemble_skin_tracking(
             extractor,
             store,
-            report_model=report_model,
+            report_model=resolved_report_model,
             session_ttl_seconds=settings.session_ttl_seconds,
-            owns_store=True,
+            owns_store=False,
         )
     except Exception:
         store.close()

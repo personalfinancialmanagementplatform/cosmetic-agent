@@ -84,6 +84,7 @@ def run(
     intent: IntentParseResult,
     disliked_ingredients: list = None,
     memory_context: str = "",
+    preference_context: dict = None,
 ) -> dict:
     """
     對外唯一入口，介面跟原本 product_agent_run 完全一致，可直接替換呼叫處。
@@ -98,6 +99,7 @@ def run(
         intent,
         disliked_ingredients=disliked_ingredients,
         memory_context=memory_context,
+        preference_context=preference_context,
     )
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證

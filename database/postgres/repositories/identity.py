@@ -23,6 +23,8 @@ _ACCOUNT_SELECT = """
         un.username,
         email.email AS primary_email,
         (email.verified_at IS NOT NULL) AS email_verified,
+        oauth.display_name,
+        username_change.changed_at AS username_changed_at,
         COALESCE(
             array_agg(ai.provider ORDER BY ai.provider)
                 FILTER (WHERE ai.provider IS NOT NULL),
@@ -38,6 +40,23 @@ _ACCOUNT_SELECT = """
         ORDER BY ue.is_primary DESC, ue.created_at ASC
         LIMIT 1
     ) AS email ON true
+    LEFT JOIN LATERAL (
+        SELECT identity.display_name
+        FROM auth_identities AS identity
+        WHERE identity.user_id = u.id
+          AND identity.display_name IS NOT NULL
+          AND trim(identity.display_name) <> ''
+        ORDER BY identity.last_login_at DESC NULLS LAST,
+                 identity.linked_at DESC
+        LIMIT 1
+    ) AS oauth ON true
+    LEFT JOIN LATERAL (
+        SELECT history.changed_at
+        FROM username_history AS history
+        WHERE history.user_id = u.id
+        ORDER BY history.changed_at DESC
+        LIMIT 1
+    ) AS username_change ON true
     LEFT JOIN auth_identities AS ai ON ai.user_id = u.id
     LEFT JOIN password_credentials AS pc ON pc.user_id = u.id
 """
@@ -49,6 +68,8 @@ _ACCOUNT_GROUP_BY = """
         un.username,
         email.email,
         email.verified_at,
+        oauth.display_name,
+        username_change.changed_at,
         pc.user_id
     LIMIT 1
 """
@@ -75,6 +96,8 @@ class PostgresIdentityRepository:
             email_verified=bool(row["email_verified"]),
             providers=tuple(row["providers"]),
             has_password=bool(row["has_password"]),
+            display_name=row["display_name"],
+            username_changed_at=row["username_changed_at"],
         )
 
     def _fetch_one(

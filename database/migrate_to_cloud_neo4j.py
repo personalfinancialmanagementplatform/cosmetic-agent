@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+
+load_dotenv()
 # tools/database/migrate_to_cloud_neo4j.py
 import os
 import sys
@@ -6,9 +9,9 @@ from neo4j import GraphDatabase
 
 # 1. 🎯 雲端連線設定對齊（已換上妳們真實的 d0b78ab0 網址與密碼）
 MONGO_URI = "mongodb://localhost:27017"  # 💡 如果是在 Jenkins 執行，維持連本地 MongoDB 即可
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("🔄 [ETL Pipeline] 啟動 Tomod's 資料遷移：本地 MongoDB ──► 雲端 Neo4j...")
 

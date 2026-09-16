@@ -1,4 +1,7 @@
-"""Knowledge Agent：Graph RAG 檢索與 Terra 最終回答生成。"""
+"""Knowledge Agent：Graph RAG 檢索與 TAIDE 最終回答生成。"""
+from dotenv import load_dotenv
+
+load_dotenv()
 
 import os
 import sys
@@ -27,11 +30,22 @@ class KnowledgeSubAgent:
             "NEO4J_URI",
             "neo4j+s://d0b78ab0.databases.neo4j.io",
         )
-        self.neo4j_user = os.getenv("NEO4J_USER", "neo4j")
-        self.neo4j_password = os.getenv("NEO4J_PASSWORD", "REMOVED_EXPOSED_CREDENTIAL")
+        self.neo4j_user = os.getenv("NEO4J_USER", "").strip()
+        self.neo4j_password = os.getenv("NEO4J_PASSWORD", "").strip()
 
-        if not self.neo4j_password:
-            raise RuntimeError("缺少 NEO4J_PASSWORD 環境變數")
+        missing_neo4j = [
+            name
+            for name, value in (
+                ("NEO4J_URI", self.neo4j_uri),
+                ("NEO4J_USER", self.neo4j_user),
+                ("NEO4J_PASSWORD", self.neo4j_password),
+            )
+            if not value
+        ]
+        if missing_neo4j:
+            raise RuntimeError(
+                "缺少必要的 Neo4j 環境變數：" + ", ".join(missing_neo4j)
+            )
 
         self.neo4j_driver = GraphDatabase.driver(
             self.neo4j_uri,
@@ -39,12 +53,26 @@ class KnowledgeSubAgent:
             keep_alive=True,
         )
 
-        openai_api_key = os.getenv("OPENAI_API_KEY", "REMOVED_EXPOSED_CREDENTIAL").strip()
+        openai_api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not openai_api_key:
             raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
 
-        self.client = OpenAI(api_key=openai_api_key)
-        self.model = "gpt-5.6-terra"
+        taide_api_base = os.getenv(
+            "TAIDE_BASE_URL",
+            "http://localhost:8000/v1",
+        ).rstrip("/")
+        self.model = os.getenv(
+            "KNOWLEDGE_RESPONSE_MODEL",
+            "taide-12b",
+        ).strip() or "taide-12b"
+        self.client = OpenAI(
+            api_key=os.getenv("TAIDE_API_KEY", "EMPTY"),
+            base_url=taide_api_base,
+            timeout=float(
+                os.getenv("TAIDE_RESPONSE_TIMEOUT_SECONDS", "180")
+            ),
+            max_retries=0,
+        )
 
         self.skin_tool = skin_tool
         self.risk_tool = risk_rule_tool
@@ -150,7 +178,8 @@ class KnowledgeSubAgent:
             session_id,
         )
 
-        # 保留既有意圖解析與圖譜檢索流程；Terra 只負責最後回答生成。
+        # 共用 Terra Parser 負責語意解析；圖譜證據交由 TAIDE
+        # 產生使用者最終看到的回答。
         intent_res = parse_intent(
             user_query=retrieval_query,
             model="openai/taide-12b",
@@ -331,7 +360,7 @@ class KnowledgeSubAgent:
         evidence: str,
         memory_context: str,
     ) -> str:
-        """建立 Terra 最終回答使用的 system prompt。"""
+        """建立 TAIDE 最終回答使用的 system prompt。"""
         relevant_memory = (
             (memory_context or "").strip()[:6000]
             or "沒有可用的相關歷史紀錄"
@@ -348,16 +377,16 @@ class KnowledgeSubAgent:
 {evidence}
 
 【可能相關的歷史紀錄】
-以下內容只能在確實影響本輪答案的安全性或適用性時使用：
+以下內容僅可在影響安全性或適用性，或使用者明確詢問本對話前文時使用：
 
 {relevant_memory}
 
 歷史紀錄使用規則：
 
 1. 最新一則使用者訊息是主要回答的目標。
-2. 歷史紀錄只能協助避開不適合的成分、產品或使用方式。
-3. 不得主動摘要、複述或提醒使用者過去說過什麼。
-4. 禁止使用「您之前提到」、「根據先前紀錄」、「我記得您」等句型。
+2. 歷史紀錄可協助避開不適合的成分、產品或使用方式；使用者明確詢問本對話前文時，也可回答該項事實。
+3. 不得主動摘要、複述或提醒使用者過去說過什麼；只有明確詢問時才簡潔引用必要內容。
+4. 未被詢問時，禁止使用「您之前提到」、「根據先前紀錄」、「我記得您」等客服式句型。
 5. 如果歷史紀錄與本輪問題沒有直接關係，必須完全忽略。
 6. 本輪明確描述與歷史紀錄衝突時，以本輪訊息為準。
 7. 不得捏造歷史，也不得提到 GetZep、memory、context、資料庫或系統紀錄。
@@ -432,16 +461,35 @@ class KnowledgeSubAgent:
         memory_context: str = "",
     ) -> dict:
         evidence = self._build_evidence(context)
+        history = self._get_history(session_id)
+        recent_user_messages = [
+            message
+            for message in history
+            if message.get("role") == "user"
+        ][-4:]
+        recent_context = "\n".join(
+            "使用者曾說：" + str(message.get("content") or "")[:600]
+            for message in recent_user_messages
+        )
+        combined_memory = "\n\n".join(
+            part
+            for part in (
+                recent_context,
+                (memory_context or "").strip(),
+            )
+            if part
+        )
         system_prompt = self._build_system_prompt(
             evidence,
-            memory_context,
+            combined_memory,
         )
 
-        history = self._get_history(session_id)
         messages = [
             {"role": "system", "content": system_prompt},
-            *history,
-            {"role": "user", "content": query},
+            {
+                "role": "user",
+                "content": f"【本輪唯一要回答的問題】\n{query}",
+            },
         ]
 
         print("=" * 60)
@@ -457,14 +505,14 @@ class KnowledgeSubAgent:
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                max_completion_tokens=800,
+                max_tokens=800,
             )
             reply_text = (
                 response.choices[0].message.content or ""
             ).strip()
 
             if not reply_text:
-                raise RuntimeError("Terra 沒有回傳回答內容")
+                raise RuntimeError("TAIDE 沒有回傳回答內容")
 
             self._append_history(session_id, "user", query)
             self._append_history(

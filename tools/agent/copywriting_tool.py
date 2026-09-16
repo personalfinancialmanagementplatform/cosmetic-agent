@@ -13,9 +13,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-NEO4J_URI      = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER     = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 TAIDE_URL      = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
 
 _driver = None

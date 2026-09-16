@@ -19,9 +19,7 @@ from typing import Protocol
 from agents.skin_tracking.extraction import SkinExtractionProvider
 from agents.skin_tracking.prompts import (
     CONFIRM_QUICK_REPLIES,
-    CONFIRM_TEMPLATE,
-    OPTIONAL_QUESTION,
-    SLOT_CARD_TITLES,
+    OTHER_ISSUE_QUESTION,
     SLOT_QUESTIONS,
     SLOT_QUICK_REPLIES,
     STABILITY_CONFIRM_QUESTION,
@@ -30,14 +28,15 @@ from agents.skin_tracking.prompts import (
 from agents.skin_tracking.state import SkinSession
 from schemas.tracking_schema import (
     ISSUE_LABELS,
+    Issue,
     RECORD_STATUS_LABELS,
     ZONE_LABELS,
     RecordDraft,
     RecordStatus,
     StabilitySource,
     TrackIntent,
+    Zone,
 )
-from tools.agent.tracking.skin_report_tool import build_report, render_report_text
 from tools.agent.tracking.skin_extract_tool import (
     extract_skin_drafts_from_message,
     extract_skin_drafts_with_metadata,
@@ -48,7 +47,15 @@ NTH_RE = re.compile(r"第\s*(\d+)\s*筆")
 MIN_REPORT_DAYS = 5
 CONFIRM_WORDS = {"確認", "確定", "是", "對", "好", "ok", "yes", "confirm_yes"}
 CANCEL_WORDS = {"取消", "算了", "不要", "停止", "離開", "cancel"}
+EDIT_WORDS = {
+    "修改",
+    "我想改一下",
+    "重新修改",
+    "重新填寫",
+    "edit_skin_record",
+}
 STABILITY_CONFIRM_WORDS = CONFIRM_WORDS | {"confirm_stable", "是，維持穩定", "維持穩定"}
+OTHER_ISSUE_WORDS = {"其他", "其他狀況", "其他狀況…", "other"}
 STABILITY_DECLINE_WORDS = {
     "record_only",
     "先只記錄",
@@ -119,11 +126,42 @@ class SkinTrackingAgent:
         if msg.lower() in CANCEL_WORDS:
             return self._out(ss, "已取消這次膚況操作。", done=True)
 
+        # 最終確認畫面選擇「我想改一下」時，清除未儲存草稿並重新填寫。
+        if ss.phase == "confirm" and msg.lower() in EDIT_WORDS:
+            ss.phase = "collect"
+            ss.draft = {}
+            ss.drafts = []
+            ss.last_listed = []
+            ss.pending_action = None
+            ss.pending_record_id = None
+            ss.pending_fields = {}
+            ss.pending_stability_draft_indexes = []
+            ss.concern_assessments = {}
+
+            return self._out(
+                ss,
+                (
+                    "好的，這次紀錄還沒有儲存。"
+                    "請重新描述想記錄的部位和肌膚狀況。"
+                ),
+            )
+
         # 確認是有副作用操作的唯一入口；其他文字視為修正內容，重新抽取。
         if ss.phase == "confirm" and msg.lower() in CONFIRM_WORDS:
             return self._execute_confirmed(ss, user_id)
 
-        # 🔧 collect 快徑：純數字回答（「1」「3分」）直填第一個缺 severity 的草稿，
+        # 「其他」不是完整的膚況描述。先接住使用者，再讓下一句自由文字
+        # 進入同一個語意抽取流程，而不是錯誤地直接追問臉部區域。
+        current_drafts = ss.drafts or ([ss.draft] if ss.draft else [])
+        issue_target = next(
+            (draft for draft in current_drafts if draft.get("issue") is None),
+            None,
+        )
+        if issue_target is not None and msg.lower() in OTHER_ISSUE_WORDS:
+            ss.phase = "describe_issue"
+            return self._out(ss, OTHER_ISSUE_QUESTION)
+
+        # collect 快徑：純數字回答（「1」「3分」）直填第一個缺 severity 的草稿，
         # 免走 extract（GPT 對孤立數字抽不出 severity 會原地重問）。
         # fullmatch 嚴格限定純數字——「3天前開始」這類含數字的 onset 回答不會誤觸。
         if ss.phase == "collect":
@@ -153,8 +191,14 @@ class SkinTrackingAgent:
                     return self._continue_create_flow(ss)
 
                 if _cur.get("severity") is None and re.fullmatch(r"[1-5]\s*分?", msg):
-                    # 正在問 severity：純數字直填「這一筆」（不跨筆誤吃）
-                    _cur["severity"] = int(msg[0])
+                    # 同一句描述出的左右對稱部位共用一次程度回答，但仍各存一筆。
+                    severity = int(msg[0])
+                    current_index = _drafts.index(_cur)
+                    _cur["severity"] = severity
+                    peer_index = self._bilateral_peer_index(_drafts, current_index)
+                    if peer_index is not None and _drafts[peer_index].get("severity") is None:
+                        _drafts[peer_index]["severity"] = severity
+                    ss.drafts = _drafts
                     ss.draft = _drafts[0]
                     return self._continue_create_flow(ss)
                 if _cur.get("severity") is not None:
@@ -189,6 +233,11 @@ class SkinTrackingAgent:
         nth = NTH_RE.search(msg)
         if nth and ss.last_listed:
             return self._handle_nth(ss, user_id, int(nth.group(1)), msg)
+
+        # A free-text reply can correct the concern itself. Any earlier model
+        # assessment must be discarded so the next scale is reasoned from the
+        # corrected description instead of reusing stale wording.
+        ss.concern_assessments = {}
 
         # The extractor reads only this message; the merge tool preserves prior slots.
         current_drafts = getattr(ss, "drafts", None) or ([ss.draft] if ss.draft else [])
@@ -254,41 +303,179 @@ class SkinTrackingAgent:
             missing = target_draft.missing_slots()
             slot = missing[0]
             ss.phase = "collect"
-            
-            # 若草稿多於 1 筆，在提示前加上「第 N 筆【部位】」標示，讓使用者清楚明白追問對象
+
+            issue_phrase = self._issue_phrase(target_draft)
             zone_name = ZONE_LABELS.get(target_draft.zone, "") if target_draft.zone else ""
-            if len(ss.drafts) > 1:
-                prefix = f"關於第 {target_idx + 1} 筆【{zone_name}】的紀錄，" if zone_name else f"關於第 {target_idx + 1} 筆紀錄，"
-            else:
-                prefix = f"關於【{zone_name}】的紀錄，" if zone_name else ""
+            bilateral_peer_index = self._bilateral_peer_index(ss.drafts, target_idx)
+            shared_bilateral_severity = (
+                slot == "severity"
+                and bilateral_peer_index is not None
+                and ss.drafts[bilateral_peer_index].get("severity") is None
+            )
 
-            options = SLOT_QUICK_REPLIES.get(slot, [])
-            return self._out(
-                ss,
-                f"{prefix}{SLOT_QUESTIONS[slot]}",
-                quick_replies=options,
-                cards=[
-                    self._choice_card(
-                        SLOT_CARD_TITLES.get(slot, "請選擇"),
-                        options,
+            if slot == "issue":
+                question = SLOT_QUESTIONS[slot]
+            elif slot == "zone":
+                assessment = self._get_concern_assessment(ss, target_idx, target_draft)
+                question = (
+                    f"照你的描述，我先把這個膚況理解成「{assessment['concern_summary']}」。"
+                    "這是依你提供的外觀與感受整理出的症狀描述，還不是確診。"
+                    f"這樣理解對嗎？{assessment['clarifying_question']}"
+                    "如果不太準，也可以直接打字修正我。"
+                )
+            elif slot == "severity":
+                assessment = self._get_concern_assessment(
+                    ss,
+                    target_idx,
+                    target_draft,
+                    zone_label_override=(
+                        "雙側臉頰區（含左右眼周）"
+                        if shared_bilateral_severity
+                        else None
+                    ),
+                )
+                described_problem = assessment["concern_summary"]
+                question = (
+                    f"我確認一下，你描述的是「{described_problem}」，對嗎？"
+                    "如果我理解得不太準，可以直接打字修正；如果沒問題，"
+                    "請選一個最接近現在狀況的描述。"
+                )
+                if shared_bilateral_severity:
+                    question += (
+                        "左右兩側程度差不多的話只要選一次；"
+                        "如果不同，也可以直接告訴我哪一側比較明顯。"
                     )
-                ] if options else [],
-            )
+            else:
+                question = SLOT_QUESTIONS[slot]
 
-        # 保養品可選追問檢查
-        if ss.phase != "confirm" and not first_draft_obj.products and ss.phase != "optional":
-            ss.phase = "optional"
-            options = [{"label": "沒有", "value": "沒有"}]
+            if len(ss.drafts) > 1 and target_idx > 0 and not shared_bilateral_severity:
+                question = f"再看另一個部位：{question}"
+
+            if slot == "severity":
+                quick_replies = [
+                    {
+                        "label": f"{item['level']}｜{item['description']}",
+                        "value": str(item["level"]),
+                    }
+                    for item in assessment["severity_levels"]
+                ]
+            elif slot == "zone":
+                quick_replies = self._zone_quick_replies(target_draft)
+            else:
+                quick_replies = SLOT_QUICK_REPLIES.get(slot, [])
+
             return self._out(
                 ss,
-                OPTIONAL_QUESTION,
-                quick_replies=options,
-                cards=[self._choice_card("目前使用產品", options)],
+                question,
+                quick_replies=quick_replies,
             )
 
-        # 4) 所有草稿欄位皆齊全或已回應 confirm，進行確認卡片或批次寫入
+        # 時間與使用產品仍會在使用者主動提到時保存，但不再強迫逐題回答。
+        # 4) 核心欄位齊全後，用一段自然摘要確認再寫入。
         ss.phase = "confirm"
         return self._confirm_card(ss)
+
+    @staticmethod
+    def _zone_quick_replies(draft: RecordDraft) -> list[dict]:
+        """Keep choices relevant to the location described by the user."""
+        choices = SLOT_QUICK_REPLIES.get("zone", [])
+        note = draft.note.strip()
+        if any(term in note for term in ("眼下", "眼睛下面", "眼瞼", "眼皮", "眼周")):
+            return [choice for choice in choices if "眼周" in choice["label"]]
+        if any(term in note for term in ("臉頰", "兩頰", "雙頰")):
+            return [choice for choice in choices if "臉頰區" in choice["label"]]
+        return choices
+
+    @staticmethod
+    def _bilateral_peer_index(drafts: list[dict], draft_index: int) -> int | None:
+        """Return the matching opposite cheek produced from the same user concern."""
+        if not 0 <= draft_index < len(drafts):
+            return None
+        target = RecordDraft(**drafts[draft_index])
+        opposite = {
+            Zone.left_cheek: Zone.right_cheek,
+            Zone.right_cheek: Zone.left_cheek,
+        }.get(target.zone)
+        if opposite is None:
+            return None
+
+        for index, candidate_dict in enumerate(drafts):
+            if index == draft_index:
+                continue
+            candidate = RecordDraft(**candidate_dict)
+            if (
+                candidate.zone == opposite
+                and candidate.issue == target.issue
+                and candidate.note.strip() == target.note.strip()
+                and candidate.onset_date == target.onset_date
+                and candidate.duration_days == target.duration_days
+                and candidate.products == target.products
+                and candidate.record_status == target.record_status
+                and candidate.stability_source == target.stability_source
+            ):
+                return index
+        return None
+
+    def _get_concern_assessment(
+        self,
+        ss: SkinSession,
+        draft_index: int,
+        draft: RecordDraft,
+        zone_label_override: str | None = None,
+    ) -> dict:
+        """Generate once per draft; keep only the conclusion, never chain-of-thought."""
+        cache_key = f"{draft_index}:{zone_label_override or 'default'}"
+        cached = ss.concern_assessments.get(cache_key)
+        if cached:
+            return cached
+
+        issue_label = ISSUE_LABELS.get(draft.issue, "目前描述的膚況")
+        zone_label = zone_label_override or (
+            ZONE_LABELS.get(draft.zone, "") if draft.zone else ""
+        )
+        description = draft.note.strip() or issue_label
+        reasoner = getattr(self.extractor, "assess_concern", None)
+
+        if callable(reasoner):
+            try:
+                reasoned = reasoner(
+                    issue_label=issue_label,
+                    user_description=description,
+                    zone_label=zone_label,
+                )
+                assessment = reasoned.model_dump(mode="json")
+                ss.concern_assessments[cache_key] = assessment
+                return assessment
+            except Exception:
+                # Recording should remain available during a temporary model outage.
+                pass
+
+        summary = (
+            self._issue_phrase(draft)
+            if not zone_label
+            else f"{zone_label}有{self._issue_phrase(draft)}"
+        )
+        assessment = {
+            "concern_summary": summary,
+            "clarifying_question": "這個狀況主要出現在哪個部位呢？",
+            "severity_levels": [
+                {"level": 1, "description": "很輕微，幾乎不影響日常"},
+                {"level": 2, "description": "有一點感覺，但不太困擾"},
+                {"level": 3, "description": "狀況明顯，會特別注意"},
+                {"level": 4, "description": "程度較強，已影響舒適感"},
+                {"level": 5, "description": "非常明顯，已影響日常"},
+            ],
+        }
+        ss.concern_assessments[cache_key] = assessment
+        return assessment
+
+    @staticmethod
+    def _issue_phrase(draft: RecordDraft) -> str:
+        """Use the user's own words for uncategorised concerns."""
+        if draft.issue == Issue.other and draft.note.strip():
+            phrase = draft.note.strip().rstrip("。！!？?")
+            return phrase if len(phrase) <= 32 else f"{phrase[:31]}…"
+        return ISSUE_LABELS.get(draft.issue, "這個狀況")
 
     @staticmethod
     def _mark_stability_confirmed(ss: SkinSession) -> None:
@@ -345,43 +532,42 @@ class SkinTrackingAgent:
             if save_result.get("quick_replies"):
                 all_quick_replies.extend(save_result["quick_replies"])
 
+        unique_quick_replies = []
+        seen_actions = set()
+        for item in all_quick_replies:
+            key = (item.get("label"), item.get("value"))
+            if key not in seen_actions:
+                seen_actions.add(key)
+                unique_quick_replies.append(item)
+
         return self._out(
             ss,
-            reply="\n\n".join(save_messages),
-            quick_replies=all_quick_replies,
+            reply=save_messages[-1] if save_messages else "膚況已完成記錄。",
+            quick_replies=unique_quick_replies,
             done=True,
             extra={"records": saved_records, "eligibility": latest_eligibility},
         )
 
     def _do_report(self, ss: SkinSession, user_id: str) -> dict:
-        elig = self.store.check_eligibility(user_id, Date.today(), MIN_REPORT_DAYS)
-        if not elig["eligible"]:
+        d_from = Date.today() - timedelta(days=90)
+        recs = self.store.query(user_id, str(d_from), str(Date.today()))
+        if not recs:
             return self._out(
                 ss,
-                f"膚況分析表需要連續 {MIN_REPORT_DAYS} 天的紀錄才能產出。\n"
-                f"你目前連續 {elig['consecutive_days']} 天，再記 {elig['days_needed']} 天就可以了，加油！",
+                "目前還沒有可整理的膚況紀錄，先完成一次膚況紀錄就能查看報告。",
                 done=True,
             )
 
-        d_from = Date.fromisoformat(elig["streak_dates"][0])
-        d_to = Date.fromisoformat(elig["streak_dates"][-1])
-        recs = self.store.query(user_id, str(d_from), str(d_to))
-
-        # Report copy is a separate optional dependency from semantic extraction.
-        report = build_report(
-            user_id,
-            recs,
-            d_from,
-            d_to,
-            elig["consecutive_days"],
-            llm_client=self.report_model,
-        )
-
         return self._out(
             ss,
-            render_report_text(report),
+            "文字訊息不再重複產生整份分析；圖表、趨勢與照護重點都整理在膚況分析報告頁。",
+            quick_replies=[
+                {
+                    "label": "前往膚況分析報告",
+                    "value": "open_skin_report",
+                }
+            ],
             done=True,
-            extra={"report": report.model_dump(mode="json")},
         )
 
     def _do_query(self, ss: SkinSession, user_id: str) -> dict:
@@ -458,57 +644,48 @@ class SkinTrackingAgent:
 
     def _confirm_card(self, ss: SkinSession) -> dict:
         drafts = getattr(ss, "drafts", None) or [ss.draft]
-        text_cards = []
-        summary_cards = []
+        summaries = []
+        handled_indexes = set()
 
-        for idx, d_dict in enumerate(drafts, 1):
+        for index, d_dict in enumerate(drafts):
+            if index in handled_indexes:
+                continue
             d = RecordDraft(**d_dict)
-            issue_label = ISSUE_LABELS.get(d.issue, "未知")
-            zone_label = ZONE_LABELS.get(d.zone, "未知")
-            time_str = (
-                f"從 {d.onset_date} 開始"
-                if d.onset_date
-                else f"持續約 {d.duration_days} 天"
-                if d.duration_days is not None
-                else "—"
-            )
-            products_label = "、".join(d.products) if d.products else "無"
-            status_label = RECORD_STATUS_LABELS[d.record_status]
-            card_text = CONFIRM_TEMPLATE.format(
-                issue=issue_label,
-                zone=zone_label,
-                severity=d.severity,
-                time=time_str,
-                products=products_label,
-                record_status=status_label,
-            )
-            if len(drafts) > 1:
-                text_cards.append(f"【紀錄 {idx}】\n{card_text}")
+            peer_index = self._bilateral_peer_index(drafts, index)
+            peer = RecordDraft(**drafts[peer_index]) if peer_index is not None else None
+            if peer is not None and peer.severity == d.severity:
+                zone_label = "雙側臉頰區（含左右眼周）"
+                handled_indexes.add(peer_index)
             else:
-                text_cards.append(card_text)
+                zone_label = ZONE_LABELS.get(d.zone, "未指定部位")
 
-            summary_cards.append(
-                {
-                    "type": "summary",
-                    "title": f"膚況紀錄 {idx}" if len(drafts) > 1 else "膚況紀錄確認",
-                    "fields": [
-                        {"label": "問題", "value": issue_label},
-                        {"label": "部位", "value": zone_label},
-                        {"label": "嚴重度", "value": f"{d.severity}/5"},
-                        {"label": "時間", "value": time_str},
-                        {"label": "使用產品", "value": products_label},
-                        {"label": "紀錄狀態", "value": status_label},
-                    ],
-                    "actions": CONFIRM_QUICK_REPLIES,
-                }
+            issue_label = self._issue_phrase(d)
+            summary = f"{zone_label}有「{issue_label}」的狀況，目前大約 {d.severity}/5"
+
+            if d.onset_date:
+                summary += f"，從 {d.onset_date} 左右開始"
+            elif d.duration_days is not None:
+                summary += "，今天才注意到" if d.duration_days == 0 else f"，大約持續 {d.duration_days} 天"
+
+            if d.products:
+                summary += f"，最近有用{'、'.join(d.products)}"
+            if d.record_status == RecordStatus.stable:
+                summary += "，最近大致維持穩定"
+            summaries.append(summary)
+
+        if len(summaries) == 1:
+            reply = f"好，我先幫你整理成：{summaries[0]}。如果沒問題，我就存進今天的紀錄。"
+        else:
+            joined = "；".join(
+                f"第 {index} 項是{summary}"
+                for index, summary in enumerate(summaries, 1)
             )
+            reply = f"好，我整理成 {len(summaries)} 項：{joined}。這樣記可以嗎？"
 
-        final_text = "\n\n".join(text_cards)
         return self._out(
             ss,
-            final_text,
+            reply,
             quick_replies=CONFIRM_QUICK_REPLIES,
-            cards=summary_cards,
         )
 
     @staticmethod

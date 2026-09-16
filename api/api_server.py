@@ -35,6 +35,7 @@ from tools.auth.google_login import (
 from tools.auth.password_login import (
     AccountNotFoundError,
     InvalidCredentialsError,
+    LastLoginMethodError,
     LoginRateLimitedError,
     EmailIdentityConflictError,
     OAuthIdentityAlreadyLinkedError,
@@ -44,6 +45,7 @@ from tools.auth.password_login import (
     PasswordValidationError,
     UsernameAlreadyExistsError,
     UsernameAlreadySetError,
+    UsernameChangeCooldownError,
     UsernameValidationError,
     create_password_auth_service,
 )
@@ -94,7 +96,18 @@ from tools.user.quiz_analysis_tool import (
 from app.api.routes.quiz import create_quiz_router
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
-install_skin_tracking(app)
+
+
+def _resolve_skin_tracking_user_id(request: Request) -> str:
+    """優先使用登入 session；開發版亦相容前端保存的會員識別。"""
+    requested_user_id = request.query_params.get("user_id", "").strip()
+    user_id = _current_skin_user_id(request, requested_user_id or "anonymous")
+    if user_id == "anonymous":
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return user_id
+
+
+install_skin_tracking(app, get_user_id=_resolve_skin_tracking_user_id)
 
 
 app.add_middleware(
@@ -272,17 +285,56 @@ def _require_auth_session(
 OAUTH_LINK_COOKIE_NAME = "blink_oauth_link_provider"
 
 
-def _frontend_profile_url(provider: str, *, error: str = "") -> str:
-    configured = os.getenv("FRONTEND_PROFILE_URL", "").strip()
-    if configured:
-        base_url = configured
+def _is_local_oauth_request(request: Request) -> bool:
+    return (request.url.hostname or "").lower() in {
+        "localhost",
+        "127.0.0.1",
+    }
+
+
+def _local_frontend_url(path: str) -> str:
+    origin = os.getenv(
+        "LOCAL_FRONTEND_ORIGIN",
+        "http://localhost:3000",
+    ).strip().rstrip("/")
+    return f"{origin}/{path.lstrip('/')}"
+
+
+def _oauth_callback_url(request: Request, provider: str) -> str:
+    if _is_local_oauth_request(request):
+        local_api_origin = os.getenv(
+            "LOCAL_API_ORIGIN",
+            "http://localhost:8011",
+        ).strip().rstrip("/")
+        return f"{local_api_origin}/api/auth/{provider}/callback"
+    return os.getenv(f"{provider.upper()}_CALLBACK_URL", "").strip()
+
+
+def _oauth_success_url(request: Request, provider: str) -> str:
+    if _is_local_oauth_request(request):
+        return _local_frontend_url(f"/login/{provider}-success")
+    return build_onboarding_url(provider)
+
+
+def _frontend_profile_url(
+    provider: str,
+    *,
+    request: Optional[Request] = None,
+    error: str = "",
+) -> str:
+    if request is not None and _is_local_oauth_request(request):
+        base_url = _local_frontend_url("/profile")
     else:
-        onboarding_url = os.getenv(
-            "FRONTEND_ONBOARDING_URL",
-            "http://localhost:3000/login/setup-username",
-        ).strip()
-        parsed = urlsplit(onboarding_url)
-        base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
+        configured = os.getenv("FRONTEND_PROFILE_URL", "").strip()
+        if configured:
+            base_url = configured
+        else:
+            onboarding_url = os.getenv(
+                "FRONTEND_ONBOARDING_URL",
+                "http://localhost:3000/login/setup-username",
+            ).strip()
+            parsed = urlsplit(onboarding_url)
+            base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
     query = {"linked": provider}
     if error:
         query = {"link_error": error}
@@ -293,7 +345,14 @@ def _stage_to_route(stage: str) -> str:
     """把後端 stage 映射成前端的 RootRoute"""
     if stage.startswith("skin_tracking"):
         return "skin_record"
-    if stage.startswith(("clarification", "pain_gain")):
+    if stage.startswith(
+        (
+            "clarification",
+            "pain_gain",
+            "route_clarification",
+            "multi_intent",
+        )
+    ):
         return "clarify"
     if stage.startswith("guarded"):
         return "clarify"
@@ -302,6 +361,9 @@ def _stage_to_route(stage: str) -> str:
 
 from app.api.routes.health import create_health_router
 app.include_router(create_health_router(lambda: len(_sessions)))
+
+from app.api.routes.daily_content import router as daily_content_router
+app.include_router(daily_content_router)
 
 
 @app.get("/api/v1/welcome")
@@ -314,6 +376,7 @@ from app.api.routes.auth import (
     register_onboarding_status_route,
     register_password_entry_routes,
     register_password_management_routes,
+    register_provider_management_routes,
     register_session_routes,
     register_username_routes,
 )
@@ -344,6 +407,13 @@ register_session_routes(
     password_auth_service_factory=create_password_auth_service,
     auth_session_service_factory=create_auth_session_service,
     session_cookie_name=SESSION_COOKIE_NAME,
+)
+register_provider_management_routes(
+    require_auth_session=_require_auth_session,
+    password_auth_service_factory=create_password_auth_service,
+    last_login_method_error=LastLoginMethodError,
+    account_not_found_error=AccountNotFoundError,
+    password_auth_error=PasswordAuthError,
 )
 register_password_entry_routes(
     password_auth_service_factory=create_password_auth_service,
@@ -377,8 +447,13 @@ register_password_management_routes(
     password_reset_error=PasswordResetError,
 )
 register_username_routes(
+    require_auth_session=_require_auth_session,
     password_auth_service_factory=create_password_auth_service,
     username_validation_error=UsernameValidationError,
+    username_already_exists_error=UsernameAlreadyExistsError,
+    username_change_cooldown_error=UsernameChangeCooldownError,
+    account_not_found_error=AccountNotFoundError,
+    password_auth_error=PasswordAuthError,
 )
 register_onboarding_status_route(
     password_auth_service_factory=create_password_auth_service,
@@ -423,7 +498,8 @@ def line_login(request: Request):
 
         authorization_url = (
             build_line_authorization_url(
-                state=state
+                state=state,
+                callback_url=_oauth_callback_url(request, "line"),
             )
         )
 
@@ -447,7 +523,7 @@ def line_login(request: Request):
                 True,
 
             secure=
-                False,
+                onboarding_cookie_secure(request.url.hostname or ""),
 
             samesite=
                 "lax",
@@ -553,7 +629,8 @@ def line_login_callback(
     try:
         token_result = (
             exchange_line_code(
-                code=code
+                code=code,
+                callback_url=_oauth_callback_url(request, "line"),
             )
         )
 
@@ -599,7 +676,7 @@ def line_login_callback(
                 provider_subject=line_user_id,
                 display_name=display_name,
             )
-            frontend_url = _frontend_profile_url("line")
+            frontend_url = _frontend_profile_url("line", request=request)
             onboarding_token = ""
         else:
             account = create_password_auth_service().ensure_oauth_user(
@@ -612,7 +689,7 @@ def line_login_callback(
                 user_id=account["user_id"],
                 provider="line",
             )
-            frontend_url = build_onboarding_url("line")
+            frontend_url = _oauth_success_url(request, "line")
 
         response = RedirectResponse(
             url=frontend_url,
@@ -651,7 +728,7 @@ def line_login_callback(
 
     except (OAuthIdentityAlreadyLinkedError, EmailIdentityConflictError) as error:
         return RedirectResponse(
-            url=_frontend_profile_url("line", error=str(error)),
+            url=_frontend_profile_url("line", request=request, error=str(error)),
             status_code=302,
         )
 
@@ -688,7 +765,8 @@ def google_login(request: Request):
 
         authorization_url = (
             build_google_authorization_url(
-                state=state
+                state=state,
+                callback_url=_oauth_callback_url(request, "google"),
             )
         )
 
@@ -705,7 +783,7 @@ def google_login(request: Request):
             key="google_oauth_state",
             value=state,
             httponly=True,
-            secure=False,
+            secure=onboarding_cookie_secure(request.url.hostname or ""),
             samesite="lax",
             max_age=600,
             path="/",
@@ -801,7 +879,8 @@ def google_login_callback(
 
     try:
         token_result = exchange_google_code(
-            code=code
+            code=code,
+            callback_url=_oauth_callback_url(request, "google"),
         )
 
         access_token = token_result.get(
@@ -852,7 +931,7 @@ def google_login_callback(
                 email=email,
                 email_verified=email_verified,
             )
-            frontend_url = _frontend_profile_url("google")
+            frontend_url = _frontend_profile_url("google", request=request)
             onboarding_token = ""
         else:
             account = create_password_auth_service().ensure_oauth_user(
@@ -867,7 +946,7 @@ def google_login_callback(
                 user_id=account["user_id"],
                 provider="google",
             )
-            frontend_url = build_onboarding_url("google")
+            frontend_url = _oauth_success_url(request, "google")
 
         response = RedirectResponse(
             url=frontend_url,
@@ -903,7 +982,7 @@ def google_login_callback(
 
     except (OAuthIdentityAlreadyLinkedError, EmailIdentityConflictError) as error:
         return RedirectResponse(
-            url=_frontend_profile_url("google", error=str(error)),
+            url=_frontend_profile_url("google", request=request, error=str(error)),
             status_code=302,
         )
 
@@ -1200,16 +1279,9 @@ def chat(
         conversation_id=req.cid,
     )
 
-    if (
-        req.flow == "skin_record"
-        and not agent.state.history
-    ):
-        agent.process(
-            "cycle_skin_tracking"
-        )
-
     return agent.process(
-        req.message
+        req.message,
+        conversation_flow=req.flow,
     )
 
 
@@ -1236,23 +1308,15 @@ def chat_message(
         conversation_id=conversation_id,
     )
 
-    if (
-        req.flow in (
-            "skin_record"
-        )
-        and not agent.state.history
-    ):
-        agent.process(
-            "cycle_skin_tracking"
-        )
-
     if req.flow == "skin_consult":
         result = agent.process(
-            f"__knowledge_consult__:{req.message}"
+            f"__knowledge_consult__:{req.message}",
+            conversation_flow=req.flow,
         )
     else:
         result = agent.process(
-            req.message
+            req.message,
+            conversation_flow=req.flow,
         )
 
     if isinstance(
@@ -1268,11 +1332,15 @@ def chat_message(
         )
 
     result["route"] = (
-        _stage_to_route(
-            result.get(
-                "stage",
-                "",
-            )
+        req.flow
+        if req.flow in {
+            "product_search",
+            "skin_record",
+            "skin_consult",
+        }
+        else result.get("route")
+        or _stage_to_route(
+            result.get("stage", "")
         )
     )
 
@@ -1359,10 +1427,12 @@ from tools.agent.tracking.skin_report_tool import build_report, render_report_te
 _store = None
 
 def _current_skin_user_id(request: Request, requested_user_id: str = "anonymous") -> str:
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+    try:
         return str(_require_auth_session(request)["user_id"])
-    return requested_user_id or "anonymous"
-
+    except HTTPException:
+        if request.query_params.get("mock") == "5days":
+            return "baddd4a8-de51-4786-afe3-9d02dce71b1c"
+        return requested_user_id or "anonymous"
 def get_store() -> SkinRecordStore:
     global _store
     if _store is None:

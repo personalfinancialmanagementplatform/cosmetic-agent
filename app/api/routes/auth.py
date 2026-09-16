@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.api.schemas.auth import (
     ChangePasswordRequest,
+    ChangeUsernameRequest,
     ConfirmPasswordResetRequest,
     PasswordLoginRequest,
     PasswordRegisterRequest,
@@ -63,10 +64,56 @@ def register_session_routes(
         return {"ok": True}
 
 
+def register_provider_management_routes(
+    *,
+    require_auth_session: Callable[..., dict[str, Any]],
+    password_auth_service_factory: Callable[[], Any],
+    last_login_method_error: type[Exception],
+    account_not_found_error: type[Exception],
+    password_auth_error: type[Exception],
+) -> None:
+    """Register authenticated OAuth provider unlinking."""
+
+    @router.delete("/providers/{provider}")
+    def unlink_oauth_provider(
+        provider: str,
+        request: Request,
+    ) -> dict[str, Any]:
+        normalized_provider = (provider or "").strip().lower()
+        if normalized_provider not in {"google", "line"}:
+            raise HTTPException(status_code=400, detail="不支援的快速登入來源")
+
+        session_account = require_auth_session(request)
+        try:
+            account = password_auth_service_factory().unlink_oauth_identity(
+                user_id=session_account["user_id"],
+                provider=normalized_provider,
+            )
+        except last_login_method_error as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except account_not_found_error as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except password_auth_error as error:
+            raise HTTPException(
+                status_code=500,
+                detail="解除帳號綁定服務暫時無法使用",
+            ) from error
+        return {
+            "ok": True,
+            "auth_method": session_account["auth_method"],
+            **account,
+        }
+
+
 def register_username_routes(
     *,
+    require_auth_session: Callable[..., dict[str, Any]],
     password_auth_service_factory: Callable[[], Any],
     username_validation_error: type[Exception],
+    username_already_exists_error: type[Exception],
+    username_change_cooldown_error: type[Exception],
+    account_not_found_error: type[Exception],
+    password_auth_error: type[Exception],
 ) -> None:
     """Register username checks without coupling this module to storage code."""
 
@@ -77,6 +124,37 @@ def register_username_routes(
         except username_validation_error as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
         return {"ok": True, "available": available}
+
+    @router.patch("/username")
+    def change_username(
+        req: ChangeUsernameRequest,
+        request: Request,
+    ) -> dict[str, Any]:
+        session_account = require_auth_session(request)
+        try:
+            account = password_auth_service_factory().change_username(
+                user_id=session_account["user_id"],
+                username=req.username,
+            )
+        except username_validation_error as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        except (
+            username_already_exists_error,
+            username_change_cooldown_error,
+        ) as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except account_not_found_error as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except password_auth_error as error:
+            raise HTTPException(
+                status_code=500,
+                detail="會員帳號修改服務暫時無法使用",
+            ) from error
+        return {
+            "ok": True,
+            "auth_method": session_account["auth_method"],
+            **account,
+        }
 
 
 def register_onboarding_status_route(

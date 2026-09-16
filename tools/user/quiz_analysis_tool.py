@@ -25,50 +25,51 @@ CUSTOMER_TYPES = [
 ]
 
 
-QUIZ_VERSION = "v2"
+QUIZ_VERSION = "v3"
 
 
 QUIZ_QUESTIONS = [
     {
         "question_id": "q1",
         "question": (
-            "你週末逛藥妝店，看到一款新出的精華液，"
-            "你的第一個念頭是？"
+            "出發旅行前一週，你看到一款沒用過的保養品，"
+            "但家裡原本的產品還剩半瓶。你比較可能怎麼做？"
         ),
         "answers": [
             {
-                "answer_id": "q1_buy_directly",
-                "label": "直接拿進購物籃",
-                "description": "看起來不錯，先買再說",
+                "answer_id": "q1_save_for_later",
+                "label": "先把資訊存起來",
+                "description": "旅行結束後，再回頭決定",
                 "scores": {
-                    "impulse_buyer": 1.0,
-                    "explorer": 0.4
+                    "hesitant_decision_maker": 0.8,
+                    "review_dependent": 0.3
                 }
             },
             {
-                "answer_id": "q1_photo_review",
-                "label": "先拍照，回家查評價",
-                "description": "這種大事不能衝動",
+                "answer_id": "q1_check_routine_fit",
+                "label": "確認是否適合目前的保養步驟",
+                "description": "先釐清能不能和手邊產品一起使用",
                 "scores": {
-                    "hesitant_decision_maker": 0.7,
-                    "review_dependent": 0.5
+                    "ingredient_researcher": 0.7,
+                    "function_oriented": 0.5
                 }
             },
             {
-                "answer_id": "q1_check_ingredient",
-                "label": "翻到背面看成分表",
-                "description": "有沒有酒精？有沒有香精？",
+                "answer_id": "q1_bundle_with_plan",
+                "label": "看看能否和原本要買的東西一起購入",
+                "description": "整體安排合適才加入",
                 "scores": {
-                    "ingredient_researcher": 1.0,
-                    "function_oriented": 0.3
+                    "price_sensitive": 0.8,
+                    "hesitant_decision_maker": 0.3
                 }
             },
             {
-                "answer_id": "q1_check_discount",
-                "label": "看價錢，然後找看看有沒有折扣",
-                "description": "如果有打折我就考慮",
+                "answer_id": "q1_trip_surprise",
+                "label": "讓旅行多一點新鮮感",
+                "description": "覺得對味，就想帶著一起出發",
                 "scores": {
-                    "price_sensitive": 1.0
+                    "impulse_buyer": 0.7,
+                    "explorer": 0.6
                 }
             }
         ]
@@ -77,45 +78,44 @@ QUIZ_QUESTIONS = [
     {
         "question_id": "q2",
         "question": (
-            "朋友問你：「你用的那瓶保濕乳超好用，"
-            "我也想買！」你會怎麼推薦？"
+            "兩位膚質不同的朋友，對同一款產品給了完全相反的心得。"
+            "你通常會怎麼處理？"
         ),
         "answers": [
             {
-                "answer_id": "q2_ingredient_explain",
-                "label": "開始細講成分",
-                "description": (
-                    "裡面有神經醯胺跟玻尿酸，"
-                    "主打修護屏障"
-                ),
+                "answer_id": "q2_understand_context",
+                "label": "先了解彼此怎麼使用",
+                "description": "包括搭配方式與當時的肌膚狀況",
                 "scores": {
-                    "ingredient_researcher": 0.8,
-                    "function_oriented": 0.6
+                    "ingredient_researcher": 0.6,
+                    "function_oriented": 0.7
                 }
             },
             {
-                "answer_id": "q2_cp_value",
-                "label": "強調現在特價，CP 值超高",
-                "description": "價格是最強說服力",
+                "answer_id": "q2_observe_more_cases",
+                "label": "暫時不急著下結論",
+                "description": "再觀察幾種不同使用情況",
                 "scores": {
-                    "price_sensitive": 1.0
+                    "review_dependent": 0.8,
+                    "hesitant_decision_maker": 0.4
                 }
             },
             {
-                "answer_id": "q2_review_based",
-                "label": "叫他去看評價",
-                "description": "網路評分很高，大家都說好用",
+                "answer_id": "q2_return_to_need",
+                "label": "回到自己現在最想改善的問題",
+                "description": "看看它和目前需求是否吻合",
                 "scores": {
-                    "review_dependent": 1.0
+                    "function_oriented": 0.8,
+                    "price_sensitive": 0.3
                 }
             },
             {
-                "answer_id": "q2_trust_me",
-                "label": "就是很好用，你買就對了",
-                "description": "信我就好",
+                "answer_id": "q2_follow_similar_person",
+                "label": "參考和自己習慣較接近的那一位",
+                "description": "從較熟悉的經驗開始判斷",
                 "scores": {
-                    "impulse_buyer": 0.7,
-                    "brand_oriented": 0.2
+                    "brand_oriented": 0.7,
+                    "review_dependent": 0.5
                 }
             }
         ]
@@ -124,42 +124,136 @@ QUIZ_QUESTIONS = [
     {
         "question_id": "q3",
         "question": (
-            "你的購物車裡躺著一瓶精華液三天了，"
-            "現在你會怎麼做？"
+            "你在逛購物網站時，系統推薦了一款原本不在購物清單裡的產品。"
+            "什麼情況最可能讓你繼續了解它？"
         ),
         "answers": [
             {
-                "answer_id": "q3_compare_again",
-                "label": "再看一次評價，比較另一款，繼續想",
-                "description": "多想幾天不會怎樣",
+                "answer_id": "q3_familiar_routine",
+                "label": "使用方式和我平常的習慣很接近",
+                "description": "感覺不需要花太多時間重新適應",
                 "scores": {
-                    "hesitant_decision_maker": 1.0,
-                    "review_dependent": 0.4
+                    "brand_oriented": 0.8,
+                    "hesitant_decision_maker": 0.3
                 }
             },
             {
-                "answer_id": "q3_wait_discount",
-                "label": "等到有折扣或湊免運才結帳",
-                "description": "原價買會良心不安",
+                "answer_id": "q3_complete_explanation",
+                "label": "頁面把適用情況說得很完整",
+                "description": "能理解它在不同步驟中扮演的角色",
                 "scores": {
-                    "price_sensitive": 1.0
+                    "ingredient_researcher": 0.7,
+                    "function_oriented": 0.5
                 }
             },
             {
-                "answer_id": "q3_check_brand_story",
-                "label": "去查這牌子的品牌故事跟配方來源",
-                "description": "要買就要買得明白",
+                "answer_id": "q3_low_entry_barrier",
+                "label": "嘗試它不需要付出太高的成本",
+                "description": "即使不適合，也不會造成太大負擔",
                 "scores": {
-                    "brand_oriented": 0.6,
-                    "ingredient_researcher": 0.5
+                    "price_sensitive": 0.7,
+                    "hesitant_decision_maker": 0.3
                 }
             },
             {
-                "answer_id": "q3_checkout",
-                "label": "直接結帳，想那麼多幹嘛",
-                "description": "三天前就該買了",
+                "answer_id": "q3_different_and_curious",
+                "label": "它和平常看到的產品不太一樣",
+                "description": "新鮮的呈現方式讓我有點好奇",
                 "scores": {
-                    "impulse_buyer": 1.0
+                    "explorer": 0.8,
+                    "impulse_buyer": 0.4
+                }
+            }
+        ]
+    },
+
+    {
+        "question_id": "q4",
+        "question": (
+            "一款新產品使用兩週後沒有不舒服，但效果也不明顯。"
+            "你比較可能怎麼做？"
+        ),
+        "answers": [
+            {
+                "answer_id": "q4_continue_as_planned",
+                "label": "照原本預計的時間繼續使用",
+                "description": "等完整使用一段時間後再判斷",
+                "scores": {
+                    "function_oriented": 0.7,
+                    "brand_oriented": 0.4
+                }
+            },
+            {
+                "answer_id": "q4_adjust_usage",
+                "label": "調整使用頻率或搭配方式",
+                "description": "觀察不同用法會不會帶來差異",
+                "scores": {
+                    "ingredient_researcher": 0.6,
+                    "explorer": 0.5
+                }
+            },
+            {
+                "answer_id": "q4_check_expected_timing",
+                "label": "再看看相似情況通常多久有感",
+                "description": "確認現在的反應是否仍在合理範圍",
+                "scores": {
+                    "review_dependent": 0.7,
+                    "hesitant_decision_maker": 0.4
+                }
+            },
+            {
+                "answer_id": "q4_switch_if_attracted",
+                "label": "遇到更吸引我的選擇就換一款",
+                "description": "不一定要把目前這款用到底",
+                "scores": {
+                    "impulse_buyer": 0.8,
+                    "explorer": 0.4
+                }
+            }
+        ]
+    },
+
+    {
+        "question_id": "q5",
+        "question": (
+            "你長期使用的產品突然更換了包裝、配方或售價，"
+            "你通常會怎麼反應？"
+        ),
+        "answers": [
+            {
+                "answer_id": "q5_rebuy_and_compare",
+                "label": "先買一次新版，親自比較差異",
+                "description": "熟悉的選擇值得再確認一次",
+                "scores": {
+                    "brand_oriented": 0.8,
+                    "function_oriented": 0.3
+                }
+            },
+            {
+                "answer_id": "q5_find_similar_alternative",
+                "label": "找使用感受接近的替代選擇",
+                "description": "重新整理幾個可能適合的候選",
+                "scores": {
+                    "ingredient_researcher": 0.5,
+                    "explorer": 0.4
+                }
+            },
+            {
+                "answer_id": "q5_wait_for_clarity",
+                "label": "等資訊和購買時機更明確",
+                "description": "先不急著決定是否繼續回購",
+                "scores": {
+                    "price_sensitive": 0.7,
+                    "review_dependent": 0.5
+                }
+            },
+            {
+                "answer_id": "q5_reselect_freely",
+                "label": "把這次變動當成重新挑選的機會",
+                "description": "也許會遇到更符合現在心情的產品",
+                "scores": {
+                    "explorer": 0.7,
+                    "impulse_buyer": 0.6
                 }
             }
         ]
@@ -241,9 +335,11 @@ def validate_selected_answers(
     前端傳入格式：
 
     {
-        "q1": "q1_photo_review",
-        "q2": "q2_review_based",
-        "q3": "q3_compare_again"
+        "q1": "q1_save_for_later",
+        "q2": "q2_observe_more_cases",
+        "q3": "q3_familiar_routine",
+        "q4": "q4_check_expected_timing",
+        "q5": "q5_wait_for_clarity"
     }
     """
 

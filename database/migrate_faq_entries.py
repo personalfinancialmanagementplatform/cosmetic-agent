@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+import os
 # tools/database/migrate_faq_entries.py
 import sys
 from pymongo import MongoClient
@@ -6,9 +10,9 @@ from neo4j import GraphDatabase
 MONGO_URI = "REMOVED_EXPOSED_CREDENTIAL"
 MONGO_DB_NAME = "cosmetic_rag" 
 
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("📡 [FAQ-Entries Pipeline] 啟動問答知識庫搬移管線...")
 

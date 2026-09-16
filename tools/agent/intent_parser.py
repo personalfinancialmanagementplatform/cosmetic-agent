@@ -5,8 +5,8 @@ Intent Parser
 職責：
 1. 解析使用者本輪自然語言
 2. 輸出結構化意圖 IntentParseResult
-3. 優先使用 OpenAI GPT-5.6 Terra
-4. OpenAI 失敗時降級使用 TAIDE
+3. 固定使用 OpenAI GPT-5.6 Terra
+4. Terra 失敗時安全回傳 unclear，不切換其他模型
 5. 避免把成分知識問題誤判成商品推薦或肌膚困擾
 6. ambiguity_score 由 calculate_ambiguity_score 計算
 """
@@ -15,9 +15,7 @@ import json
 import os
 from typing import Any
 
-import litellm
 from dotenv import load_dotenv
-from litellm import completion
 from pydantic import ValidationError
 
 from schemas.intent import (
@@ -27,6 +25,8 @@ from schemas.intent import (
     ProductCategory,
     TexturePreference,
     calculate_ambiguity_score,
+    calculate_routing_confidence,
+    calculate_task_completeness,
 )
 
 
@@ -38,7 +38,7 @@ load_dotenv()
 # ============================================================
 
 # 請把新建立的 API Key 貼在這裡
-OPENAI_API_KEY = "REMOVED_EXPOSED_CREDENTIAL"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 # 固定使用 Terra
 OPENAI_MODEL = "gpt-5.6-terra"
@@ -46,14 +46,6 @@ OPENAI_MODEL = "gpt-5.6-terra"
 # 意圖判斷屬於短任務，low 可以降低延遲與費用
 OPENAI_REASONING_EFFORT = "low"
 
-
-# ============================================================
-# TAIDE 降級設定
-# ============================================================
-
-DEFAULT_TAIDE_MODEL = "openai/taide-12b"
-
-litellm.api_base = os.getenv("TAIDE_BASE_URL")
 
 
 # ============================================================
@@ -75,8 +67,10 @@ SYSTEM_PROMPT = """
 5. 不得因為某個成分具有保濕、美白或抗痘功效，就把成分知識問題判斷為 symptom_solving。
 6. 只能輸出 JSON，不得輸出說明、Markdown 或其他文字。
 7. raw_query 必須保留使用者本輪原始輸入。
-8. 所有中文內容使用繁體中文。
-9. 只處理臉部保養相關問題，不包含彩妝與身體保養。
+8. 「要交給哪個 Agent」與「資訊是否足夠執行」是兩件事。只要使用者已明確說要找或推薦產品，就判為 find_product；即使尚未提供膚質、困擾或品類，也不得判為 unclear。
+9. 只有連使用者想查知識、找／比較產品、改善問題或分享心得都無法判斷時，才能使用 unclear。
+10. 所有中文內容使用繁體中文。
+11. 只處理臉部保養相關問題，不包含彩妝與身體保養。
 
 ## intent_type 類型
 
@@ -830,6 +824,47 @@ def _apply_knowledge_query_guard(
     return parsed
 
 
+def _apply_obvious_product_route_guard(
+    parsed: dict[str, Any],
+    user_query: str,
+) -> dict[str, Any]:
+    """Repair only an obvious product-search route returned as unclear."""
+    normalized = user_query.lower().strip()
+    no_budget_markers = (
+        "價格不限",
+        "價錢不限",
+        "預算不限",
+        "不限預算",
+        "沒有預算限制",
+        "不設預算",
+    )
+    if any(marker in normalized for marker in no_budget_markers):
+        parsed["budget_range"] = None
+
+    if parsed.get("intent_type") != "unclear":
+        return parsed
+
+    search_markers = ("推薦", "找", "想買", "幫我選", "哪款適合")
+    product_markers = (
+        "保養",
+        "產品",
+        "精華",
+        "乳液",
+        "乳霜",
+        "化妝水",
+        "洗面乳",
+        "防曬",
+        "面膜",
+        "卸妝",
+        "眼霜",
+    )
+    if any(marker in normalized for marker in search_markers) and any(
+        marker in normalized for marker in product_markers
+    ):
+        parsed["intent_type"] = "find_product"
+
+    return parsed
+
 # ============================================================
 # 模型呼叫
 # ============================================================
@@ -881,36 +916,6 @@ def _call_openai(
     return raw.strip()
 
 
-def _call_taide(
-    messages: list[dict[str, str]],
-    model: str,
-) -> str:
-    """
-    OpenAI 呼叫失敗時，降級使用 TAIDE。
-    """
-    response = completion(
-        model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT,
-            },
-            *messages,
-        ],
-        temperature=0.1,
-        max_tokens=1500,
-        api_base=os.getenv("TAIDE_BASE_URL"),
-        api_key=os.getenv("TAIDE_API_KEY", "dummy"),
-    )
-
-    raw = response.choices[0].message.content
-
-    if not raw:
-        raise RuntimeError("TAIDE 沒有回傳文字內容")
-
-    return raw.strip()
-
-
 # ============================================================
 # 對外主要函式
 # ============================================================
@@ -919,19 +924,20 @@ def parse_intent(
     user_query: str,
     session_history: list | None = None,
     long_term_summary: str = "",
-    model: str = DEFAULT_TAIDE_MODEL,
+    model: str | None = None,
     max_retries: int = 3,
 ) -> IntentParseResult:
     """
     解析使用者意圖。
 
     執行順序：
-    1. 優先使用 GPT-5.6 Terra
-    2. OpenAI API 呼叫失敗時改用 TAIDE
-    3. 驗證回傳 JSON
-    4. 對明顯知識問題進行保護
-    5. 重新計算 ambiguity_score
+    1. 固定使用 GPT-5.6 Terra
+    2. 驗證回傳 JSON
+    3. 對明顯知識問題進行保護
+    4. 重新計算 ambiguity_score
+    5. Terra 失敗時安全回傳 unclear
     """
+    _ = model  # 保留舊參數相容性；實際語意抽取固定使用 Terra。
     user_query = (user_query or "").strip()
 
     if not user_query:
@@ -961,20 +967,12 @@ def parse_intent(
         },
     ]
 
-    use_openai = _has_valid_openai_key()
     last_error: Exception | None = None
 
     for attempt in range(1, max_retries + 1):
         try:
-            if use_openai:
-                raw = _call_openai(messages)
-                provider_name = OPENAI_MODEL
-            else:
-                raw = _call_taide(
-                    messages=messages,
-                    model=model,
-                )
-                provider_name = model
+            raw = _call_openai(messages)
+            provider_name = OPENAI_MODEL
 
             parsed = _extract_json(raw)
 
@@ -990,10 +988,21 @@ def parse_intent(
                 user_query=user_query,
             )
 
+            parsed = _apply_obvious_product_route_guard(
+                parsed,
+                user_query,
+            )
             result = IntentParseResult(**parsed)
 
             result.ambiguity_score = (
                 calculate_ambiguity_score(result)
+            )
+
+            result.routing_confidence = (
+                calculate_routing_confidence(result)
+            )
+            result.task_completeness = (
+                calculate_task_completeness(result)
             )
 
             print(
@@ -1018,23 +1027,13 @@ def parse_intent(
 
         except Exception as error:
             last_error = error
-
-            if use_openai:
-                print(
-                    f"[intent] {OPENAI_MODEL} 呼叫失敗，"
-                    f"下一次改用 TAIDE：{error}"
-                )
-
-                use_openai = False
-
-            else:
-                print(
-                    f"[intent] 第 {attempt}/{max_retries} 次 "
-                    f"TAIDE 呼叫失敗：{error}"
-                )
+            print(
+                f"[intent] 第 {attempt}/{max_retries} 次 "
+                f"{OPENAI_MODEL} 呼叫失敗：{error}"
+            )
 
     print(
-        "[intent] 所有重試皆失敗，回傳 unclear。"
+        f"[intent] {OPENAI_MODEL} 所有重試皆失敗，回傳 unclear。"
         f"最後錯誤：{last_error}"
     )
 

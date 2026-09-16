@@ -28,9 +28,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-NEO4J_URI      = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER     = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 TAIDE_URL      = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
 
 CATEGORY_MAP = {
@@ -62,6 +62,19 @@ def get_model():
 def get_driver():
     global _driver
     if _driver is None:
+        missing_neo4j = [
+            name
+            for name, value in (
+                ("NEO4J_URI", NEO4J_URI),
+                ("NEO4J_USER", NEO4J_USER),
+                ("NEO4J_PASSWORD", NEO4J_PASSWORD),
+            )
+            if not value
+        ]
+        if missing_neo4j:
+            raise RuntimeError(
+                "缺少必要的 Neo4j 環境變數：" + ", ".join(missing_neo4j)
+            )
         _driver = GraphDatabase.driver(
             NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD)
         )
@@ -102,6 +115,138 @@ def _log(stage: str, msg: str):
     print(f"[ProductAgent/{stage}] {msg}")
 
 
+_RANKING_WEIGHT_KEYS = (
+    "safety_score",
+    "price_value_score",
+    "review_score",
+    "ingredient_match_score",
+    "brand_score",
+)
+
+
+def _safe_score(value, default: float = 0.5) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if number > 1.0 and number <= 5.0:
+        number = number / 5.0
+    return max(0.0, min(number, 1.0))
+
+
+def _normalize_personalization_context(value: dict = None) -> dict:
+    """Accept only the small set of fields needed by deterministic ranking."""
+    context = value if isinstance(value, dict) else {}
+    customer_type = str(context.get("customer_type") or "").strip()
+    supplied = context.get("ranking_weights")
+    if not customer_type or not isinstance(supplied, dict):
+        return {"enabled": False}
+
+    weights = {}
+    for key in _RANKING_WEIGHT_KEYS:
+        try:
+            weights[key] = max(float(supplied.get(key, 0)), 0.0)
+        except (TypeError, ValueError):
+            weights[key] = 0.0
+    total = sum(weights.values())
+    if total <= 0:
+        return {"enabled": False}
+
+    return {
+        "enabled": True,
+        "customer_type": customer_type,
+        "customer_type_label": str(context.get("customer_type_label") or customer_type),
+        "weights": {key: weights[key] / total for key in _RANKING_WEIGHT_KEYS},
+        "preferred_brands": {
+            str(item).strip().casefold()
+            for item in (context.get("preferred_brands") or [])
+            if str(item).strip()
+        },
+        "avoided_brands": {
+            str(item).strip().casefold()
+            for item in (context.get("avoided_brands") or [])
+            if str(item).strip()
+        },
+    }
+
+
+def _apply_personalization_scores(
+    candidates: list,
+    context: dict,
+    warned_ids: set,
+    explicit_brands: list = None,
+) -> bool:
+    """Add a secondary score without weakening safety/budget hard ordering."""
+    normalized = _normalize_personalization_context(context)
+    if not normalized.get("enabled") or not candidates:
+        return False
+
+    prices = []
+    for product in candidates:
+        try:
+            price = float(product.get("price"))
+            if price >= 0:
+                prices.append(price)
+        except (TypeError, ValueError):
+            pass
+    min_price = min(prices) if prices else None
+    max_price = max(prices) if prices else None
+    max_hits = max((int(p.get("concern_hits", 0) or 0) for p in candidates), default=0)
+
+    preferred_brands = set(normalized["preferred_brands"])
+    preferred_brands.update(
+        str(item).strip().casefold()
+        for item in (explicit_brands or [])
+        if str(item).strip()
+    )
+
+    for product in candidates:
+        try:
+            price = float(product.get("price"))
+        except (TypeError, ValueError):
+            price = None
+        if price is None or min_price is None or max_price is None:
+            price_value = 0.5
+        elif max_price == min_price:
+            price_value = 0.5
+        else:
+            price_value = 1.0 - ((price - min_price) / (max_price - min_price))
+
+        rating = product.get("review_score", product.get("rating"))
+        review_score = _safe_score(rating, default=0.5)
+        if max_hits > 0:
+            ingredient_match = min(
+                float(product.get("concern_hits", 0) or 0) / max_hits,
+                1.0,
+            )
+        else:
+            ingredient_match = _safe_score(product.get("score"), default=0.5)
+
+        brand = str(product.get("brand") or "").strip().casefold()
+        if brand and brand in normalized["avoided_brands"]:
+            brand_score = 0.0
+        elif preferred_brands:
+            brand_score = 1.0 if brand in preferred_brands else 0.0
+        else:
+            brand_score = 0.5
+
+        components = {
+            "safety_score": 0.0 if product.get("id") in warned_ids else 1.0,
+            "price_value_score": max(0.0, min(price_value, 1.0)),
+            "review_score": review_score,
+            "ingredient_match_score": ingredient_match,
+            "brand_score": brand_score,
+        }
+        score = sum(
+            normalized["weights"][key] * components[key]
+            for key in _RANKING_WEIGHT_KEYS
+        )
+        product["personalization_score"] = round(score, 4)
+        product["personalization_customer_type"] = normalized["customer_type"]
+
+    return True
+
+
 # ──────────────────────────────────────────
 # Step 1：Neo4j 向量搜尋
 # ──────────────────────────────────────────
@@ -123,6 +268,7 @@ def product_search(query: str, category: str = None, top_k: int = 30) -> list:
                 node.price                       AS price,
                 coalesce(node.is_partner, false) AS is_partner,
                 node.ingredients_list            AS ingredients_list,
+                coalesce(node.review_score, node.rating, 0.5) AS review_score,
                 score
             ORDER BY score DESC
         """, embedding=vec, top_k=top_k)
@@ -245,6 +391,7 @@ def run(
     intent: IntentParseResult,
     disliked_ingredients: list = None,
     memory_context: str = "",
+    preference_context: dict = None,
 ) -> dict:
     """
     藥妝保養品推薦主流程（含內部 Orchestration）
@@ -379,13 +526,36 @@ def run(
     for p in candidates:
         p['concern_hits'] = _concern_hits(p)
 
-    candidates.sort(key=lambda p: (
-        1 if p['id'] in warned_ids else 0,
-        1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
-        0 if p.get('is_partner') else 1,
-        -p.get('concern_hits', 0),
-        -p.get('score', 0)
-    ))
+    personalization_applied = _apply_personalization_scores(
+        candidates,
+        preference_context,
+        warned_ids,
+        explicit_brands=getattr(intent, "brand_preference", None),
+    )
+
+    if personalization_applied:
+        candidates.sort(key=lambda p: (
+            1 if p['id'] in warned_ids else 0,
+            1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
+            0 if p.get('is_partner') else 1,
+            -p.get('personalization_score', 0),
+            -p.get('concern_hits', 0),
+            -p.get('score', 0)
+        ))
+        _log(
+            "STEP5",
+            "已套用消費人格排序："
+            + str((preference_context or {}).get("customer_type_label") or ""),
+        )
+    else:
+        # 沒有分析資料時保留原本排序，確保舊使用者與匿名流程不變。
+        candidates.sort(key=lambda p: (
+            1 if p['id'] in warned_ids else 0,
+            1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
+            0 if p.get('is_partner') else 1,
+            -p.get('concern_hits', 0),
+            -p.get('score', 0)
+        ))
 
     # ── Step 5.5：近似商品名稱去重 ──
     #
@@ -503,6 +673,7 @@ def run(
                 budget_val
                 and (p.get('price') or 0) > budget_val
             ),
+            'personalization_score': p.get('personalization_score'),
         })
 
     # 一次 TAIDE 呼叫批次生成文案與排序理由。
@@ -523,6 +694,12 @@ def run(
         "warnings":         global_warnings,
         "knowledge_result": knowledge_result,
         "total_candidates": len(candidates),
+        "personalization_applied": personalization_applied,
+        "customer_type": (
+            (preference_context or {}).get("customer_type")
+            if personalization_applied
+            else None
+        ),
     }
 # ──────────────────────────────────────────
 # 批次生成：排序理由 + 商品比較 + 文案（一次 TAIDE 呼叫）

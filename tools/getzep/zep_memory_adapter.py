@@ -1308,26 +1308,44 @@ class ZepMemoryAdapter:
         self,
     ) -> str:
         """
-        取得目前 conversation_id 對應 Thread 的 AI Context。
+        取得目前 conversation_id 對應 Thread 的近期原始訊息。
+
+        不使用 user-wide AI Context，避免其他 conversation 的內容被帶入。
         """
 
         try:
-            memory = (
-                self.client.thread
-                .get_user_context(
-                    thread_id=
-                        self.thread_id
-                )
+            history = self.get_history(
+                lastn=40,
             )
 
-            return (
-                getattr(
-                    memory,
-                    "context",
-                    None,
+            # begin_turn() 會先保存本輪 user message，再取得 context。
+            # 本輪問題會另外傳給模型，因此從歷史 context 移除它。
+            if (
+                history
+                and history[-1].get("role") == "user"
+            ):
+                history = history[:-1]
+
+            recent_user_messages = [
+                message
+                for message in history
+                if message.get("role") == "user"
+            ][-8:]
+            lines: list[str] = []
+            for message in recent_user_messages:
+                content = str(
+                    message.get("content")
+                    or ""
+                ).strip()
+                if not content:
+                    continue
+
+                lines.append(
+                    "使用者先前訊息："
+                    f"{content[:500]}"
                 )
-                or ""
-            )
+
+            return "\n".join(lines)
 
         except Exception as error:
             print(

@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+
+load_dotenv()
 import os
 import datetime
 from pymongo import MongoClient
@@ -10,9 +13,9 @@ MONGO_DB_NAME = "cosmetic_rag"       # 👈 妳指定的資料庫名稱
 MONGO_COLLECTION = "products"        # 👈 預設為產品集合，如果名稱不同請修改此處
 
 # 目的端：Neo4j AuraDB
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 # ==========================================================
 
 print("📡 正在建立雲端雙資料庫連線...")

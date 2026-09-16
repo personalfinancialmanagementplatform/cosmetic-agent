@@ -530,23 +530,52 @@ class ProfileContextBridge:
                 else "您的基本資料目前還沒有設定膚質。"
             )
 
-        if re.search(r"我對什麼過敏|我有哪些過敏|我的過敏原(?:是什麼|有哪些|呢)|我不能用什麼成分|我要避開什麼成分", text):
-            allergens = _unique_text_list(profile.get("allergens", []))
-            return (
-                "您在基本資料中登記的過敏／禁忌成分是：「"
-                + "、".join(allergens)
-                + "」。推薦商品時我會避開這些成分。"
-                if allergens
-                else "您的基本資料目前沒有登記過敏／禁忌成分。"
+        if re.search(
+            r"我(?:對)?(?:什麼|甚麼|啥|哪些|哪一些|哪種|何種)"
+            r"(?:東西|成分|過敏原)?(?:會)?"
+            r"(?:過敏|敏感|不耐受)"
+            r"|我有哪些(?:過敏|過敏原|禁忌成分)"
+            r"|我的過敏原(?:是什麼|是甚麼|有哪些|呢)"
+            r"|我的禁忌成分(?:是什麼|是甚麼|有哪些|呢)"
+            r"|我(?:不能用|需要避開|要避開)"
+            r"(?:什麼|甚麼|啥|哪些|哪一些|哪種)"
+            r"(?:東西|成分)?",
+            text,
+        ):
+            allergens = _unique_text_list(
+                profile.get("allergens", [])
             )
+        
+            if allergens:
+                return (
+                    "您在基本資料中登記的過敏／禁忌成分是：「"
+                    + "、".join(allergens)
+                    + "」。推薦商品時我會避開這些成分。"
+                )
+        
+            return "您的基本資料目前沒有登記過敏／禁忌成分。"
 
-        if re.search(r"我是什麼消費人格|我的消費人格(?:是什麼|是哪種|呢)", text):
-            customer_type = str(profile.get("customerType", "") or "").strip()
-            label = CUSTOMER_TYPE_LABELS.get(customer_type, customer_type)
+        if re.search(
+            r"我(?:是)?什麼消費(?:者)?人格"
+            r"|我的消費(?:者)?人格"
+            r"(?:是什麼|是甚麼|是哪種|呢)",
+            text,
+        ):
+            customer_type = str(
+                profile.get("customerType", "") or ""
+            ).strip()
+        
+            label = CUSTOMER_TYPE_LABELS.get(
+                customer_type,
+                customer_type,
+            )
+        
+            if label:
+                return f"您目前的消費人格是「{label}」。"
+        
             return (
-                f"您目前的消費人格是「{label}」。"
-                if label
-                else "您目前還沒有完成消費人格測驗，因此沒有可確認的結果。"
+                "您目前還沒有完成消費人格測驗，"
+                "因此沒有可確認的結果。"
             )
 
         if re.search(r"我的名字(?:是什麼|叫什麼)|我叫什麼名字", text):

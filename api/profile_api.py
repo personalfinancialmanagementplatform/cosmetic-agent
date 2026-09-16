@@ -17,7 +17,7 @@ class ProfileForm(BaseModel):
     )
     gender: str = ""
     birthday: str = ""
-    email: EmailStr
+    email: Optional[EmailStr] = None
     lineBound: bool = False
     skinType: str = ""
     allergens: list[str] = Field(
@@ -43,6 +43,19 @@ class ProfileForm(BaseModel):
             raise ValueError("姓名不能為空")
 
         return normalized
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_optional_email(
+        cls,
+        value,
+    ):
+        """LINE Login 不一定提供 Email；空值代表尚未綁定。"""
+        if value is None:
+            return None
+
+        normalized = str(value).strip()
+        return normalized or None
 
     @field_validator("birthday")
     @classmethod

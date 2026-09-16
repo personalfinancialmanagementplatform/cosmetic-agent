@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+import os
 import datetime
 from pymongo import MongoClient
 from neo4j import GraphDatabase
@@ -7,9 +11,9 @@ MONGO_URI = "REMOVED_EXPOSED_CREDENTIAL"
 MONGO_DB_NAME = "cosmetic_rag"
 MONGO_COLLECTION = "products"
 
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("📡 正在連線到 MongoDB Atlas 與 Neo4j AuraDB...")
 mongo_client = MongoClient(MONGO_URI)

@@ -9,7 +9,7 @@ import secrets
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from neo4j.exceptions import Neo4jError
@@ -69,6 +69,15 @@ class UsernameAlreadySetError(PasswordAuthError):
     pass
 
 
+class UsernameChangeCooldownError(PasswordAuthError):
+    def __init__(self, available_at: datetime):
+        self.available_at = available_at
+        super().__init__(
+            "會員帳號每 7 天只能修改一次，"
+            f"請於 {available_at.date().isoformat()} 後再試"
+        )
+
+
 class InvalidCredentialsError(PasswordAuthError):
     pass
 
@@ -78,6 +87,10 @@ class LoginRateLimitedError(PasswordAuthError):
 
 
 class OAuthIdentityAlreadyLinkedError(PasswordAuthError):
+    pass
+
+
+class LastLoginMethodError(PasswordAuthError):
     pass
 
 
@@ -109,6 +122,51 @@ def validate_username(value: str) -> str:
     if normalized in RESERVED_USERNAMES:
         raise UsernameValidationError("這個會員帳號為系統保留名稱，請換一個")
     return normalized
+
+
+USERNAME_CHANGE_COOLDOWN = timedelta(days=7)
+
+
+def ensure_username_change_allowed(
+    last_changed_at: datetime | None,
+    *,
+    now: datetime | None = None,
+) -> datetime | None:
+    """Return the next allowed time or raise when the seven-day window is active."""
+    if last_changed_at is None:
+        return None
+
+    current_time = now or datetime.now(timezone.utc)
+    if last_changed_at.tzinfo is None:
+        last_changed_at = last_changed_at.replace(tzinfo=timezone.utc)
+    available_at = last_changed_at + USERNAME_CHANGE_COOLDOWN
+    if current_time < available_at:
+        raise UsernameChangeCooldownError(available_at)
+    return available_at
+
+
+def ensure_oauth_unlink_allowed(
+    *,
+    providers: list[str] | tuple[str, ...],
+    has_password: bool,
+    provider: str,
+) -> None:
+    """Prevent a member from removing their final usable login method."""
+    normalized_provider = (provider or "").strip().lower()
+    if normalized_provider not in {"google", "line"}:
+        raise PasswordAuthError("不支援的快速登入來源")
+
+    linked_providers = {
+        item.strip().lower()
+        for item in providers
+        if item and item.strip().lower() in {"google", "line"}
+    }
+    if normalized_provider not in linked_providers:
+        return
+    if not has_password and len(linked_providers) <= 1:
+        raise LastLoginMethodError(
+            "這是目前唯一的登入方式，請先設定密碼或綁定另一個平台"
+        )
 
 
 def build_default_username_base(*, email: str = "", display_name: str = "") -> str:
@@ -559,6 +617,52 @@ class PasswordAuthService:
             raise AccountNotFoundError("找不到目前登入的會員")
         return self.get_user_account(user_id) or {"user_id": user_id}
 
+    def unlink_oauth_identity(
+        self,
+        *,
+        user_id: str,
+        provider: str,
+    ) -> dict[str, Any]:
+        normalized_provider = (provider or "").strip().lower()
+        account = self.get_user_account(user_id)
+        if account is None:
+            raise AccountNotFoundError("找不到目前登入的會員")
+
+        ensure_oauth_unlink_allowed(
+            providers=account["providers"],
+            has_password=account["password_set"],
+            provider=normalized_provider,
+        )
+        if normalized_provider not in account["providers"]:
+            return account
+
+        now = datetime.now(timezone.utc).isoformat()
+        with self.driver.session() as session:
+            session.run(
+                """
+                MATCH (user:User {user_id: $user_id})-[link:HAS_OAUTH_IDENTITY]->(
+                    identity:OAuthIdentity {provider: $provider}
+                )
+                SET user.updated_at = datetime($now)
+                DELETE link
+                WITH identity
+                OPTIONAL MATCH (:User)-[remaining:HAS_OAUTH_IDENTITY]->(identity)
+                WITH identity, count(remaining) AS remaining_count
+                FOREACH (
+                    _ IN CASE WHEN remaining_count = 0 THEN [1] ELSE [] END |
+                    DELETE identity
+                )
+                """,
+                user_id=user_id,
+                provider=normalized_provider,
+                now=now,
+            ).consume()
+
+        updated_account = self.get_user_account(user_id)
+        if updated_account is None:
+            raise AccountNotFoundError("找不到目前登入的會員")
+        return updated_account
+
     def get_user_account(self, user_id: str) -> dict[str, Any] | None:
         self._ensure_constraints()
         query = """
@@ -572,6 +676,7 @@ class PasswordAuthService:
         )
         RETURN user.user_id AS user_id,
                user.username AS username,
+               user.username_changed_at AS username_changed_at,
                user.oauth_display_name AS display_name,
                user.oauth_email AS email,
                coalesce(user.email_verified, false) AS email_verified,
@@ -583,6 +688,17 @@ class PasswordAuthService:
             record = session.run(query, user_id=user_id).single()
         if record is None:
             return None
+        changed_at_value = record["username_changed_at"]
+        changed_at = (
+            changed_at_value.to_native()
+            if hasattr(changed_at_value, "to_native")
+            else changed_at_value
+        )
+        change_available_at = (
+            changed_at + USERNAME_CHANGE_COOLDOWN
+            if isinstance(changed_at, datetime)
+            else None
+        )
         return {
             "user_id": record["user_id"],
             "username": record["username"],
@@ -591,6 +707,16 @@ class PasswordAuthService:
             "email_verified": bool(record["email_verified"]),
             "password_set": bool(record["password_set"]),
             "providers": list(record["providers"] or []),
+            "username_changed_at": (
+                changed_at.isoformat()
+                if isinstance(changed_at, datetime)
+                else None
+            ),
+            "username_change_available_at": (
+                change_available_at.isoformat()
+                if change_available_at is not None
+                else None
+            ),
         }
 
     def set_initial_password(self, *, user_id: str, password: str) -> dict[str, str]:
@@ -796,6 +922,72 @@ class PasswordAuthService:
         if account is None:
             raise AccountNotFoundError("找不到快速登入會員資料，請重新登入")
         raise UsernameAlreadySetError("會員帳號已設定，不能再次變更")
+
+    def change_username(self, *, user_id: str, username: str) -> dict[str, Any]:
+        normalized = validate_username(username)
+        self._ensure_constraints()
+        now = datetime.now(timezone.utc)
+
+        with self.driver.session() as session:
+            current = session.run(
+                """
+                MATCH (user:User {user_id: $user_id})
+                RETURN user.username AS username,
+                       user.username_changed_at AS username_changed_at
+                """,
+                user_id=user_id,
+            ).single()
+
+        if current is None:
+            raise AccountNotFoundError("找不到會員帳號")
+        if (current["username"] or "").lower() == normalized:
+            return self.get_user_account(user_id) or {
+                "user_id": user_id,
+                "username": normalized,
+            }
+
+        changed_at_value = current["username_changed_at"]
+        last_changed_at = (
+            changed_at_value.to_native()
+            if hasattr(changed_at_value, "to_native")
+            else changed_at_value
+        )
+        ensure_username_change_allowed(last_changed_at, now=now)
+
+        query = """
+        MATCH (user:User {user_id: $user_id})
+        OPTIONAL MATCH (user)-[:HAS_PASSWORD_IDENTITY]->(
+            identity:PasswordIdentity
+        )
+        SET user.username = $username,
+            user.username_normalized = $username,
+            user.username_changed_at = datetime($now),
+            user.updated_at = datetime($now),
+            identity.username = $username,
+            identity.username_normalized = $username,
+            identity.updated_at = datetime($now)
+        RETURN user.user_id AS user_id
+        """
+        try:
+            with self.driver.session() as session:
+                updated = session.run(
+                    query,
+                    user_id=user_id,
+                    username=normalized,
+                    now=now.isoformat(),
+                ).single()
+        except Neo4jError as error:
+            error_code = getattr(error, "code", "") or ""
+            if "ConstraintValidationFailed" in error_code:
+                raise UsernameAlreadyExistsError("這個會員帳號已被使用") from error
+            raise
+
+        if updated is None:
+            raise AccountNotFoundError("找不到會員帳號")
+        return self.get_user_account(user_id) or {
+            "user_id": user_id,
+            "username": normalized,
+        }
 
     def login(
         self,

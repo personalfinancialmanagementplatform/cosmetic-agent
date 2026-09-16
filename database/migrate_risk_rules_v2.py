@@ -1,3 +1,7 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+import os
 # tools/database/migrate_risk_rules_v2.py
 import json
 import sys
@@ -13,9 +17,9 @@ MONGO_DB_NAME = "cosmetic_rag"
 # ============================================================
 # 🎯 核心設定 2：Neo4j AuraDB 雲端大腦設定
 # ============================================================
-NEO4J_URI = "neo4j+s://d0b78ab0.databases.neo4j.io"
-NEO4J_USER = "neo4j"
-NEO4J_PASSWORD = "REMOVED_EXPOSED_CREDENTIAL"
+NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
+NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
+NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 
 print("📡 [Risk-Rules Pipeline] 啟動風險規則節點化管線（精準對齊固定欄位版）...")
 

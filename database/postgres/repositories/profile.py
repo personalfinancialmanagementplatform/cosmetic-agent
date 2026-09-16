@@ -43,7 +43,7 @@ class PostgresProfileRepository:
 
     def save_profile(self, user_id: str, profile: dict[str, Any]) -> dict[str, Any]:
         canonical_user_id = self._uuid(user_id)
-        submitted_email = str(profile.get("email", "")).strip().lower()
+        submitted_email = str(profile.get("email") or "").strip().lower()
         birthday_value = profile.get("birthday") or None
         birthday = date.fromisoformat(birthday_value) if birthday_value else None
         allergens = self._allergens(profile)

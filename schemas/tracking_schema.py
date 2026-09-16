@@ -81,10 +81,10 @@ class RecordDraft(BaseModel):
     REQUIRED: ClassVar[tuple[str, ...]] = ("issue", "zone", "severity")
 
     def missing_slots(self) -> list[str]:
-        missing = [s for s in self.REQUIRED if getattr(self, s) is None]
-        if self.onset_date is None and self.duration_days is None:
-            missing.append("time")
-        return missing
+        # A useful daily record only needs the concern, location and intensity.
+        # Time and products are still extracted when volunteered, but are no longer
+        # forced as questionnaire steps.
+        return [s for s in self.REQUIRED if getattr(self, s) is None]
 
     @field_validator("severity", "duration_days", mode="before")
     @classmethod
