@@ -61,6 +61,32 @@ function reportErrorMessage(error: unknown): ReportErrorInfo {
   };
 }
 
+function compactRecentRecord(items: string[]): string {
+  const cleaned = items.map((item) => item.trim()).filter(Boolean);
+  const severityItems = cleaned.filter(
+    (item) => item.includes("程度") && item.includes("/5"),
+  );
+  const candidates = severityItems.length > 0 ? severityItems : cleaned;
+  const summaries = Array.from(
+    new Set(
+      candidates.map((item) => {
+        let text = item;
+        if (text.startsWith("[")) {
+          const closingBracket = text.indexOf("]");
+          if (closingBracket >= 0) text = text.slice(closingBracket + 1).trim();
+        }
+        text = text.replace("， 程度 ", " ").replace("，程度", " ");
+        while (text.endsWith("。") || text.endsWith(".")) text = text.slice(0, -1);
+        return text.trim();
+      }),
+    ),
+  ).filter(Boolean);
+  const summary = summaries.slice(0, 2).join("、");
+  return summary.length > 32 ? summary.slice(0, 32) + "…" : summary;
+}
+
+const REPORT_ACCESS_ALWAYS_ENABLED = true;
+
 export default function SkinReportPage() {
   const [selectedRegion, setSelectedRegion] = useState<FaceRegion>("t_zone");
   const [payload, setPayload] = useState<SkinReportResponse | null>(null);
@@ -179,7 +205,7 @@ export default function SkinReportPage() {
             )}
           </div>
         </section>
-      ) : payload && !payload.report ? (
+      ) : payload && !payload.report && !REPORT_ACCESS_ALWAYS_ENABLED ? (
         <>
           <section className="retro-frame zone-record-panel">
             <span className="section-tab lavender">REPORT STATUS</span>
@@ -191,7 +217,7 @@ export default function SkinReportPage() {
           </section>
           <OverallSkinDiary records={historyRecords} careTips={[]} />
         </>
-      ) : payload?.report && selectedSummary ? (
+      ) : (payload?.report || REPORT_ACCESS_ALWAYS_ENABLED) && selectedSummary ? (
         <>
           <section className="report-hero-grid report-zone-layout">
             <div className="retro-frame face-report-card">
@@ -229,11 +255,16 @@ export default function SkinReportPage() {
 
               <div className="zone-diary-content">
                 <section className="zone-diary-card primary">
-                  <div className="zone-diary-icon"><Icon name="heart" /></div>
+                  <div className="zone-diary-icon">
+                      <img
+                          src="/warning.png"
+                          alt=""
+                          aria-hidden="true"
+                          className="zone-warning-icon-image"/>
+                  </div>
                   <div className="zone-diary-copy">
-                    <h3>主要狀態</h3>
+                    <h3>最常出現的膚況</h3>
                     <strong>{selectedSummary.mainCondition}</strong>
-                    <p>{selectedSummary.possibleReason}</p>
                   </div>
                   <div className="record-count-cloud">
                     <span>{selectedSummary.recordCount}<b>次</b></span>
@@ -258,13 +289,15 @@ export default function SkinReportPage() {
 
                   <div className="weekly-record-columns">
                     {selectedSummary.recentRecords.length > 0 ? (
-                      selectedSummary.recentRecords.map((record) => (
+                      [...selectedSummary.recentRecords]
+                          .sort((left, right) => left.date.localeCompare(right.date))
+                          .map((record) => (
                         <article key={`${record.date}-${record.weekDay}`}>
                           <div className="weekly-record-column-date">
                             <time>{record.date}</time><span>（{record.weekDay}）</span>
                           </div>
                           <div className="weekly-record-count"><i />{record.items.length} 項狀況紀錄</div>
-                          <ol>{record.items.map((item) => <li key={item}>{item}</li>)}</ol>
+                          <p className="weekly-record-summary">{compactRecentRecord(record.items)}</p>
                         </article>
                       ))
                     ) : (
@@ -273,15 +306,6 @@ export default function SkinReportPage() {
                   </div>
                 </section>
 
-                <section className="zone-diary-card care">
-                  <div className="zone-diary-icon"><Icon name="sparkle" /></div>
-                  <div className="zone-diary-copy">
-                    <h3>依紀錄整理</h3>
-                    <div className="zone-care-list">
-                      {selectedSummary.careTips.map((tip) => <p key={tip}><span>♡</span>{tip}</p>)}
-                    </div>
-                  </div>
-                </section>
               </div>
             </div>
           </section>

@@ -237,10 +237,10 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page">
-      <section className="login-window login-window-single">
+    <main className="login-page" data-mode={mode}>
+      <section className="login-window login-window-single" data-mode={mode}>
         <form
-          className="login-form login-form-single"
+          className="login-form login-form-single" data-mode={mode}
           onSubmit={submit}
           noValidate
         >
@@ -277,7 +277,7 @@ export default function LoginPage() {
               onBlur={() =>
                 setTouched((current) => ({ ...current, username: true }))
               }
-              placeholder="例如：selina60523"
+              placeholder="例如：user1234"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
@@ -428,7 +428,7 @@ export default function LoginPage() {
           {mode === "login" ? (
             <button
               type="button"
-              className="text-button"
+              className="text-button forgot-password-button"
               onClick={() => router.push("/login/forgot-password")}
             >
               忘記密碼？
@@ -469,10 +469,6 @@ export default function LoginPage() {
             </button>
           </p>
 
-          <div className="privacy-note">
-            <Icon name="lock" />
-            會員密碼只會以安全雜湊保存，不會保存明碼。
-          </div>
         </form>
       </section>
     </main>

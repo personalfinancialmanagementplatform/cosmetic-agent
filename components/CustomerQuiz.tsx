@@ -98,6 +98,10 @@ interface CustomerQuizProps {
   onCompletedChange?: (
     completed: boolean,
   ) => void;
+
+  onReturnToProfile?: () => void;
+
+  resetDraft?: boolean;
 }
 
 
@@ -115,6 +119,8 @@ type CustomerQuizDraft = {
 
 export default function CustomerQuiz({
   onCompletedChange,
+  onReturnToProfile,
+  resetDraft = false,
 }: CustomerQuizProps) {
   const [
     questions,
@@ -240,10 +246,20 @@ export default function CustomerQuiz({
             `blink-customer-quiz-draft:${uid}`;
 
           const draft =
-            readSession<CustomerQuizDraft | null>(
+            resetDraft
+              ? null
+              : readSession<CustomerQuizDraft | null>(
+                  draftKey,
+                  null,
+                );
+
+          if (
+            resetDraft
+          ) {
+            removeSession(
               draftKey,
-              null,
             );
+          }
 
           /*
            * 問卷版本更新時，瀏覽器可能仍保存上一版的三題草稿。
@@ -385,6 +401,7 @@ export default function CustomerQuiz({
     };
   }, [
     loadAttempt,
+    resetDraft,
   ]);
 
   const hasDraftProgress =
@@ -1077,6 +1094,19 @@ export default function CustomerQuiz({
                 </div>
 
               </div>
+
+
+              {onReturnToProfile ? (
+                <button
+                  type="button"
+                  className="customer-quiz-primary-button"
+                  onClick={
+                    onReturnToProfile
+                  }
+                >
+                  完成並返回基本資料
+                </button>
+              ) : null}
 
             </>
           )}

@@ -84,8 +84,7 @@ function summaryLead(summary: string): string {
 }
 
 export function buildRegionSummaries(payload: SkinReportResponse): RegionSummary[] {
-  const report = payload.report;
-  if (!report) return [];
+  const report = payload.report;  if (!report) {    return (Object.keys(REGION_META) as FaceRegion[]).map((region) => {      const meta = REGION_META[region];      const records = payload.records.filter((record) => record.zone === region);      const dates = Array.from(new Set(records.map((record) => record.date))).sort();      const recentRecords = dates.slice(-3).map((date) => ({        date: date.slice(5).replace("-", "/"),        weekDay: weekDay(date),        items: records.filter((record) => record.date === date).flatMap(describeRecord),      }));      const sortedRecords = records.slice().sort((left, right) => left.date.localeCompare(right.date));      const latest = sortedRecords[sortedRecords.length - 1];      return {        region,        name: meta.name,        subtitle: meta.subtitle,        status: records.length > 0 ? "持續觀察" : "尚無紀錄",        statusReason: records.length > 0 ? "已依目前紀錄整理" : "完成第一筆紀錄後開始分析",        mainCondition: latest ? ISSUE_LABELS[latest.issue] ?? "已記錄膚況" : "尚無膚況紀錄",        possibleReason: "",        recordCount: records.length,        weeklyDays: dates.length,        encouragement: records.length > 0 ? "目前已有 " + dates.length + " 天紀錄，可持續追蹤變化。" : "目前還沒有紀錄，完成第一筆後就會顯示趨勢。",        careTips: [],        recentRecords,      };    });  }
 
   return report.zones.map((zone) => {
     const meta = REGION_META[zone.zone];
@@ -110,7 +109,7 @@ export function buildRegionSummaries(payload: SkinReportResponse): RegionSummary
       subtitle: meta.subtitle,
       status: zone.record_count === 0 ? "尚無紀錄" : TREND_LABELS[zone.trend ?? "stable"],
       statusReason: `共 ${zone.record_count} 筆有效紀錄，涵蓋 ${dates.length} 天。`,
-      mainCondition: zone.top_issue ? ISSUE_LABELS[zone.top_issue] : "目前沒有可分析的主要狀態",
+      mainCondition: zone.top_issue ? ISSUE_LABELS[zone.top_issue] : "目前沒有可分析的膚況紀錄",
       possibleReason: "僅依你實際確認的紀錄整理，不推測未回報的原因。",
       recordCount: zone.record_count,
       weeklyDays: dates.length,

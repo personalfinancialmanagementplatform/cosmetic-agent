@@ -60,17 +60,6 @@ const navItems: NavItem[] = [
   { href: "/", label: "首頁", icon: "home" },
   {
     href:
-      "/profile",
-
-    label:
-      "基本資料",
-
-    icon:
-      "user",
-  },
-
-  {
-    href:
       "/daily-checkin",
 
     label:
@@ -378,6 +367,14 @@ export function AppShell({
       false,
     );
 
+  const [
+    accountMenuOpen,
+    setAccountMenuOpen,
+  ] =
+    useState(
+      false,
+    );
+
   /* =======================================================
   Refresh Login State
   ======================================================= */
@@ -424,6 +421,10 @@ export function AppShell({
      * 避免新頁面仍被選單與遮罩蓋住。
      */
     setMobileSidebarOpen(
+      false,
+    );
+
+    setAccountMenuOpen(
       false,
     );
 
@@ -1228,10 +1229,6 @@ export function AppShell({
       >
 
         <div className="mobile-sidebar-heading">
-          <span>
-            BEAUTY MENU
-          </span>
-
           <button
             type="button"
             className="mobile-sidebar-close"
@@ -1273,10 +1270,6 @@ export function AppShell({
           </span>
 
         </Link>
-
-        <div className="sidebar-ribbon">
-          ♡ BEAUTY MENU ♡
-        </div>
 
         <nav
           className="nav-list"
@@ -1332,7 +1325,13 @@ export function AppShell({
 
               const active =
                 pathname ===
-                item.href;
+                  item.href ||
+                (
+                  item.href ===
+                    "/profile" &&
+                  pathname ===
+                    "/personality-quiz"
+                );
 
               return (
                 <Link
@@ -1637,13 +1636,69 @@ export function AppShell({
 
               <button
                 type="button"
-                className="sidebar-logout-button"
-                onClick={
-                  handleLogout
+                className="sidebar-account-menu-button"
+                aria-label="開啟會員選單"
+                aria-haspopup="menu"
+                aria-expanded={
+                  accountMenuOpen
+                }
+                onClick={() =>
+                  setAccountMenuOpen(
+                    (current) =>
+                      !current,
+                  )
                 }
               >
-                登出
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
+                <span aria-hidden="true" />
               </button>
+
+              {accountMenuOpen && (
+
+                <div
+                  className="sidebar-account-menu"
+                  role="menu"
+                >
+
+                  <Link
+                    href="/profile"
+                    role="menuitem"
+                    className="sidebar-account-menu-item"
+                    onClick={() => {
+                      setAccountMenuOpen(
+                        false,
+                      );
+
+                      setMobileSidebarOpen(
+                        false,
+                      );
+                    }}
+                  >
+                    <Icon name="user" />
+                    <span>基本資料</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="sidebar-account-menu-item sidebar-account-menu-item--logout"
+                    onClick={
+                      handleLogout
+                    }
+                  >
+                    <span
+                      className="sidebar-account-logout-icon"
+                      aria-hidden="true"
+                    >
+                      →
+                    </span>
+                    <span>登出</span>
+                  </button>
+
+                </div>
+
+              )}
 
             </div>
 

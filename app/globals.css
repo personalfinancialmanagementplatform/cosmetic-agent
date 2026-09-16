@@ -2353,7 +2353,7 @@ body::after {
 
 .overall-diary-heading > div:first-child > span {
   color: var(--lavender-700);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 1.3px;
 }
@@ -2361,13 +2361,13 @@ body::after {
 .overall-diary-heading h2 {
   margin: 6px 0 7px;
   color: var(--coffee-800);
-  font-size: 27px;
+  font-size: 30px;
 }
 
 .overall-diary-heading p {
   margin: 0;
   color: var(--coffee-700);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -2412,6 +2412,24 @@ body::after {
   align-items: start;
 }
 
+/*
+  將上方「日曆＋每日紀錄」和下方的整體保養方向分成兩個閱讀區塊。
+  虛線左右內縮，不碰到外框。
+*/
+.overall-diary-divider {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 64px);
+  height: 1px;
+  margin: 30px auto 24px;
+  border: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(142, 101, 155, .52) 0 7px,
+    transparent 7px 13px
+  );
+}
+
 /* =========================================================
    左側｜日曆
    ========================================================= */
@@ -2439,12 +2457,12 @@ body::after {
 
 .skin-calendar-heading strong {
   color: var(--coffee-800);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .skin-calendar-heading span {
   color: var(--lavender-700);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -2481,7 +2499,7 @@ body::after {
 .blink-day-picker .rdp-month_caption {
   min-height: 42px;
   color: var(--coffee-800);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 900;
 }
 
@@ -2500,7 +2518,7 @@ body::after {
 /* 星期名稱 */
 .blink-day-picker .rdp-weekday {
   color: var(--coffee-500);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -2508,7 +2526,7 @@ body::after {
 .blink-day-picker .rdp-day_button {
   position: relative;
   color: var(--coffee-800);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
   transition: .15s ease;
 }
@@ -2592,7 +2610,7 @@ body::after {
   align-items: center;
   gap: 6px;
   color: var(--coffee-700);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -2724,7 +2742,7 @@ body::after {
 
 .history-record-heading span {
   color: var(--lavender-700);
-  font-size: 20px;      /* DAILY SKIN RECORD */
+  font-size: 22px;      /* DAILY SKIN RECORD */
   font-weight: 900;
   font-family: "OCR A Std", "Share Tech Mono", "Courier New", monospace;
   letter-spacing: 2.1px;
@@ -2734,13 +2752,13 @@ body::after {
 .history-record-heading h3 {
   margin: 5px 0 0;
   color: var(--coffee-800);
-  font-size: 19px;
+  font-size: 22px;
 }
 
 .history-record-heading h3 small { /* 星期幾 */
   margin-left: 5px;
   color: var(--coffee-500); 
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .history-record-heading-icon {
@@ -2825,12 +2843,12 @@ body::after {
 .history-region-title h4 {
   margin: 0 0 2px;
   color: var(--coffee-800);
-  font-size: 14px;   /* 臉部區塊標題*/
+  font-size: 16px;   /* 臉部區塊標題*/
 }
 
 .history-region-title small {
   color: var(--coffee-500);
-  font-size: 8px;
+  font-size: 10px;
 }
 
 /* 有狀況時的條列內容 */
@@ -2838,7 +2856,7 @@ body::after {
   margin: 10px 0 0;
   padding-left: 17px;
   color: var(--coffee-700);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -2853,7 +2871,7 @@ body::after {
   align-items: start;
   gap: 7px;
   color: var(--coffee-700);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -2871,11 +2889,9 @@ body::after {
   padding: 17px 18px;
   border: 2px solid rgba(112, 170, 152, .25);
   border-radius: 19px;
-  background: linear-gradient(
-    135deg,
-    rgba(231, 245, 239, .86),
-    rgba(247, 241, 249, .72)
-  );
+
+/* 移除原本整塊淡綠色底色 */
+  background: transparent;
 }
 
 .history-care-heading {
@@ -2900,13 +2916,13 @@ body::after {
 .history-care-heading h3 {
   margin: 0 0 3px;
   color: var(--mint-500);
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .history-care-heading p {
   margin: 0;
   color: var(--coffee-500);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .history-care-tips {
@@ -2932,7 +2948,7 @@ body::after {
 
 .history-care-tip-index {
   color: var(--mint-500);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .8px;
 }
@@ -2940,7 +2956,7 @@ body::after {
 .history-care-tip-copy {
   min-width: 0;
   color: var(--coffee-700);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -2948,7 +2964,7 @@ body::after {
   display: block;
   margin-bottom: 6px;
   color: var(--coffee-800);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .history-care-tip-copy p {
@@ -2970,7 +2986,7 @@ body::after {
 
 .history-product-heading span {
   color: var(--lavender-700);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 1.2px;
 }
@@ -2978,14 +2994,14 @@ body::after {
 .history-product-heading h4 {
   margin: 3px 0 0;
   color: var(--coffee-800);
-  font-size: 17px;
+  font-size: 20px;
 }
 
 .history-product-heading p {
   max-width: 620px;
   margin: 0;
   color: var(--coffee-500);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   text-align: right;
 }
@@ -3025,27 +3041,27 @@ body::after {
 
 .history-product-meta span {
   color: var(--lavender-700);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .7px;
 }
 
 .history-product-meta small {
   color: var(--coffee-500);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .history-product-card h5 {
   margin: 9px 0 7px;
   color: var(--coffee-800);
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.45;
 }
 
 .history-product-card > p {
   margin: 0;
   color: var(--coffee-700);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -3061,7 +3077,7 @@ body::after {
   border-radius: 999px;
   background: var(--mint-100);
   color: var(--coffee-700);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .history-product-footer {
@@ -3071,12 +3087,12 @@ body::after {
 
 .history-product-footer strong {
   color: var(--coffee-800);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .history-product-footer span {
   color: var(--mint-500);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -3084,7 +3100,7 @@ body::after {
 .history-product-exclusions {
   margin: 12px 0 0;
   color: var(--coffee-500);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -3094,7 +3110,7 @@ body::after {
   display: block;
   border-top: 1px dashed rgba(112, 170, 152, .35);
   color: var(--coffee-500);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -3702,14 +3718,14 @@ body::after {
 
 /* 日期改大 */
 .history-date-tabs button strong {
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1;
   white-space: nowrap;
 }
 
 /* 星期也稍微放大 */
 .history-date-tabs button span {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   font-weight: 900;
 }
@@ -3747,6 +3763,17 @@ body::after {
 
   .history-list-panel {
     width: 100%;
+  }
+}
+
+/* =========================================================
+   DESKTOP SIDEBAR BRAND / NAV SPACING
+   拉開 BLINK AI 品牌區與首頁導覽列的距離。
+========================================================= */
+
+@media (min-width: 791px) {
+  .sidebar .brand + .nav-list {
+    margin-top: 28px;
   }
 }
 
@@ -4096,6 +4123,14 @@ body::after {
   gap: 15px;
 }
 
+/*
+  讓右側兩行文字和圓形頭像的視覺頂端對齊，
+  同時替小幫手說明保留更舒服的垂直位置。
+*/
+.chat-assistant > div:last-child {
+  transform: translateY(6px);
+}
+
 .chat-avatar {
   width: 58px;
 
@@ -4145,6 +4180,14 @@ body::after {
     var(--coffee-800);
 
   font-size: 21px;
+
+  transform: translateY(3px);
+}
+
+.assistant-role-status {
+  color: #5bb3b0;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .online-status {
@@ -4343,6 +4386,57 @@ body::after {
   white-space: pre-wrap;
 
   word-break: break-word;
+}
+
+.chat-thinking-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chat-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 28px;
+}
+
+.chat-thinking-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: chat-thinking-dot 1.15s ease-in-out infinite;
+}
+
+.chat-thinking-dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat-thinking-dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-thinking-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-thinking-dots > span {
+    animation: none;
+    opacity: 0.65;
+  }
 }
 
 .chat-bubble--user {
@@ -7237,6 +7331,10 @@ body::after {
   cursor: pointer;
 }
 
+.forgot-password-button {
+  margin-top: 14px;
+}
+
 .account-inline-message,
 .account-security-error,
 .account-security-success {
@@ -8307,4 +8405,353 @@ button.provider-link-card:hover {
 
 .report-status-actions .glossy-primary {
   text-decoration: none;
+}
+
+/* =========================================================
+   SIDEBAR ACCOUNT MENU
+   基本資料移至登入會員卡的直式三點選單。
+========================================================= */
+
+.sidebar-account-card--logged-in {
+  position: relative;
+}
+
+.sidebar-account-menu-button {
+  width: 34px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--lavender-700);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.sidebar-account-menu-button > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sidebar-account-menu-button:hover,
+.sidebar-account-menu-button:focus-visible,
+.sidebar-account-menu-button[aria-expanded="true"] {
+  background: rgba(238, 228, 241, 0.82);
+  outline: none;
+}
+
+.sidebar-account-menu {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% - 4px);
+  z-index: 40;
+  width: 156px;
+  padding: 8px;
+  border: 1px solid rgba(173, 141, 185, 0.42);
+  border-radius: 18px;
+  background: rgba(255, 253, 248, 0.98);
+  box-shadow: 0 16px 34px rgba(71, 54, 69, 0.18);
+}
+
+.sidebar-account-menu-item {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--coffee-800);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-account-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.sidebar-account-menu-item:hover,
+.sidebar-account-menu-item:focus-visible {
+  background: var(--lavender-150);
+  outline: none;
+}
+
+.sidebar-account-menu-item--logout {
+  color: #b44f59;
+}
+
+.sidebar-account-logout-icon {
+  width: 18px;
+  font-size: 18px;
+  line-height: 1;
+  transform: rotate(180deg);
+}
+
+@media (max-width: 790px) {
+  .mobile-sidebar-heading {
+    justify-content: flex-end;
+  }
+
+  .sidebar .brand + .nav-list {
+    margin-top: 24px;
+  }
+
+  .sidebar-account-menu {
+    right: 12px;
+    bottom: calc(100% + 6px);
+  }
+}
+
+/* 2026-09-16: align Zone Record typography with Overall Skin Record */
+.zone-record-name h2,
+.zone-record-heading h2 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.zone-record-name p,
+.zone-record-heading > div:first-child p,
+.zone-status-wrap small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zone-diary-copy h3,
+.zone-diary-title h3,
+.zone-diary-copy strong,
+.zone-diary-title strong {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.zone-diary-copy > p,
+.zone-diary-title p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.record-detail-button {
+  font-size: 12px;
+}
+
+.weekly-record-columns li {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* REGISTER RESPONSIVE LAYOUT */
+@media (min-width: 900px) {
+  .login-window-single[data-mode="register"] {
+    width: min(920px, calc(100% - 80px)) !important;
+    padding: 48px 64px 44px !important;
+  }
+
+  .login-form-single[data-mode="register"] {
+    max-width: 790px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 20px;
+  }
+
+  .login-form-single[data-mode="register"] > label {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .login-form-single[data-mode="register"] > .login-heading,
+  .login-form-single[data-mode="register"] > .glossy-primary,
+  .login-form-single[data-mode="register"] > .login-divider,
+  .login-form-single[data-mode="register"] > .register-link,
+  .login-form-single[data-mode="register"] > .privacy-note {
+    grid-column: 1 / -1;
+  }
+}
+
+.login-page[data-mode="register"] {
+  align-items: start;
+}
+
+/* SKIN REPORT FLOW + COMPACT RECENT RECORDS */
+.report-page > .report-hero-grid.report-zone-layout {
+  height: auto;
+  min-height: 650px;
+}
+
+.weekly-record-summary {
+  margin: 8px 0 0;
+  color: var(--brown-700);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.55;
+}
+
+@media (max-width: 680px) {
+  .weekly-record-summary {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+GLOBAL UI SCALE — FINAL
+90% 縮放 + 完整 viewport + 還原原本 1180px 視覺寬度
+========================================================= */
+
+html {
+  zoom: 90%;
+}
+
+/*
+ * 90% zoom 後，viewport 的寬高都會一起縮小。
+ * 100 / 0.9 = 111.111111...
+ */
+body {
+  width: 111.111111vw;
+  min-height: 111.111111dvh;
+}
+
+.app-shell {
+  width: 100%;
+  min-height: 111.111111dvh;
+}
+
+/*
+ * 背景同樣補滿整個視窗。
+ */
+body::before,
+body::after {
+  right: auto;
+  bottom: auto;
+  width: 111.111111vw;
+  height: 111.111111dvh;
+}
+
+/* =========================================================
+DESKTOP
+========================================================= */
+@media (min-width: 791px) {
+
+  /*
+   * 原本：
+   * .main-topbar = 1180px
+   * .content-wrap = 1180px
+   *
+   * 1180px × 90% = 1062px
+   *
+   * 1180 / 0.9 = 1311.111111px
+   *
+   * 經過 zoom 90% 後，
+   * 畫面上的實際視覺寬度就會重新回到 1180px。
+   */
+  .main-topbar,
+  .content-wrap {
+    width: min(1311.111111px, 100%);
+  }
+
+  .sidebar {
+    height: 111.111111dvh;
+  }
+
+  .main-content {
+    min-height: 111.111111dvh;
+  }
+
+  .login-page {
+    min-height: 111.111111dvh;
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height: 111.111111dvh !important;
+    min-height: 111.111111dvh !important;
+  }
+}
+
+/* =========================================================
+MOBILE
+手機版維持原本 RWD，只補 viewport。
+========================================================= */
+@media (max-width: 790px) {
+
+  .app-shell {
+    width: 100%;
+    min-height: 111.111111dvh;
+  }
+
+  .mobile-app-bar {
+    right: auto;
+    width: 111.111111vw;
+  }
+
+  .mobile-sidebar-backdrop {
+    width: 111.111111vw;
+    height: 111.111111dvh;
+  }
+
+  .sidebar {
+    height: 111.111111dvh !important;
+  }
+
+  .main-content {
+    min-height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      );
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+
+    min-height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+  }
+}
+
+/* =========================================================
+HOME — Composer 靠近畫面底部
+只調整首頁輸入欄位置，不影響其他排版
+========================================================= */
+
+@media (min-width: 791px) {
+  .home-page .composer-panel {
+    margin-top: 115px;
+  }
+}
+
+/* =========================================================
+SKIN REPORT — Primary warning icon
+將「最常出現的膚況」愛心改成驚嘆號圖片
+========================================================= */
+
+.zone-diary-card.primary .zone-warning-icon-image {
+  width: 22px;
+  height: 18px;
+  display: block;
+  object-fit: contain;
 }

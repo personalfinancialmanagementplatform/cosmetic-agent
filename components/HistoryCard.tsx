@@ -21,15 +21,21 @@ type HistoryCardProps = {
   record: SkinHistoryRecord;
 };
 
+const REGION_ICON_PATHS: Record<FaceRegion, string> = {
+  t_zone: "/skin-region-icons-v20260916/t-zone-face-v20260916.png?v=20260916-1",
+  left_cheek: "/skin-region-icons-v20260916/left-cheek-face-v20260916.png?v=20260916-1",
+  right_cheek: "/skin-region-icons-v20260916/right-cheek-face-v20260916.png?v=20260916-1",
+  chin: "/skin-region-icons-v20260916/chin-mouth-face-v20260916.png?v=20260916-1"
+};
+
 function RegionIllustration({ region }: { region: FaceRegion }) {
   return (
-    <svg className={`history-region-illustration is-${region}`} viewBox="0 0 48 48" aria-hidden="true">
-      <path className="history-region-star-point point-top" d="M24 4 29 19 24 24 19 19 24 4Z" />
-      <path className="history-region-star-point point-right" d="m44 24-15 5-5-5 5-5 15 5Z" />
-      <path className="history-region-star-point point-bottom" d="m24 44-5-15 5-5 5 5-5 15Z" />
-      <path className="history-region-star-point point-left" d="m4 24 15-5 5 5-5 5-15-5Z" />
-      <circle className="history-region-star-center" cx="24" cy="24" r="2.2" />
-    </svg>
+    <img
+      className={`history-region-illustration is-${region}`}
+      src={REGION_ICON_PATHS[region]}
+      alt=""
+      aria-hidden="true"
+    />
   );
 }
 

@@ -25,6 +25,7 @@ import {
   clearSession,
   getChatHistory,
   createConversation,
+  classifyLocally,
 } from "@/lib/api";
 
 import type {
@@ -51,6 +52,82 @@ const LOGIN_USER_ID_KEY =
 const GUEST_USER_ID_KEY =
   "blink_guest_user_id";
 
+
+const CHAT_PENDING_KEY_PREFIX =
+  "blink_chat_pending_v1";
+const CHAT_PENDING_TTL_MS =
+  5 * 60 * 1000;
+
+type PendingChatRequest = {
+  message: string;
+  startedAt: number;
+};
+
+function getPendingChatKey(
+  chatHistoryKey: string,
+): string {
+  return (
+    CHAT_PENDING_KEY_PREFIX +
+    ":" +
+    chatHistoryKey
+  );
+}
+
+function readPendingChatRequest(
+  key: string,
+): PendingChatRequest | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw =
+      window.sessionStorage.getItem(key);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(
+      raw,
+    ) as Partial<PendingChatRequest>;
+    if (
+      typeof parsed.message !== "string" ||
+      typeof parsed.startedAt !== "number" ||
+      Date.now() - parsed.startedAt >
+        CHAT_PENDING_TTL_MS
+    ) {
+      window.sessionStorage.removeItem(key);
+      return null;
+    }
+
+    return {
+      message: parsed.message,
+      startedAt: parsed.startedAt,
+    };
+  } catch {
+    window.sessionStorage.removeItem(key);
+    return null;
+  }
+}
+
+function writePendingChatRequest(
+  key: string,
+  message: string,
+): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(
+    key,
+    JSON.stringify({
+      message,
+      startedAt: Date.now(),
+    } satisfies PendingChatRequest),
+  );
+}
+
+function clearPendingChatRequest(
+  key: string,
+): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(key);
+}
 
 function readStoredUserId(
   key: string,
@@ -298,6 +375,9 @@ function dedupeConsecutiveMessages(
 const CHAT_HISTORY_KEY =
   "blink_chat_history";
 
+const CHAT_ASSISTANT_ROUTE_KEY =
+  "blink_chat_assistant_route";
+
 
 const FACE_ZONE_VALUES =
   new Set([
@@ -320,6 +400,143 @@ function isFaceZoneQuickReplyGroup(
         ),
     )
   );
+}
+
+
+/* =========================================================
+   Assistant Role Label
+
+   首頁入口先使用 flow 顯示；一般聊天則在 Root Agent
+   回傳實際 route 後切換為真正處理該輪需求的小幫手。
+========================================================= */
+
+function getAssistantRoleLabel(
+  route: string,
+): string {
+  switch (
+    route
+  ) {
+    case "product_search":
+      return "我是產品小幫手，負責找出最適合您的產品！";
+
+    case "skin_record":
+      return "我是膚況紀錄小幫手，負責記錄並追蹤您的肌膚變化！";
+
+    case "skin_consult":
+      return "我是膚況諮詢小幫手，負責解答您的肌膚與成分問題！";
+
+    case "customer_quiz":
+      return "我是消費人格小幫手，負責分析您的購物偏好！";
+
+    default:
+      return "我是 BLINK AI 小幫手，正在判斷最適合處理您需求的服務！";
+  }
+}
+
+
+function getAssistantRouteStorageKey(
+  userId: string,
+  conversationId: string,
+): string {
+  return (
+    CHAT_ASSISTANT_ROUTE_KEY +
+    ":" +
+    userId +
+    ":" +
+    conversationId
+  );
+}
+
+
+function getStoredAssistantRoute(
+  userId: string,
+  conversationId: string,
+): string {
+  if (
+    typeof window === "undefined"
+  ) {
+    return "";
+  }
+
+  return (
+    localStorage.getItem(
+      getAssistantRouteStorageKey(
+        userId,
+        conversationId,
+      ),
+    ) ?? ""
+  );
+}
+
+
+function saveAssistantRoute(
+  userId: string,
+  conversationId: string,
+  route: string,
+): void {
+  if (
+    typeof window === "undefined" ||
+    !route ||
+    route === "clarify"
+  ) {
+    return;
+  }
+
+  localStorage.setItem(
+    getAssistantRouteStorageKey(
+      userId,
+      conversationId,
+    ),
+    route,
+  );
+}
+
+
+function inferAssistantRouteFromHistory(
+  history: ChatMessage[],
+): string {
+  for (
+    let index = history.length - 1;
+    index >= 0;
+    index -= 1
+  ) {
+    const message =
+      history[index];
+
+    if (
+      message.role !== "user"
+    ) {
+      continue;
+    }
+
+    const content =
+      message.content.trim();
+
+    if (!content) {
+      continue;
+    }
+
+    if (
+      /消費(?:者)?人格|購物人格|人格測驗|重新測驗/.test(
+        content,
+      )
+    ) {
+      return "customer_quiz";
+    }
+
+    const inferredRoute =
+      classifyLocally(
+        content,
+      );
+
+    if (
+      inferredRoute !== "clarify"
+    ) {
+      return inferredRoute;
+    }
+  }
+
+  return "";
 }
 
 
@@ -358,7 +575,7 @@ function ChatPageContent() {
      Current Flow
   ======================================================= */
 
-  const flow: ChatFlow =
+  const requestedFlow =
     useMemo(() => {
       const value =
         searchParams.get(
@@ -370,16 +587,44 @@ function ChatPageContent() {
         value,
       )
         ? value
-        : "skin_consult";
+        : null;
     }, [
       searchParams,
     ]);
+
+
+  const flow: ChatFlow =
+    requestedFlow ??
+    "skin_consult";
 
 
   const config =
     CHAT_FLOW_CONFIG[
       flow
     ];
+
+
+  const [
+    activeAssistantRoute,
+    setActiveAssistantRoute,
+  ] =
+    useState<string>(
+      requestedFlow ??
+      "clarify",
+    );
+
+
+  useEffect(
+    () => {
+      setActiveAssistantRoute(
+        requestedFlow ??
+        "clarify",
+      );
+    },
+    [
+      requestedFlow,
+    ],
+  );
 
 
   /* =======================================================
@@ -423,8 +668,8 @@ function ChatPageContent() {
   const loadingMessage =
     flow ===
     "skin_record"
-      ? "BLINK AI 思考中，正在整理你的膚況…"
-      : "BLINK AI 思考中，正在為你整理需求…";
+      ? "BLINK AI 思考中，正在整理你的膚況"
+      : "BLINK AI 思考中，正在為你整理需求";
 
 
   /* =======================================================
@@ -589,6 +834,28 @@ function ChatPageContent() {
       ],
     );
 
+
+  const pendingChatKey = useMemo(
+    () => getPendingChatKey(chatHistoryKey),
+    [chatHistoryKey],
+  );
+
+  function beginChatRequest(
+    message: string,
+  ): void {
+    writePendingChatRequest(
+      pendingChatKey,
+      message,
+    );
+    setIsLoading(true);
+  }
+
+  function finishChatRequest(): void {
+    clearPendingChatRequest(
+      pendingChatKey,
+    );
+    setIsLoading(false);
+  }
 
   const autoSent = useRef(false);
   const newConversationStarted = useRef(false);
@@ -799,6 +1066,32 @@ function ChatPageContent() {
       if (
         !cancelled
       ) {
+        const restoredRoute =
+          requestedFlow ??
+          getStoredAssistantRoute(
+            userId,
+            conversationId,
+          );
+
+        const inferredRoute =
+          restoredRoute ||
+          inferAssistantRouteFromHistory(
+            restored,
+          );
+
+        setActiveAssistantRoute(
+          inferredRoute ||
+          "clarify",
+        );
+
+        if (inferredRoute) {
+          saveAssistantRoute(
+            userId,
+            conversationId,
+            inferredRoute,
+          );
+        }
+
         if (
           restored.length >
           0
@@ -829,6 +1122,160 @@ function ChatPageContent() {
     userId,
     conversationId,
     initialGreeting,
+    requestedFlow,
+  ]);
+
+  useEffect(() => {
+    const pending =
+      readPendingChatRequest(pendingChatKey);
+    if (!pending) return;
+
+    let cancelled = false;
+    let timer: number | null =
+      null;
+
+    const ensureLoadingIndicator = () => {
+      if (cancelled) return;
+      setIsLoading(true);
+      setMessages((current) => {
+        if (
+          current.some(
+            (message) =>
+              message.id ===
+              "loading-indicator",
+          )
+        ) {
+          return current;
+        }
+
+        return [
+          ...current,
+          {
+            id: "loading-indicator",
+            role: "assistant",
+            content: loadingMessage,
+          },
+        ];
+      });
+    };
+
+    const stopRestoredLoading = () => {
+      if (cancelled) return;
+      clearPendingChatRequest(pendingChatKey);
+      setIsLoading(false);
+      setMessages((current) =>
+        current.filter(
+          (message) =>
+            message.id !== "loading-indicator",
+        ),
+      );
+    };
+
+    async function pollForCompletedReply() {
+      if (cancelled) return;
+
+      try {
+        const remote =
+          dedupeConsecutiveMessages(
+            (
+              await getChatHistory(
+                userId,
+                conversationId,
+              )
+            ).filter((message) =>
+              isVisibleChatMessage(message),
+            ),
+          );
+
+        let pendingUserIndex = -1;
+        for (
+          let index = remote.length - 1;
+          index >= 0;
+          index -= 1
+        ) {
+          const message = remote[index];
+          if (
+            message.role === "user" &&
+            message.content.trim() ===
+              pending.message.trim()
+          ) {
+            pendingUserIndex = index;
+            break;
+          }
+        }
+
+        const completed =
+          pendingUserIndex >= 0 &&
+          remote
+            .slice(pendingUserIndex + 1)
+            .some(
+              (message) =>
+                message.role === "assistant",
+            );
+
+        if (completed && !cancelled) {
+          const inferredRoute =
+            requestedFlow ??
+            inferAssistantRouteFromHistory(
+              remote,
+            );
+
+          if (inferredRoute) {
+            setActiveAssistantRoute(
+              inferredRoute,
+            );
+
+            saveAssistantRoute(
+              userId,
+              conversationId,
+              inferredRoute,
+            );
+          }
+
+          clearPendingChatRequest(pendingChatKey);
+          setMessages(remote);
+          setLoadedConversationId(conversationId);
+          setHistoryLoaded(true);
+          setIsLoading(false);
+          return;
+        }
+      } catch (error) {
+        console.error(
+          "Poll pending chat failed:",
+          error,
+        );
+      }
+
+      if (
+        Date.now() - pending.startedAt >=
+        CHAT_PENDING_TTL_MS
+      ) {
+        stopRestoredLoading();
+        return;
+      }
+
+      ensureLoadingIndicator();
+      timer = window.setTimeout(
+        pollForCompletedReply,
+        1500,
+      );
+    }
+
+    ensureLoadingIndicator();
+    void pollForCompletedReply();
+
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [
+    conversationId,
+    loadingMessage,
+    pendingChatKey,
+    requestedFlow,
+    userId,
   ]);
 
   useEffect(() => {
@@ -977,9 +1424,7 @@ function ChatPageContent() {
     );
 
 
-    setIsLoading(
-      true,
-    );
+    beginChatRequest(text);
 
 
     try {
@@ -992,8 +1437,21 @@ function ChatPageContent() {
 
           conversationId,
 
-          flow,
+          flow:
+            requestedFlow ??
+            undefined,
         });
+
+
+      setActiveAssistantRoute(
+        res.route,
+      );
+
+      saveAssistantRoute(
+        userId,
+        conversationId,
+        res.route,
+      );
 
 
       setMessages(
@@ -1066,9 +1524,7 @@ function ChatPageContent() {
         ],
       );
     } finally {
-      setIsLoading(
-        false,
-      );
+      finishChatRequest();
     }
   }
 
@@ -1080,9 +1536,7 @@ function ChatPageContent() {
   async function sendQuickReply(
     value: string,
   ) {
-    setIsLoading(
-      true,
-    );
+    beginChatRequest(value);
 
 
     try {
@@ -1095,8 +1549,21 @@ function ChatPageContent() {
 
           conversationId,
 
-          flow,
+          flow:
+            requestedFlow ??
+            undefined,
         });
+
+
+      setActiveAssistantRoute(
+        res.route,
+      );
+
+      saveAssistantRoute(
+        userId,
+        conversationId,
+        res.route,
+      );
 
 
       setMessages(
@@ -1169,9 +1636,7 @@ function ChatPageContent() {
         ],
       );
     } finally {
-      setIsLoading(
-        false,
-      );
+      finishChatRequest();
     }
   }
 
@@ -1779,12 +2244,10 @@ function ChatPageContent() {
               </h1>
 
 
-              <p className="online-status">
-
-                <span />
-
-                線上
-
+              <p className="assistant-role-status">
+                {getAssistantRoleLabel(
+                  activeAssistantRoute,
+                )}
               </p>
 
             </div>
@@ -1844,7 +2307,29 @@ function ChatPageContent() {
                   }
                 >
 
-                  {message.content}
+                  {message.id ===
+                  "loading-indicator" ? (
+                    <span
+                      className="chat-thinking-status"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {message.content.replace(
+                        /\.{3}$/,
+                        "",
+                      )}
+                      <span
+                        className="chat-thinking-dots"
+                        aria-hidden="true"
+                      >
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    </span>
+                  ) : (
+                    message.content
+                  )}
 
 
                   {/* =========================

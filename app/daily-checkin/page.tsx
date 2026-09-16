@@ -633,7 +633,7 @@ export default function DailyCheckinPage() {
       <PageHeader
         eyebrow="DAILY BEAUTY"
         title="每日簽到集點卡"
-        description="每天簽到領點數，連續簽到解鎖更多獎勵及功能 ✦"
+        description="每天簽到領點數，連續簽到解鎖更多獎勵及功能！"
       />
 
 
@@ -954,13 +954,7 @@ export default function DailyCheckinPage() {
 
           </div>
 
-        ) : (
-
-          <div className="unlocked-ribbon">
-            已解鎖 ♡
-          </div>
-
-        )}
+        ) : null}
 
       </section>
 
@@ -1104,13 +1098,7 @@ export default function DailyCheckinPage() {
 
           </div>
 
-        ) : (
-
-          <div className="unlocked-ribbon mint-ribbon">
-            已解鎖 ♡
-          </div>
-
-        )}
+        ) : null}
 
       </section>
 

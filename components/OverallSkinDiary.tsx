@@ -5,7 +5,10 @@ import type { DateRange } from "react-day-picker";
 import { isWithinInterval, parseISO } from "date-fns";
 
 import Calendar from "@/components/Calendar";
-import { HistoryList } from "@/components/HistoryList";
+import {
+  HistoryCareSummary,
+  HistoryList
+} from "@/components/HistoryList";
 import type { SkinHistoryRecord } from "@/components/HistoryCard";
 import type { SkinRecommendationsResponse } from "@/types/skin-tracking";
 
@@ -60,7 +63,6 @@ export function OverallSkinDiary({
       <span className="section-tab lavender">SKIN HISTORY</span>
       <div className="overall-diary-heading">
         <div>
-          <span>OVERALL SKIN RECORD</span>
           <h2>整體膚況紀錄</h2>
           <p>選擇 1～5 天的日期區段，查看每天四個臉部區域的完整紀錄。</p>
         </div>
@@ -76,11 +78,19 @@ export function OverallSkinDiary({
         </aside>
         <HistoryList
           records={selectedRecords}
-          careTips={careTips}
-          recommendations={recommendations}
-          recommendationsLoading={recommendationsLoading}
         />
       </div>
+
+      {selectedRecords.length > 0 ? (
+        <>
+          <div className="overall-diary-divider" aria-hidden="true" />
+          <HistoryCareSummary
+            careTips={careTips}
+            recommendations={recommendations}
+            recommendationsLoading={recommendationsLoading}
+          />
+        </>
+      ) : null}
     </section>
   );
 }

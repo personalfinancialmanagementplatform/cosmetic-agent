@@ -1444,9 +1444,28 @@ export default function ProfilePage() {
         ? "retake"
         : "start";
 
+    /*
+     * 離開基本資料頁前，立即保存最新草稿。
+     * 不依賴 useEffect 的執行時機，避免最後一次修改遺失。
+     */
+    if (
+      currentUserId
+    ) {
+      writeSession(
+        `blink-profile-draft:${currentUserId}`,
+        profile,
+      );
+    }
 
-    requestNavigation(
-      `/chat?flow=customer_quiz&source=profile&mode=${mode}`,
+    /*
+     * 草稿已經保存，可以直接前往獨立測驗頁，
+     * 不需要再顯示「尚未儲存」提示。
+     */
+    allowLeaveRef.current =
+      true;
+
+    router.push(
+      `/personality-quiz?mode=${mode}`,
     );
   }
 
@@ -1482,7 +1501,6 @@ export default function ProfilePage() {
 
             <span className="profile-field-label">
               姓名
-              <ProfileFieldIcon name="name" />
             </span>
 
 
@@ -1508,7 +1526,6 @@ export default function ProfilePage() {
 
             <span className="profile-field-label">
               Email
-              <ProfileFieldIcon name="email" />
             </span>
 
 
@@ -1603,7 +1620,6 @@ export default function ProfilePage() {
 
             <span className="profile-field-label">
               生日
-              <ProfileFieldIcon name="birthday" />
             </span>
 
 
@@ -1629,7 +1645,6 @@ export default function ProfilePage() {
 
             <span className="profile-field-label">
               性別
-              <ProfileFieldIcon name="gender" />
             </span>
 
 

@@ -9,6 +9,9 @@ import type { SkinRecommendationsResponse } from "@/types/skin-tracking";
 
 type HistoryListProps = {
   records: SkinHistoryRecord[];
+};
+
+type HistoryCareSummaryProps = {
   careTips: string[];
   recommendations: SkinRecommendationsResponse | null;
   recommendationsLoading: boolean;
@@ -24,10 +27,7 @@ function splitCareTip(tip: string): { label: string; detail: string } {
 }
 
 export function HistoryList({
-  records,
-  careTips,
-  recommendations,
-  recommendationsLoading
+  records
 }: HistoryListProps) {
   const [activeDate, setActiveDate] = useState<string>(
     records[records.length - 1]?.date ?? ""
@@ -97,9 +97,21 @@ export function HistoryList({
 
       {/* 顯示目前所選日期的四個臉部區域紀錄 */}
       <HistoryCard record={activeRecord} />
+    </div>
+  );
+}
 
-      {/* 顯示所選日期區段的整體保養方向 */}
-      <section className="history-care-summary">
+/*
+  保養方向屬於整個日期區段，而不是單一日期的右欄內容。
+  獨立成元件後可由父層排成橫跨日曆與每日紀錄的完整寬度。
+*/
+export function HistoryCareSummary({
+  careTips,
+  recommendations,
+  recommendationsLoading
+}: HistoryCareSummaryProps) {
+  return (
+    <section className="history-care-summary">
         <div className="history-care-heading">
           <span
             className="history-care-icon"
@@ -134,7 +146,6 @@ export function HistoryList({
         <section className="history-product-recommendations">
           <div className="history-product-heading">
             <div>
-              <span>PRODUCT PICKS</span>
               <h4>依近期紀錄篩選的商品候選</h4>
             </div>
             <p>{recommendations?.basis ?? "正在比對膚況與商品資料…"}</p>
@@ -192,8 +203,7 @@ export function HistoryList({
         <small>
           商品為依紀錄篩選的保養候選，不代表治療效果；初次使用請查看完整標示並先做局部測試。
         </small>
-      </section>
-    </div>
+    </section>
   );
 }
 
