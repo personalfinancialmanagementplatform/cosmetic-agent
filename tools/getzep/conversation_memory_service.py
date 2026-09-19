@@ -510,6 +510,7 @@ class ConversationMemoryService:
     def finish_turn(
         self,
         assistant_message: str,
+        metadata: Optional[dict] = None,
     ) -> bool:
         """
         AI 回答完成後寫入 GetZep。
@@ -535,7 +536,8 @@ class ConversationMemoryService:
 
         try:
             self.adapter.add_assistant_message(
-                normalized_message
+                normalized_message,
+                metadata=metadata,
             )
 
             self._log(

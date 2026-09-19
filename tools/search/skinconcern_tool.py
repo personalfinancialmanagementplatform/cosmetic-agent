@@ -1,6 +1,5 @@
 # tools/search/skinconcern_tool.py
 import requests
-import json
 import os
 import sys
 from neo4j import GraphDatabase
@@ -12,39 +11,53 @@ if base_path not in sys.path:
 
 class SkinConcernTool:
     def __init__(self):
-        # ============================================================
-        # 🎯 核心重構：直接對齊雲端 Neo4j 大腦，全面拋棄舊的 MongoDB
-        # ============================================================
-        self.neo4j_uri = "neo4j+s://d0b78ab0.databases.neo4j.io"
-        self.neo4j_user = "neo4j"
-        self.neo4j_password = "REMOVED_EXPOSED_CREDENTIAL"
+        self.neo4j_uri = os.getenv(
+            "NEO4J_URI",
+            "neo4j+s://d0b78ab0.databases.neo4j.io",
+        ).strip()
+        self.neo4j_user = os.getenv("NEO4J_USER", "").strip()
+        self.neo4j_password = os.getenv("NEO4J_PASSWORD", "").strip()
+        if not self.neo4j_user or not self.neo4j_password:
+            raise RuntimeError("缺少 NEO4J_USER 或 NEO4J_PASSWORD 環境變數")
         self.neo4j_driver = GraphDatabase.driver(
-            self.neo4j_uri, 
-            auth=(self.neo4j_user, self.neo4j_password), 
-            keep_alive=True
+            self.neo4j_uri,
+            auth=(self.neo4j_user, self.neo4j_password),
+            keep_alive=True,
         )
-        
-        # 向量 API 節點 (對齊本地 8000 埠的 TAIDE 12B Embedding)
-        self.embedding_api_url = "http://localhost:8002/v1/embeddings"
-        print(f"📡 [Skin Concern Tool] 雲端圖譜向量檢索器已成功就緒。")
+        self.embedding_api_url = os.getenv(
+            "EMBEDDING_API_URL",
+            "http://localhost:8002/v1/embeddings",
+        ).strip()
+        self.embedding_model = os.getenv(
+            "EMBEDDING_MODEL",
+            "taide-12b",
+        ).strip()
+        self.embedding_timeout = float(
+            os.getenv("EMBEDDING_TIMEOUT_SECONDS", "10")
+        )
+        print("📡 [Skin Concern Tool] 雲端圖譜向量檢索器已成功就緒。")
 
     def _get_embedding(self, text):
         """呼叫 8002 埠將用戶白話文症狀描述轉換為高維度語意向量"""
         
         # 🚀 規格對齊：將文字包進 List 陣列格式中，100% 滿足 8002 埠 `user_input[0]` 的提取期待
         payload = {
-            "model": "taide-12b", 
+            "model": self.embedding_model,
             "input": [text]  # 👈 修正點 1：改成陣列型態！
         }
         
         try:
             # 🚀 修正點 2：給地端 CPU 模型多一點點運算包容時間（從 20 改為 60 秒）
-            response = requests.post(self.embedding_api_url, json=payload, timeout=60)
+            response = requests.post(
+                self.embedding_api_url,
+                json=payload,
+                timeout=self.embedding_timeout,
+            )
             
             if response.status_code == 200:
                 return response.json()["data"][0]["embedding"]
             else:
-                print(f"❌ [Embedding API Error] 狀態碼: {response.status_code} | 回應內容: {response.text}")
+                print(f"❌ [Embedding API Error] 狀態碼: {response.status_code} | 回應內容: {response.text[:200]}")
                 return None
         except Exception as e:
             print(f"❌ 膚況向量轉換連線失敗 (請確認 port 8002 是否開啟): {e}")

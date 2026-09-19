@@ -1,9 +1,17 @@
+from dotenv import load_dotenv
+
+load_dotenv()
+import os
 from openai import OpenAI
 
 # OpenAI API Key
-API_KEY = "REMOVED_EXPOSED_CREDENTIAL"
+API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 # 建立 OpenAI Client
+if not API_KEY:
+    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+
+
 client = OpenAI(
     api_key=API_KEY
 )

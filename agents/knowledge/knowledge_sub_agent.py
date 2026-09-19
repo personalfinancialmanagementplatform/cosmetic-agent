@@ -5,6 +5,7 @@ load_dotenv()
 
 import os
 import sys
+import time
 
 from neo4j import GraphDatabase
 from openai import OpenAI
@@ -16,6 +17,7 @@ BASE_PATH = os.path.abspath(
 if BASE_PATH not in sys.path:
     sys.path.insert(0, BASE_PATH)
 
+from core.observability import observe_pipeline_stage
 from tools.agent.intent_parser import parse_intent
 from tools.search.ingredient_extractor import taide_extractor
 from tools.search.ingredient_tool import ingredient_lookup_tool
@@ -57,22 +59,45 @@ class KnowledgeSubAgent:
         if not openai_api_key:
             raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
 
-        taide_api_base = os.getenv(
-            "TAIDE_BASE_URL",
-            "http://localhost:8000/v1",
-        ).rstrip("/")
-        self.model = os.getenv(
-            "KNOWLEDGE_RESPONSE_MODEL",
-            "taide-12b",
-        ).strip() or "taide-12b"
-        self.client = OpenAI(
-            api_key=os.getenv("TAIDE_API_KEY", "EMPTY"),
-            base_url=taide_api_base,
-            timeout=float(
-                os.getenv("TAIDE_RESPONSE_TIMEOUT_SECONDS", "180")
-            ),
-            max_retries=0,
+        self.response_provider = os.getenv(
+            "KNOWLEDGE_RESPONSE_PROVIDER",
+            "terra",
+        ).strip().lower()
+        self.max_output_tokens = int(
+            os.getenv("KNOWLEDGE_RESPONSE_MAX_OUTPUT_TOKENS", "384")
         )
+
+        if self.response_provider == "terra":
+            self.model = os.getenv(
+                "KNOWLEDGE_RESPONSE_MODEL",
+                "gpt-5.6-terra",
+            ).strip() or "gpt-5.6-terra"
+            self.client = OpenAI(
+                api_key=openai_api_key,
+                timeout=float(
+                    os.getenv("TERRA_RESPONSE_TIMEOUT_SECONDS", "45")
+                ),
+                max_retries=int(
+                    os.getenv("TERRA_RESPONSE_MAX_RETRIES", "1")
+                ),
+            )
+        else:
+            taide_api_base = os.getenv(
+                "TAIDE_BASE_URL",
+                "http://localhost:8000/v1",
+            ).rstrip("/")
+            self.model = os.getenv(
+                "KNOWLEDGE_RESPONSE_MODEL",
+                "taide-12b",
+            ).strip() or "taide-12b"
+            self.client = OpenAI(
+                api_key=os.getenv("TAIDE_API_KEY", "EMPTY"),
+                base_url=taide_api_base,
+                timeout=float(
+                    os.getenv("TAIDE_RESPONSE_TIMEOUT_SECONDS", "60")
+                ),
+                max_retries=0,
+            )
 
         self.skin_tool = skin_tool
         self.risk_tool = risk_rule_tool
@@ -159,6 +184,8 @@ class KnowledgeSubAgent:
         user_skin_type: str = "normal",
         session_id: str = "default",
         memory_context: str = "",
+        parsed_intent=None,
+        on_delta=None,
     ) -> dict:
         print(
             "[Knowledge Agent] 收到請求："
@@ -178,16 +205,34 @@ class KnowledgeSubAgent:
             session_id,
         )
 
-        # 共用 Terra Parser 負責語意解析；圖譜證據交由 TAIDE
-        # 產生使用者最終看到的回答。
-        intent_res = parse_intent(
-            user_query=retrieval_query,
-            model="openai/taide-12b",
+        # Root Agent 已解析過時直接沿用，避免同一問題再呼叫一次 Terra。
+        stage_started = time.perf_counter()
+        if parsed_intent is None:
+            intent_res = parse_intent(
+                user_query=retrieval_query,
+                model="openai/taide-12b",
+            )
+            parse_status = "success"
+        else:
+            intent_res = parsed_intent
+            parse_status = "reused"
+        observe_pipeline_stage(
+            "knowledge",
+            "intent_parse",
+            stage_started,
+            status=parse_status,
         )
+
+        stage_started = time.perf_counter()
         ordered_collections = (
             knowledge_intent_parser.get_ordered_collections(
                 retrieval_query
             )
+        )
+        observe_pipeline_stage(
+            "knowledge",
+            "collection_route",
+            stage_started,
         )
 
         # risk_rules 依賴 ingredient_info，因此固定最後執行。
@@ -206,10 +251,16 @@ class KnowledgeSubAgent:
                 )
 
                 if collection == "ingredients":
+                    stage_started = time.perf_counter()
                     extracted_ingredient = (
                         taide_extractor.extract_ingredient(
                             retrieval_query
                         )
+                    )
+                    observe_pipeline_stage(
+                        "knowledge",
+                        "ingredient_extract",
+                        stage_started,
                     )
 
                     if extracted_ingredient:
@@ -219,11 +270,17 @@ class KnowledgeSubAgent:
                     else:
                         search_keyword = retrieval_query
 
+                    stage_started = time.perf_counter()
                     ingredient_data = (
                         ingredient_lookup_tool.get_node_data(
                             session=session,
                             keyword=search_keyword,
                         )
+                    )
+                    observe_pipeline_stage(
+                        "knowledge",
+                        "neo4j_ingredient",
+                        stage_started,
                     )
                     if ingredient_data:
                         final_context["ingredient_info"] = (
@@ -231,8 +288,14 @@ class KnowledgeSubAgent:
                         )
 
                 elif collection == "skin_concerns":
+                    stage_started = time.perf_counter()
                     skin_data = self.skin_tool.search_concern(
                         retrieval_query
+                    )
+                    observe_pipeline_stage(
+                        "knowledge",
+                        "neo4j_skin_concern",
+                        stage_started,
                     )
                     if skin_data:
                         final_context["skin_concern_info"] = skin_data
@@ -248,12 +311,18 @@ class KnowledgeSubAgent:
                     )
 
                     if current_ingredient:
+                        stage_started = time.perf_counter()
                         warnings_found = (
                             self.risk_tool.check_ingredient_risk(
                                 session,
                                 current_ingredient,
                                 user_skin_type,
                             )
+                        )
+                        observe_pipeline_stage(
+                            "knowledge",
+                            "neo4j_risk_rules",
+                            stage_started,
                         )
                         if warnings_found:
                             final_context["warnings"].extend(
@@ -275,6 +344,7 @@ class KnowledgeSubAgent:
             context=final_context,
             session_id=session_id,
             memory_context=memory_context,
+            on_delta=on_delta,
         )
         reply_result["payload"] = final_context
         return reply_result
@@ -459,6 +529,7 @@ class KnowledgeSubAgent:
         context: dict,
         session_id: str = "default",
         memory_context: str = "",
+        on_delta=None,
     ) -> dict:
         evidence = self._build_evidence(context)
         history = self._get_history(session_id)
@@ -501,18 +572,80 @@ class KnowledgeSubAgent:
         )
         print("=" * 60)
 
+        stage_started = time.perf_counter()
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                max_tokens=800,
-            )
-            reply_text = (
-                response.choices[0].message.content or ""
-            ).strip()
+            if self.response_provider == "terra":
+                response_kwargs = {
+                    "model": self.model,
+                    "instructions": system_prompt,
+                    "input": [messages[-1]],
+                    "reasoning": {
+                        "effort": os.getenv(
+                            "TERRA_RESPONSE_REASONING_EFFORT",
+                            "none",
+                        )
+                    },
+                    "text": {"verbosity": "low"},
+                    "max_output_tokens": self.max_output_tokens,
+                    "store": False,
+                }
+                if on_delta is None:
+                    response = self.client.responses.create(
+                        **response_kwargs,
+                    )
+                    reply_text = (response.output_text or "").strip()
+                else:
+                    chunks = []
+                    stream = self.client.responses.create(
+                        **response_kwargs,
+                        stream=True,
+                    )
+                    for event in stream:
+                        if getattr(event, "type", "") != "response.output_text.delta":
+                            continue
+                        delta = getattr(event, "delta", "") or ""
+                        if not delta:
+                            continue
+                        chunks.append(delta)
+                        on_delta(delta)
+                    reply_text = "".join(chunks).strip()
+            else:
+                response_kwargs = {
+                    "model": self.model,
+                    "messages": messages,
+                    "max_tokens": self.max_output_tokens,
+                }
+                if on_delta is None:
+                    response = self.client.chat.completions.create(
+                        **response_kwargs,
+                    )
+                    reply_text = (
+                        response.choices[0].message.content or ""
+                    ).strip()
+                else:
+                    chunks = []
+                    stream = self.client.chat.completions.create(
+                        **response_kwargs,
+                        stream=True,
+                    )
+                    for chunk in stream:
+                        if not chunk.choices:
+                            continue
+                        delta = chunk.choices[0].delta.content or ""
+                        if not delta:
+                            continue
+                        chunks.append(delta)
+                        on_delta(delta)
+                    reply_text = "".join(chunks).strip()
 
             if not reply_text:
-                raise RuntimeError("TAIDE 沒有回傳回答內容")
+                raise RuntimeError(f"{self.model} 沒有回傳回答內容")
+
+            observe_pipeline_stage(
+                "knowledge",
+                f"final_generation_{self.response_provider}",
+                stage_started,
+            )
 
             self._append_history(session_id, "user", query)
             self._append_history(
@@ -527,6 +660,12 @@ class KnowledgeSubAgent:
                 "stage": "knowledge_agent_final_reply",
             }
         except Exception as error:
+            observe_pipeline_stage(
+                "knowledge",
+                f"final_generation_{self.response_provider}",
+                stage_started,
+                status="error",
+            )
             return {
                 "status": "error",
                 "reply": (
@@ -552,6 +691,8 @@ def run(
     user_skin_type: str = "normal",
     session_id: str = "default",
     memory_context: str = "",
+    parsed_intent=None,
+    on_delta=None,
 ) -> dict:
     global _agent_instance
 
@@ -564,4 +705,6 @@ def run(
         user_skin_type=user_skin_type,
         session_id=session_id,
         memory_context=memory_context,
+        parsed_intent=parsed_intent,
+        on_delta=on_delta,
     )

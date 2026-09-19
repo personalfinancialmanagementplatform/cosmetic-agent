@@ -37,16 +37,16 @@ class ApiContracts(unittest.TestCase):
         cls.source = read_source(API_FILE)
 
     def test_existing_critical_routes_still_exist(self) -> None:
-        expected_routes = (
-            '@app.get("/api/v1/health")',
-            '@app.post("/api/auth/identity")',
-            '@app.get("/api/chat/history")',
-            '@app.post("/api/chat/message")',
-            '@app.post("/api/v1/session/clear")',
+        expected_route_contracts = (
+            ("health", ("/api/v1/health", "create_health_router")),
+            ("identity", ("/api/auth/identity", "app.include_router(auth_router)")),
+            ("history", ("/api/chat/history",)),
+            ("message", ("/api/chat/message",)),
+            ("clear", ("/api/v1/session/clear",)),
         )
-        for route in expected_routes:
-            with self.subTest(route=route):
-                self.assertIn(route, self.source)
+        for route_name, markers in expected_route_contracts:
+            with self.subTest(route=route_name):
+                self.assertTrue(any(marker in self.source for marker in markers))
 
     def test_observability_is_installed(self) -> None:
         self.assertIn(

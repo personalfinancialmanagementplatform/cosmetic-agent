@@ -1,18 +1,24 @@
 """BLINK AI 後端 API — FastAPI 包裝 MAS（第一段：welcome/chat/session）"""
 import os
 import sys
+import asyncio
+import json
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
+import hashlib
 import secrets
-from uuid import uuid4
+from threading import Lock
+from uuid import UUID, uuid4
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from fastapi import FastAPI, Request, Response, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from fastapi.responses import RedirectResponse, JSONResponse, StreamingResponse
+from starlette.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
+from app.security.request_guard import FixedWindowLimiter, RateLimitRule
 from core.observability import install_observability
 
 from tools.auth.line_login import (
@@ -96,6 +102,80 @@ from tools.user.quiz_analysis_tool import (
 from app.api.routes.quiz import create_quiz_router
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
+SESSION_TRUSTED_ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:13001", "http://127.0.0.1:13001", "https://blinkai.tw", "https://www.blinkai.tw"}
+@app.middleware("http")
+async def reject_cross_site_session_requests(request: Request, call_next):
+    return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked"}) if (request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.cookies.get(SESSION_COOKIE_NAME) and (request.headers.get("sec-fetch-site", "").lower() == "cross-site" or ((origin := request.headers.get("origin", "").rstrip("/")) and origin not in SESSION_TRUSTED_ORIGINS))) else await call_next(request)
+
+
+_API_RATE_LIMITER = FixedWindowLimiter()
+_API_RATE_LIMITS = {
+    ("POST", "/api/v1/chat"): RateLimitRule(30, 60),
+    ("POST", "/api/chat/message"): RateLimitRule(30, 60),
+    ("POST", "/api/chat/message/stream"): RateLimitRule(30, 60),
+    ("POST", "/api/conversations"): RateLimitRule(30, 60),
+    ("POST", "/api/skin-records/frontend"): RateLimitRule(20, 60),
+    ("POST", "/api/checkin"): RateLimitRule(10, 60),
+    ("POST", "/api/quiz/submit"): RateLimitRule(10, 60),
+    ("POST", "/api/auth/password/login"): RateLimitRule(30, 300),
+    ("POST", "/api/auth/password/register"): RateLimitRule(20, 600),
+    ("POST", "/api/auth/password/reset/request"): RateLimitRule(20, 600),
+    ("POST", "/api/auth/password/recovery/request"): RateLimitRule(20, 600),
+}
+_MAX_API_BODY_BYTES = 2 * 1024 * 1024
+_SENSITIVE_API_PREFIXES = (
+    "/api/auth",
+    "/api/user",
+    "/api/conversations",
+    "/api/chat",
+    "/api/v1/chat",
+    "/api/skin",
+    "/api/checkin",
+)
+
+
+def _request_limit_identity(request: Request) -> str:
+    session_token = request.cookies.get(SESSION_COOKIE_NAME, "").strip()
+    if session_token:
+        digest = hashlib.sha256(session_token.encode("utf-8")).hexdigest()[:24]
+        return f"session:{digest}"
+    return f"client:{request.client.host if request.client else 'unknown'}"
+
+
+@app.middleware("http")
+async def enforce_api_request_limits(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.method in {"POST", "PUT", "PATCH"}:
+        raw_length = request.headers.get("content-length", "").strip()
+        if raw_length:
+            try:
+                content_length = int(raw_length)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "Invalid request size"})
+            if content_length > _MAX_API_BODY_BYTES:
+                return JSONResponse(status_code=413, content={"detail": "Request body too large"})
+
+    rule = _API_RATE_LIMITS.get((request.method, request.url.path))
+    if rule is not None:
+        identity = _request_limit_identity(request)
+        bucket = "ai-chat" if request.url.path in {"/api/v1/chat", "/api/chat/message"} else request.url.path
+        retry_after = _API_RATE_LIMITER.check(
+            f"{request.method}:{bucket}:{identity}",
+            rule,
+        )
+        if retry_after:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests"},
+                headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
+            )
+
+    response = await call_next(request)
+    if request.url.path.startswith(_SENSITIVE_API_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    if "x-content-type-options" not in response.headers:
+        response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def _resolve_skin_tracking_user_id(request: Request) -> str:
@@ -124,8 +204,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+_SESSION_CACHE_MAX = max(1, int(os.getenv("SESSION_CACHE_MAX", "512")))
 _sessions = {}
+_sessions_lock = Lock()
+
+
+
 
 install_observability(
     app,
@@ -154,31 +238,24 @@ def get_agent(
         )
     )
 
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
-        from database.postgres.repositories.conversation import (
-            postgres_conversation_repository,
-        )
-
-        postgres_conversation_repository.ensure(
-            user_id=user_id,
-            conversation_id=conversation_id,
-        )
-
     session_key = (
         user_id,
         conversation_id,
     )
 
-    if session_key not in _sessions:
-        _sessions[session_key] = (
-            RootAgentOrchestrator(
+    with _sessions_lock:
+        agent = _sessions.pop(session_key, None)
+        if agent is None:
+            agent = RootAgentOrchestrator(
                 user_id=user_id,
-                conversation_id=
-                    conversation_id,
+                conversation_id=conversation_id,
             )
-        )
+        _sessions[session_key] = agent
 
-    return _sessions[session_key]
+        while len(_sessions) > _SESSION_CACHE_MAX:
+            _sessions.pop(next(iter(_sessions)))
+
+        return agent
 def get_agent_with_profile(
     user_id: str,
     conversation_id: str = "default",
@@ -206,11 +283,11 @@ def get_agent_with_profile(
 
 
 class ChatRequest(BaseModel):
-    user_id: Optional[str] = None
-    session_id: Optional[str] = None
-    conversation_id: Optional[str] = "default"
-    message: str
-    flow: Optional[str] = None
+    user_id: Optional[str] = Field(default=None, max_length=128)
+    session_id: Optional[str] = Field(default=None, max_length=128)
+    conversation_id: Optional[str] = Field(default="default", max_length=128)
+    message: str = Field(min_length=1, max_length=4000)
+    flow: Optional[str] = Field(default=None, max_length=64)
 
     @property
     def uid(self) -> str:
@@ -234,10 +311,19 @@ class ConversationCreateRequest(
 
 
 def _chat_user_id(request: Request, proposed_user_id: str = "anonymous") -> str:
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+    token = request.cookies.get(SESSION_COOKIE_NAME, "").strip()
+    if token:
         return str(_require_auth_session(request)["user_id"])
-    return (proposed_user_id or "anonymous").strip() or "anonymous"
-
+    candidate = (proposed_user_id or "").strip().lower()
+    if not candidate.startswith("guest-"):
+        raise HTTPException(status_code=401, detail="Authentication required")
+    try:
+        guest_uuid = UUID(candidate[6:])
+    except (ValueError, AttributeError):
+        raise HTTPException(status_code=401, detail="Authentication required") from None
+    if guest_uuid.version != 4 or candidate != f"guest-{guest_uuid}":
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return candidate
 
 def _client_host(request: Request) -> str:
     return request.client.host if request.client else "unknown"
@@ -337,7 +423,7 @@ def _frontend_profile_url(
             base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
     query = {"linked": provider}
     if error:
-        query = {"link_error": error}
+        query = {"link_error": "oauth_link_failed"}
     return f"{base_url}?{urlencode(query)}"
 
 
@@ -367,8 +453,9 @@ app.include_router(daily_content_router)
 
 
 @app.get("/api/v1/welcome")
-def welcome(user_id: str = "anonymous"):
-    return get_agent(user_id).get_welcome()
+def welcome(request: Request, user_id: str = "anonymous"):
+    owner_id = _chat_user_id(request, user_id)
+    return get_agent(owner_id).get_welcome()
 
 
 from app.api.routes.auth import (
@@ -1065,53 +1152,49 @@ def create_conversation(
         uuid4().hex
     )
 
+    # 只配置草稿 ID，不建立 GetZep Thread 或資料庫紀錄。
+    return {
+        "ok": True,
+        "conversation": {
+            "conversation_id": conversation_id,
+            "title": "新對話",
+        },
+    }
+
+
+class ConversationRenameRequest(BaseModel):
+    user_id: str = "anonymous"
+    title: str
+
+
+@app.patch("/api/conversations/{conversation_id}")
+def rename_conversation(
+    conversation_id: str,
+    payload: ConversationRenameRequest,
+    request: Request,
+):
+    user_id = _chat_user_id(request, payload.user_id)
+    if not user_id or user_id == "anonymous":
+        raise HTTPException(status_code=400, detail="缺少登入 user_id")
+
     try:
         agent = get_agent(
             user_id=user_id,
-            conversation_id=
-                conversation_id,
+            conversation_id=normalize_conversation_id(conversation_id),
         )
-
-        agent.memory.touch_conversation()
-
-        conversations = (
-            agent.memory
-            .list_conversations()
+        conversation = agent.memory.rename_conversation(
+            conversation_id,
+            payload.title,
         )
-
-        conversation = next(
-            (
-                item
-                for item
-                in conversations
-                if item.get(
-                    "conversation_id"
-                )
-                == conversation_id
-            ),
-            {
-                "conversation_id":
-                    conversation_id,
-
-                "title":
-                    "新對話",
-            },
-        )
-
-        return {
-            "ok": True,
-            "conversation":
-                conversation,
-        }
-
+        return {"ok": True, "conversation": conversation}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="找不到指定的對話")
+    except HTTPException:
+        raise
     except Exception as error:
-        raise HTTPException(
-            status_code=502,
-            detail=(
-                "建立對話失敗："
-                f"{error}"
-            ),
-        )
+        raise HTTPException(status_code=502, detail="重新命名失敗") from error
 
 
 @app.delete(
@@ -1173,11 +1256,7 @@ def delete_conversation(
             None,
         )
 
-        if not deleted:
-            raise HTTPException(
-                status_code=404,
-                detail="找不到指定的對話",
-            )
+        # 刪除採冪等設計：舊空白索引或已刪除資料都視為成功。
 
         if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
             from database.postgres.repositories.conversation import (
@@ -1269,7 +1348,7 @@ def chat_history(
 
 
 @app.post("/api/v1/chat")
-def chat(
+async def chat(
     req: ChatRequest,
     request: Request,
 ):
@@ -1279,14 +1358,15 @@ def chat(
         conversation_id=req.cid,
     )
 
-    return agent.process(
+    return await run_in_threadpool(
+        agent.process,
         req.message,
         conversation_flow=req.flow,
     )
 
 
 @app.post("/api/chat/message")
-def chat_message(
+async def chat_message(
     req: ChatRequest,
     request: Request,
 ):
@@ -1309,12 +1389,14 @@ def chat_message(
     )
 
     if req.flow == "skin_consult":
-        result = agent.process(
+        result = await run_in_threadpool(
+            agent.process,
             f"__knowledge_consult__:{req.message}",
             conversation_flow=req.flow,
         )
     else:
-        result = agent.process(
+        result = await run_in_threadpool(
+            agent.process,
             req.message,
             conversation_flow=req.flow,
         )
@@ -1353,6 +1435,108 @@ def chat_message(
     )
 
     return result
+
+
+def _encode_sse(event: str, payload: dict) -> str:
+    return (
+        f"event: {event}\n"
+        f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+    )
+
+
+@app.post("/api/chat/message/stream")
+async def chat_message_stream(
+    req: ChatRequest,
+    request: Request,
+):
+    """SSE 聊天入口；知識諮詢會直接轉送模型文字增量。"""
+    user_id = _chat_user_id(request, req.uid)
+    conversation_id = normalize_conversation_id(req.cid)
+    agent = get_agent_with_profile(
+        user_id=user_id,
+        conversation_id=conversation_id,
+    )
+
+    async def event_stream():
+        loop = asyncio.get_running_loop()
+        events = asyncio.Queue()
+        state = {"has_delta": False}
+
+        def on_delta(delta: str) -> None:
+            if not delta:
+                return
+            state["has_delta"] = True
+            loop.call_soon_threadsafe(
+                events.put_nowait,
+                ("delta", {"text": delta}),
+            )
+
+        def run_agent() -> dict:
+            process_input = (
+                f"__knowledge_consult__:{req.message}"
+                if req.flow == "skin_consult"
+                else req.message
+            )
+            return agent.process(
+                process_input,
+                conversation_flow=req.flow,
+                on_delta=on_delta if req.flow == "skin_consult" else None,
+            )
+
+        async def produce() -> None:
+            try:
+                result = await run_in_threadpool(run_agent)
+                if isinstance(result.get("reply"), str):
+                    result["reply"] = result["reply"].replace("**", "")
+                result["route"] = (
+                    req.flow
+                    if req.flow in {
+                        "product_search",
+                        "skin_record",
+                        "skin_consult",
+                    }
+                    else result.get("route")
+                    or _stage_to_route(result.get("stage", ""))
+                )
+                result["sessionId"] = conversation_id
+                result["conversationId"] = conversation_id
+                await events.put(("done", result))
+            except Exception:
+                await events.put(
+                    (
+                        "error",
+                        {"message": "目前暫時無法完成回覆，請稍後再試。"},
+                    )
+                )
+
+        producer = asyncio.create_task(produce())
+        yield _encode_sse(
+            "status",
+            {"stage": "processing", "message": "正在整理資料…"},
+        )
+        try:
+            while True:
+                event, payload = await events.get()
+                if event == "done" and not state["has_delta"]:
+                    reply = str(payload.get("reply") or "")
+                    if reply:
+                        yield _encode_sse("delta", {"text": reply})
+                yield _encode_sse(event, payload)
+                if event in {"done", "error"}:
+                    break
+        finally:
+            if not producer.done():
+                producer.cancel()
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 @app.post("/api/v1/session/clear")
@@ -1427,12 +1611,14 @@ from tools.agent.tracking.skin_report_tool import build_report, render_report_te
 _store = None
 
 def _current_skin_user_id(request: Request, requested_user_id: str = "anonymous") -> str:
-    try:
-        return str(_require_auth_session(request)["user_id"])
-    except HTTPException:
-        if request.query_params.get("mock") == "5days":
-            return "baddd4a8-de51-4786-afe3-9d02dce71b1c"
-        return requested_user_id or "anonymous"
+    if (
+        os.getenv("ENABLE_TEST_MOCKS", "") == "1"
+        and request.query_params.get("mock") == "5days"
+    ):
+        return "badd4a8a-d651-4786-afe3-9d02dce71b1c"
+    return _chat_user_id(request, requested_user_id)
+
+
 def get_store() -> SkinRecordStore:
     global _store
     if _store is None:
@@ -1767,23 +1953,11 @@ def _resolve_checkin_uid(
     session_id: Optional[str] = None,
     request: Optional[Request] = None,
 ) -> str:
-    """
-    目前相容既有前端：
-    - 有 user_id 就使用 user_id
-    - 沒有 user_id 但有 session_id 就使用 session_id
-    - 都沒有則 anonymous
-    """
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
-        if request is None:
-            raise InvalidSessionError("請先登入")
-        return str(_require_auth_session(request)["user_id"])
-    if user_id and user_id != "anonymous":
-        return user_id
-
-    if session_id:
-        return session_id
-
-    return "anonymous"
+    """Derive an authenticated owner or accept only an isolated guest id."""
+    if request is None:
+        raise InvalidSessionError("請先登入")
+    proposed_user_id = user_id if user_id and user_id != "anonymous" else session_id
+    return _chat_user_id(request, proposed_user_id or "anonymous")
 
 
 def _get_checkin_collection():

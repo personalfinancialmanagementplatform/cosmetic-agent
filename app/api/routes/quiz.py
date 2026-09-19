@@ -27,9 +27,13 @@ def create_quiz_router(
     router = APIRouter(prefix="/api/quiz", tags=["quiz"])
 
     def canonical_user_id(request: Request, proposed: str) -> str:
-        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        try:
             return str(require_auth_session(request)["user_id"])
-        return proposed
+        except HTTPException:
+            candidate = str(proposed or "").strip()
+            if candidate.startswith("guest-"):
+                return candidate
+            raise HTTPException(status_code=401, detail="Authentication required")
 
     def profile_repository():
         if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":

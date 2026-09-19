@@ -59,6 +59,7 @@ try:
 except Exception as _e:
     print(f"[WARNING] A2A 包裝層載入失敗，直呼 product_agent：{_e}")
     from agents.product.product_agent import run as product_agent_run
+from agents.product.product_agent import product_stable_key
 from tools.agent.input_guard import guard_input
 from tools.agent.dialogue_router import (
     classify_dialogue_route,
@@ -168,7 +169,8 @@ class ConversationState:
         self.history: list = []
         self.turn_count: int = 0
         self.pain_gain: dict = {}       # Pain & Gain 分析結果
-        self.last_products: list = []   # 上次推薦的商品列表
+        self.last_products: list = []
+        self.seen_product_ids: set[str] = set()   # 上次推薦的商品列表
 
 
     def add_turn(self, role: str, content: str):
@@ -892,7 +894,11 @@ class RootAgentOrchestrator:
         }
 
 
-    def _run_product_agent(self, intent: IntentParseResult) -> dict:
+    def _run_product_agent(
+        self,
+        intent: IntentParseResult,
+        excluded_product_ids: Optional[set[str]] = None,
+    ) -> dict:
         disliked = list(self.memory.get("disliked_ingredients", []) or [])
         for ingredient in self.user_analysis_context.get("avoid_ingredients", []):
             if ingredient not in disliked:
@@ -903,13 +909,25 @@ class RootAgentOrchestrator:
         )
         if consumer_prompt and consumer_prompt not in memory_parts[0]:
             memory_parts.append(consumer_prompt)
-        return product_agent_run(
+
+        if excluded_product_ids is None:
+            self.state.seen_product_ids.clear()
+
+        result = product_agent_run(
             intent,
             disliked_ingredients=disliked,
-            memory_context="\n\n".join(part for part in memory_parts if part),
+            memory_context="\n".join(part for part in memory_parts if part),
             preference_context=self.user_analysis_context,
+            excluded_product_ids=sorted(excluded_product_ids or set()),
         )
-
+        products = result.get("products") or []
+        self.state.last_products = products
+        self.state.seen_product_ids.update(
+            product_stable_key(product)
+            for product in products
+            if product_stable_key(product)
+        )
+        return result
 
     def _log(self, stage: str, message: str):
         print(f"[{stage}] {message}")
@@ -1341,16 +1359,48 @@ class RootAgentOrchestrator:
         }
 
 
-    def _get_cycle_replies(self, intent: IntentParseResult) -> list:
-        category = intent.product_category.value
-        return [
-            {"label": "看更多商品",         "value": "cycle_more",             "action": "more"},
-            {"label": f"換個{category}",     "value": "cycle_change_category",  "action": "change_category"},
-            {"label": "換搜尋條件",         "value": "cycle_change_condition", "action": "change_condition"},
-            {"label": "我要記錄膚況",       "value": "cycle_skin_tracking",    "action": "skin_tracking"},
-            {"label": "排序不對，幫我調整", "value": "cycle_rank_feedback",    "action": "rank_feedback"},
+    def _get_cycle_replies(
+        self,
+        intent: IntentParseResult,
+        include_more: bool = True,
+    ) -> list:
+        replies = [
+            {"label": "看更多商品", "value": "cycle_more", "action": "more"},
+            {"label": "更換商品類型", "value": "cycle_change_category", "action": "change_category"},
+            {"label": "換搜尋條件", "value": "cycle_change_condition", "action": "change_condition"},
+            {"label": "我要記錄膚況", "value": "cycle_skin_tracking", "action": "skin_tracking"},
+            {"label": "排序不對，幫我調整", "value": "cycle_rank_feedback", "action": "rank_feedback"},
         ]
+        if include_more:
+            return replies
+        return [reply for reply in replies if reply["value"] != "cycle_more"]
 
+    def _normalize_cycle_action(self, user_input: str) -> Optional[str]:
+        value = (user_input or "").strip()
+        if value.startswith("cycle_"):
+            return value
+
+        aliases = {
+            "看更多": "cycle_more",
+            "看更多商品": "cycle_more",
+            "換一批": "cycle_more",
+            "下一批": "cycle_more",
+            "更換商品類型": "cycle_change_category",
+            "換品類": "cycle_change_category",
+            "換個品類": "cycle_change_category",
+            "換商品類別": "cycle_change_category",
+            "換搜尋條件": "cycle_change_condition",
+            "重新搜尋": "cycle_change_condition",
+        }
+        if value in {"skip", "跳過"}:
+            return "cycle_stale_skip"
+
+        if self.state.intent:
+            category = self.state.intent.product_category.value
+            if category and category != "不明" and value == f"換個{category}":
+                return "cycle_more"
+
+        return aliases.get(value)
 
     def _enrich_intent_from_memory(self, intent: IntentParseResult) -> IntentParseResult:
         if intent is None:
@@ -1437,10 +1487,45 @@ class RootAgentOrchestrator:
 
 
         if action == "cycle_more":
+            if not self.state.intent:
+                return {
+                    "reply": "目前沒有可延續的商品搜尋，請先告訴我想找的商品。",
+                    "quick_replies": [],
+                    "intent": {},
+                    "stage": "cycle_more_missing_intent",
+                }
+
+            product_result = self._run_product_agent(
+                self.state.intent,
+                excluded_product_ids=set(self.state.seen_product_ids),
+            )
+            products = product_result.get("products") or []
+            self.state.last_products = products
+            self.state.seen_product_ids.update(
+                product_stable_key(product)
+                for product in products
+                if product_stable_key(product)
+            )
+            if not products:
+                return {
+                    "reply": "已經沒有更多符合目前條件的商品了。您可以更換商品類型或搜尋條件。",
+                    "quick_replies": self._get_cycle_replies(
+                        self.state.intent,
+                        include_more=False,
+                    ),
+                    "intent": self.state.intent.model_dump(),
+                    "stage": "cycle_more_exhausted",
+                }
+
             return {
-                "reply": "為您找更多相關商品...",
+                "reply": _format_ranked_products(
+                    product_result,
+                    self.state.pain_gain,
+                    self.state.intent,
+                ),
                 "quick_replies": self._get_cycle_replies(self.state.intent),
                 "intent": self.state.intent.model_dump(),
+                "products": products,
                 "stage": "cycle_more",
             }
         elif action == "cycle_change_category":
@@ -1449,6 +1534,8 @@ class RootAgentOrchestrator:
             self.state.intent = IntentParseResult(**current)
             self.state.is_waiting_clarification = False
             self.state.skin_type_skipped = False
+            self.state.seen_product_ids.clear()
+            self.state.last_products = []
             return self._ask_clarification("product_category")
         elif action == "cycle_change_condition":
             self.state.reset()
@@ -1473,6 +1560,13 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "rank_feedback_waiting",
+            }
+        elif action == "cycle_stale_skip":
+            return {
+                "reply": "這個跳過選項已失效，請使用目前顯示的最新選項。",
+                "quick_replies": self._get_cycle_replies(self.state.intent) if self.state.intent else [],
+                "intent": self.state.intent.model_dump() if self.state.intent else {},
+                "stage": "cycle_stale_skip",
             }
         return {
             "reply": "請選擇一個選項",
@@ -1507,6 +1601,7 @@ class RootAgentOrchestrator:
                 user_skin_type=intent.skin_type.value,
                 session_id=f"{self.user_id}:{self.conversation_id}",
                 memory_context=self._memory_prompt(),
+                parsed_intent=intent,
             )
             return result.get("reply", "抱歉，查詢知識庫時發生錯誤。")
         else:
@@ -1515,7 +1610,13 @@ class RootAgentOrchestrator:
 
     def _handle_find_product(self, intent: IntentParseResult) -> str:
         result = self._run_product_agent(intent)
-        self.state.last_products = result.get('products', [])
+        products = result.get("products") or []
+        self.state.last_products = products
+        self.state.seen_product_ids = {
+            product_stable_key(product)
+            for product in products
+            if product_stable_key(product)
+        }
         return _format_ranked_products(result, self.state.pain_gain, intent)
 
 
@@ -1525,6 +1626,7 @@ class RootAgentOrchestrator:
             user_skin_type=intent.skin_type.value,
             session_id=f"{self.user_id}:{self.conversation_id}",
             memory_context=self._memory_prompt(),
+            parsed_intent=intent,
         )
         return result.get("reply", "目前無法取得相關膚況知識，請稍後再試。")
 
@@ -1547,6 +1649,7 @@ class RootAgentOrchestrator:
                 user_skin_type=skin,
                 session_id=f"{self.user_id}:{self.conversation_id}",
                 memory_context=self._memory_prompt(),
+                parsed_intent=intent,
             )
             k_reply = knowledge_result.get("reply", "")
             if k_reply:
@@ -1644,6 +1747,7 @@ class RootAgentOrchestrator:
         self,
         user_input: str,
         conversation_flow: str | None = None,
+        on_delta=None,
     ) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
         # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
@@ -1697,7 +1801,10 @@ class RootAgentOrchestrator:
 
 
         try:
-            result = self._process_current_turn(user_input)
+            result = self._process_current_turn(
+                user_input,
+                on_delta=on_delta,
+            )
         except Exception:
             self._pending_profile_sync = None
             self.memory_service.finish_error_turn(
@@ -1716,12 +1823,43 @@ class RootAgentOrchestrator:
             result["reply"] = sync_result.acknowledgement + "\n\n" + result["reply"]
 
 
-        self.memory_service.finish_turn(result.get("reply", ""))
+        response_metadata = {
+
+
+            "quick_replies": result.get("quick_replies", []),
+
+
+            "cards": result.get("cards", []),
+
+
+            "route": result.get("route"),
+
+
+            "stage": result.get("stage"),
+
+
+        }
+
+
+        self.memory_service.finish_turn(
+
+
+            result.get("reply", ""),
+
+
+            metadata=response_metadata,
+
+
+        )
         self._pending_profile_sync = None
         return result
 
 
-    def _process_current_turn(self, user_input: str) -> dict:
+    def _process_current_turn(
+        self,
+        user_input: str,
+        on_delta=None,
+    ) -> dict:
         self.state.add_turn("user", _clean_internal_user_message(user_input))
         self._log("INPUT", f"turn={self.state.turn_count}, input={user_input!r}")
 
@@ -1879,8 +2017,60 @@ class RootAgentOrchestrator:
             )
 
 
+        # ── Unsupported product category guard ──
+        # 商品資料庫目前沒有粉底液。
+        # 不可因 category 無法解析，就 fallback 成一般保養品推薦。
+        normalized_product_input = (
+            user_input
+            .strip()
+            .replace(" ", "")
+        )
+
+        unsupported_product_terms = (
+            "粉底液",
+        )
+
+        matched_unsupported_product = next(
+            (
+                term
+                for term in unsupported_product_terms
+                if term in normalized_product_input
+            ),
+            None,
+        )
+
+        if matched_unsupported_product:
+            self._log(
+                "UNSUPPORTED_PRODUCT",
+                f"目前資料庫未支援：{matched_unsupported_product}",
+            )
+
+            return {
+                "reply": (
+                    f"目前商品資料庫還沒有「{matched_unsupported_product}」的資料，"
+                    "所以我不會用其他保養品代替推薦。"
+                    "目前可以幫你找洗面乳、化妝水、精華液、乳液／乳霜、"
+                    "面膜、防曬乳或保濕棉片。"
+                ),
+                "quick_replies": [
+                    {"label": "精華液", "value": "精華液"},
+                    {"label": "乳液／乳霜", "value": "乳液"},
+                    {"label": "面膜", "value": "面膜"},
+                    {"label": "防曬乳", "value": "防曬乳"},
+                ],
+                "intent": {},
+                "stage": "clarification_unsupported_product",
+            }
+
+
         # ── ① Input Guard（最前面）──
         # 按鈕指令（cycle_/confirm_/skip）不用檢查
+        # Normalize quick-reply values and persisted display labels before Guard/LLM.
+        if not self.state.is_waiting_clarification:
+            cycle_action = self._normalize_cycle_action(user_input)
+            if cycle_action:
+                return self._handle_cycle_action(cycle_action)
+
         if not self.state.is_waiting_skin_tracking and \
            not user_input.startswith(("__", "cycle_", "confirm_")) and \
            user_input.strip() not in ["skip", "⏭️ 跳過", "跳過"]:
@@ -1909,6 +2099,7 @@ class RootAgentOrchestrator:
                     user_skin_type="unknown",
                     session_id=f"{self.user_id}:{self.conversation_id}",
                     memory_context=self._memory_prompt(),
+                    on_delta=on_delta,
                 )
                 knowledge_reply = knowledge_result.get(
                     "reply",

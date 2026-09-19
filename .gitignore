@@ -40,3 +40,10 @@ logs/
 *.save
 .ipynb_checkpoints/
 cosmetic-agent-backup.tar.gz
+# Local credentials and Jupyter scratch files
+.env
+.env.*
+!.env.example
+**/.ipynb_checkpoints/
+*.pem
+*.key

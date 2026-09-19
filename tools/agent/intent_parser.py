@@ -13,6 +13,7 @@ Intent Parser
 
 import json
 import os
+from threading import Lock
 from typing import Any
 
 from dotenv import load_dotenv
@@ -41,10 +42,32 @@ load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 
 # 固定使用 Terra
-OPENAI_MODEL = "gpt-5.6-terra"
+OPENAI_MODEL = os.getenv("OPENAI_INTENT_MODEL", "gpt-5.6-terra").strip()
 
 # 意圖判斷屬於短任務，low 可以降低延遲與費用
-OPENAI_REASONING_EFFORT = "low"
+OPENAI_REASONING_EFFORT = os.getenv("OPENAI_REASONING_EFFORT", "none").strip()
+OPENAI_TIMEOUT_SECONDS = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "45"))
+OPENAI_MAX_RETRIES = int(os.getenv("OPENAI_MAX_RETRIES", "2"))
+OPENAI_INTENT_MAX_OUTPUT_TOKENS = int(
+    os.getenv("OPENAI_INTENT_MAX_OUTPUT_TOKENS", "400")
+)
+
+_openai_client = None
+_openai_client_lock = Lock()
+
+def _get_openai_client():
+    global _openai_client
+    if _openai_client is None:
+        with _openai_client_lock:
+            if _openai_client is None:
+                from openai import OpenAI
+
+                _openai_client = OpenAI(
+                    api_key=OPENAI_API_KEY,
+                    timeout=OPENAI_TIMEOUT_SECONDS,
+                    max_retries=OPENAI_MAX_RETRIES,
+                )
+    return _openai_client
 
 
 
@@ -875,16 +898,16 @@ def _call_openai(
     """
     使用 OpenAI Responses API 呼叫 GPT-5.6 Terra。
     """
-    from openai import OpenAI
+
+    # Reuse one SDK client so HTTP keep-alive and connection pooling work.
+
 
     if not _has_valid_openai_key():
         raise RuntimeError(
             "intent_parser.py 裡的 OPENAI_API_KEY 尚未設定"
         )
 
-    client = OpenAI(
-        api_key=OPENAI_API_KEY,
-    )
+    client = _get_openai_client()
 
     response = client.responses.create(
         model=OPENAI_MODEL,
@@ -902,7 +925,7 @@ def _call_openai(
             },
             "verbosity": "low",
         },
-        max_output_tokens=1500,
+        max_output_tokens=OPENAI_INTENT_MAX_OUTPUT_TOKENS,
         store=False,
     )
 
@@ -925,7 +948,7 @@ def parse_intent(
     session_history: list | None = None,
     long_term_summary: str = "",
     model: str | None = None,
-    max_retries: int = 3,
+    max_retries: int = 1,
 ) -> IntentParseResult:
     """
     解析使用者意圖。

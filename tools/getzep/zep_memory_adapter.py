@@ -39,6 +39,7 @@ thread_id
 """
 
 import hashlib
+import os
 
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -112,9 +113,16 @@ class ZepMemoryAdapter:
             DEFAULT_PROFILE
         )
 
-        self._ensure_user_and_thread()
+        # Reading a page/history must not create a persistent conversation.
+        self._pending_messages = []
+        self._pending_title = ""
+        self._committed = False
+        self._legacy_visibility = {}
         self._load_profile()
-        self._ensure_conversation_record()
+        self._committed = any(
+            item.get("conversation_id") == self.conversation_id
+            for item in self._get_user_metadata().get("conversations", []) or []
+        )
 
 
     # =====================================================
@@ -936,7 +944,54 @@ class ZepMemoryAdapter:
             reverse=True,
         )
 
-        return conversations
+        visible = []
+        for item in conversations:
+            if item.get("has_user_message") is True:
+                visible.append(item)
+                continue
+            cid = item.get("conversation_id")
+            if cid in self._legacy_visibility:
+                if self._legacy_visibility[cid]:
+                    visible.append(item)
+                continue
+            # Legacy entries: inspect actual messages, never delete user data.
+            try:
+                response = self.client.thread.get(
+                    thread_id=self._build_thread_id(self.user_id, item["conversation_id"]),
+                    lastn=200,
+                )
+                messages = getattr(response, "messages", None) or []
+                has_user = any(
+                    getattr(getattr(m, "role", None), "value", getattr(m, "role", None)) == "user"
+                    and self._is_user_submission(getattr(m, "content", ""))
+                    for m in messages
+                )
+                self._legacy_visibility[cid] = has_user
+                if has_user:
+                    visible.append(item)
+            except Exception as error:
+                # Do not silently turn a storage outage into an empty history.
+                if getattr(error, "status_code", None) != 404:
+                    raise
+                self._legacy_visibility[cid] = False
+        return visible
+
+    @staticmethod
+    def _is_user_submission(content: str) -> bool:
+        return bool(str(content or "").strip()) and str(content).strip() != "cycle_skin_tracking"
+
+    def rename_conversation(self, conversation_id: str, title: str) -> dict:
+        title = " ".join(title.split())
+        if not title or len(title) > 80:
+            raise ValueError("標題需為 1～80 個字")
+        metadata = self._get_user_metadata()
+        for item in metadata.get("conversations", []) or []:
+            if item.get("conversation_id") == conversation_id:
+                item["title"] = title
+                item["title_source"] = "manual"
+                self._save_user_metadata(metadata)
+                return dict(item)
+        raise KeyError(conversation_id)
 
 
     def delete_conversation(
@@ -1054,6 +1109,11 @@ class ZepMemoryAdapter:
         使用第一則訊息前 24 個字作為標題。
         """
 
+        if not self._committed:
+            if first_message:
+                self._pending_title = first_message
+            return
+
         metadata = (
             self._get_user_metadata()
         )
@@ -1089,6 +1149,7 @@ class ZepMemoryAdapter:
                 continue
 
             found = True
+            item["has_user_message"] = True
 
             item["updated_at"] = now
 
@@ -1101,6 +1162,7 @@ class ZepMemoryAdapter:
 
             if (
                 normalized_message
+                and item.get("title_source") != "manual"
                 and (
                     not current_title
                     or current_title
@@ -1119,6 +1181,8 @@ class ZepMemoryAdapter:
                 {
                     "conversation_id":
                         self.conversation_id,
+
+                    "has_user_message": True,
 
                     "title":
                         (
@@ -1191,25 +1255,30 @@ class ZepMemoryAdapter:
                 "user message 不可為空"
             )
 
-        self.touch_conversation(
-            first_message=normalized
-        )
-
+        message = Message(role="user", name=self.user_id, content=normalized,
+                          metadata={"created_at": self._utc_now()})
+        if not self._is_user_submission(normalized) and not self._committed:
+            # Re-entering an unsent draft must not accumulate duplicate greetings.
+            self._pending_messages = [message]
+            return
+        self._ensure_user_and_thread()
         self.client.thread.add_messages(
             thread_id=self.thread_id,
-            messages=[
-                Message(
-                    role="user",
-                    name=self.user_id,
-                    content=normalized,
-                ),
-            ],
+            messages=[*self._pending_messages, message],
         )
+        self._pending_messages = []
+        self._committed = True
+        self.touch_conversation(first_message=self._pending_title or normalized)
+        self._pending_title = ""
+        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+            from database.postgres.repositories.conversation import postgres_conversation_repository
+            postgres_conversation_repository.ensure(user_id=self.user_id, conversation_id=self.conversation_id)
 
 
     def add_assistant_message(
         self,
         content: str,
+        metadata: Optional[dict] = None,
     ) -> None:
         """
         寫入單一 AI 回答。
@@ -1225,16 +1294,12 @@ class ZepMemoryAdapter:
                 "assistant message 不可為空"
             )
 
-        self.client.thread.add_messages(
-            thread_id=self.thread_id,
-            messages=[
-                Message(
-                    role="assistant",
-                    name="Assistant",
-                    content=normalized,
-                ),
-            ],
-        )
+        message = Message(role="assistant", name="Assistant", content=normalized,
+                          metadata={**(metadata or {}), "created_at": self._utc_now()})
+        if not self._committed:
+            self._pending_messages.append(message)
+            return
+        self.client.thread.add_messages(thread_id=self.thread_id, messages=[message])
 
         self.touch_conversation()
 
@@ -1267,34 +1332,9 @@ class ZepMemoryAdapter:
             if not user_text:
                 return
 
-            self.touch_conversation(
-                first_message=user_text
-            )
-
-            messages = [
-                Message(
-                    role="user",
-                    name=self.user_id,
-                    content=user_text,
-                ),
-            ]
-
+            self.add_user_message(user_text)
             if assistant_text:
-                messages.append(
-                    Message(
-                        role="assistant",
-                        name="Assistant",
-                        content=
-                            assistant_text,
-                    )
-                )
-
-            self.client.thread.add_messages(
-                thread_id=self.thread_id,
-                messages=messages,
-            )
-
-            self.touch_conversation()
+                self.add_assistant_message(assistant_text)
 
         except Exception as error:
             print(
@@ -1374,15 +1414,18 @@ class ZepMemoryAdapter:
             ),
         )
 
-        response = (
-            self.client.thread.get(
+        try:
+            response = self.client.thread.get(
                 thread_id=
                     self.thread_id,
 
                 lastn=
                     safe_lastn,
             )
-        )
+        except Exception as error:
+            if getattr(error, "status_code", None) == 404:
+                return []
+            raise
 
         messages = (
             getattr(
@@ -1444,16 +1487,21 @@ class ZepMemoryAdapter:
                 )
             )
 
+            metadata = getattr(message, "metadata", None)
+            if not isinstance(metadata, dict):
+                metadata = {}
+
             history.append(
                 {
-                    "id":
-                        str(message_id),
-
-                    "role":
-                        role,
-
-                    "content":
-                        str(content),
+                    "id": str(message_id),
+                    "role": role,
+                    "content": str(content),
+                    "metadata": metadata,
+                    "created_at": metadata.get("created_at") or (
+                        str(getattr(message, "created_at", "") or "") or None
+                    ),
+                    "quick_replies": metadata.get("quick_replies", []),
+                    "cards": metadata.get("cards", []),
                 }
             )
 

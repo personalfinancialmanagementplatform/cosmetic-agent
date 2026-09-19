@@ -39,7 +39,7 @@ class PostgresAuthSessionService:
             raise AuthSessionError("找不到會員資料，無法建立登入狀態") from error
         with postgres_connection() as connection:
             if not connection.execute(
-                "SELECT 1 FROM users WHERE id = %s AND deleted_at IS NULL",
+                "SELECT 1 FROM users WHERE id = %s AND deleted_at IS NULL AND status = 'active'",
                 (canonical_user_id,),
             ).fetchone():
                 raise AuthSessionError("找不到會員資料，無法建立登入狀態")
@@ -85,6 +85,7 @@ class PostgresAuthSessionService:
                   AND session.revoked_at IS NULL
                   AND session.expires_at > %s
                   AND users.deleted_at IS NULL
+                    AND users.status = 'active'
                 RETURNING users.id AS user_id, names.username,
                           session.auth_method,
                           session.created_at AS authenticated_at

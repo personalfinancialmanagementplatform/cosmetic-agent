@@ -12,38 +12,49 @@ class KnowledgeIntentParser:
         self.model = "gpt-5.6-terra"
 
     def get_ordered_collections(self, user_query: str) -> list:
-        """
-        🎯 核心功能：讓 TAIDE 直接決定圖譜走訪順序，並回傳標準化英文標籤清單
-        """
-        # 1. 叫 TAIDE 根據下面的 Few-Shot 邏輯決定走訪順序
-        ordered_names = self._ask_taide_for_order(user_query)
-        
-        # 🚨【核心修改 2：硬規則安全攔截盾】
-        # 解決大模型機率模型的缺陷。只要出現急性求救或受傷字眼，100% 強制將風險避險置頂！
-        danger_keywords = ["救命", "脫皮", "爛臉", "大刺痛", "紅腫", "完蛋", "怎麼辦", "副作用"]
-        has_danger = any(word in user_query for word in danger_keywords)
-        
-        if has_danger:
-            print("🛡️  [硬規則安全盾發動] 偵測到急性危險關鍵字！強制將 'risk_rules' 路由置頂，封印 AI 幻覺。")
-            if "risk_rules" in ordered_names:
-                ordered_names.remove("risk_rules")
-            ordered_names.insert(0, "risk_rules")
-        
-        # 🎯【核心修改 3：揚棄 MongoDB 物件】
-        # 不再呼叫 db_instance.get_collection，改為清洗並封裝標準的字串清單
+        """Choose graph collections without adding an LLM round trip by default."""
+        mode = os.getenv(
+            "KNOWLEDGE_COLLECTION_ROUTER",
+            "deterministic",
+        ).strip().lower()
+        if mode in {"llm", "terra"}:
+            ordered_names = self._ask_taide_for_order(user_query)
+        else:
+            ordered_names = self._route_by_rules(user_query)
+
+        allowed = {"ingredients", "skin_concerns", "risk_rules"}
         final_routing_steps = []
         for name in ordered_names:
-            if name in ["ingredients", "skin_concerns", "risk_rules"]:
-                if name not in final_routing_steps:
-                    final_routing_steps.append(name)
-        
-        # 保底機制
-        if not final_routing_steps:
-            final_routing_steps.append("ingredients")
-            
-        # 💡 這邊回傳的 list 格式：['risk_rules', 'skin_concerns', 'ingredients']
-        # 在妳新寫的 KnowledgeSubAgent 迴圈裡面剛好可以拿來當作 if col == "risk_rules" 的判斷依據！
-        return final_routing_steps
+            if name in allowed and name not in final_routing_steps:
+                final_routing_steps.append(name)
+        return final_routing_steps or ["ingredients"]
+
+    @staticmethod
+    def _route_by_rules(user_query: str) -> list:
+        query = (user_query or "").lower()
+        danger_terms = (
+            "救命", "脫皮", "爛臉", "刺痛", "紅腫", "副作用",
+            "過敏", "能不能", "可以用", "注意", "禁忌", "混搭",
+        )
+        skin_terms = (
+            "敏感肌", "油性肌", "乾性肌", "混合肌", "痘痘", "粉刺",
+            "泛紅", "發癢", "乾癢", "受損", "毛孔", "膚況", "肌膚",
+        )
+        ingredient_terms = (
+            "成分", "原料", "藥劑", "酸", "醇", "維他命", "玻尿酸",
+            "菸鹼醯胺", "煙醯胺", "積雪草", "神經醯胺", "retinol",
+            "niacinamide", "精華", "乳霜", "防曬", "保養品",
+        )
+        ordered = []
+        if any(term in query for term in danger_terms):
+            ordered.append("risk_rules")
+        if any(term in query for term in skin_terms):
+            ordered.append("skin_concerns")
+        if any(term in query for term in ingredient_terms):
+            ordered.append("ingredients")
+        if not ordered:
+            ordered.extend(("skin_concerns", "ingredients"))
+        return ordered
 
     def _ask_taide_for_order(self, query: str) -> list:
         """

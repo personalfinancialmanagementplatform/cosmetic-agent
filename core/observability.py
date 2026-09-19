@@ -19,6 +19,7 @@ import functools
 import hashlib
 import json
 import logging
+import os
 import re
 import sys
 import time
@@ -133,6 +134,37 @@ AGENT_LATENCY = Histogram(
     ),
 )
 
+PIPELINE_STAGE_LATENCY = Histogram(
+    "blink_pipeline_stage_duration_seconds",
+    "Pipeline stage duration in seconds",
+    ("pipeline", "stage", "status"),
+    buckets=(
+        0.01,
+        0.025,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1.0,
+        2.5,
+        5.0,
+        10.0,
+        20.0,
+        40.0,
+        80.0,
+        120.0,
+        180.0,
+    ),
+)
+
+
+PIPELINE_STAGE_TOTAL = Counter(
+    "blink_pipeline_stage_total",
+    "Total pipeline stage executions",
+    ("pipeline", "stage", "status"),
+)
+
+
 DEPENDENCY_ERRORS = Counter(
     "blink_dependency_errors_total",
     "Total dependency errors",
@@ -155,6 +187,134 @@ _ALLOWED_DEPENDENCIES = {
 }
 
 
+
+_SENSITIVE_KEYS = frozenset({
+    "authorization",
+    "cookie",
+    "set-cookie",
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "email",
+    "prompt",
+    "completion",
+    "response",
+    "image",
+    "base64",
+    "request_body",
+    "body",
+})
+
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)bearer\s+[a-z0-9._~+/=-]+"), "Bearer [REDACTED]"),
+    (re.compile(r"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"), "[REDACTED_EMAIL]"),
+    (re.compile(r"\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}(?:\.[a-zA-Z0-9_-]{10,})?\b"), "[REDACTED_JWT]"),
+    (re.compile(r"(?i)(api[_-]?key|token|secret|password)=([^&\s]+)"), r"\1=[REDACTED]"),
+)
+
+
+def _redact_text(value: Any, max_length: int = 2048) -> str:
+    text = str(value or "")
+    for pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text[:max_length]
+
+
+def _scrub_value(value: Any, key: str = "", depth: int = 0) -> Any:
+    if depth > 4:
+        return "[TRUNCATED]"
+
+    normalized_key = str(key).strip().lower().replace("-", "_")
+    if normalized_key not in {"user_id_hash", "conversation_id_hash"}:
+        if (
+            normalized_key in _SENSITIVE_KEYS
+            or normalized_key.endswith(("_token", "_secret", "_password", "_api_key"))
+        ):
+            return "[REDACTED]"
+
+    if isinstance(value, Mapping):
+        return {
+            str(child_key)[:80]: _scrub_value(
+                child_value,
+                str(child_key),
+                depth + 1,
+            )
+            for child_key, child_value in list(value.items())[:50]
+        }
+    if isinstance(value, (list, tuple, set)):
+        return [_scrub_value(item, key, depth + 1) for item in list(value)[:20]]
+    if isinstance(value, str):
+        return _redact_text(value, max_length=512)
+    return value
+
+
+def _scrub_sentry_event(event: dict[str, Any], hint: Any) -> Optional[dict[str, Any]]:
+    try:
+        cleaned = _scrub_value(event)
+        if not isinstance(cleaned, dict):
+            return None
+
+        request = cleaned.get("request")
+        if isinstance(request, dict):
+            request.pop("data", None)
+            request.pop("cookies", None)
+            request.pop("query_string", None)
+            headers = request.get("headers")
+            if isinstance(headers, dict):
+                request["headers"] = {
+                    name: value
+                    for name, value in headers.items()
+                    if str(name).lower() in {
+                        "content-type",
+                        "user-agent",
+                        "x-request-id",
+                    }
+                }
+
+        cleaned.pop("user", None)
+        return cleaned
+    except Exception:
+        # Privacy-safe failure mode: drop the event rather than send raw data.
+        return None
+
+
+def _configure_error_tracking() -> bool:
+    dsn = os.getenv("BETTER_STACK_ERRORS_DSN", "").strip()
+    if not dsn:
+        return False
+
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+        from sentry_sdk.integrations.logging import LoggingIntegration
+    except ImportError:
+        return False
+
+    sentry_sdk.init(
+        dsn=dsn,
+        environment=os.getenv("APP_ENV", "development"),
+        release=os.getenv("APP_RELEASE") or None,
+        sample_rate=1.0,
+        traces_sample_rate=0.0,
+        profiles_sample_rate=0.0,
+        send_default_pii=False,
+        max_request_body_size="never",
+        max_breadcrumbs=10,
+        before_send=_scrub_sentry_event,
+        integrations=[
+            FastApiIntegration(),
+            LoggingIntegration(level=None, event_level=None),
+        ],
+        shutdown_timeout=1.0,
+    )
+    return True
+
+
+ERROR_TRACKING_ENABLED = _configure_error_tracking()
+
+
 class JsonFormatter(logging.Formatter):
     """每行輸出一個 JSON object，方便 grep、jq、Loki 收集。"""
 
@@ -163,7 +323,7 @@ class JsonFormatter(logging.Formatter):
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "message": record.getMessage(),
+            "message": _redact_text(record.getMessage()),
             "request_id": REQUEST_ID.get(),
         }
 
@@ -184,15 +344,19 @@ class JsonFormatter(logging.Formatter):
         ):
             value = getattr(record, key, None)
             if value is not None:
-                payload[key] = value
+                payload[key] = (
+                    hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:12]
+                    if key == "conversation_id"
+                    else _scrub_value(value, key)
+                )
 
         if record.exc_info:
-            payload["exception"] = self.formatException(
-                record.exc_info
+            payload["exception"] = _redact_text(
+                self.formatException(record.exc_info)
             )
 
         return json.dumps(
-            payload,
+            _scrub_value(payload),
             ensure_ascii=False,
             default=str,
         )
@@ -215,6 +379,33 @@ def configure_logging(
         handler.setFormatter(JsonFormatter())
         handler._blink_json_handler = True  # type: ignore[attr-defined]
         logger.addHandler(handler)
+
+    log_source_token = os.getenv("BETTER_STACK_LOG_SOURCE_TOKEN", "").strip()
+    log_ingesting_host = os.getenv("BETTER_STACK_LOG_INGESTING_HOST", "").strip()
+    if log_source_token and log_ingesting_host and not any(
+        getattr(handler, "_blink_better_stack_handler", False)
+        for handler in logger.handlers
+    ):
+        try:
+            from logtail import LogtailHandler
+
+            remote_handler = LogtailHandler(
+                source_token=log_source_token,
+                host=log_ingesting_host,
+                buffer_capacity=500,
+                flush_interval=1,
+                check_interval=0.1,
+                timeout=2,
+                raise_exceptions=False,
+                drop_extra_events=True,
+            )
+            remote_handler.setLevel(logging.WARNING)
+            remote_handler.setFormatter(JsonFormatter())
+            remote_handler._blink_better_stack_handler = True  # type: ignore[attr-defined]
+            logger.addHandler(remote_handler)
+        except Exception:
+            # Telemetry is always fail-open; stdout logging remains available.
+            pass
 
     return logger
 
@@ -258,6 +449,17 @@ def _safe_label(
         text,
     )
     return text[:max_length] or default
+
+
+
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+
+
+def _normalize_request_id(value: Any) -> str:
+    candidate = str(value or "").strip()
+    if _REQUEST_ID_PATTERN.fullmatch(candidate):
+        return candidate
+    return uuid.uuid4().hex
 
 
 def _stage_to_agent(stage: Any) -> str:
@@ -342,6 +544,47 @@ def record_dependency_error(
         status="error",
         **fields,
     )
+
+
+
+def _normalize_metric_label(value: Any, fallback: str = "unknown") -> str:
+    normalized = re.sub(r"[^a-zA-Z0-9_.:-]+", "_", str(value or "").strip()).strip("_")
+    return (normalized or fallback)[:80]
+
+def observe_pipeline_stage(
+    pipeline: str,
+    stage: str,
+    started_at: float,
+    *,
+    status: str = "success",
+) -> float:
+    """Record one pipeline stage without logging prompts or user content."""
+    duration = max(0.0, time.perf_counter() - started_at)
+    safe_pipeline = _normalize_metric_label(pipeline, "unknown")
+    safe_stage = _normalize_metric_label(stage, "unknown")
+    safe_status = _normalize_metric_label(status, "unknown")
+
+    PIPELINE_STAGE_LATENCY.labels(
+        pipeline=safe_pipeline,
+        stage=safe_stage,
+        status=safe_status,
+    ).observe(duration)
+    PIPELINE_STAGE_TOTAL.labels(
+        pipeline=safe_pipeline,
+        stage=safe_stage,
+        status=safe_status,
+    ).inc()
+
+    log_event(
+        event="pipeline_stage_completed",
+        message="Pipeline stage completed",
+        level=logging.WARNING if duration >= 10.0 else logging.INFO,
+        pipeline=safe_pipeline,
+        stage=safe_stage,
+        status=safe_status,
+        duration_ms=round(duration * 1000, 2),
+    )
+    return duration
 
 
 def monitor_agent_turn(
@@ -464,10 +707,9 @@ def install_observability(
         request: Request,
         call_next: Callable[..., Any],
     ) -> Response:
-        request_id = (
+        request_id = _normalize_request_id(
             request.headers.get("X-Request-ID")
-            or uuid.uuid4().hex
-        )[:128]
+        )
         token = REQUEST_ID.set(request_id)
         started_at = time.perf_counter()
         status_code = 500
@@ -503,8 +745,8 @@ def install_observability(
                 getattr(
                     route_object,
                     "path",
-                    request.url.path,
-                ),
+                    None,
+                ) or "unmatched",
                 max_length=100,
             )
             method = _safe_label(
@@ -550,6 +792,16 @@ def install_observability(
             REQUEST_ID.reset(token)
 
     @app.get(
+        "/api/v1/live",
+        include_in_schema=False,
+    )
+    def liveness_endpoint() -> JSONResponse:
+        return JSONResponse(
+            status_code=200,
+            content={"status": "ok"},
+        )
+
+    @app.get(
         "/metrics",
         include_in_schema=False,
     )
@@ -564,7 +816,7 @@ def install_observability(
         include_in_schema=False,
     )
     def readiness_endpoint() -> JSONResponse:
-        checks: dict[str, str] = {}
+        checks: dict[str, str] = {"application": "ok"}
 
         for name, check in (
             readiness_checks
@@ -599,3 +851,27 @@ def install_observability(
                 "dependencies": checks,
             },
         )
+
+
+def _normalize_metric_label(value: Any, fallback: str = "unknown") -> str:
+    raw = str(value or fallback).strip().lower()
+    normalized = re.sub(r"[^a-z0-9_.-]+", "_", raw)[:80]
+    return normalized or fallback
+
+
+def observe_pipeline_stage(
+    pipeline: str,
+    stage: str,
+    started_at: float,
+    status: str = "success",
+) -> float:
+    """Record elapsed seconds for one answer-pipeline stage."""
+    duration = max(0.0, time.perf_counter() - float(started_at))
+    labels = {
+        "pipeline": _normalize_metric_label(pipeline),
+        "stage": _normalize_metric_label(stage),
+        "status": _normalize_metric_label(status),
+    }
+    PIPELINE_STAGE_LATENCY.labels(**labels).observe(duration)
+    PIPELINE_STAGE_TOTAL.labels(**labels).inc()
+    return duration
