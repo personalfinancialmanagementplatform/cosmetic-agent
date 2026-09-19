@@ -17,7 +17,7 @@ import {
   buildRegionSummaries,
   buildReportCareTips
 } from "@/lib/skin-report";
-import { readLocal } from "@/lib/storage";
+import { resolveCurrentUserId } from "@/lib/auth-client";
 import type {
   FaceRegion,
   SkinRecommendationsResponse,
@@ -101,8 +101,7 @@ export default function SkinReportPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    const userId = readLocal<string>("blink_user_id", "");
-    getCurrentSkinReport(14, undefined, userId)
+void resolveCurrentUserId().then((userId) => getCurrentSkinReport(14, undefined, userId))
       .then((result) => {
         if (!active) return;
         setPayload(result);
@@ -127,9 +126,9 @@ export default function SkinReportPage() {
     }
 
     let active = true;
-    const userId = readLocal<string>("blink_user_id", "");
-    setRecommendationsLoading(true);
-    getSkinReportRecommendations(14, 3, undefined, userId)
+setRecommendationsLoading(true);
+void resolveCurrentUserId()
+.then((userId) => getSkinReportRecommendations(14, 3, undefined, userId))
       .then((result) => {
         if (active) setRecommendations(result);
       })

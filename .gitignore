@@ -6,3 +6,8 @@ node_modules
 tsconfig.tsbuildinfo
 .ipynb_checkpoints
 *.bak_*
+*.orig
+*.bak
+.env.*
+**/.ipynb_checkpoints/
+.next-*

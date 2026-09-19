@@ -14,6 +14,7 @@ import type {
 
 import {
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -27,12 +28,11 @@ import {
   deleteConversation,
   getChatHistory,
   listConversations,
+  renameConversation,
   type ConversationSummary,
 } from "@/lib/api";
 
-import {
-  readLocal,
-} from "@/lib/storage";
+import {  getCurrentAuthIdentity,  logoutCurrentSession,  subscribeToLogout,} from "@/lib/auth-client";
 
 /* =========================================================
 Navigation Types
@@ -132,73 +132,6 @@ function SidebarImageIcon({
 }
 
 /* =========================================================
-Login Storage Keys
-========================================================= */
-
-const USER_ID_KEY =
-  "blink_user_id";
-
-const DISPLAY_NAME_KEY =
-  "blink_display_name";
-
-const AUTH_PROVIDER_KEY =
-  "blink_auth_provider";
-
-const EMAIL_KEY =
-  "blink_email";
-
-/* =========================================================
-Auth Identity
-========================================================= */
-
-type AuthIdentity = {
-  userId: string;
-  displayName: string;
-  provider: string;
-};
-
-function getStoredAuthIdentity():
-  AuthIdentity {
-  const storedUserId =
-    readLocal<string>(
-      USER_ID_KEY,
-      "",
-    );
-
-  const storedDisplayName =
-    readLocal<string>(
-      DISPLAY_NAME_KEY,
-      "",
-    );
-
-  const storedProvider =
-    readLocal<string>(
-      AUTH_PROVIDER_KEY,
-      "",
-    );
-
-  return {
-    userId:
-      typeof storedUserId ===
-        "string"
-        ? storedUserId.trim()
-        : "",
-
-    displayName:
-      typeof storedDisplayName ===
-        "string"
-        ? storedDisplayName.trim()
-        : "",
-
-    provider:
-      typeof storedProvider ===
-        "string"
-        ? storedProvider.trim()
-        : "",
-  };
-}
-
-/* =========================================================
 Provider Display
 ========================================================= */
 
@@ -254,9 +187,22 @@ function getConversationTitle(
 }
 
 function summarizeConversationTitle(content: string): string {
-  const normalized = content.replace(/s+/g, " " ).trim();
+  const normalized = content.replace(/\s+/g, " ").trim();
   if (!normalized) return "新對話";
   return normalized.length > 18 ? normalized.slice(0, 18) + "…" : normalized;
+}
+
+function formatConversationTime(value?: string): string {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "時間未記錄";
+  return date.toLocaleString("zh-TW", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
 /* =========================================================
@@ -293,6 +239,7 @@ export function AppShell({
     useState(
       "",
     );
+const [currentUserId, setCurrentUserId] = useState("");
 
   const [
     authProvider,
@@ -331,6 +278,24 @@ export function AppShell({
     useState(
       false,
     );
+
+  const [
+    conversationError,
+    setConversationError,
+  ] = useState("");
+
+  const [
+    conversationRetryAction,
+    setConversationRetryAction,
+  ] = useState<"load" | "create" | null>(null);
+
+  const [
+    creatingConversation,
+    setCreatingConversation,
+  ] = useState(false);
+
+  const conversationLoadInFlight = useRef(false);
+  const conversationCreateInFlight = useRef(false);
 
   const [
     activeConversationId,
@@ -379,24 +344,7 @@ export function AppShell({
   Refresh Login State
   ======================================================= */
 
-  function refreshAuthState() {
-    const identity =
-      getStoredAuthIdentity();
-
-    setIsLoggedIn(
-      Boolean(
-        identity.userId,
-      ),
-    );
-
-    setDisplayName(
-      identity.displayName,
-    );
-
-    setAuthProvider(
-      identity.provider,
-    );
-  }
+async function refreshAuthState() { try { const identity = await getCurrentAuthIdentity({ force: true }); setCurrentUserId(identity?.userId ?? ""); setIsLoggedIn(Boolean(identity?.userId)); setDisplayName(identity?.displayName ?? ""); setAuthProvider(identity?.provider ?? ""); } catch { console.error("Unable to refresh authentication state"); } }
 
   /* =======================================================
   Pathname Change
@@ -414,7 +362,7 @@ export function AppShell({
   ======================================================= */
 
   useEffect(() => {
-    refreshAuthState();
+    void refreshAuthState();
 
     /*
      * 換頁後自動收起手機版側邊欄，
@@ -432,6 +380,56 @@ export function AppShell({
   }, [
     pathname,
   ]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const root = document.documentElement;
+    let frameId: number | null = null;
+
+    function updateViewportMetrics() {
+      const height = viewport?.height ?? window.innerHeight;
+      const offsetTop = viewport?.offsetTop ?? 0;
+
+      root.style.setProperty(
+        "--mobile-viewport-height",
+        `${Math.round(height)}px`,
+      );
+      root.style.setProperty(
+        "--mobile-viewport-offset-top",
+        `${Math.round(offsetTop)}px`,
+      );
+    }
+
+    function scheduleViewportUpdate() {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+      frameId = window.requestAnimationFrame(() => {
+        frameId = null;
+        updateViewportMetrics();
+      });
+    }
+
+    updateViewportMetrics();
+    viewport?.addEventListener("resize", scheduleViewportUpdate);
+    viewport?.addEventListener("scroll", scheduleViewportUpdate, {
+      passive: true,
+    });
+    window.addEventListener("resize", scheduleViewportUpdate);
+    window.addEventListener("orientationchange", scheduleViewportUpdate);
+
+    return () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+      viewport?.removeEventListener("resize", scheduleViewportUpdate);
+      viewport?.removeEventListener("scroll", scheduleViewportUpdate);
+      window.removeEventListener("resize", scheduleViewportUpdate);
+      window.removeEventListener("orientationchange", scheduleViewportUpdate);
+      root.style.removeProperty("--mobile-viewport-height");
+      root.style.removeProperty("--mobile-viewport-offset-top");
+    };
+  }, []);
 
   /* =======================================================
   Mobile Sidebar
@@ -519,8 +517,9 @@ export function AppShell({
 
   useEffect(() => {
     function handleAuthUpdated() {
-      refreshAuthState();
+      void refreshAuthState();
     }
+const unsubscribeFromLogout = subscribeToLogout(() => { setCurrentUserId(""); setIsLoggedIn(false); setDisplayName(""); setAuthProvider(""); setConversations([]); router.replace("/"); });
 
     /*
      * 同一個頁面內更新。
@@ -549,6 +548,7 @@ export function AppShell({
         "storage",
         handleAuthUpdated,
       );
+unsubscribeFromLogout();
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -558,84 +558,7 @@ export function AppShell({
   Logout
   ======================================================= */
 
-  function handleLogout() {
-    if (
-      typeof window !==
-      "undefined"
-    ) {
-      /*
-       * 只清除「正式登入身份」。
-       *
-       * 不刪：
-       *
-       * blink_guest_user_id
-       * blink-checkin-user-id
-       *
-       * 所以登出後仍可回到 Guest 模式。
-       */
-
-      window.localStorage
-        .removeItem(
-          USER_ID_KEY,
-        );
-
-      window.localStorage
-        .removeItem(
-          DISPLAY_NAME_KEY,
-        );
-
-      window.localStorage
-        .removeItem(
-          AUTH_PROVIDER_KEY,
-        );
-
-      /*
-       * Google Login 保存的 Email。
-       *
-       * 登出一起清除，
-       * 避免下一個帳號看到前一位的 Email。
-       */
-      window.localStorage
-        .removeItem(
-          EMAIL_KEY,
-        );
-    }
-
-    setIsLoggedIn(
-      false,
-    );
-
-    setDisplayName(
-      "",
-    );
-
-    setAuthProvider(
-      "",
-    );
-
-    setConversationOpen(
-      false,
-    );
-
-    setConversations(
-      [],
-    );
-
-    setConversationContextMenu(
-      null,
-    );
-
-    setMobileSidebarOpen(
-      false,
-    );
-
-    /*
-     * 登出後留在 BLINK AI 首頁。
-     */
-    router.push(
-      "/",
-    );
-  }
+async function handleLogout() {    try {      await logoutCurrentSession();    } catch {      console.error("Logout request failed");      return;    }    setCurrentUserId("");    setIsLoggedIn(false);    setDisplayName("");    setAuthProvider("");    setConversationOpen(false);    setConversations([]);    setConversationContextMenu(null);    setMobileSidebarOpen(false);    router.push("/");  }
 
   /* =======================================================
   Current User ID
@@ -644,7 +567,7 @@ export function AppShell({
   function getCurrentUserId():
     string {
     const identity =
-      getStoredAuthIdentity();
+      ({ userId: currentUserId });
 
     return (
       identity.userId
@@ -656,6 +579,14 @@ export function AppShell({
   ======================================================= */
 
   async function loadConversations() {
+    if (conversationLoadInFlight.current) {
+      return;
+    }
+
+    conversationLoadInFlight.current = true;
+    setConversationError("");
+    setConversationRetryAction(null);
+
     const userId =
       getCurrentUserId();
 
@@ -665,6 +596,7 @@ export function AppShell({
       setConversations(
         [],
       );
+      conversationLoadInFlight.current = false;
 
       return;
     }
@@ -703,14 +635,15 @@ export function AppShell({
         "Load conversations failed:",
         error,
       );
-
-      setConversations(
-        [],
+      setConversationError(
+        "無法載入對話紀錄，請稍後重試。",
       );
+      setConversationRetryAction("load");
     } finally {
       setConversationLoading(
         false,
       );
+      conversationLoadInFlight.current = false;
     }
   }
 
@@ -746,8 +679,51 @@ export function AppShell({
     }
   }
 
+  async function startNewConversation() {
+    if (conversationCreateInFlight.current) {
+      return;
+    }
+
+    const userId = getCurrentUserId();
+
+    if (!userId) {
+      setConversationError("請先登入後再建立新對話。");
+      setConversationRetryAction("create");
+      router.push("/login");
+      return;
+    }
+
+    conversationCreateInFlight.current = true;
+    setCreatingConversation(true);
+    setConversationError("");
+    setConversationRetryAction(null);
+
+    const slowTimer = window.setTimeout(() => {
+      setConversationError("建立新對話需要較長時間，請稍候。");
+    }, 10000);
+
+    try {
+      const conversation = await createConversation(userId);
+
+      setConversationError("");
+      window.dispatchEvent(
+        new Event("blink-conversations-updated"),
+      );
+      openConversation(conversation.conversation_id, true);
+    } catch (error) {
+      console.error("Create conversation failed:", error);
+      setConversationError("無法建立新對話，請稍後重試。");
+      setConversationRetryAction("create");
+    } finally {
+      window.clearTimeout(slowTimer);
+      conversationCreateInFlight.current = false;
+      setCreatingConversation(false);
+    }
+  }
+
   function openConversation(
     conversationId: string,
+    draft = false,
   ) {
     const normalized =
       (
@@ -766,9 +742,9 @@ export function AppShell({
 
     router.push(
       "/chat?conversation_id=" +
-        encodeURIComponent(
-          normalized,
-        ),
+      encodeURIComponent(
+        normalized,
+      ) + (draft ? "&draft=1" : ""),
     );
   }
 
@@ -787,7 +763,7 @@ export function AppShell({
       190;
 
     const menuHeight =
-      58;
+      108;
 
     const triggerRect =
       event.currentTarget
@@ -829,6 +805,46 @@ export function AppShell({
       x,
       y,
     });
+  }
+
+  async function handleRenameConversation() {
+    const selected = conversationContextMenu;
+    if (!selected) return;
+
+    setConversationContextMenu(null);
+    const value = window.prompt(
+      "重新命名對話（最多 80 字）",
+      selected.conversationTitle,
+    );
+    if (value === null) return;
+
+    const title = value.trim().replace(/\s+/g, " ");
+    if (!title || Array.from(title).length > 80) {
+      setConversationError("標題請輸入 1～80 個字。");
+      return;
+    }
+
+    const userId = getCurrentUserId();
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    try {
+      const updated = await renameConversation(
+        userId,
+        selected.conversationId,
+        title,
+      );
+      setConversations(current => current.map(item =>
+        item.conversation_id === selected.conversationId
+          ? updated
+          : item,
+      ));
+      setConversationError("");
+    } catch {
+      setConversationError("重新命名失敗，原標題已保留，請再試一次。");
+    }
   }
 
   async function handleDeleteConversation() {
@@ -916,14 +932,9 @@ export function AppShell({
                 userId,
               );
 
-            setConversations([
-              newConversation,
-            ]);
+            setConversations([]);
 
-            openConversation(
-              newConversation
-                .conversation_id,
-            );
+            openConversation(newConversation.conversation_id, true);
 
           } catch (
             createError
@@ -1068,6 +1079,23 @@ export function AppShell({
   ======================================================= */
 
   useEffect(() => {
+    function handleActiveConversation(event: Event) {
+      setActiveConversationId(
+        (event as CustomEvent<string>).detail || "default",
+      );
+    }
+
+    window.addEventListener(
+      "blink-active-conversation",
+      handleActiveConversation,
+    );
+    return () => window.removeEventListener(
+      "blink-active-conversation",
+      handleActiveConversation,
+    );
+  }, []);
+
+  useEffect(() => {
     function handleUpdated() {
       if (
         conversationOpen
@@ -1105,13 +1133,16 @@ export function AppShell({
   Login Pages
   ======================================================= */
 
-  const isLoginPage =
+    const isAdminPage = pathname.startsWith("/admin");
+
+const isLoginPage =
     pathname.startsWith(
       "/login",
     );
 
   if (
-    isLoginPage
+          isLoginPage ||
+      isAdminPage
   ) {
     return (
       <>
@@ -1428,6 +1459,36 @@ export function AppShell({
               id="conversation-sidebar"
               className="conversation-inline-panel"
             >
+
+              <button
+                type="button"
+                className="conversation-new-button"
+                onClick={() => void startNewConversation()}
+                disabled={creatingConversation}
+                aria-busy={creatingConversation}
+              >
+                ＋ 新對話
+              </button>
+
+              {conversationError && (
+                <div className="conversation-action-error" role="alert">
+                  <span>{conversationError}</span>
+                  {conversationRetryAction && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (conversationRetryAction === "create") {
+                          void startNewConversation();
+                        } else {
+                          void loadConversations();
+                        }
+                      }}
+                    >
+                      重試
+                    </button>
+                  )}
+                </div>
+              )}
         
               <div
                 className="conversation-list"
@@ -1457,6 +1518,7 @@ export function AppShell({
                     ) => {
         
                       const active =
+                        isChatPage &&
                         conversation
                           .conversation_id ===
                         activeConversationId;
@@ -1494,6 +1556,7 @@ export function AppShell({
                           <button
                             type="button"
                             className="conversation-item-open"
+                            aria-current={active ? "page" : undefined}
                             onClick={() =>
                               openConversation(
                                 conversation
@@ -1503,6 +1566,13 @@ export function AppShell({
                           >
                             <span className="conversation-item-title">
                               {conversationTitle}
+                            </span>
+                            <span className="conversation-item-meta">
+                              <time dateTime={conversation.updated_at || conversation.created_at}>
+                                {formatConversationTime(
+                                  conversation.updated_at || conversation.created_at,
+                                )}
+                              </time>
                             </span>
                           </button>
 
@@ -1568,6 +1638,23 @@ export function AppShell({
                 event.preventDefault()
               }
             >
+
+              <button
+                type="button"
+                role="menuitem"
+                className="conversation-context-rename"
+                onClick={() => void handleRenameConversation()}
+              >
+                <svg
+                  className="conversation-context-rename-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" />
+                  <path d="m13.5 6.5 4 4" />
+                </svg>
+                <span>重新命名</span>
+              </button>
 
               <button
                 type="button"

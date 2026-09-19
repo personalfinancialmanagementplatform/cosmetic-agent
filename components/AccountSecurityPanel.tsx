@@ -32,6 +32,10 @@ function providerLabel(provider: AuthProvider): string {
   return provider === "google" ? "Google" : "LINE";
 }
 
+const LINK_ERROR_MESSAGES: Record<string, string> = {
+  oauth_link_failed: "帳號綁定失敗，請稍後再試。",
+};
+
 export function AccountSecurityPanel() {
   const [account, setAccount] = useState<AccountSecurityState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +85,17 @@ export function AccountSecurityPanel() {
     if (linked === "google" || linked === "line") {
       setNotice(`${providerLabel(linked)} 綁定完成。`);
     } else if (linkError) {
-      setError(linkError);
+      setError(LINK_ERROR_MESSAGES[linkError] ?? "帳號綁定失敗，請稍後再試。");
+    }
+    if (linked || linkError) {
+      params.delete("linked");
+      params.delete("link_error");
+      const search = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`,
+      );
     }
   }, []);
 

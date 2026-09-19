@@ -9,24 +9,9 @@ import {
   useRouter,
 } from "next/navigation";
 
-import {
-  writeLocal,
-} from "@/lib/storage";
 import { API_ORIGIN } from "@/lib/api-origin";
 
 
-/* =========================================================
-   Storage Keys
-========================================================= */
-
-const USER_ID_KEY =
-  "blink_user_id";
-
-const DISPLAY_NAME_KEY =
-  "blink_display_name";
-
-const AUTH_PROVIDER_KEY =
-  "blink_auth_provider";
 
 
 /* =========================================================
@@ -75,14 +60,6 @@ function LineLoginSuccessContent() {
         }
         if (cancelled) return;
 
-        writeLocal(USER_ID_KEY, userId);
-        writeLocal(
-          DISPLAY_NAME_KEY,
-          account.display_name?.trim() ||
-            account.username?.trim() ||
-            "LINE user",
-        );
-        writeLocal(AUTH_PROVIDER_KEY, "line");
         window.dispatchEvent(
           new Event("blink-auth-updated"),
         );

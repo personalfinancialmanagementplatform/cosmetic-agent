@@ -5,9 +5,9 @@ const API_BASE = serverMemberAuthOrigin();
 
 async function proxyMemberAuth(
   request: NextRequest,
-  context: { params: { path: string[] } },
+context: { params: Promise<{ path: string[] }> },
 ) {
-  const path = context.params.path.join("/");
+const { path: pathParts } = await context.params; const path = pathParts.join("/");
   const target = new URL(`${API_BASE}/api/auth/${path}`);
   target.search = request.nextUrl.search;
 

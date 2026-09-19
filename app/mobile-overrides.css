@@ -554,4 +554,169 @@ input[type="date"]
     font-size:
       9px;
   }
+
+/* ================================================================
+   iOS Safari viewport, sidebar scrolling and focus zoom
+   ================================================================ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (max-width: 790px) {
+  :root {
+    --mobile-viewport-height: 100vh;
+    --mobile-viewport-offset-top: 0px;
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --mobile-viewport-height: 100dvh;
+    }
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: var(--mobile-viewport-height);
+  }
+
+  .app-shell {
+    width: 100% !important;
+    min-height: var(--mobile-viewport-height) !important;
+    padding-top: calc(64px + env(safe-area-inset-top)) !important;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  .mobile-app-bar {
+    left: 0;
+    right: 0;
+    width: auto !important;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+
+  .mobile-sidebar-backdrop {
+    inset: var(--mobile-viewport-offset-top) 0 auto !important;
+    width: 100vw !important;
+    height: var(--mobile-viewport-height) !important;
+  }
+
+  .sidebar {
+    position: fixed !important;
+    inset: var(--mobile-viewport-offset-top) auto auto 0 !important;
+    width: min(344px, calc(100vw - 24px)) !important;
+    height: var(--mobile-viewport-height) !important;
+    max-height: var(--mobile-viewport-height) !important;
+    box-sizing: border-box;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+    padding-left: calc(20px + env(safe-area-inset-left)) !important;
+    padding-right: calc(20px + env(safe-area-inset-right)) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar > * {
+    flex-shrink: 0;
+  }
+
+  .sidebar-chat-section,
+  .conversation-inline-panel,
+  .conversation-inline-panel .conversation-list {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .sidebar-footer {
+    margin-top: 12px;
+  }
+
+  .main-content {
+    width: 100%;
+    height: auto !important;
+    min-height: calc(
+      var(--mobile-viewport-height) - 64px - env(safe-area-inset-top)
+    ) !important;
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height: calc(
+      var(--mobile-viewport-height) - 64px - env(safe-area-inset-top)
+    ) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .chat-main-content .retro-chat-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .chat-main-content .chat-message-area {
+    min-height: 0;
+    overflow-y: auto;
+     -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-main-content .chat-input-form {
+    flex-shrink: 0;
+    padding-bottom: max(15px, env(safe-area-inset-bottom));
+  }
+
+  input:not([type]),
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  .account-password-modal-backdrop {
+    inset: var(--mobile-viewport-offset-top) 0 auto !important;
+    width: 100vw;
+    height: var(--mobile-viewport-height);
+    box-sizing: border-box;
+    align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px
+      max(16px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .account-password-modal {
+    min-height: 0;
+    max-height: cals(var(--mobile-viewport-height) - 32px) !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 790px) and (orientation: landscape) {
+  .sidebar {
+    width: min(380px, 82vw) !important;
+  }
+}
 }

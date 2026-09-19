@@ -34,10 +34,9 @@ import type {
 } from "@/types";
 
 import {
-  readLocal,
   readSession,
-  writeLocal,
 } from "@/lib/storage";
+import { resolveCurrentUserId } from "@/lib/auth-client";
 
 import CustomerQuiz from "@/components/CustomerQuiz";
 
@@ -45,12 +44,6 @@ import CustomerQuiz from "@/components/CustomerQuiz";
 /* =========================================================
    User ID
 ========================================================= */
-
-const LOGIN_USER_ID_KEY =
-  "blink_user_id";
-
-const GUEST_USER_ID_KEY =
-  "blink_guest_user_id";
 
 
 const CHAT_PENDING_KEY_PREFIX =
@@ -60,6 +53,8 @@ const CHAT_PENDING_TTL_MS =
 
 type PendingChatRequest = {
   message: string;
+  displayMessage?: string;
+  clientMessageId?: string;
   startedAt: number;
 };
 
@@ -100,6 +95,14 @@ function readPendingChatRequest(
 
     return {
       message: parsed.message,
+      displayMessage:
+        typeof parsed.displayMessage === "string"
+          ? parsed.displayMessage
+          : undefined,
+      clientMessageId:
+        typeof parsed.clientMessageId === "string"
+          ? parsed.clientMessageId
+          : undefined,
       startedAt: parsed.startedAt,
     };
   } catch {
@@ -111,12 +114,16 @@ function readPendingChatRequest(
 function writePendingChatRequest(
   key: string,
   message: string,
+  displayMessage?: string,
+  clientMessageId?: string,
 ): void {
   if (typeof window === "undefined") return;
   window.sessionStorage.setItem(
     key,
     JSON.stringify({
       message,
+      displayMessage,
+      clientMessageId,
       startedAt: Date.now(),
     } satisfies PendingChatRequest),
   );
@@ -129,150 +136,6 @@ function clearPendingChatRequest(
   window.sessionStorage.removeItem(key);
 }
 
-function readStoredUserId(
-  key: string,
-): string {
-  const storedValue =
-    readLocal<string>(
-      key,
-      "",
-    );
-
-
-  if (
-    typeof storedValue ===
-      "string" &&
-    storedValue.trim()
-  ) {
-    return storedValue.trim();
-  }
-
-
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return "";
-  }
-
-
-  const legacyValue =
-    window.localStorage
-      .getItem(
-        key,
-      )
-      ?.trim() ??
-    "";
-
-
-  if (
-    !legacyValue
-  ) {
-    return "";
-  }
-
-
-  try {
-    const parsed =
-      JSON.parse(
-        legacyValue,
-      );
-
-
-    return typeof parsed ===
-      "string"
-      ? parsed.trim()
-      : "";
-  } catch {
-    return legacyValue;
-  }
-}
-
-
-function getOrCreateChatUserId():
-  string {
-  const loggedInUserId =
-    readStoredUserId(
-      LOGIN_USER_ID_KEY,
-    );
-
-
-  if (
-    loggedInUserId
-  ) {
-    writeLocal(
-      LOGIN_USER_ID_KEY,
-      loggedInUserId,
-    );
-
-
-    return loggedInUserId;
-  }
-
-
-  const savedGuestUserId =
-    readStoredUserId(
-      GUEST_USER_ID_KEY,
-    );
-
-
-  if (
-    savedGuestUserId
-  ) {
-    writeLocal(
-      GUEST_USER_ID_KEY,
-      savedGuestUserId,
-    );
-
-
-    return savedGuestUserId;
-  }
-
-
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return "";
-  }
-
-
-  const randomPart =
-    typeof window.crypto
-      .randomUUID ===
-      "function"
-      ? window.crypto
-          .randomUUID()
-      : [
-          Date.now()
-            .toString(
-              36,
-            ),
-
-          Math.random()
-            .toString(
-              36,
-            )
-            .slice(
-              2,
-            ),
-        ].join(
-          "-",
-        );
-
-
-  const guestUserId =
-    `guest_${randomPart}`;
-
-
-  writeLocal(
-    GUEST_USER_ID_KEY,
-    guestUserId,
-  );
-
-
-  return guestUserId;
-}
 
 
 /* =========================================================
@@ -281,12 +144,16 @@ function getOrCreateChatUserId():
 
 interface ChatMessage {
   id: string;
+  created_at?: string;
 
   role:
     | "assistant"
     | "user";
 
   content: string;
+
+  /* Friendly label shown for a backend quick-reply value. */
+  requestContent?: string;
 
   quickReplies?: QuickReply[];
 
@@ -298,7 +165,7 @@ interface ChatMessage {
    Internal Commands
 
    這些值是前後端控制流程使用的指令，不是真正的使用者訊息。
-   不顯示成對話泡泡，也不寫入 localStorage。
+   不顯示成對話泡泡，也不寫入 sessionStorage。
 ========================================================= */
 
 const INTERNAL_USER_MESSAGES =
@@ -325,48 +192,129 @@ function isVisibleChatMessage(
 function dedupeConsecutiveMessages(
   messages: ChatMessage[],
 ): ChatMessage[] {
+  const seenMessageIds =
+    new Set<string>();
   let skinRecordEntrySeen =
     false;
 
-  return messages.filter(
-    (
-      message,
-      index,
-      allMessages,
-    ) => {
+  return messages.reduce<ChatMessage[]>(
+    (result, originalMessage, index) => {
+      const providedId =
+        typeof originalMessage.id === "string"
+          ? originalMessage.id.trim()
+          : "";
+      const messageId =
+        providedId ||
+        [
+          "history",
+          originalMessage.role,
+          index,
+        ].join("-");
+      const message = {
+        ...originalMessage,
+        id: messageId,
+      };
+
+      if (seenMessageIds.has(messageId)) {
+        return result;
+      }
+
       if (
         message.role ===
           "assistant" &&
         message.content.trim() ===
           SKIN_RECORD_ENTRY_PROMPT
       ) {
-        if (
-          skinRecordEntrySeen
-        ) {
-          return false;
+        if (skinRecordEntrySeen) {
+          return result;
         }
 
-        skinRecordEntrySeen =
-          true;
+        skinRecordEntrySeen = true;
       }
 
-      if (index === 0) {
-        return true;
-      }
-
-      const previous =
-        allMessages[index - 1];
-
-      return !(
-        previous.role ===
-          message.role &&
-        previous.content.trim() ===
-          message.content.trim()
-      );
+      seenMessageIds.add(messageId);
+      result.push(message);
+      return result;
     },
+    [],
   );
 }
 
+
+function mergeServerHistoryWithCachedPresentation(
+  serverHistory: ChatMessage[],
+  cachedHistory: ChatMessage[],
+): ChatMessage[] {
+  const usedCachedIndexes =
+    new Set<number>();
+
+  return serverHistory.map(
+    (serverMessage) => {
+      const cachedIndex =
+        cachedHistory.findIndex(
+          (cachedMessage, index) => {
+            if (
+              usedCachedIndexes.has(index) ||
+              cachedMessage.role !==
+                serverMessage.role
+            ) {
+              return false;
+            }
+
+            if (
+              cachedMessage.id ===
+              serverMessage.id
+            ) {
+              return true;
+            }
+
+            const cachedCanonicalContent =
+              cachedMessage.role === "user"
+                ? (
+                    cachedMessage.requestContent ??
+                    cachedMessage.content
+                  )
+                : cachedMessage.content;
+
+            return (
+              cachedCanonicalContent.trim() ===
+              serverMessage.content.trim()
+            );
+          },
+        );
+
+      if (cachedIndex < 0) {
+        return serverMessage;
+      }
+
+      usedCachedIndexes.add(cachedIndex);
+      const cachedMessage =
+        cachedHistory[cachedIndex];
+      const canRestoreUserLabel =
+        serverMessage.role === "user" &&
+        cachedMessage.requestContent?.trim() ===
+          serverMessage.content.trim();
+
+      return {
+        ...serverMessage,
+        created_at: serverMessage.created_at || cachedMessage.created_at,
+        content: canRestoreUserLabel
+          ? cachedMessage.content
+          : serverMessage.content,
+        requestContent:
+          cachedMessage.requestContent,
+        quickReplies:
+          serverMessage.quickReplies !== undefined
+            ? serverMessage.quickReplies
+            : cachedMessage.quickReplies,
+        cards:
+          serverMessage.cards !== undefined
+            ? serverMessage.cards
+            : cachedMessage.cards,
+      };
+    },
+  );
+}
 
 /* =========================================================
    Local Storage
@@ -374,6 +322,7 @@ function dedupeConsecutiveMessages(
 
 const CHAT_HISTORY_KEY =
   "blink_chat_history";
+type CachedChatHistory = { version: 1; expiresAt: number; messages: ChatMessage[]; }; const CHAT_HISTORY_TTL_MS = 30 * 60 * 1000;
 
 const CHAT_ASSISTANT_ROUTE_KEY =
   "blink_chat_assistant_route";
@@ -459,7 +408,7 @@ function getStoredAssistantRoute(
   }
 
   return (
-    localStorage.getItem(
+    sessionStorage.getItem(
       getAssistantRouteStorageKey(
         userId,
         conversationId,
@@ -482,7 +431,7 @@ function saveAssistantRoute(
     return;
   }
 
-  localStorage.setItem(
+  sessionStorage.setItem(
     getAssistantRouteStorageKey(
       userId,
       conversationId,
@@ -569,6 +518,17 @@ function ChatPageContent() {
   const conversationId = newConversationRequested
     ? ""
     : (searchParams.get("conversation_id") || "default").trim() || "default";
+
+  const isDraftConversation =
+    searchParams.get("draft") === "1";
+
+  useEffect(() => {
+    draftCommittedRef.current = !isDraftConversation;
+  }, [conversationId, isDraftConversation]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("blink-active-conversation", { detail: conversationId }));
+  }, [conversationId]);
 
 
   /* =======================================================
@@ -717,7 +677,7 @@ function ChatPageContent() {
    *
    * 避免切換對話瞬間，
    * 把上一個對話的 messages
-   * 寫入新的 localStorage key。
+   * 寫入新的 sessionStorage key。
    */
 
   const [
@@ -745,6 +705,11 @@ function ChatPageContent() {
     useState(
       false,
     );
+
+  const [
+    newConversationError,
+    setNewConversationError,
+  ] = useState("");
 
 
   const [
@@ -812,12 +777,7 @@ function ChatPageContent() {
      blink_guest_user_id
   ======================================================= */
 
-  const userId =
-    useMemo(
-      () =>
-        getOrCreateChatUserId(),
-      [],
-    );
+const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = false; void resolveCurrentUserId().then((resolvedUserId) => { if (!cancelled) setUserId(resolvedUserId); }).catch(() => console.error("Unable to resolve chat identity")); return () => { cancelled = true; }; }, []);
 
 
   const chatHistoryKey =
@@ -842,10 +802,14 @@ function ChatPageContent() {
 
   function beginChatRequest(
     message: string,
+    displayMessage?: string,
+    clientMessageId?: string,
   ): void {
     writePendingChatRequest(
       pendingChatKey,
       message,
+      displayMessage,
+      clientMessageId,
     );
     setIsLoading(true);
   }
@@ -859,6 +823,8 @@ function ChatPageContent() {
 
   const autoSent = useRef(false);
   const newConversationStarted = useRef(false);
+  const newConversationInFlight = useRef(false);
+  const draftCommittedRef = useRef(false);
   const messageAreaRef = useRef<HTMLDivElement | null>(null);
 
 
@@ -874,7 +840,7 @@ function ChatPageContent() {
      GetZep：
      主要來源
 
-     localStorage：
+     sessionStorage：
      備援來源
   ======================================================= */
 
@@ -894,7 +860,7 @@ function ChatPageContent() {
         const params = new URLSearchParams(searchParams.toString());
         params.delete("new");
         params.set("conversation_id", conversation.conversation_id);
-        window.dispatchEvent(new Event("blink-conversations-updated"));
+        params.set("draft", "1");
         router.replace("/chat?" + params.toString());
       })
       .catch((error) => {
@@ -956,7 +922,7 @@ function ChatPageContent() {
 
     async function loadHistory() {
       if (
-        !userId || !conversationId
+        !userId || !conversationId || isDraftConversation
       ) {
         setLoadedConversationId(
           conversationId,
@@ -970,98 +936,65 @@ function ChatPageContent() {
       }
 
 
+      let cachedHistory:
+        ChatMessage[] = [];
+
+
+      try {
+        const saved =
+          sessionStorage.getItem(
+            chatHistoryKey,
+          );
+const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (parsed && parsed.version === 1 && Number.isFinite(parsed.expiresAt) && parsed.expiresAt > Date.now() && Array.isArray(parsed.messages)) { cachedHistory = dedupeConsecutiveMessages(parsed.messages.filter((message) => message.id !== "loading-indicator" && isVisibleChatMessage(message))); } else if (saved) { window.sessionStorage.removeItem(chatHistoryKey); }
+      } catch (error) {
+        console.error(
+          "Load local chat history failed:",
+          error,
+        );
+      }
+
+
       let restored:
         ChatMessage[] = [];
 
 
       try {
         const remote =
-          await getChatHistory(
-            userId,
-            conversationId,
-          );
-
-
-        restored =
           dedupeConsecutiveMessages(
-            remote.filter(
             (
-              message,
-            ) =>
-              (
-                message.role ===
-                  "user" ||
-                message.role ===
-                  "assistant"
-              ) &&
-              isVisibleChatMessage(
-                message,
-              ),
+              await getChatHistory(
+                userId,
+                conversationId,
+              )
+            ).filter(
+              (message) =>
+                (
+                  message.role === "user" ||
+                  message.role === "assistant"
+                ) &&
+                isVisibleChatMessage(message),
             ),
           );
-      } catch (
-        error
-      ) {
+
+        /*
+         * The server owns content, order and identity.
+         * Local data may only restore presentation fields
+         * that the history endpoint does not persist yet.
+         */
+        restored =
+          mergeServerHistoryWithCachedPresentation(
+            remote,
+            cachedHistory,
+          );
+      } catch (error) {
         console.error(
           "Load GetZep history failed:",
           error,
         );
+
+        /* Offline/network fallback only. */
+        restored = cachedHistory;
       }
-
-
-      /*
-       * 如果 GetZep 沒有資料，
-       * 再使用 localStorage。
-       */
-
-      if (
-        restored.length ===
-        0
-      ) {
-        try {
-          const saved =
-            localStorage.getItem(
-              chatHistoryKey,
-            );
-
-
-          const parsed =
-            saved
-              ? JSON.parse(
-                  saved,
-                ) as ChatMessage[]
-              : [];
-
-
-          if (
-            Array.isArray(
-              parsed,
-            )
-          ) {
-            restored =
-              dedupeConsecutiveMessages(
-                parsed.filter(
-                (
-                  message,
-                ) =>
-                  message.id !==
-                    "loading-indicator" &&
-                  isVisibleChatMessage(
-                    message,
-                  ),
-                ),
-              );
-          }
-        } catch (
-          error
-        ) {
-          console.error(
-            "Load local chat history failed:",
-            error,
-          );
-        }
-      }
-
 
       if (
         !cancelled
@@ -1123,6 +1056,7 @@ function ChatPageContent() {
     conversationId,
     initialGreeting,
     requestedFlow,
+    isDraftConversation,
   ]);
 
   useEffect(() => {
@@ -1138,24 +1072,54 @@ function ChatPageContent() {
       if (cancelled) return;
       setIsLoading(true);
       setMessages((current) => {
+        const next = [...current];
+        const hasPendingUser =
+          next.some(
+            (message) =>
+              message.role === "user" &&
+              (
+                (
+                  pending.clientMessageId &&
+                  message.id ===
+                    pending.clientMessageId
+                ) ||
+                (
+                  message.requestContent ??
+                  message.content
+                ).trim() ===
+                  pending.message.trim()
+              ),
+          );
+
         if (
-          current.some(
+          pending.displayMessage &&
+          !hasPendingUser
+        ) {
+          next.push({
+            id:
+              pending.clientMessageId ||
+              `pending-user-${pending.startedAt}`,
+            role: "user",
+            content: pending.displayMessage,
+            requestContent: pending.message,
+          });
+        }
+
+        if (
+          !next.some(
             (message) =>
               message.id ===
               "loading-indicator",
           )
         ) {
-          return current;
-        }
-
-        return [
-          ...current,
-          {
+          next.push({
             id: "loading-indicator",
             role: "assistant",
             content: loadingMessage,
-          },
-        ];
+          });
+        }
+
+        return next;
       });
     };
 
@@ -1233,7 +1197,12 @@ function ChatPageContent() {
           }
 
           clearPendingChatRequest(pendingChatKey);
-          setMessages(remote);
+          setMessages((current) =>
+            mergeServerHistoryWithCachedPresentation(
+              remote,
+              current,
+            ),
+          );
           setLoadedConversationId(conversationId);
           setHistoryLoaded(true);
           setIsLoading(false);
@@ -1308,7 +1277,7 @@ function ChatPageContent() {
      Save Chat History
 
      messages 每次改變，
-     自動保存到 localStorage。
+     自動保存到 sessionStorage。
   ======================================================= */
 
   useEffect(() => {
@@ -1344,12 +1313,10 @@ function ChatPageContent() {
         );
 
 
-      localStorage.setItem(
+      sessionStorage.setItem(
         chatHistoryKey,
-        JSON.stringify(
-          messagesToSave,
-        ),
-      );
+JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messages: messagesToSave } satisfies CachedChatHistory),
+);
     } catch (
       error
     ) {
@@ -1380,51 +1347,48 @@ function ChatPageContent() {
     text: string,
     showUserMessage = true,
   ) {
+    const clientMessageId =
+      showUserMessage
+        ? crypto.randomUUID()
+        : undefined;
+
     setMessages(
-      (
-        current,
-      ) => {
+      (current) => {
         const next = showUserMessage
           ? [...current]
           : current.filter(
-              (message) => message.id !== "initial-greeting",
+              (message) =>
+                message.id !==
+                "initial-greeting",
             );
 
-
-        if (
-          showUserMessage
-        ) {
+        if (showUserMessage) {
           next.push({
-            id:
-              crypto.randomUUID(),
-
-            role:
-              "user",
-
-            content:
-              text,
+            id: clientMessageId!,
+            role: "user",
+            content: text,
+            requestContent: text,
+            created_at: new Date().toISOString(),
           });
         }
 
-
         next.push({
-          id:
-            "loading-indicator",
-
-          role:
-            "assistant",
-
-          content:
-            loadingMessage,
+          id: "loading-indicator",
+          role: "assistant",
+          content: loadingMessage,
         });
-
 
         return next;
       },
     );
 
-
-    beginChatRequest(text);
+    beginChatRequest(
+      text,
+      showUserMessage
+        ? text
+        : undefined,
+      clientMessageId,
+    );
 
 
     try {
@@ -1441,6 +1405,15 @@ function ChatPageContent() {
             requestedFlow ??
             undefined,
         });
+
+      if (isDraftConversation && !draftCommittedRef.current) {
+        draftCommittedRef.current = true;
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("draft");
+        params.delete("new");
+        window.history.replaceState(null, "", "/chat?" + params.toString());
+        window.dispatchEvent(new Event("blink-conversations-updated"));
+      }
 
 
       setActiveAssistantRoute(
@@ -1475,6 +1448,8 @@ function ChatPageContent() {
 
             content:
               res.reply,
+
+            created_at: new Date().toISOString(),
 
             quickReplies:
               res.cards?.length
@@ -1535,8 +1510,14 @@ function ChatPageContent() {
 
   async function sendQuickReply(
     value: string,
+    displayMessage: string,
+    clientMessageId: string,
   ) {
-    beginChatRequest(value);
+    beginChatRequest(
+      value,
+      displayMessage,
+      clientMessageId,
+    );
 
 
     try {
@@ -1553,6 +1534,15 @@ function ChatPageContent() {
             requestedFlow ??
             undefined,
         });
+
+      if (isDraftConversation && !draftCommittedRef.current) {
+        draftCommittedRef.current = true;
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("draft");
+        params.delete("new");
+        window.history.replaceState(null, "", "/chat?" + params.toString());
+        window.dispatchEvent(new Event("blink-conversations-updated"));
+      }
 
 
       setActiveAssistantRoute(
@@ -1587,6 +1577,8 @@ function ChatPageContent() {
 
             content:
               res.reply,
+
+            created_at: new Date().toISOString(),
 
             quickReplies:
               res.cards?.length
@@ -1671,39 +1663,31 @@ function ChatPageContent() {
     }
 
 
+    const clientMessageId =
+      crypto.randomUUID();
+
     setMessages(
-      (
-        current,
-      ) => [
+      (current) => [
         ...current,
-
         {
-          id:
-            crypto.randomUUID(),
-
-          role:
-            "user",
-
-          content:
-            label,
+          id: clientMessageId,
+          role: "user",
+          content: label,
+          requestContent: value,
+          created_at: new Date().toISOString(),
         },
-
         {
-          id:
-            "loading-indicator",
-
-          role:
-            "assistant",
-
-          content:
-            loadingMessage,
+          id: "loading-indicator",
+          role: "assistant",
+          content: loadingMessage,
         },
       ],
     );
 
-
     void sendQuickReply(
       value,
+      label,
+      clientMessageId,
     );
   }
 
@@ -1803,7 +1787,7 @@ function ChatPageContent() {
      只有按「結束對話」才會：
 
      1. 清除後端 session
-     2. 清除 localStorage 對話
+     2. 清除 sessionStorage 對話
      3. 清除畫面 messages
      4. 關閉 Quiz
   ======================================================= */
@@ -1811,12 +1795,15 @@ function ChatPageContent() {
   async function handleEndChat() {
     if (
       !userId ||
-      isLoading
+      isLoading ||
+      newConversationInFlight.current
     ) {
       return;
     }
 
 
+    newConversationInFlight.current = true;
+    setNewConversationError("");
     setIsLoading(
       true,
     );
@@ -1888,6 +1875,7 @@ function ChatPageContent() {
       );
 
     } finally {
+      newConversationInFlight.current = false;
       setIsLoading(
         false,
       );
@@ -2258,12 +2246,17 @@ function ChatPageContent() {
           <button
             type="button"
             className="end-chat-button"
+            disabled={isLoading}
+            aria-busy={isLoading}
             onClick={() =>
               void handleEndChat()
             }
           >
             ＋ 新對話
           </button>
+          {newConversationError && (
+            <p className="chat-navigation-error" role="alert">{newConversationError}</p>
+          )}
 
         </header>
 
@@ -2331,6 +2324,15 @@ function ChatPageContent() {
                     message.content
                   )}
 
+
+                  {message.created_at && !Number.isNaN(Date.parse(message.created_at)) && (
+                    <time className="chat-message-time" dateTime={message.created_at}>
+                      {new Date(message.created_at).toLocaleString("zh-TW", {
+                        month: "2-digit", day: "2-digit",
+                        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+                      })}
+                    </time>
+                  )}
 
                   {/* =========================
                       Tracking Cards
@@ -2535,41 +2537,35 @@ function ChatPageContent() {
                             );
 
 
+                          const clientMessageId =
+                            crypto.randomUUID();
+                          const displayMessage =
+                            `嚴重程度 ${percentage}%`;
+                          const requestContent =
+                            String(severity);
+
                           setMessages(
-                            (
-                              current,
-                            ) => [
+                            (current) => [
                               ...current,
-
                               {
-                                id:
-                                  crypto.randomUUID(),
-
-                                role:
-                                  "user",
-
-                                content:
-                                  `嚴重程度 ${percentage}%`,
+                                id: clientMessageId,
+                                role: "user",
+                                content: displayMessage,
+                                requestContent,
                               },
-
                               {
-                                id:
-                                  "loading-indicator",
-
-                                role:
-                                  "assistant",
-
+                                id: "loading-indicator",
+                                role: "assistant",
                                 content:
                                   "BLINK AI 思考中…",
                               },
                             ],
                           );
 
-
                           void sendQuickReply(
-                            String(
-                              severity,
-                            ),
+                            requestContent,
+                            displayMessage,
+                            clientMessageId,
                           );
                         }}
                       />

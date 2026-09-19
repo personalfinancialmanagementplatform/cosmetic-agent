@@ -46,7 +46,7 @@ export type PublicPasswordRecoveryConfirmResult = {
 async function readError(response: Response): Promise<string> {
   try {
     const data = (await response.json()) as { detail?: string };
-    return data.detail || "操作失敗，請稍後再試";
+    return "操作失敗，請稍後再試";
   } catch {
     return "操作失敗，請稍後再試";
   }

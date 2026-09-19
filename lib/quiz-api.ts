@@ -125,7 +125,7 @@ async function getErrorMessage(
       typeof body?.detail ===
       "string"
     ) {
-      return body.detail;
+      return fallback;
     }
   } catch {
     // ignore

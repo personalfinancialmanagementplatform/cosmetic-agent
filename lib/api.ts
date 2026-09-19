@@ -129,7 +129,7 @@ export async function getQuizQuestions(): Promise<
 
   if (!response.ok) {
     const text =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       text ||
@@ -233,7 +233,7 @@ export async function submitQuiz(
 
   if (!response.ok) {
     const text =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       text ||
@@ -275,7 +275,7 @@ export async function getLatestQuizResult(
 
   if (!response.ok) {
     const text =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       text ||
@@ -298,7 +298,14 @@ export async function getLatestQuizResult(
 /* =========================================================
    Root Agent Chat + Profile/Checkin/SkinRecord（與 quiz 並存）
 ========================================================= */
-import type { RootAgentResponse, RootRoute, ProfileForm, SkinRecordPayload } from "@/types";
+import type {
+  ChatCard,
+  ProfileForm,
+  QuickReply,
+  RootAgentResponse,
+  RootRoute,
+  SkinRecordPayload,
+} from "@/types";
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
@@ -311,9 +318,13 @@ export function classifyLocally(message: string): RootRoute {
 }
 
 export type ChatHistoryMessage = {
+  created_at?: string;
   id: string;
   role: "user" | "assistant";
   content: string;
+  quick_replies?: QuickReply[];
+  quickReplies?: QuickReply[];
+  cards?: ChatCard[];
 };
 
 
@@ -358,7 +369,7 @@ export async function listConversations(
 
   if (!response.ok) {
     const body =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       body
@@ -391,88 +402,27 @@ export async function listConversations(
 ========================================================= */
 
 export async function createConversation(
-  userId: string,
+  _userId: string,
 ): Promise<ConversationSummary> {
-  if (USE_MOCK) {
-    const conversationId =
-      typeof crypto !==
-        "undefined"
-        && typeof crypto
-          .randomUUID ===
-          "function"
-        ? crypto.randomUUID()
-        : (
-            "mock-"
-            + Date.now()
-          );
+  // A new chat is a local draft; only a successful user send persists it.
+  return { conversation_id: crypto.randomUUID(), title: "新對話" };
+}
 
-    return {
-      conversation_id:
-        conversationId,
-
-      title:
-        "新對話",
-
-      created_at:
-        new Date()
-          .toISOString(),
-
-      updated_at:
-        new Date()
-          .toISOString(),
-    };
-  }
-
-  const response =
-    await apiFetch(
-      `${API_BASE}/api/conversations`,
-      {
-        method:
-          "POST",
-
-        headers: {
-          "Content-Type":
-            "application/json",
-        },
-
-        body:
-          JSON.stringify({
-            user_id:
-              userId,
-          }),
-      },
-    );
-
-  if (!response.ok) {
-    const body =
-      await response.text();
-
-    throw new Error(
-      body
-      || (
-        "Create conversation failed: "
-        + response.status
-      ),
-    );
-  }
-
-  const data =
-    await response.json() as {
-      ok?: boolean;
-      conversation?:
-        ConversationSummary;
-    };
-
-  if (
-    !data.conversation
-    || !data.conversation
-      .conversation_id
-  ) {
-    throw new Error(
-      "後端沒有回傳 conversation_id",
-    );
-  }
-
+export async function renameConversation(
+  userId: string,
+  conversationId: string,
+  title: string,
+): Promise<ConversationSummary> {
+  const response = await apiFetch(
+    `${API_BASE}/api/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: userId, title }),
+    },
+  );
+  if (!response.ok) throw new Error("重新命名失敗，請稍後重試。");
+  const data = await response.json() as { conversation: ConversationSummary };
   return data.conversation;
 }
 
@@ -536,7 +486,7 @@ export async function deleteConversation(
 
   if (!response.ok) {
     const body =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       body
@@ -592,7 +542,7 @@ export async function getChatHistory(
 
   if (!response.ok) {
     const body =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       body
@@ -615,7 +565,14 @@ export async function getChatHistory(
   return Array.isArray(
     data.messages,
   )
-    ? data.messages
+    ? data.messages.map(
+        (message) => ({
+          ...message,
+          quickReplies:
+            message.quickReplies ??
+            message.quick_replies,
+        }),
+      )
     : [];
 }
 
@@ -707,7 +664,7 @@ export async function sendRootMessage(
 
   if (!response.ok) {
     const body =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       body
@@ -725,6 +682,102 @@ export async function sendRootMessage(
   }
 
   return data;
+}
+
+
+export async function sendRootMessageStream(
+  input: {
+    message: string;
+    userId: string;
+    conversationId?: string;
+    flow?: string;
+    token?: string;
+  },
+  onDelta: (text: string) => void,
+): Promise<RootAgentResponse> {
+  const conversationId =
+    (input.conversationId || "default").trim() || "default";
+
+  if (USE_MOCK) {
+    const result = await sendRootMessage(input);
+    onDelta(result.reply || "");
+    return result;
+  }
+
+  const response = await apiFetch(
+    API_BASE + "/api/chat/message/stream",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(input.token
+          ? { Authorization: "Bearer " + input.token }
+          : {}),
+      },
+      body: JSON.stringify({
+        message: input.message,
+        user_id: input.userId,
+        conversation_id: conversationId,
+        flow: input.flow,
+      }),
+    },
+  );
+
+  if (!response.ok || !response.body) {
+    throw new Error(
+      "Streaming chat request failed: " + response.status,
+    );
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalResponse: RootAgentResponse | null = null;
+
+  const consumeEvent = (block: string) => {
+    let eventName = "message";
+    const dataLines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trimStart());
+      }
+    }
+    if (!dataLines.length) return;
+    const payload = JSON.parse(dataLines.join("\n")) as {
+      text?: string;
+      message?: string;
+    } & RootAgentResponse;
+    if (eventName === "delta" && payload.text) {
+      onDelta(payload.text);
+    } else if (eventName === "done") {
+      finalResponse = payload;
+    } else if (eventName === "error") {
+      throw new Error(payload.message || "串流回覆失敗");
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    buffer = buffer.replace(/\r\n/g, "\n");
+    let boundary = buffer.indexOf("\n\n");
+    while (boundary >= 0) {
+      consumeEvent(buffer.slice(0, boundary));
+      buffer = buffer.slice(boundary + 2);
+      boundary = buffer.indexOf("\n\n");
+    }
+    if (done) break;
+  }
+
+  if (!finalResponse) {
+    throw new Error("串流連線已結束，但沒有收到完成事件");
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("blink-conversations-updated"));
+  }
+  return finalResponse;
 }
 
 
@@ -764,7 +817,7 @@ export async function clearSession(
 
   if (!response.ok) {
     const body =
-      await response.text();
+      "Request failed";
 
     throw new Error(
       body
@@ -808,7 +861,7 @@ export async function saveProfile(
     let message = `儲存基本資料失敗 (${response.status})`;
     try {
       const data = (await response.json()) as { detail?: string };
-      message = data.detail || message;
+      message = "Request failed";
     } catch {
       // Keep the status-based message when the response is not JSON.
     }
@@ -835,7 +888,7 @@ export async function getProfile(
     let message = `讀取基本資料失敗 (${response.status})`;
     try {
       const data = (await response.json()) as { detail?: string };
-      message = data.detail || message;
+      message = "Request failed";
     } catch {
       // Keep the status-based message when the response is not JSON.
     }

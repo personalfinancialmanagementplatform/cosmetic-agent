@@ -1,6 +1,7 @@
 import {
-  readLocal,
-} from "@/lib/storage";
+  getCurrentAuthIdentity,
+  getOrCreateGuestUserId,
+} from "@/lib/auth-client";
 import { API_ORIGIN } from "@/lib/api-origin";
 
 
@@ -19,25 +20,6 @@ function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
    User ID Keys
 ========================================================= */
 
-/*
- * 正式登入後的使用者 ID。
- *
- * LINE / Google / 一般帳號
- * 最後都應該統一寫到這個 key。
- */
-const LOGIN_USER_ID_KEY =
-  "blink_user_id";
-
-
-/*
- * 未登入訪客使用。
- *
- * 這個 key 保留原本名稱，
- * 避免舊的 Check-in / Quiz
- * guest identity 突然失效。
- */
-const CHECKIN_USER_ID_KEY =
-  "blink-checkin-user-id";
 
 
 /* =========================================================
@@ -216,136 +198,8 @@ export type DailyContentsResponse = {
 };
 
 
-/* =========================================================
-   Logged-in User
-========================================================= */
 
-/*
- * LoginPage / LINE Login Success
- * 都是透過 writeLocal() 儲存 blink_user_id。
- *
- * 所以這裡也使用 readLocal() 讀取，
- * 避免直接 localStorage.getItem()
- * 拿到 JSON stringify 後的引號。
- */
-
-function getLoggedInUserId():
-string {
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return "";
-  }
-
-
-  const storedUserId =
-    readLocal<string>(
-      LOGIN_USER_ID_KEY,
-      "",
-    );
-
-
-  if (
-    typeof storedUserId !==
-    "string"
-  ) {
-    return "";
-  }
-
-
-  return (
-    storedUserId.trim()
-  );
-}
-
-
-/* =========================================================
-   Guest Check-in User
-========================================================= */
-
-/*
- * 讀取既有的 guest ID。
- *
- * 原本 blink-checkin-user-id
- * 是直接使用：
- *
- * localStorage.setItem(...)
- *
- * 所以這裡繼續相容舊格式。
- */
-
-function getExistingGuestUserId():
-string {
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return "";
-  }
-
-
-  const rawValue =
-    window.localStorage
-      .getItem(
-        CHECKIN_USER_ID_KEY,
-      )
-      ?.trim() ??
-    "";
-
-
-  if (
-    !rawValue
-  ) {
-    return "";
-  }
-
-
-  /*
-   * 正常舊資料會直接是：
-   *
-   * guest-xxxx
-   *
-   * 但如果未來有人用
-   * JSON.stringify 儲存，
-   * 這裡也能相容：
-   *
-   * "guest-xxxx"
-   */
-
-  try {
-    const parsed =
-      JSON.parse(
-        rawValue,
-      );
-
-
-    if (
-      typeof parsed ===
-      "string"
-    ) {
-      return (
-        parsed.trim()
-      );
-    }
-  } catch {
-    /*
-     * 不是 JSON 很正常，
-     * 代表是原本的 raw string。
-     */
-  }
-
-
-  return rawValue;
-}
-
-
-/* =========================================================
-   Create Guest User ID
-========================================================= */
-
-function createGuestUserId():
-string {
+export async function getOrCreateCheckinUserId(): Promise<string> {
   if (
     typeof window ===
     "undefined"
@@ -353,118 +207,9 @@ string {
     return "anonymous";
   }
 
+  const identity = await getCurrentAuthIdentity();
+  return identity?.userId || getOrCreateGuestUserId();
 
-  const randomPart =
-    typeof window.crypto
-      .randomUUID ===
-      "function"
-      ? window.crypto
-          .randomUUID()
-      : [
-          Date.now()
-            .toString(
-              36,
-            ),
-
-          Math.random()
-            .toString(
-              36,
-            )
-            .slice(
-              2,
-            ),
-        ].join(
-          "-",
-        );
-
-
-  const newUserId =
-    `guest-${randomPart}`;
-
-
-  window.localStorage
-    .setItem(
-      CHECKIN_USER_ID_KEY,
-      newUserId,
-    );
-
-
-  return newUserId;
-}
-
-
-/* =========================================================
-   Current User ID
-
-   IMPORTANT
-
-   Check-in
-   CustomerQuiz
-   Profile Quiz
-
-   三者都使用這個函式。
-
-   優先順序：
-
-   1. blink_user_id
-      → LINE / Google / 一般登入
-
-   2. blink-checkin-user-id
-      → 未登入 Guest
-
-   3. 都沒有
-      → 建立新的 Guest ID
-========================================================= */
-
-export function getOrCreateCheckinUserId():
-string {
-  if (
-    typeof window ===
-    "undefined"
-  ) {
-    return "anonymous";
-  }
-
-
-  /* =====================================================
-     1. 已登入
-  ===================================================== */
-
-  const loggedInUserId =
-    getLoggedInUserId();
-
-
-  if (
-    loggedInUserId
-  ) {
-    return loggedInUserId;
-  }
-
-
-  /* =====================================================
-     2. 未登入，但已有 Guest
-  ===================================================== */
-
-  const existingGuestUserId =
-    getExistingGuestUserId();
-
-
-  if (
-    existingGuestUserId
-  ) {
-    return (
-      existingGuestUserId
-    );
-  }
-
-
-  /* =====================================================
-     3. 第一次訪客
-  ===================================================== */
-
-  return (
-    createGuestUserId()
-  );
 }
 
 
@@ -485,7 +230,7 @@ async function getErrorMessage(
       typeof body?.detail ===
       "string"
     ) {
-      return body.detail;
+      return fallback;
     }
   } catch {
     // ignore
@@ -648,3 +393,4 @@ export async function getCheckinHistory(
 
   return response.json();
 }
+

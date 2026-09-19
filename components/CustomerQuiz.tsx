@@ -227,7 +227,7 @@ export default function CustomerQuiz({
 
 
         const uid =
-          getOrCreateCheckinUserId();
+          await getOrCreateCheckinUserId();
 
 
         setUserId(

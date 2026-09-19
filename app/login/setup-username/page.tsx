@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/Icon";
 import { API_ORIGIN } from "@/lib/api-origin";
-import { writeLocal } from "@/lib/storage";
 
 const API_BASE = API_ORIGIN;
 
@@ -47,15 +46,6 @@ async function readErrorMessage(response: Response): Promise<string> {
 }
 
 function saveLogin(account: OnboardingAccount, username: string): void {
-  writeLocal("blink_user_id", account.user_id);
-  writeLocal("blink_username", username);
-  writeLocal("blink_display_name", account.display_name || username);
-  writeLocal("blink_auth_provider", account.provider);
-  if (account.email) {
-    writeLocal("blink_email", account.email);
-  } else {
-    window.localStorage.removeItem("blink_email");
-  }
   window.dispatchEvent(new Event("blink-auth-updated"));
 }
 

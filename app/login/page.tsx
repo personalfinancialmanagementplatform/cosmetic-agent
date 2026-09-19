@@ -5,13 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/Icon";
 import { API_ORIGIN } from "@/lib/api-origin";
-import { writeLocal } from "@/lib/storage";
 
 const API_BASE = API_ORIGIN;
 
-const USER_ID_KEY = "blink_user_id";
-const USERNAME_KEY = "blink_username";
-const EMAIL_KEY = "blink_email";
 const USERNAME_PATTERN = /^[a-z0-9._]{4,20}$/;
 
 type FormMode = "login" | "register";
@@ -217,11 +213,6 @@ export default function LoginPage() {
         throw new Error("登入服務未回傳 user_id");
       }
 
-      writeLocal(USER_ID_KEY, userId);
-      writeLocal(USERNAME_KEY, data.username || normalizeUsername(username));
-      if (mode === "register") {
-        writeLocal(EMAIL_KEY, email.trim().toLowerCase());
-      }
       router.push("/");
     } catch (loginError) {
       setError(

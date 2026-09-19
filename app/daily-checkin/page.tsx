@@ -26,8 +26,8 @@ import {
 } from "@/lib/checkin-api";
 
 import {
-  readLocal,
-  writeLocal,
+  readSession,
+  writeSession,
 } from "@/lib/storage";
 
 
@@ -55,9 +55,7 @@ const BEAUTY_UNLOCK_DAY = 5;
 
 const DOCTOR_UNLOCK_DAY = 7;
 
-const TESTING_UNLOCK_ALL =
-  process.env
-    .NEXT_PUBLIC_TESTING_UNLOCK_ALL !==
+const TESTING_UNLOCK_ALL = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_TESTING_UNLOCK_ALL === "1";
   "0";
 
 const FALLBACK_DAILY_CONTENTS:
@@ -259,7 +257,7 @@ export default function DailyCheckinPage() {
     async function loadCheckin() {
 
       const uid =
-        getOrCreateCheckinUserId();
+        await getOrCreateCheckinUserId();
 
 
       setUserId(
@@ -268,7 +266,7 @@ export default function DailyCheckinPage() {
 
 
       const cachedStatus =
-        readLocal<CheckinStatus | null>(
+        readSession<CheckinStatus | null>(
           getCheckinCacheKey(uid),
           null
         );
@@ -308,7 +306,7 @@ export default function DailyCheckinPage() {
             result
           );
 
-          writeLocal(
+          writeSession(
             getCheckinCacheKey(uid),
             result
           );
@@ -545,7 +543,7 @@ export default function DailyCheckinPage() {
       );
 
 
-      writeLocal(
+      writeSession(
         getCheckinCacheKey(userId),
         result.status
       );

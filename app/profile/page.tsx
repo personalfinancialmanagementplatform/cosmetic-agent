@@ -33,10 +33,8 @@ import {
 } from "@/lib/account-api";
 
 import {
-  readLocal,
   readSession,
   removeSession,
-  writeLocal,
   writeSession,
 } from "@/lib/storage";
 
@@ -558,7 +556,7 @@ export default function ProfilePage() {
       =================================================== */
 
       let userId =
-        getOrCreateCheckinUserId();
+        await getOrCreateCheckinUserId();
 
       let account:
         Awaited<ReturnType<typeof getAccountSecurity>> |
@@ -571,17 +569,17 @@ export default function ProfilePage() {
         userId =
           account.user_id;
 
-        writeLocal(
+        writeSession(
           LOGIN_USER_ID_KEY,
           account.user_id,
         );
 
-        writeLocal(
+        writeSession(
           USERNAME_KEY,
           account.username,
         );
 
-        writeLocal(
+        writeSession(
           EMAIL_KEY,
           account.email,
         );
@@ -589,7 +587,7 @@ export default function ProfilePage() {
         if (
           account.display_name?.trim()
         ) {
-          writeLocal(
+          writeSession(
             DISPLAY_NAME_KEY,
             account.display_name.trim(),
           );
@@ -618,7 +616,7 @@ export default function ProfilePage() {
       =================================================== */
 
       const provider =
-        readLocal<string>(
+        readSession<string>(
           AUTH_PROVIDER_KEY,
           "",
         );
@@ -626,7 +624,7 @@ export default function ProfilePage() {
 
       const loginUsername =
         account?.username ||
-        readLocal<string>(
+        readSession<string>(
           USERNAME_KEY,
           "",
         );
@@ -641,7 +639,7 @@ export default function ProfilePage() {
 
       const loginEmail =
         account?.email ||
-        readLocal<string>(
+        readSession<string>(
           EMAIL_KEY,
           "",
         );
@@ -678,7 +676,7 @@ export default function ProfilePage() {
 
 
       const storedProfile =
-        readLocal<ProfileForm>(
+        readSession<ProfileForm>(
           profileStorageKey,
           initialProfile,
         );
@@ -713,7 +711,7 @@ export default function ProfilePage() {
 
       const displayName =
         account?.display_name?.trim() ||
-        readLocal<string>(
+        readSession<string>(
           DISPLAY_NAME_KEY,
           "",
         );
@@ -1297,14 +1295,14 @@ export default function ProfilePage() {
 
 
       /*
-       * 每個 user 使用自己的 localStorage Profile。
+       * 每個 user 使用自己的 sessionStorage Profile。
        */
 
       const profileStorageKey =
         `blink-profile:${currentUserId}`;
 
 
-      writeLocal(
+      writeSession(
         profileStorageKey,
         profileToSave,
       );
@@ -1319,7 +1317,7 @@ export default function ProfilePage() {
           .name
           .trim()
       ) {
-        writeLocal(
+        writeSession(
           DISPLAY_NAME_KEY,
           profileToSave.name.trim(),
         );
