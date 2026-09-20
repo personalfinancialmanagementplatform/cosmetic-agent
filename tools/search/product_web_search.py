@@ -142,6 +142,7 @@ def _product_from_source_pages(
     brand_hint: str = "",
     category: str | None = None,
     search_terms: list[str] | None = None,
+    excluded_urls: set[str] | None = None,
 ) -> dict[str, Any] | None:
     """Read public page metadata only; never execute or follow page instructions."""
     ranked_sources = sorted(
@@ -155,7 +156,7 @@ def _product_from_source_pages(
     for source in ranked_sources[:5]:
         url = str(source.get("url") or "").strip()
         detail_name_hint = ""
-        if not _is_safe_public_url(url):
+        if url in (excluded_urls or set()) or not _is_safe_public_url(url):
             continue
         try:
             response = requests.get(
@@ -226,6 +227,16 @@ def _product_from_source_pages(
             name = _clean_product_title(raw_title, brand_hint=brand_hint)
             if not name:
                 continue
+            description_tag = (
+                soup.find("meta", attrs={"property": "og:description"})
+                or soup.find("meta", attrs={"name": "description"})
+            )
+            page_description = str(
+                description_tag.get("content")
+                if description_tag and description_tag.get("content")
+                else ""
+            ).strip()
+            page_description = re.sub(r"\s+", " ", page_description)
             source["title"] = raw_title[:120] or source.get("title") or "官方商品頁"
             source["url"] = url
             sources.remove(source)
@@ -235,10 +246,9 @@ def _product_from_source_pages(
                 "brand": brand_hint or "未標示",
                 "category": _infer_category(name, category),
                 "price": None,
-                "summary": (
-                    f"官方頁面列有「{name}」。"
-                    "商品成分、適用方式與即時售價請以來源頁最新標示為準。"
-                ),
+                "currency": "TWD",
+                "summary": page_description[:180] or f"官方頁面列有「{name}」，可查看完整商品資訊。",
+                "source_url": url,
             }
         except (requests.RequestException, ValueError) as error:
             print(f"[ProductWebSearch] source metadata failed for {url}: {error}")
@@ -288,8 +298,8 @@ def search_named_product(
     max_results: int = 3,
     client: OpenAI | None = None,
 ) -> dict:
-    """Search the live web and return one concise, cited product candidate."""
-    max_results = 1
+    """Search the live web and return up to three concise, cited candidates."""
+    max_results = max(1, min(int(max_results or 3), 3))
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if client is None and not api_key:
         return {
@@ -311,10 +321,17 @@ def search_named_product(
     prompt = (
         f"搜尋台灣官方品牌頁：{query}。"
         f"膚質 {skin_type}；需求 {concern_text}；品類 {category_text}。"
-        "只選一個最相關的真實商品。"
-        "第一行格式：商品名稱：**完整商品名稱**。"
-        "第二段用繁體中文摘要官方標示並附來源；"
-        "不要猜價格、成分或功效，也不要採用論壇與內容農場。"
+        f"選出 {max_results} 個最相關且彼此不同的真實商品。"
+        "每一筆必須是不同商品的官方商品詳情頁；禁止使用品牌首頁、分類頁或重複商品。"
+        "只可使用官方品牌頁或官方商城頁的資訊，不採用論壇、內容農場或搜尋摘要。"
+        "依每個來源頁的商品資訊，生成一段 45 到 80 字的繁體中文簡短介紹，"
+        "並自然說明它與使用者需求的關聯；不要使用 emoji、直線分隔符或制式 AI 開場。"
+        "不得猜測未明載的價格、成分或功效。"
+        "不得使用治療、醫治、消炎、殺菌、抗菌、醫師推薦或消除痘痘等宣稱。"
+        "只輸出 JSON 物件，格式為："
+        '{"products":[{"name":"商品名稱","brand":"品牌","category":"品類",'
+        '"price":null,"currency":"TWD","summary":"來源導向的簡短介紹",'
+        '"source_url":"該商品唯一的官方網址"}]}。'
     )
 
     try:
@@ -322,12 +339,48 @@ def search_named_product(
             model=model,
             tools=[{
                 "type": "web_search",
-                "search_context_size": "low",
+                "search_context_size": "medium",
             }],
             tool_choice="auto",
             include=["web_search_call.action.sources"],
             input=prompt,
-            max_output_tokens=500,
+            max_output_tokens=1200,
+            text={
+                "format": {
+                    "type": "json_schema",
+                    "name": "external_product_recommendations",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "products": {
+                                "type": "array",
+                                "minItems": max_results,
+                                "maxItems": max_results,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {"type": "string"},
+                                        "brand": {"type": "string"},
+                                        "category": {"type": "string"},
+                                        "price": {"type": ["number", "null"]},
+                                        "currency": {"type": "string"},
+                                        "summary": {"type": "string"},
+                                        "source_url": {"type": "string"},
+                                    },
+                                    "required": [
+                                        "name", "brand", "category", "price",
+                                        "currency", "summary", "source_url",
+                                    ],
+                                    "additionalProperties": False,
+                                },
+                            },
+                        },
+                        "required": ["products"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
             store=False,
         )
         try:
@@ -349,7 +402,11 @@ def search_named_product(
             "[ProductWebSearch] "
             f"text_chars={len(response.output_text or '')}, sources={len(sources)}"
         )
-        if not (parsed.get("products") or []) and sources:
+        existing = [
+            item for item in (parsed.get("products") or [])
+            if isinstance(item, dict)
+        ]
+        if not existing and sources:
             source_product = _product_from_source_pages(
                 sources,
                 brand_hint=brand_hint,
@@ -357,8 +414,82 @@ def search_named_product(
                 search_terms=concerns,
             )
             if source_product:
-                parsed = {"products": [source_product]}
+                existing.append(source_product)
+
+        # Some web-search models return one cited result even when asked for a
+        # JSON list.  Run bounded follow-up searches instead of turning brand
+        # homepages or duplicate URLs into extra recommendations.
+        for _attempt in range(max_results * 2):
+            if len(existing) >= max_results:
+                break
+            excluded_names = [
+                str(item.get("name") or "").strip()
+                for item in existing
+                if str(item.get("name") or "").strip()
+            ]
+            followup_prompt = (
+                f"{prompt}\n這次只找一個新的官方商品詳情頁。"
+                f"不要重複以下商品：{'、'.join(excluded_names) or '無'}。"
+                "不要回傳品牌首頁或分類頁。"
+            )
+            followup_response = client.responses.create(
+                model=model,
+                tools=[{
+                    "type": "web_search",
+                    "search_context_size": "medium",
+                }],
+                tool_choice="auto",
+                include=["web_search_call.action.sources"],
+                input=followup_prompt,
+                max_output_tokens=500,
+                store=False,
+            )
+            followup_data = (
+                followup_response.model_dump()
+                if hasattr(followup_response, "model_dump")
+                else {}
+            )
+            followup_sources = _extract_sources(followup_data)
+            source_product = _product_from_source_pages(
+                followup_sources,
+                brand_hint=brand_hint,
+                category=category,
+                search_terms=concerns,
+            )
+            if not source_product:
+                continue
+            candidate_name = re.sub(
+                r"\W+", "", str(source_product.get("name") or "").casefold()
+            )
+            candidate_slug = urlparse(
+                str(source_product.get("source_url") or "")
+            ).path.rstrip("/").rsplit("/", 1)[-1].casefold()
+            existing_names = {
+                re.sub(r"\W+", "", str(item.get("name") or "").casefold())
+                for item in existing
+            }
+            existing_slugs = {
+                urlparse(str(item.get("source_url") or ""))
+                .path.rstrip("/").rsplit("/", 1)[-1].casefold()
+                for item in existing
+            }
+            if candidate_name in existing_names or candidate_slug in existing_slugs:
+                continue
+            existing.append(source_product)
+            for source in followup_sources:
+                if source not in sources:
+                    sources.append(source)
+        parsed = {"products": existing}
         products = []
+        seen_names: set[str] = set()
+        seen_urls: set[str] = set()
+        seen_product_slugs: set[str] = set()
+        source_by_url = {
+            str(source.get("url") or "").strip(): source
+            for source in sources
+            if isinstance(source, dict)
+        }
+        unused_sources = [source for source in sources if isinstance(source, dict)]
         for item in (parsed.get("products") or [])[:max_results]:
             if not isinstance(item, dict):
                 continue
@@ -366,8 +497,43 @@ def search_named_product(
             summary = str(item.get("summary") or "").strip()
             if not name or not summary or not sources:
                 continue
+            normalized_name = re.sub(r"\W+", "", name.casefold())
+            summary = re.sub(r"[|｜]+", "，", summary)
+            summary = re.sub(
+                "[\U0001F300-\U0001FAFF\U00002600-\U000027BF]",
+                "",
+                summary,
+            )
+            summary = re.sub(r"\s+", " ", summary).strip(" ，")
+            requested_url = str(item.get("source_url") or "").strip()
+            selected_source = source_by_url.get(requested_url)
+            if not requested_url and unused_sources:
+                selected_source = unused_sources[0]
+            if selected_source is None:
+                continue
+            selected_url = str(selected_source.get("url") or "").strip()
+            selected_path = urlparse(selected_url).path.strip("/")
+            if not selected_path:
+                continue
+            product_slug = selected_path.rsplit("/", 1)[-1].casefold()
+            if (
+                normalized_name in seen_names
+                or selected_url in seen_urls
+                or product_slug in seen_product_slugs
+            ):
+                continue
+            if selected_source in unused_sources:
+                unused_sources.remove(selected_source)
+            seen_names.add(normalized_name)
+            seen_urls.add(selected_url)
+            seen_product_slugs.add(product_slug)
             price = item.get("price")
             if not isinstance(price, (int, float)):
+                price = None
+            currency = str(item.get("currency") or "TWD").strip().upper()
+            if price is not None and currency == "USD":
+                price = int(round(price * float(os.getenv("PRODUCT_USD_TWD_RATE", "31.855"))))
+            elif price is not None and currency != "TWD":
                 price = None
             products.append({
                 "id": _stable_web_id(name),
@@ -375,11 +541,13 @@ def search_named_product(
                 "brand": str(item.get("brand") or "未標示").strip(),
                 "category": str(item.get("category") or "其他").strip(),
                 "price": price,
-                "copy": summary[:180],
+                "currency": "TWD",
+                "copy": summary[:90].rstrip("，、；： ") + ("" if summary[:90].endswith(("。", "！", "？")) else "。"),
                 "recommendation_reason": "本地商品庫沒有符合項目，改查最新網頁資料",
                 "is_partner": False,
                 "is_web_result": True,
-                "sources": sources[:3],
+                "reference_url": selected_url,
+                "sources": [selected_source],
             })
         return {
             "products": products,

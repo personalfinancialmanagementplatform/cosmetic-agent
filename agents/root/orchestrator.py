@@ -539,7 +539,7 @@ def _format_ranked_products(
 
         if product_information:
             reply += (
-                " | ".join(
+                "，".join(
                     product_information
                 )
                 + "\n"
@@ -572,15 +572,14 @@ def _format_ranked_products(
 
         sources = product.get("sources") or []
         source_links = []
-        for source in sources[:2]:
+        for source in sources[:1]:
             if not isinstance(source, dict):
                 continue
             source_url = str(source.get("url") or "").strip()
-            source_title = str(source.get("title") or "網頁來源").strip()
             if source_url.startswith(("https://", "http://")):
-                source_links.append(f"[{source_title}]({source_url})")
+                source_links.append(f"[查看來源]({source_url})")
         if source_links:
-            reply += "資料來源：" + "、".join(source_links) + "\n"
+            reply += "參考資料：" + source_links[0] + "\n"
 
         # 熱門資訊
         if trending:
