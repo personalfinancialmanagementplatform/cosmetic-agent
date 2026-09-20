@@ -3,10 +3,10 @@
 
 內部決策流程：
 1. 向量搜尋（Neo4j）
-2. 商品分流：partner → graph_search / external → TAIDE 成分抽取
+2. 商品分流：partner → graph_search / external → 既有成分資料清洗
 3. A2A → 知識庫 Agent（有成分才查，查法規 allowed/banned claims）
 4. 過濾禁忌成分
-5. 排序（警告往後 → 超預算往後 → partner 優先 → 分數高）
+5. 排序（安全與預算 → 需求相關性 → partner 僅作同分條件）
 6. copywriting_tool 生成合規文案
 7. 回傳結構化推薦列表
 """
@@ -44,6 +44,20 @@ CATEGORY_MAP = {
     "防曬乳":  ["防曬乳"],
     "保濕棉片":["保濕棉片"],
     "不明":    None,
+}
+
+# Most imported catalogue rows use the broad category ``臉部保養``.  A strict
+# category equality filter therefore made 8k+ valid products impossible to
+# recommend.  These name hints are retrieval constraints (not claim evidence):
+# they only decide whether a row can enter the semantic ranking pool.
+_CATEGORY_NAME_KEYWORDS = {
+    "洗面乳": ["洗面", "潔面", "洗顏", "潔顏", "潔淨露", "洗卸", "洗臉"],
+    "面膜": ["面膜", "凍膜", "泥膜"],
+    "精華液": ["精華", "安瓶"],
+    "化妝水": ["化妝水", "爽膚水", "機能水", "化粧水"],
+    "乳液": ["乳液", "乳霜", "凝乳", "保濕乳", "修護乳"],
+    "防曬乳": ["防曬", "隔離乳", "防曬乳"],
+    "保濕棉片": ["棉片"],
 }
 
 _model  = None
@@ -279,14 +293,14 @@ def _apply_personalization_scores(
 def product_search(
     query: str,
     category: str = None,
-    top_k: int = 30,
+    top_k: int = 120,
 ) -> list:
     """
     商品搜尋。
 
     有明確品類時：
-    先以 Product.category 做 hard constraint，
-    再只在該品類內計算向量相似度。
+    Product.category 命中，或泛用分類商品的名稱含品類線索即可進候選池，
+    再於完整合格集合中計算向量相似度。
 
     沒有明確品類時：
     維持原本 product_vector_index 全庫向量搜尋。
@@ -299,6 +313,7 @@ def product_search(
         target_cats = CATEGORY_MAP.get(category, [category])
         if not target_cats:
             target_cats = [category]
+    category_keywords = _CATEGORY_NAME_KEYWORDS.get(category, [])
 
     driver = get_driver()
 
@@ -306,7 +321,14 @@ def product_search(
         if target_cats:
             result = session.run("""
                 MATCH (node:Product)
-                WHERE node.category IN $target_cats
+                WHERE (
+                    node.category IN $target_cats
+                    OR any(
+                        keyword IN $category_keywords
+                        WHERE toLower(coalesce(node.name, ''))
+                            CONTAINS toLower(keyword)
+                    )
+                )
                   AND node.embedding IS NOT NULL
                 WITH
                     node,
@@ -322,12 +344,13 @@ def product_search(
                     node.price                       AS price,
                     coalesce(node.is_partner, false) AS is_partner,
                     node.ingredients_list            AS ingredients_list,
-                    0.5                              AS review_score,
+                    coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
                 ORDER BY score DESC
                 LIMIT $top_k
             """,
                 target_cats=target_cats,
+                category_keywords=category_keywords,
                 embedding=vec,
                 top_k=top_k,
             )
@@ -347,7 +370,7 @@ def product_search(
                     node.price                       AS price,
                     coalesce(node.is_partner, false) AS is_partner,
                     node.ingredients_list            AS ingredients_list,
-                    0.5                              AS review_score,
+                    coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
                 ORDER BY score DESC
             """,
@@ -494,7 +517,7 @@ def _extract_ingredients_batch_taide(products: list) -> dict[int, list]:
 
     mode = os.getenv(
         "PRODUCT_INGREDIENT_EXTRACTOR",
-        "taide_batch",
+        "deterministic",
     ).strip().lower()
     if mode == "deterministic" or not rows:
         return results
@@ -647,14 +670,27 @@ def _product_series_key(name: str) -> str:
 
 
 
-_CATEGORY_NAME_KEYWORDS = {
-    "洗面乳": ["洗面", "潔面", "洗顏", "潔顏", "潔淨露", "洗卸", "洗臉"],
-    "面膜":   ["面膜", "凍膜", "泥膜"],
-    "精華液": ["精華"],
-    "化妝水": ["化妝水", "爽膚水", "機能水", "化粧水"],
-    "乳液":   ["乳液", "乳霜", "凝乳", "保濕乳", "修護乳"],
-    "防曬乳": ["防曬", "防曬乳"],
-}
+def _product_rank_key(
+    product: dict,
+    warned_ids: set,
+    budget_val: float = None,
+    personalization_applied: bool = False,
+) -> tuple:
+    """Rank commercial partnership only after user relevance signals."""
+    base = (
+        1 if product.get("id") in warned_ids else 0,
+        1 if (
+            budget_val
+            and (product.get("price") or 0) > budget_val
+        ) else 0,
+        -product.get("concern_hits", 0),
+    )
+    if personalization_applied:
+        base += (-product.get("personalization_score", 0),)
+    return base + (
+        -product.get("score", 0),
+        0 if product.get("is_partner") else 1,
+    )
 
 
 def run(
@@ -709,7 +745,7 @@ def run(
         candidates = product_search(
             query,
             category=category,
-            top_k=30,
+            top_k=int(os.getenv("PRODUCT_CANDIDATE_POOL_SIZE", "120")),
         )
     candidates = filter_unseen_products(candidates, excluded_product_ids)
     observe_pipeline_stage(
@@ -723,6 +759,23 @@ def run(
 
     if not candidates:
         if explicit_brands:
+            from tools.search.product_web_search import search_named_product
+
+            web_result = search_named_product(
+                intent.raw_query,
+                skin_type=skin_type or "unknown",
+                concerns=concerns,
+                category=category,
+                brand_hint="、".join(explicit_brands),
+                max_results=3,
+            )
+            if web_result.get("products"):
+                _log(
+                    "WEB_FALLBACK",
+                    "指定品牌不在本地商品庫，改用網路來源",
+                )
+                return web_result
+
             brand_text = "、".join(explicit_brands)
             return {
                 "products": [],
@@ -811,7 +864,7 @@ def run(
         candidates = [p for p in candidates if p['id'] not in filtered_ids]
         _log("STEP4", f"過濾禁忌成分後剩 {len(candidates)} 筆")
 
-    # ── Step 5：排序（警告往後 → 超預算往後 → partner 優先 → 分數高）──
+    # ── Step 5：排序（安全/預算 → 需求 → 個人化/語意 → partner 同分優先）──
     warned_ids = set()
     for w in global_warnings:
         for p in candidates:
@@ -860,28 +913,27 @@ def run(
     )
 
     if personalization_applied:
-        candidates.sort(key=lambda p: (
-            1 if p['id'] in warned_ids else 0,
-            1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
-            0 if p.get('is_partner') else 1,
-            -p.get('personalization_score', 0),
-            -p.get('concern_hits', 0),
-            -p.get('score', 0)
-        ))
+        candidates.sort(
+            key=lambda p: _product_rank_key(
+                p,
+                warned_ids,
+                budget_val,
+                personalization_applied=True,
+            )
+        )
         _log(
             "STEP5",
             "已套用消費人格排序："
             + str((preference_context or {}).get("customer_type_label") or ""),
         )
     else:
-        # 沒有分析資料時保留原本排序，確保舊使用者與匿名流程不變。
-        candidates.sort(key=lambda p: (
-            1 if p['id'] in warned_ids else 0,
-            1 if (budget_val and (p.get('price') or 0) > budget_val) else 0,
-            0 if p.get('is_partner') else 1,
-            -p.get('concern_hits', 0),
-            -p.get('score', 0)
-        ))
+        candidates.sort(
+            key=lambda p: _product_rank_key(
+                p,
+                warned_ids,
+                budget_val,
+            )
+        )
 
     # ── Step 5.5：近似商品名稱去重 ──
     #

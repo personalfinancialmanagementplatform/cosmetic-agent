@@ -196,6 +196,8 @@ symptom_solving。
 
 - 「什麼是玻尿酸」是 knowledge_query
 - 「推薦含玻尿酸的精華液」才是 find_product
+- 已提供特定商品名稱、只詢問該商品的成分、用法、評價、價格或安全性時，
+  是 knowledge_query，不是 find_product；這類問題不應啟動商品推薦資料庫。
 
 ### recommendation
 
@@ -815,6 +817,16 @@ def _looks_like_knowledge_query(user_query: str) -> bool:
         "適合油肌嗎",
         "適合乾肌嗎",
         "會過敏嗎",
+        "好用嗎",
+        "評價",
+        "心得",
+        "成分",
+        "多少錢",
+        "價格",
+        "哪裡買",
+        "通路",
+        "有新款嗎",
+        "最近有出",
     )
 
     return any(
@@ -833,7 +845,14 @@ def _apply_knowledge_query_guard(
     例如 GPT 如果把「什麼是玻尿酸」誤判為保濕困擾，
     程式會在這裡修正成 knowledge_query。
     """
-    if not _looks_like_knowledge_query(user_query):
+    is_detail_question = _looks_like_knowledge_query(user_query)
+    is_bare_product_lookup = (
+        not _looks_like_explicit_product_request(user_query)
+        and parsed.get("intent_type") == "find_product"
+        and not parsed.get("concern")
+        and parsed.get("product_category", "不明") == "不明"
+    )
+    if not (is_detail_question or is_bare_product_lookup):
         return parsed
 
     parsed["intent_type"] = "knowledge_query"

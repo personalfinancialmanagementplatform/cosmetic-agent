@@ -61,6 +61,10 @@ except Exception as _e:
     from agents.product.product_agent import run as product_agent_run
 from agents.product.product_agent import product_stable_key
 from tools.agent.input_guard import guard_input
+from tools.search.product_web_search import (
+    search_named_product,
+    should_search_named_product,
+)
 from tools.agent.dialogue_router import (
     classify_dialogue_route,
     conversation_recall_reply,
@@ -95,11 +99,23 @@ except Exception as _e:
 load_dotenv()
 
 
-OPENAI_CLIENT = OpenAI(api_key=OPENAI_API_KEY)
+OPENAI_CLIENT = OpenAI(
+    api_key=OPENAI_API_KEY,
+    timeout=max(10.0, float(os.getenv("OPENAI_REQUEST_TIMEOUT_SECONDS", "60"))),
+    max_retries=max(0, min(2, int(os.getenv("OPENAI_MAX_RETRIES", "1")))),
+)
 TAIDE_URL = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
 
 
 AMBIGUITY_THRESHOLD = 0.7
+_MAX_SESSION_HISTORY_MESSAGES = max(
+    6,
+    int(os.getenv("CHAT_MAX_SESSION_HISTORY_MESSAGES", "20")),
+)
+_MAX_SESSION_HISTORY_CHARS = max(
+    4000,
+    int(os.getenv("CHAT_MAX_SESSION_HISTORY_CHARS", "12000")),
+)
 
 
 SAFETY_KEYWORDS = [
@@ -174,7 +190,15 @@ class ConversationState:
 
 
     def add_turn(self, role: str, content: str):
-        self.history.append({"role": role, "content": content})
+        normalized_content = str(content or "")[:6000]
+        self.history.append({"role": role, "content": normalized_content})
+        self.history = self.history[-_MAX_SESSION_HISTORY_MESSAGES:]
+        while (
+            len(self.history) > 2
+            and sum(len(str(turn.get("content", ""))) for turn in self.history)
+            > _MAX_SESSION_HISTORY_CHARS
+        ):
+            self.history.pop(0)
         if role == "user":
             self.turn_count += 1
 
@@ -545,6 +569,18 @@ def _format_ranked_products(
                 "商品介紹："
                 f"{_trim_to_sentence(copy_text, 120)}\n"
             )
+
+        sources = product.get("sources") or []
+        source_links = []
+        for source in sources[:2]:
+            if not isinstance(source, dict):
+                continue
+            source_url = str(source.get("url") or "").strip()
+            source_title = str(source.get("title") or "網頁來源").strip()
+            if source_url.startswith(("https://", "http://")):
+                source_links.append(f"[{source_title}]({source_url})")
+        if source_links:
+            reply += "資料來源：" + "、".join(source_links) + "\n"
 
         # 熱門資訊
         if trending:
@@ -1596,6 +1632,21 @@ class RootAgentOrchestrator:
         elif intent.intent_type == IntentType.PRICE_COMPARISON:
             return self._handle_price_comparison(intent)
         elif intent.intent_type == IntentType.KNOWLEDGE_QUERY:
+            if should_search_named_product(intent):
+                web_result = search_named_product(
+                    intent.raw_query,
+                    skin_type=intent.skin_type.value,
+                    concerns=intent.concern,
+                    category=intent.product_category.value,
+                    brand_hint="、".join(intent.brand_preference or []),
+                    max_results=1,
+                )
+                if web_result.get("products"):
+                    return _format_ranked_products(
+                        web_result,
+                        self.state.pain_gain,
+                        intent,
+                    )
             result = knowledge_agent_run(
                 user_query=intent.raw_query,
                 user_skin_type=intent.skin_type.value,
