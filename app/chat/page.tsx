@@ -1347,10 +1347,10 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     text: string,
     showUserMessage = true,
   ) {
-    const clientMessageId =
-      showUserMessage
-        ? crypto.randomUUID()
-        : undefined;
+    // This ID is both the displayed user-message ID (when applicable) and
+    // the idempotency key for this single send action.  It must survive a
+    // retry of this action so the backend never starts a second AI request.
+    const clientMessageId = crypto.randomUUID();
 
     setMessages(
       (current) => {
@@ -1400,6 +1400,9 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
           userId,
 
           conversationId,
+
+          idempotencyKey:
+            clientMessageId,
 
           flow:
             requestedFlow ??
@@ -1529,6 +1532,9 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
           userId,
 
           conversationId,
+
+          idempotencyKey:
+            clientMessageId,
 
           flow:
             requestedFlow ??

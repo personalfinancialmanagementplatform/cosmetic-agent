@@ -591,6 +591,11 @@ export async function sendRootMessage(
       string;
     flow?: string;
     token?: string;
+    /**
+     * One stable key per user action.  Reuse it if the same action is
+     * retried, so a network retry cannot create a second model request.
+     */
+    idempotencyKey?: string;
   },
 ): Promise<RootAgentResponse> {
   const conversationId =
@@ -599,6 +604,7 @@ export async function sendRootMessage(
       || "default"
     ).trim()
     || "default";
+  const idempotencyKey = input.idempotencyKey || crypto.randomUUID();
 
   if (USE_MOCK) {
     await new Promise(
@@ -634,6 +640,9 @@ export async function sendRootMessage(
         headers: {
           "Content-Type":
             "application/json",
+
+          "Idempotency-Key":
+            idempotencyKey,
 
           ...(
             input.token
@@ -692,11 +701,13 @@ export async function sendRootMessageStream(
     conversationId?: string;
     flow?: string;
     token?: string;
+    idempotencyKey?: string;
   },
   onDelta: (text: string) => void,
 ): Promise<RootAgentResponse> {
   const conversationId =
     (input.conversationId || "default").trim() || "default";
+  const idempotencyKey = input.idempotencyKey || crypto.randomUUID();
 
   if (USE_MOCK) {
     const result = await sendRootMessage(input);
@@ -710,6 +721,7 @@ export async function sendRootMessageStream(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
         ...(input.token
           ? { Authorization: "Bearer " + input.token }
           : {}),
