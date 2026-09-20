@@ -3,6 +3,10 @@ import os
 import sys
 import asyncio
 import json
+import time
+import logging
+import hmac
+import ipaddress
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 import hashlib
 import secrets
@@ -19,12 +23,34 @@ from typing import Optional, Dict
 
 from agents.root.orchestrator import RootAgentOrchestrator
 from app.security.request_guard import FixedWindowLimiter, RateLimitRule
+from app.security.chat_guard import (
+    ChatConcurrentRequest,
+    ChatGuard,
+    ChatGuardUnavailable,
+    ChatRateLimitExceeded,
+    DuplicateChatRequest,
+    GuestSigner,
+    estimate_tokens,
+    hash_payload,
+    valid_request_id,
+)
+from app.security.conversation_limit import (
+    ConversationLimitPolicy,
+    conversation_limit_status,
+)
+from core.admission import AdmissionFull, AdmissionTimeout, ChatAdmissionController
 from core.observability import install_observability
+from core.observability import (
+    observe_chat_overload,
+    observe_pipeline_stage,
+    set_chat_admission_state,
+)
 
 from tools.auth.line_login import (
     create_line_state,
     build_line_authorization_url,
     exchange_line_code,
+    verify_line_id_token,
     get_line_profile,
     create_blink_user_id_from_line,
     build_frontend_success_url,
@@ -102,6 +128,86 @@ from tools.user.quiz_analysis_tool import (
 from app.api.routes.quiz import create_quiz_router
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
+_CHAT_SECURITY_LOGGER = logging.getLogger("blink.chat_security")
+_CHAT_GUARD = ChatGuard()
+_CHAT_SECURITY_LOG_LIMITER = FixedWindowLimiter(max_buckets=10_000)
+_GUEST_COOKIE_NAME = "blink_guest_session"
+_GUEST_COOKIE_TTL_SECONDS = max(
+    3600,
+    int(os.getenv("CHAT_GUEST_SESSION_TTL_SECONDS", str(30 * 24 * 3600))),
+)
+_GUEST_SIGNER = None
+_CONVERSATION_LIMIT_POLICY = ConversationLimitPolicy.from_env()
+
+
+async def _read_conversation_limit_history(agent) -> list:
+    try:
+        history = await run_in_threadpool(agent.memory.get_history, lastn=1_000)
+        return list(history or [])
+    except Exception as exc:
+        _CHAT_SECURITY_LOGGER.exception("conversation_limit_history_failed")
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "conversation_limit_unavailable",
+                "message": "暫時無法確認對話容量，請稍後再試。",
+            },
+        ) from exc
+
+
+async def _enforce_conversation_limit(
+    *,
+    agent,
+    request: Request,
+    user_id: str,
+    incoming_message: str,
+) -> list:
+    del request, user_id
+    history = await _read_conversation_limit_history(agent)
+    current = conversation_limit_status(
+        history,
+        policy=_CONVERSATION_LIMIT_POLICY,
+    )
+    projected = conversation_limit_status(
+        history,
+        policy=_CONVERSATION_LIMIT_POLICY,
+        incoming_user_text=incoming_message,
+    )
+    would_exceed = (
+        current["blocked"]
+        or projected["user_messages"] > _CONVERSATION_LIMIT_POLICY.max_user_messages
+        or projected["used_tokens"] > _CONVERSATION_LIMIT_POLICY.max_tokens
+    )
+    if would_exceed:
+        status = current if current["blocked"] else projected
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "conversation_limit_reached",
+                "message": "對話內容已額滿，請開新對話。",
+                "conversation_limit": status,
+            },
+        )
+    return history
+
+
+def _completed_conversation_limit(
+    history: list,
+    incoming_message: str,
+    result: dict,
+) -> dict:
+    assistant_text = ""
+    for key in ("reply", "message", "content", "text"):
+        value = result.get(key)
+        if isinstance(value, str):
+            assistant_text = value
+            break
+    return conversation_limit_status(
+        history,
+        policy=_CONVERSATION_LIMIT_POLICY,
+        incoming_user_text=incoming_message,
+        incoming_assistant_text=assistant_text,
+    )
 SESSION_TRUSTED_ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:13001", "http://127.0.0.1:13001", "https://blinkai.tw", "https://www.blinkai.tw"}
 @app.middleware("http")
 async def reject_cross_site_session_requests(request: Request, call_next):
@@ -113,7 +219,7 @@ _API_RATE_LIMITS = {
     ("POST", "/api/v1/chat"): RateLimitRule(30, 60),
     ("POST", "/api/chat/message"): RateLimitRule(30, 60),
     ("POST", "/api/chat/message/stream"): RateLimitRule(30, 60),
-    ("POST", "/api/conversations"): RateLimitRule(30, 60),
+    ("POST", "/api/conversations"): RateLimitRule(10, 600),
     ("POST", "/api/skin-records/frontend"): RateLimitRule(20, 60),
     ("POST", "/api/checkin"): RateLimitRule(10, 60),
     ("POST", "/api/quiz/submit"): RateLimitRule(10, 60),
@@ -121,6 +227,7 @@ _API_RATE_LIMITS = {
     ("POST", "/api/auth/password/register"): RateLimitRule(20, 600),
     ("POST", "/api/auth/password/reset/request"): RateLimitRule(20, 600),
     ("POST", "/api/auth/password/recovery/request"): RateLimitRule(20, 600),
+    ("POST", "/api/auth/guest-session"): RateLimitRule(20, 600),
 }
 _MAX_API_BODY_BYTES = 2 * 1024 * 1024
 _SENSITIVE_API_PREFIXES = (
@@ -207,6 +314,17 @@ app.add_middleware(
 _SESSION_CACHE_MAX = max(1, int(os.getenv("SESSION_CACHE_MAX", "512")))
 _sessions = {}
 _sessions_lock = Lock()
+
+_CHAT_QUEUE_TIMEOUT_SECONDS = max(
+    0.1,
+    float(os.getenv("CHAT_QUEUE_TIMEOUT_SECONDS", "45")),
+)
+_CHAT_ADMISSION = ChatAdmissionController(
+    max_running=int(os.getenv("CHAT_MAX_RUNNING", "2")),
+    max_queued=int(os.getenv("CHAT_MAX_QUEUED", "8")),
+    on_state=set_chat_admission_state,
+    on_overload=observe_chat_overload,
+)
 
 
 
@@ -314,16 +432,154 @@ def _chat_user_id(request: Request, proposed_user_id: str = "anonymous") -> str:
     token = request.cookies.get(SESSION_COOKIE_NAME, "").strip()
     if token:
         return str(_require_auth_session(request)["user_id"])
-    candidate = (proposed_user_id or "").strip().lower()
-    if not candidate.startswith("guest-"):
-        raise HTTPException(status_code=401, detail="Authentication required")
+    guest_id = _guest_signer().verify(
+        request.cookies.get(_GUEST_COOKIE_NAME, ""),
+    )
+    if not guest_id:
+        raise HTTPException(status_code=401, detail="Guest session required")
+    # Never authorize guest access from a body/query user_id.  The signed,
+    # HttpOnly cookie is the sole source of truth and prevents guest IDOR.
+    return guest_id
+
+
+def _guest_signer() -> GuestSigner:
+    global _GUEST_SIGNER
+    if _GUEST_SIGNER is None:
+        source_secret = (
+            os.getenv("CHAT_GUEST_SESSION_SECRET", "").strip()
+            or os.getenv("PASSWORD_RESET_SECRET", "").strip()
+        )
+        if len(source_secret) < 24:
+            raise HTTPException(
+                status_code=503,
+                detail="Guest sessions are not configured",
+            )
+        derived_secret = hmac.new(
+            source_secret.encode("utf-8"),
+            b"blink-guest-session-v1",
+            hashlib.sha256,
+        ).hexdigest()
+        _GUEST_SIGNER = GuestSigner(
+            secret=derived_secret,
+            ttl_seconds=_GUEST_COOKIE_TTL_SECONDS,
+        )
+    return _GUEST_SIGNER
+
+
+@app.post("/api/auth/guest-session")
+def issue_guest_session(request: Request, response: Response):
+    """Issue a server-bound guest identity; never trust a browser-generated ID."""
+    signer = _guest_signer()
+    cookie = request.cookies.get(_GUEST_COOKIE_NAME, "")
+    guest_id = signer.verify(cookie)
+    if not guest_id:
+        guest_id, cookie = signer.issue()
+        hostname = (request.url.hostname or "").lower()
+        response.set_cookie(
+            key=_GUEST_COOKIE_NAME,
+            value=cookie,
+            max_age=_GUEST_COOKIE_TTL_SECONDS,
+            httponly=True,
+            secure=hostname not in {"localhost", "127.0.0.1"},
+            samesite="lax",
+            path="/",
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return {"user_id": guest_id}
+
+
+def _chat_client_ip(request: Request) -> str:
+    direct_ip = request.client.host if request.client else "unknown"
+    # Only enable after the origin accepts traffic exclusively from a trusted
+    # reverse proxy which overwrites X-Real-IP.  Never trust CF headers merely
+    # because CF-Ray is present; both can be forged on a public origin.
+    if os.getenv("CHAT_TRUST_PROXY_HEADERS", "0").strip().lower() not in {"1", "true", "yes"}:
+        return direct_ip
+    forwarded = request.headers.get("x-real-ip", "").strip()
     try:
-        guest_uuid = UUID(candidate[6:])
-    except (ValueError, AttributeError):
-        raise HTTPException(status_code=401, detail="Authentication required") from None
-    if guest_uuid.version != 4 or candidate != f"guest-{guest_uuid}":
-        raise HTTPException(status_code=401, detail="Authentication required")
-    return candidate
+        return str(ipaddress.ip_address(forwarded))
+    except ValueError:
+        return direct_ip
+
+
+def _security_hash(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
+
+
+def _log_chat_block(request: Request, user_id: str, reason: str) -> None:
+    account_hash = _security_hash(user_id)
+    ip_hash = _security_hash(_chat_client_ip(request))
+    if _CHAT_SECURITY_LOG_LIMITER.check(
+        f"{request.url.path}:{reason}:{account_hash}:{ip_hash}",
+        RateLimitRule(1, 60),
+    ):
+        return
+    _CHAT_SECURITY_LOGGER.warning(
+        "chat_request_blocked route=%s reason=%s account_hash=%s ip_hash=%s",
+        request.url.path,
+        reason,
+        account_hash,
+        ip_hash,
+    )
+
+
+async def _begin_chat_security(
+    request: Request,
+    req: ChatRequest,
+    user_id: str,
+):
+    request_id = request.headers.get("idempotency-key", "").strip()
+    if not valid_request_id(request_id):
+        raise HTTPException(
+            status_code=400,
+            detail="A valid Idempotency-Key header is required",
+        )
+    message = req.message.strip()
+    if not message or any(ord(character) < 32 and character not in "\n\r\t" for character in message):
+        raise HTTPException(status_code=422, detail="Message contains unsupported control characters")
+    input_tokens = estimate_tokens(message)
+    max_input_tokens = max(128, int(os.getenv("CHAT_MAX_INPUT_TOKENS", "2000")))
+    if input_tokens > max_input_tokens:
+        raise HTTPException(status_code=413, detail="Message is too long")
+    try:
+        return await _CHAT_GUARD.begin(
+            user_id=user_id,
+            ip=_chat_client_ip(request),
+            request_id=request_id,
+            route=request.url.path,
+            conversation_id=req.cid,
+            payload_hash=hash_payload(message, req.flow),
+            is_guest=user_id.startswith("guest-"),
+            input_tokens=input_tokens,
+        )
+    except ChatRateLimitExceeded as error:
+        _log_chat_block(request, user_id, error.scope)
+        raise HTTPException(
+            status_code=429,
+            detail="Usage limit reached; please try again later",
+            headers={"Retry-After": str(error.retry_after), "Cache-Control": "no-store"},
+        ) from error
+    except ChatConcurrentRequest as error:
+        _log_chat_block(request, user_id, "account_concurrency")
+        raise HTTPException(
+            status_code=429,
+            detail="A reply is already being generated for this account",
+            headers={"Retry-After": str(error.retry_after), "Cache-Control": "no-store"},
+        ) from error
+    except DuplicateChatRequest as error:
+        _log_chat_block(request, user_id, "idempotency_payload_mismatch" if error.different_payload else "duplicate_request")
+        raise HTTPException(
+            status_code=409,
+            detail="Idempotency-Key was already used with different content" if error.different_payload else "This message request was already accepted",
+            headers={"Cache-Control": "no-store"},
+        ) from error
+    except ChatGuardUnavailable as error:
+        _log_chat_block(request, user_id, "guard_unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="Chat protection is temporarily unavailable",
+            headers={"Retry-After": "5", "Cache-Control": "no-store"},
+        ) from error
 
 def _client_host(request: Request) -> str:
     return request.client.host if request.client else "unknown"
@@ -378,6 +634,35 @@ def _is_local_oauth_request(request: Request) -> bool:
     }
 
 
+def _is_loopback_url(value: str) -> bool:
+    try:
+        return (urlsplit(value).hostname or "").lower() in {
+            "localhost",
+            "127.0.0.1",
+            "::1",
+        }
+    except ValueError:
+        return False
+
+
+def _public_api_url(path: str) -> str:
+    origin = os.getenv("PUBLIC_API_ORIGIN", "https://api.blinkai.tw").strip().rstrip("/")
+    return f"{origin}/{path.lstrip('/')}"
+
+
+def _public_frontend_url(path: str) -> str:
+    origin = os.getenv(
+        "PUBLIC_FRONTEND_ORIGIN",
+        "https://www.blinkai.tw",
+    ).strip().rstrip("/")
+    return f"{origin}/{path.lstrip('/')}"
+
+
+def _public_or_fallback(configured: str, fallback: str) -> str:
+    value = (configured or "").strip()
+    return fallback if not value or _is_loopback_url(value) else value
+
+
 def _local_frontend_url(path: str) -> str:
     origin = os.getenv(
         "LOCAL_FRONTEND_ORIGIN",
@@ -393,13 +678,19 @@ def _oauth_callback_url(request: Request, provider: str) -> str:
             "http://localhost:8011",
         ).strip().rstrip("/")
         return f"{local_api_origin}/api/auth/{provider}/callback"
-    return os.getenv(f"{provider.upper()}_CALLBACK_URL", "").strip()
+    return _public_or_fallback(
+        os.getenv(f"{provider.upper()}_CALLBACK_URL", ""),
+        _public_api_url(f"/api/auth/{provider}/callback"),
+    )
 
 
 def _oauth_success_url(request: Request, provider: str) -> str:
     if _is_local_oauth_request(request):
         return _local_frontend_url(f"/login/{provider}-success")
-    return build_onboarding_url(provider)
+    return _public_or_fallback(
+        build_onboarding_url(provider),
+        _public_frontend_url(f"/login/{provider}-success"),
+    )
 
 
 def _frontend_profile_url(
@@ -413,14 +704,20 @@ def _frontend_profile_url(
     else:
         configured = os.getenv("FRONTEND_PROFILE_URL", "").strip()
         if configured:
-            base_url = configured
+            base_url = _public_or_fallback(
+                configured,
+                _public_frontend_url("/profile"),
+            )
         else:
             onboarding_url = os.getenv(
                 "FRONTEND_ONBOARDING_URL",
-                "http://localhost:3000/login/setup-username",
+                "",
             ).strip()
-            parsed = urlsplit(onboarding_url)
-            base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
+            if onboarding_url and not _is_loopback_url(onboarding_url):
+                parsed = urlsplit(onboarding_url)
+                base_url = urlunsplit((parsed.scheme, parsed.netloc, "/profile", "", ""))
+            else:
+                base_url = _public_frontend_url("/profile")
     query = {"linked": provider}
     if error:
         query = {"link_error": "oauth_link_failed"}
@@ -568,16 +865,40 @@ register_email_registration_routes(
     issue_auth_session=_issue_auth_session,
 )
 app.include_router(email_registration_router)
+
+# =========================================================
+# LINE Login
+# =========================================================
+
 @app.get("/api/auth/line/login")
-def line_login(request: Request):
+def line_login(
+    request: Request,
+):
     """
     開始 LINE Login。
+
+    要求權限：
+
+    - profile
+    - openid
+    - email
+
+    email permission 必須已經在
+    LINE Developers Console 顯示 Applied。
     """
 
     try:
-        link_mode = request.query_params.get("mode") == "link"
+        link_mode = (
+            request.query_params.get(
+                "mode"
+            )
+            == "link"
+        )
+
         if link_mode:
-            _require_auth_session(request)
+            _require_auth_session(
+                request
+            )
 
         state = (
             create_line_state()
@@ -586,7 +907,10 @@ def line_login(request: Request):
         authorization_url = (
             build_line_authorization_url(
                 state=state,
-                callback_url=_oauth_callback_url(request, "line"),
+                callback_url=_oauth_callback_url(
+                    request,
+                    "line",
+                ),
             )
         )
 
@@ -595,10 +919,8 @@ def line_login(request: Request):
             status_code=302,
         )
 
-        # 將 state 暫存在 HttpOnly cookie。
-        #
-        # LINE 完成登入後，
-        # callback 回來時再進行比對。
+        # OAuth state 暫存在 HttpOnly cookie。
+        # LINE callback 回來後進行比對。
         response.set_cookie(
             key=
                 "blink_line_oauth_state",
@@ -610,7 +932,10 @@ def line_login(request: Request):
                 True,
 
             secure=
-                onboarding_cookie_secure(request.url.hostname or ""),
+                onboarding_cookie_secure(
+                    request.url.hostname
+                    or ""
+                ),
 
             samesite=
                 "lax",
@@ -622,15 +947,46 @@ def line_login(request: Request):
                 "/",
         )
 
+        # 如果是「綁定 LINE」而不是登入，
+        # 額外紀錄目前正在綁定 LINE。
         if link_mode:
             response.set_cookie(
-                key=OAUTH_LINK_COOKIE_NAME,
-                value="line",
-                max_age=600,
-                httponly=True,
-                secure=onboarding_cookie_secure(request.url.hostname or ""),
-                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
-                path="/",
+                key=
+                    OAUTH_LINK_COOKIE_NAME,
+
+                value=
+                    "line",
+
+                max_age=
+                    600,
+
+                httponly=
+                    True,
+
+                secure=
+                    onboarding_cookie_secure(
+                        request.url.hostname
+                        or ""
+                    ),
+
+                samesite=
+                    onboarding_cookie_samesite(
+                        request.url.hostname
+                        or ""
+                    ),
+
+                path=
+                    "/",
+            )
+        else:
+            # 一般 LINE 登入必須清除先前失敗的帳號綁定狀態。
+            # 否則 callback 會被舊 cookie 誤判為 mode=link。
+            response.delete_cookie(
+                key=
+                    OAUTH_LINK_COOKIE_NAME,
+
+                path=
+                    "/",
             )
 
         return response
@@ -641,9 +997,13 @@ def line_login(request: Request):
     except Exception as error:
         raise HTTPException(
             status_code=500,
-            detail=
-                f"啟動 LINE Login 失敗：{error}",
-        )
+            detail=(
+                "啟動 LINE Login 失敗："
+                + str(
+                    error
+                )
+            ),
+        ) from error
 
 
 # =========================================================
@@ -661,12 +1021,22 @@ def line_login_callback(
     """
     LINE Login 完成後 callback。
 
-    1. 驗證 state
-    2. code 換 access token
-    3. 取得 LINE profile
-    4. 建立 BLINK user_id
-    5. Redirect 回前端
+    流程：
+
+    1. 檢查 LINE 是否回傳錯誤
+    2. 驗證 OAuth state
+    3. authorization code 換 token
+    4. access_token 取得 LINE Profile
+    5. 驗證 id_token
+    6. 從 id_token 取得 Email
+    7. 建立 / 更新 BLINK AI 帳號
+    8. 建立登入 Session
+    9. Redirect 回前端
     """
+
+    # -----------------------------------------------------
+    # LINE 回傳 OAuth error
+    # -----------------------------------------------------
 
     if error:
         raise HTTPException(
@@ -680,12 +1050,22 @@ def line_login_callback(
             ),
         )
 
+
+    # -----------------------------------------------------
+    # Authorization Code
+    # -----------------------------------------------------
+
     if not code:
         raise HTTPException(
             status_code=400,
             detail=
                 "LINE callback 缺少 code",
         )
+
+
+    # -----------------------------------------------------
+    # OAuth State
+    # -----------------------------------------------------
 
     if not state:
         raise HTTPException(
@@ -713,19 +1093,52 @@ def line_login_callback(
                 "LINE Login state 驗證失敗",
         )
 
+
     try:
+        # =================================================
+        # 1. authorization code → token
+        # =================================================
+
         token_result = (
             exchange_line_code(
                 code=code,
-                callback_url=_oauth_callback_url(request, "line"),
+                callback_url=_oauth_callback_url(
+                    request,
+                    "line",
+                ),
             )
         )
 
-        access_token = (
-            token_result[
+
+        access_token = str(
+            token_result.get(
                 "access_token"
-            ]
-        )
+            )
+            or ""
+        ).strip()
+
+        if not access_token:
+            raise RuntimeError(
+                "LINE 未回傳 access_token"
+            )
+
+
+        id_token = str(
+            token_result.get(
+                "id_token"
+            )
+            or ""
+        ).strip()
+
+        if not id_token:
+            raise RuntimeError(
+                "LINE 未回傳 id_token"
+            )
+
+
+        # =================================================
+        # 2. access_token → LINE Profile
+        # =================================================
 
         profile = (
             get_line_profile(
@@ -734,18 +1147,112 @@ def line_login_callback(
             )
         )
 
-        line_user_id = (
-            profile[
-                "userId"
-            ]
-        )
 
-        display_name = (
+        line_user_id = str(
             profile.get(
-                "displayName",
-                "",
+                "userId"
+            )
+            or ""
+        ).strip()
+
+        if not line_user_id:
+            raise RuntimeError(
+                "LINE Profile 缺少 userId"
+            )
+
+
+        # =================================================
+        # 3. 驗證 LINE ID Token
+        #
+        # LINE 官方 Verify API 會驗證：
+        # - token
+        # - issuer
+        # - audience / Channel ID
+        # - expiration
+        #
+        # 並使用 user_id 確認 sub
+        # 與 Profile API 的 userId 相同。
+        # =================================================
+
+        id_token_payload = (
+            verify_line_id_token(
+                id_token=
+                    id_token,
+
+                user_id=
+                    line_user_id,
             )
         )
+
+
+        # 再做一次 server-side 保護。
+        id_token_subject = str(
+            id_token_payload.get(
+                "sub"
+            )
+            or ""
+        ).strip()
+
+        if (
+            not id_token_subject
+            or id_token_subject
+            != line_user_id
+        ):
+            raise RuntimeError(
+                "LINE ID token 使用者識別不一致"
+            )
+
+
+        # =================================================
+        # 4. Display Name
+        # =================================================
+
+        display_name = str(
+            profile.get(
+                "displayName"
+            )
+            or id_token_payload.get(
+                "name"
+            )
+            or "LINE 使用者"
+        ).strip()
+
+
+        # =================================================
+        # 5. Email
+        #
+        # Email 不從 /v2/profile 取得。
+        # Email 來自已驗證的 ID token。
+        # =================================================
+
+        email = str(
+            id_token_payload.get(
+                "email"
+            )
+            or ""
+        ).strip().lower()
+
+
+        # LINE 沒有 Google 那種 email_verified claim。
+        #
+        # 這裡的 email 是由：
+        # 1. LINE Email permission
+        # 2. LINE Login
+        # 3. LINE 官方 ID token verify endpoint
+        #
+        # 驗證後取得。
+        #
+        # 在 BLINK AI 帳號系統中，
+        # 有成功取得 Email 即視為 OAuth provider
+        # 提供的可信 Email。
+        email_verified = bool(
+            email
+        )
+
+
+        # =================================================
+        # 6. 建立 BLINK User ID
+        # =================================================
 
         proposed_user_id = (
             create_blink_user_id_from_line(
@@ -754,54 +1261,248 @@ def line_login_callback(
             )
         )
 
-        link_mode = request.cookies.get(OAUTH_LINK_COOKIE_NAME) == "line"
+
+        # =================================================
+        # 7. Link Mode / Login Mode
+        # =================================================
+
+        link_mode = (
+            request.cookies.get(
+                OAUTH_LINK_COOKIE_NAME
+            )
+            == "line"
+        )
+
+        session_account = None
+
         if link_mode:
-            session_account = _require_auth_session(request)
-            account = create_password_auth_service().link_oauth_identity(
-                user_id=session_account["user_id"],
-                provider="line",
-                provider_subject=line_user_id,
-                display_name=display_name,
+            try:
+                session_account = (
+                    _require_auth_session(
+                        request
+                    )
+                )
+
+            except HTTPException as session_error:
+                if session_error.status_code not in {
+                    401,
+                    403,
+                }:
+                    raise
+
+                # 綁定 cookie 尚未消失，但原本的登入 session 已失效。
+                # 改按一般 LINE 登入處理，避免持續被送回 profile。
+                link_mode = False
+
+
+        if link_mode:
+            # ---------------------------------------------
+            # 已登入會員：
+            # 把 LINE identity 綁到現有 BLINK AI account
+            # ---------------------------------------------
+
+            account = (
+                create_password_auth_service()
+                .link_oauth_identity(
+                    user_id=
+                        session_account[
+                            "user_id"
+                        ],
+
+                    provider=
+                        "line",
+
+                    provider_subject=
+                        line_user_id,
+
+                    display_name=
+                        display_name,
+
+                    email=
+                        email,
+
+                    email_verified=
+                        email_verified,
+                )
             )
-            frontend_url = _frontend_profile_url("line", request=request)
+
+            frontend_url = (
+                _frontend_profile_url(
+                    "line",
+                    request=request,
+                )
+            )
+
             onboarding_token = ""
+
         else:
-            account = create_password_auth_service().ensure_oauth_user(
-                user_id=proposed_user_id,
-                provider="line",
-                provider_subject=line_user_id,
-                display_name=display_name,
+            # ---------------------------------------------
+            # LINE 快速登入：
+            # 建立或更新 LINE OAuth account
+            # ---------------------------------------------
+
+            account = (
+                create_password_auth_service()
+                .ensure_oauth_user(
+                    user_id=
+                        proposed_user_id,
+
+                    provider=
+                        "line",
+
+                    provider_subject=
+                        line_user_id,
+
+                    display_name=
+                        display_name,
+
+                    email=
+                        email,
+
+                    email_verified=
+                        email_verified,
+                )
             )
-            onboarding_token = issue_onboarding_token(
-                user_id=account["user_id"],
-                provider="line",
+
+
+            onboarding_token = (
+                issue_onboarding_token(
+                    user_id=
+                        account[
+                            "user_id"
+                        ],
+
+                    provider=
+                        "line",
+                )
             )
-            frontend_url = _oauth_success_url(request, "line")
+
+
+            frontend_url = (
+                _oauth_success_url(
+                    request,
+                    "line",
+                )
+            )
+
+
+        # =================================================
+        # 8. Redirect
+        # =================================================
 
         response = RedirectResponse(
-            url=frontend_url,
-            status_code=302,
+            url=
+                frontend_url,
+
+            status_code=
+                302,
         )
+
+
+        # =================================================
+        # 9. 建立 Login Session
+        # =================================================
 
         if not link_mode:
             _issue_auth_session(
-                request=request,
-                response=response,
-                user_id=account["user_id"],
-                auth_method="line",
+                request=
+                    request,
+
+                response=
+                    response,
+
+                user_id=
+                    account[
+                        "user_id"
+                    ],
+
+                auth_method=
+                    "line",
             )
+
 
             response.set_cookie(
-                key=ONBOARDING_COOKIE_NAME,
-                value=onboarding_token,
-                max_age=ONBOARDING_TOKEN_TTL_SECONDS,
-                httponly=True,
-                secure=onboarding_cookie_secure(request.url.hostname or ""),
-                samesite=onboarding_cookie_samesite(request.url.hostname or ""),
-                path="/",
+                key=
+                    ONBOARDING_COOKIE_NAME,
+
+                value=
+                    onboarding_token,
+
+                max_age=
+                    ONBOARDING_TOKEN_TTL_SECONDS,
+
+                httponly=
+                    True,
+
+                secure=
+                    onboarding_cookie_secure(
+                        request.url.hostname
+                        or ""
+                    ),
+
+                samesite=
+                    onboarding_cookie_samesite(
+                        request.url.hostname
+                        or ""
+                    ),
+
+                path=
+                    "/",
             )
 
-        response.delete_cookie(key=OAUTH_LINK_COOKIE_NAME, path="/")
+
+        # =================================================
+        # 10. 清除 OAuth 暫存 Cookie
+        # =================================================
+
+        response.delete_cookie(
+            key=
+                OAUTH_LINK_COOKIE_NAME,
+
+            path=
+                "/",
+        )
+
+
+        response.delete_cookie(
+            key=
+                "blink_line_oauth_state",
+
+            path=
+                "/",
+        )
+
+
+        return response
+
+
+    # -----------------------------------------------------
+    # OAuth Identity 衝突
+    # -----------------------------------------------------
+
+    except (
+        OAuthIdentityAlreadyLinkedError,
+        EmailIdentityConflictError,
+    ) as oauth_error:
+
+        response = RedirectResponse(
+            url=_frontend_profile_url(
+                "line",
+                request=request,
+                error=str(
+                    oauth_error
+                ),
+            ),
+            status_code=302,
+        )
+
+        response.delete_cookie(
+            key=
+                OAUTH_LINK_COOKIE_NAME,
+
+            path=
+                "/",
+        )
 
         response.delete_cookie(
             key=
@@ -813,14 +1514,10 @@ def line_login_callback(
 
         return response
 
-    except (OAuthIdentityAlreadyLinkedError, EmailIdentityConflictError) as error:
-        return RedirectResponse(
-            url=_frontend_profile_url("line", request=request, error=str(error)),
-            status_code=302,
-        )
 
     except HTTPException:
         raise
+
 
     except Exception as callback_error:
         raise HTTPException(
@@ -831,7 +1528,7 @@ def line_login_callback(
                     callback_error
                 )
             ),
-        )
+        ) from callback_error
 
 # =========================================================
 # Google Login
@@ -1335,6 +2032,10 @@ def chat_history(
 
             "messages":
                 messages,
+            "conversation_limit": conversation_limit_status(
+                messages,
+                policy=_CONVERSATION_LIMIT_POLICY,
+            ),
         }
 
     except Exception as error:
@@ -1347,22 +2048,73 @@ def chat_history(
         )
 
 
+async def _reserve_chat_ticket():
+    try:
+        return await _CHAT_ADMISSION.reserve()
+    except AdmissionFull as error:
+        raise HTTPException(
+            status_code=503,
+            detail="系統目前忙碌，請稍後再試。",
+            headers={"Retry-After": "5"},
+        ) from error
+
+
+async def _wait_for_chat_ticket(ticket) -> float:
+    started_at = time.perf_counter()
+    try:
+        queue_seconds = await ticket.wait(_CHAT_QUEUE_TIMEOUT_SECONDS)
+    except AdmissionTimeout as error:
+        observe_pipeline_stage(
+            "chat",
+            "queue_wait",
+            started_at,
+            status="timeout",
+        )
+        await ticket.release()
+        raise HTTPException(
+            status_code=503,
+            detail="系統目前請求較多，排隊逾時，請稍後再試。",
+            headers={"Retry-After": "5"},
+        ) from error
+    observe_pipeline_stage("chat", "queue_wait", started_at)
+    return queue_seconds
+
+
 @app.post("/api/v1/chat")
 async def chat(
     req: ChatRequest,
     request: Request,
 ):
     user_id = _chat_user_id(request, req.uid)
-    agent = get_agent_with_profile(
-        user_id=user_id,
-        conversation_id=req.cid,
-    )
-
-    return await run_in_threadpool(
-        agent.process,
-        req.message,
-        conversation_flow=req.flow,
-    )
+    guard_ticket = await _begin_chat_security(request, req, user_id)
+    ticket = None
+    try:
+        agent = get_agent_with_profile(
+            user_id=user_id,
+            conversation_id=req.cid,
+        )
+        history_for_limit = await _enforce_conversation_limit(
+            agent=agent,
+            request=request,
+            user_id=user_id,
+            incoming_message=req.message,
+        )
+        ticket = await _reserve_chat_ticket()
+        await _wait_for_chat_ticket(ticket)
+        result = await run_in_threadpool(
+            agent.process,
+            req.message,
+            conversation_flow=req.flow,
+        )
+        if isinstance(result, dict):
+            result["conversation_limit"] = _completed_conversation_limit(
+                history_for_limit, req.message, result
+            )
+        return result
+    finally:
+        if ticket is not None:
+            await ticket.release()
+        await _CHAT_GUARD.finish(guard_ticket)
 
 
 @app.post("/api/chat/message")
@@ -1382,25 +2134,42 @@ async def chat_message(
 
     user_id = _chat_user_id(request, req.uid)
     conversation_id = normalize_conversation_id(req.cid)
-
-    agent = get_agent_with_profile(
-        user_id=user_id,
-        conversation_id=conversation_id,
-    )
-
-    if req.flow == "skin_consult":
-        result = await run_in_threadpool(
-            agent.process,
-            f"__knowledge_consult__:{req.message}",
-            conversation_flow=req.flow,
+    guard_ticket = await _begin_chat_security(request, req, user_id)
+    ticket = None
+    try:
+        agent = get_agent_with_profile(
+            user_id=user_id,
+            conversation_id=conversation_id,
         )
-    else:
-        result = await run_in_threadpool(
-            agent.process,
-            req.message,
-            conversation_flow=req.flow,
+        history_for_limit = await _enforce_conversation_limit(
+            agent=agent,
+            request=request,
+            user_id=user_id,
+            incoming_message=req.message,
         )
+        ticket = await _reserve_chat_ticket()
+        await _wait_for_chat_ticket(ticket)
+        if req.flow == "skin_consult":
+            result = await run_in_threadpool(
+                agent.process,
+                f"__knowledge_consult__:{req.message}",
+                conversation_flow=req.flow,
+            )
+        else:
+            result = await run_in_threadpool(
+                agent.process,
+                req.message,
+                conversation_flow=req.flow,
+            )
+    finally:
+        if ticket is not None:
+            await ticket.release()
+        await _CHAT_GUARD.finish(guard_ticket)
 
+    if isinstance(result, dict):
+        result["conversation_limit"] = _completed_conversation_limit(
+            history_for_limit, req.message, result
+        )
     if isinstance(
         result.get("reply"),
         str,
@@ -1444,6 +2213,17 @@ def _encode_sse(event: str, payload: dict) -> str:
     )
 
 
+async def _release_stream_resources_when_done(producer, ticket, guard_ticket) -> None:
+    """Keep limits held while a disconnected client's sync model call finishes."""
+    try:
+        await producer
+    except BaseException:
+        pass
+    finally:
+        await ticket.release()
+        await _CHAT_GUARD.finish(guard_ticket)
+
+
 @app.post("/api/chat/message/stream")
 async def chat_message_stream(
     req: ChatRequest,
@@ -1452,13 +2232,26 @@ async def chat_message_stream(
     """SSE 聊天入口；知識諮詢會直接轉送模型文字增量。"""
     user_id = _chat_user_id(request, req.uid)
     conversation_id = normalize_conversation_id(req.cid)
-    agent = get_agent_with_profile(
-        user_id=user_id,
-        conversation_id=conversation_id,
-    )
+    guard_ticket = await _begin_chat_security(request, req, user_id)
+    try:
+        agent = get_agent_with_profile(
+            user_id=user_id,
+            conversation_id=conversation_id,
+        )
+        history_for_limit = await _enforce_conversation_limit(
+            agent=agent,
+            request=request,
+            user_id=user_id,
+            incoming_message=req.message,
+        )
+        ticket = await _reserve_chat_ticket()
+    except BaseException:
+        await _CHAT_GUARD.finish(guard_ticket)
+        raise
 
     async def event_stream():
         loop = asyncio.get_running_loop()
+        producer = None
         events = asyncio.Queue()
         state = {"has_delta": False}
 
@@ -1486,21 +2279,25 @@ async def chat_message_stream(
         async def produce() -> None:
             try:
                 result = await run_in_threadpool(run_agent)
-                if isinstance(result.get("reply"), str):
-                    result["reply"] = result["reply"].replace("**", "")
-                result["route"] = (
-                    req.flow
-                    if req.flow in {
-                        "product_search",
-                        "skin_record",
-                        "skin_consult",
-                    }
-                    else result.get("route")
-                    or _stage_to_route(result.get("stage", ""))
-                )
-                result["sessionId"] = conversation_id
-                result["conversationId"] = conversation_id
-                await events.put(("done", result))
+                if isinstance(result, dict):
+                    result["conversation_limit"] = _completed_conversation_limit(
+                        history_for_limit, req.message, result
+                    )
+                    if isinstance(result.get("reply"), str):
+                        result["reply"] = result["reply"].replace("**", "")
+                    result["route"] = (
+                        req.flow
+                        if req.flow in {
+                            "product_search",
+                            "skin_record",
+                            "skin_consult",
+                        }
+                        else result.get("route")
+                        or _stage_to_route(result.get("stage", ""))
+                    )
+                    result["sessionId"] = conversation_id
+                    result["conversationId"] = conversation_id
+                    await events.put(("done", result))
             except Exception:
                 await events.put(
                     (
@@ -1509,12 +2306,30 @@ async def chat_message_stream(
                     )
                 )
 
-        producer = asyncio.create_task(produce())
-        yield _encode_sse(
-            "status",
-            {"stage": "processing", "message": "正在整理資料…"},
-        )
         try:
+            try:
+                if not ticket.acquired:
+                    yield _encode_sse(
+                        "status",
+                        {"stage": "queued", "message": "目前使用人數較多，已進入排隊…"},
+                    )
+                queue_seconds = await _wait_for_chat_ticket(ticket)
+            except HTTPException as error:
+                yield _encode_sse(
+                    "error",
+                    {"message": str(error.detail), "retry_after": 5},
+                )
+                return
+
+            yield _encode_sse(
+                "status",
+                {
+                    "stage": "processing",
+                    "message": "正在整理資料…",
+                    "queue_ms": round(queue_seconds * 1000, 2),
+                },
+            )
+            producer = asyncio.create_task(produce())
             while True:
                 event, payload = await events.get()
                 if event == "done" and not state["has_delta"]:
@@ -1525,8 +2340,20 @@ async def chat_message_stream(
                 if event in {"done", "error"}:
                     break
         finally:
-            if not producer.done():
-                producer.cancel()
+            if producer is not None and not producer.done():
+                # run_in_threadpool cannot reliably cancel an already-running
+                # sync SDK call.  Keep both admission and account locks until
+                # it really exits instead of allowing a cost-amplifying retry.
+                asyncio.create_task(
+                    _release_stream_resources_when_done(
+                        producer,
+                        ticket,
+                        guard_ticket,
+                    )
+                )
+            else:
+                await ticket.release()
+                await _CHAT_GUARD.finish(guard_ticket)
 
     return StreamingResponse(
         event_stream(),
@@ -1671,8 +2498,11 @@ def create_skin_record(req: SkinRecordCreate, request: Request):
             get_store(), _current_skin_user_id(request, req.user_id), draft
         )
         return {"ok": True, **(result or {})}
-    except Exception as e:
-        raise HTTPException(500, f"存檔失敗：{e}")
+    except HTTPException:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to save skin record")
+        raise HTTPException(status_code=500, detail="存檔失敗") from None
 
 
 @app.get("/api/skin-records")
@@ -1684,12 +2514,15 @@ def list_skin_records(request: Request, user_id: str = "anonymous",
         uid = _current_skin_user_id(request, user_id)
         records = get_store().query(uid, date_from=date_from, date_to=date_to)
         return {"ok": True, "count": len(records), "records": records}
+    except HTTPException:
+        raise
     except TypeError:
         # 同學的 query 若沒有 date_to 參數
         records = get_store().query(uid, date_from=date_from)
         return {"ok": True, "count": len(records), "records": records}
-    except Exception as e:
-        raise HTTPException(500, f"查詢失敗：{e}")
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to list skin records")
+        raise HTTPException(status_code=500, detail="查詢失敗") from None
 
 
 @app.patch("/api/skin-records/{record_id}")
@@ -1805,8 +2638,11 @@ def create_skin_record(req: SkinRecordCreate, request: Request):
             get_store(), _current_skin_user_id(request, req.user_id), draft
         )
         return {"ok": True, **(result or {})}
-    except Exception as e:
-        raise HTTPException(500, f"存檔失敗：{e}")
+    except HTTPException:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to save skin record")
+        raise HTTPException(status_code=500, detail="存檔失敗") from None
 
 
 @app.get("/api/skin-records")
@@ -1816,10 +2652,13 @@ def list_skin_records(request: Request, user_id: str = "anonymous",
     try:
         uid = _current_skin_user_id(request, user_id)
         records = get_store().query(uid, date_from=date_from, date_to=date_to)
+    except HTTPException:
+        raise
     except TypeError:
         records = get_store().query(uid, date_from=date_from)
-    except Exception as e:
-        raise HTTPException(500, f"查詢失敗：{e}")
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to list skin records")
+        raise HTTPException(status_code=500, detail="查詢失敗") from None
     return {"ok": True, "count": len(records), "records": records}
 
 
@@ -1957,7 +2796,20 @@ def _resolve_checkin_uid(
     if request is None:
         raise InvalidSessionError("請先登入")
     proposed_user_id = user_id if user_id and user_id != "anonymous" else session_id
-    return _chat_user_id(request, proposed_user_id or "anonymous")
+    resolved_user_id = _chat_user_id(request, proposed_user_id or "anonymous")
+
+    # PostgreSQL check-ins belong to registered users and use UUID keys.
+    # Reject stale sessions and guest identifiers at the API boundary.
+    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+        try:
+            return str(UUID(resolved_user_id))
+        except (ValueError, AttributeError, TypeError):
+            raise HTTPException(
+                status_code=401,
+                detail="登入狀態無效，請重新登入",
+            ) from None
+
+    return resolved_user_id
 
 
 def _get_checkin_collection():
@@ -2363,11 +3215,14 @@ def get_daily_checkin_status(
             uid
         )
 
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to get check-in status")
         raise HTTPException(
-            500,
-            f"取得簽到狀態失敗：{e}",
-        )
+            status_code=500,
+            detail="取得簽到狀態失敗",
+        ) from None
 
 
 # =========================================================
@@ -2612,11 +3467,14 @@ def daily_checkin(
                 after_status,
         }
 
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to create daily check-in")
         raise HTTPException(
-            500,
-            f"簽到失敗：{e}",
-        )
+            status_code=500,
+            detail="簽到失敗",
+        ) from None
 
 
 # =========================================================
@@ -2718,11 +3576,14 @@ def get_daily_checkin_history(
                 history,
         }
 
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Failed to get check-in history")
         raise HTTPException(
-            500,
-            f"取得簽到歷史失敗：{e}",
-        )
+            status_code=500,
+            detail="取得簽到歷史失敗",
+        ) from None
 from api.profile_api import (
     create_profile_router,
  )

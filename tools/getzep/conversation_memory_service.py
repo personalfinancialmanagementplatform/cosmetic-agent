@@ -21,6 +21,8 @@ Conversation Memory Service
 低階 GetZep 操作仍由 ZepMemoryAdapter 負責。
 """
 
+import hashlib
+import os
 from dataclasses import dataclass
 from typing import Optional, Protocol
 
@@ -123,6 +125,8 @@ class ConversationMemoryService:
             ConversationMemoryAdapterProtocol,
         max_profile_chars: int = 2000,
         max_context_chars: int = 6000,
+        max_profile_tokens: Optional[int] = None,
+        max_context_tokens: Optional[int] = None,
     ):
         self.adapter = adapter
 
@@ -134,6 +138,20 @@ class ConversationMemoryService:
         self.max_context_chars = max(
             1000,
             max_context_chars,
+        )
+
+        self.max_profile_tokens = max(
+            256,
+            max_profile_tokens
+            if max_profile_tokens is not None
+            else int(os.getenv("CHAT_MAX_PROFILE_TOKENS", "1000")),
+        )
+
+        self.max_context_tokens = max(
+            512,
+            max_context_tokens
+            if max_context_tokens is not None
+            else int(os.getenv("CHAT_MAX_HISTORY_TOKENS", "3000")),
         )
 
 
@@ -151,6 +169,12 @@ class ConversationMemoryService:
             f"{stage}] "
             f"{message}"
         )
+
+
+    def _user_ref(self) -> str:
+        return hashlib.sha256(
+            str(self.adapter.user_id).encode("utf-8"),
+        ).hexdigest()[:16]
 
 
     # -----------------------------------------------------
@@ -250,6 +274,28 @@ class ConversationMemoryService:
         )
 
 
+    def _truncate_tokens(
+        self,
+        text: str,
+        max_tokens: int,
+    ) -> str:
+        """Apply a conservative UTF-8 byte budget for mixed CJK prompts."""
+        normalized = self._normalize_text(text)
+        max_bytes = max_tokens * 3
+        raw = normalized.encode("utf-8")
+        if len(raw) <= max_bytes:
+            return normalized
+
+        separator = "\n\n……中間部分已省略……\n\n"
+        separator_bytes = separator.encode("utf-8")
+        remaining = max(1, max_bytes - len(separator_bytes))
+        head_bytes = int(remaining * 0.4)
+        tail_bytes = remaining - head_bytes
+        head = raw[:head_bytes].decode("utf-8", errors="ignore")
+        tail = raw[-tail_bytes:].decode("utf-8", errors="ignore")
+        return head + separator + tail
+
+
     # -----------------------------------------------------
     # Prompt Builder
     # -----------------------------------------------------
@@ -279,16 +325,22 @@ class ConversationMemoryService:
         )
 
         profile = (
-            self._truncate_text(
-                profile_summary,
-                self.max_profile_chars,
+            self._truncate_tokens(
+                self._truncate_text(
+                    profile_summary,
+                    self.max_profile_chars,
+                ),
+                self.max_profile_tokens,
             )
         )
 
         history = (
-            self._truncate_text(
-                zep_context,
-                self.max_context_chars,
+            self._truncate_tokens(
+                self._truncate_text(
+                    zep_context,
+                    self.max_context_chars,
+                ),
+                self.max_context_tokens,
             )
         )
 
@@ -385,7 +437,7 @@ class ConversationMemoryService:
             self._log(
                 "BEGIN",
                 "已寫入本輪 user message，"
-                f"user_id={self.adapter.user_id}",
+                f"account_hash={self._user_ref()}",
             )
 
         except Exception as error:
@@ -393,7 +445,7 @@ class ConversationMemoryService:
                 "WARNING",
                 "寫入 user message 失敗，"
                 "本輪將降級為沒有即時 GetZep context："
-                f"{error}",
+                f"{type(error).__name__}",
             )
 
         # -------------------------------------------------
@@ -411,7 +463,7 @@ class ConversationMemoryService:
                 self._log(
                     "WARNING",
                     "取得 Profile summary 失敗："
-                    f"{error}",
+                    f"{type(error).__name__}",
                 )
 
                 profile = ""
@@ -420,9 +472,12 @@ class ConversationMemoryService:
             profile = profile_summary
 
         profile = (
-            self._truncate_text(
-                profile,
-                self.max_profile_chars,
+            self._truncate_tokens(
+                self._truncate_text(
+                    profile,
+                    self.max_profile_chars,
+                ),
+                self.max_profile_tokens,
             )
         )
 
@@ -437,9 +492,12 @@ class ConversationMemoryService:
             )
 
             zep_context = (
-                self._truncate_text(
-                    zep_context,
-                    self.max_context_chars,
+                self._truncate_tokens(
+                    self._truncate_text(
+                        zep_context,
+                        self.max_context_chars,
+                    ),
+                    self.max_context_tokens,
                 )
             )
 
@@ -458,7 +516,7 @@ class ConversationMemoryService:
                 "WARNING",
                 "讀取 GetZep context 失敗，"
                 "本輪改用 Profile 與 Session history："
-                f"{error}",
+                f"{type(error).__name__}",
             )
 
             zep_context = ""
@@ -543,7 +601,7 @@ class ConversationMemoryService:
             self._log(
                 "FINISH",
                 "已寫入 assistant message，"
-                f"user_id={self.adapter.user_id}",
+                f"account_hash={self._user_ref()}",
             )
 
             return True
@@ -552,7 +610,7 @@ class ConversationMemoryService:
             self._log(
                 "WARNING",
                 "寫入 assistant message 失敗："
-                f"{error}",
+                f"{type(error).__name__}",
             )
 
             return False

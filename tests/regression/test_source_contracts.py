@@ -15,6 +15,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 API_FILE = PROJECT_ROOT / "api" / "api_server.py"
 ORCHESTRATOR_FILE = PROJECT_ROOT / "agents" / "root" / "orchestrator.py"
 OBSERVABILITY_FILE = PROJECT_ROOT / "core" / "observability.py"
+CHAT_GUARD_FILE = PROJECT_ROOT / "app" / "security" / "chat_guard.py"
+MEMORY_SERVICE_FILE = PROJECT_ROOT / "tools" / "getzep" / "conversation_memory_service.py"
 
 
 def read_source(path: Path) -> str:
@@ -25,7 +27,13 @@ def read_source(path: Path) -> str:
 
 class PythonSyntaxContracts(unittest.TestCase):
     def test_critical_files_compile(self) -> None:
-        for path in (API_FILE, ORCHESTRATOR_FILE, OBSERVABILITY_FILE):
+        for path in (
+            API_FILE,
+            ORCHESTRATOR_FILE,
+            OBSERVABILITY_FILE,
+            CHAT_GUARD_FILE,
+            MEMORY_SERVICE_FILE,
+        ):
             with self.subTest(file=str(path.relative_to(PROJECT_ROOT))):
                 source = read_source(path)
                 compile(source, str(path), "exec")
@@ -58,6 +66,16 @@ class ApiContracts(unittest.TestCase):
     def test_chat_response_keeps_frontend_contract(self) -> None:
         self.assertIn('result["route"]', self.source)
         self.assertIn('result["sessionId"]', self.source)
+
+    def test_chat_security_is_applied_to_every_paid_route(self) -> None:
+        self.assertEqual(self.source.count("await _begin_chat_security(request, req, user_id)"), 3)
+        self.assertIn('request.headers.get("idempotency-key"', self.source)
+        self.assertIn("await _CHAT_GUARD.finish(guard_ticket)", self.source)
+
+    def test_guest_identity_comes_from_signed_cookie(self) -> None:
+        self.assertIn('@app.post("/api/auth/guest-session")', self.source)
+        self.assertIn("_guest_signer().verify(", self.source)
+        self.assertIn("The signed,", self.source)
 
 
 class OrchestratorContracts(unittest.TestCase):

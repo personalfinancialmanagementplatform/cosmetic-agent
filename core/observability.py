@@ -158,6 +158,23 @@ PIPELINE_STAGE_LATENCY = Histogram(
 )
 
 
+CHAT_ACTIVE_REQUESTS = Gauge(
+    "blink_chat_active_requests",
+    "Chat generations currently holding an execution slot",
+)
+
+CHAT_QUEUED_REQUESTS = Gauge(
+    "blink_chat_queued_requests",
+    "Chat generations waiting for an execution slot",
+)
+
+CHAT_OVERLOADS = Counter(
+    "blink_chat_overload_total",
+    "Chat requests rejected or expired before execution",
+    ("reason",),
+)
+
+
 PIPELINE_STAGE_TOTAL = Counter(
     "blink_pipeline_stage_total",
     "Total pipeline stage executions",
@@ -198,6 +215,11 @@ _SENSITIVE_KEYS = frozenset({
     "api_key",
     "apikey",
     "email",
+    "phone",
+    "mobile",
+    "user_message",
+    "chat_message",
+    "conversation_content",
     "prompt",
     "completion",
     "response",
@@ -210,6 +232,7 @@ _SENSITIVE_KEYS = frozenset({
 _SECRET_PATTERNS = (
     (re.compile(r"(?i)bearer\s+[a-z0-9._~+/=-]+"), "Bearer [REDACTED]"),
     (re.compile(r"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"), "[REDACTED_EMAIL]"),
+    (re.compile(r"(?<!\d)(?:\+?886[-\s]?|0)9\d{2}(?:[-\s]?\d){6}(?!\d)"), "[REDACTED_PHONE]"),
     (re.compile(r"\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}(?:\.[a-zA-Z0-9_-]{10,})?\b"), "[REDACTED_JWT]"),
     (re.compile(r"(?i)(api[_-]?key|token|secret|password)=([^&\s]+)"), r"\1=[REDACTED]"),
 )
@@ -587,6 +610,25 @@ def observe_pipeline_stage(
     return duration
 
 
+def set_chat_admission_state(active: int, queued: int) -> None:
+    """Publish bounded-queue state without recording user content."""
+    CHAT_ACTIVE_REQUESTS.set(max(0, int(active)))
+    CHAT_QUEUED_REQUESTS.set(max(0, int(queued)))
+
+
+def observe_chat_overload(reason: str) -> None:
+    """Count and log queue saturation or queue timeout events."""
+    safe_reason = _normalize_metric_label(reason, "unknown")
+    CHAT_OVERLOADS.labels(reason=safe_reason).inc()
+    log_event(
+        event="chat_overload",
+        message="Chat request could not enter an execution slot",
+        level=logging.WARNING,
+        reason=safe_reason,
+        status="overloaded",
+    )
+
+
 def monitor_agent_turn(
     function: Callable[..., dict],
 ) -> Callable[..., dict]:
@@ -851,27 +893,3 @@ def install_observability(
                 "dependencies": checks,
             },
         )
-
-
-def _normalize_metric_label(value: Any, fallback: str = "unknown") -> str:
-    raw = str(value or fallback).strip().lower()
-    normalized = re.sub(r"[^a-z0-9_.-]+", "_", raw)[:80]
-    return normalized or fallback
-
-
-def observe_pipeline_stage(
-    pipeline: str,
-    stage: str,
-    started_at: float,
-    status: str = "success",
-) -> float:
-    """Record elapsed seconds for one answer-pipeline stage."""
-    duration = max(0.0, time.perf_counter() - float(started_at))
-    labels = {
-        "pipeline": _normalize_metric_label(pipeline),
-        "stage": _normalize_metric_label(stage),
-        "status": _normalize_metric_label(status),
-    }
-    PIPELINE_STAGE_LATENCY.labels(**labels).observe(duration)
-    PIPELINE_STAGE_TOTAL.labels(**labels).inc()
-    return duration

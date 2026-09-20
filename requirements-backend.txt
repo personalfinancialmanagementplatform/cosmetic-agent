@@ -4,3 +4,6 @@ psycopg[binary]==3.3.5
 # Better Stack: error events and buffered technical logs.
 sentry-sdk[fastapi]>=2.0,<3.0
 logtail-python>=0.3,<1.0
+
+# Shared rate limits, AI budgets, idempotency keys, and concurrency locks.
+redis>=5,<9
