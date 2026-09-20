@@ -5,6 +5,7 @@ from tools.search.product_web_search import (
     _fallback_product_from_text,
     _extract_sources,
     should_search_named_product,
+    search_named_product,
 )
 
 
@@ -59,3 +60,45 @@ def test_official_page_title_is_reduced_to_product_name():
     assert _clean_product_title(title, "理膚寶水") == (
         "多容安舒緩保濕化妝水 200ml(安心露)"
     )
+
+
+class _FakeResponse:
+    output_text = """{"products":[
+        {"name":"A 保濕霜","brand":"測試牌","category":"乳液","price":10,"currency":"USD","summary":"依官方資訊，這款產品著重日常保濕，適合想加強乾燥照護的需求。","source_url":"https://brand.example/a"},
+        {"name":"B 精華","brand":"測試牌","category":"精華液","price":null,"currency":"TWD","summary":"官方頁面說明其清爽質地，可作為偏好輕盈保養時的參考。","source_url":"https://brand.example/b"},
+        {"name":"C 化妝水","brand":"測試牌","category":"化妝水","price":null,"currency":"TWD","summary":"官方商品資訊以補水保養為主，符合希望簡化日常步驟的需求。","source_url":"https://brand.example/c"}
+    ]}"""
+
+    def model_dump(self):
+        return {"output": [{"action": {"sources": [
+            {"title": "A", "url": "https://brand.example/a"},
+            {"title": "B", "url": "https://brand.example/b"},
+            {"title": "C", "url": "https://brand.example/c"},
+        ]}}]}
+
+
+class _FakeResponses:
+    @staticmethod
+    def create(**_kwargs):
+        return _FakeResponse()
+
+
+class _FakeClient:
+    responses = _FakeResponses()
+
+
+def test_external_search_returns_three_products_with_one_reference_each(monkeypatch):
+    monkeypatch.setenv("PRODUCT_USD_TWD_RATE", "32")
+    result = search_named_product(
+        "測試牌保濕產品",
+        concerns=["保濕"],
+        brand_hint="測試牌",
+        max_results=3,
+        client=_FakeClient(),
+    )
+
+    assert len(result["products"]) == 3
+    assert result["products"][0]["price"] == 320
+    assert all(product["currency"] == "TWD" for product in result["products"])
+    assert all(len(product["sources"]) == 1 for product in result["products"])
+    assert all("|" not in product["copy"] for product in result["products"])

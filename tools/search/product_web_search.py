@@ -136,6 +136,34 @@ def _infer_category(name: str, fallback: str | None = None) -> str:
     return fallback or "其他"
 
 
+_WEB_CATEGORY_KEYWORDS = {
+    "洗面乳": ("洗面", "潔面", "潔顏", "洗顏", "洗卸"),
+    "化妝水": ("化妝水", "化粧水", "爽膚水", "機能水", "精華水"),
+    "精華液": ("精華", "安瓶"),
+    "面膜": ("面膜", "凍膜", "泥膜"),
+    "防曬乳": ("防曬", "隔離"),
+    "乳液": ("乳液", "乳霜", "面霜", "凝乳", "凝霜", "保濕乳", "修護乳", "修護霜"),
+    "乳霜": ("乳霜", "面霜", "乳液", "凝霜", "凝乳", "保濕霜", "修護霜"),
+    "保濕棉片": ("棉片",),
+}
+
+
+def _matches_requested_category(item, category) -> bool:
+    """品類是使用者的硬性條件：web 結果不符品類一律不得輸出。"""
+    if not category or str(category).strip() in {"", "不明", "未指定"}:
+        return True
+    keywords = _WEB_CATEGORY_KEYWORDS.get(str(category).strip())
+    if not keywords:
+        return True
+    name = str((item or {}).get("name") or "")
+    stated = str((item or {}).get("category") or "")
+    if any(keyword in name for keyword in keywords):
+        return True
+    if any(keyword in stated for keyword in keywords):
+        return True
+    return str(category).strip() in stated
+
+
 def _product_from_source_pages(
     sources: list[dict[str, str]],
     *,
@@ -318,9 +346,16 @@ def search_named_product(
     model = os.getenv("PRODUCT_WEB_SEARCH_MODEL", "gpt-5.5").strip() or "gpt-5.5"
     concern_text = "、".join(concerns or []) or "未指定"
     category_text = category if category and category != "不明" else "未指定"
+    if category_text != "未指定" and category_text not in query:
+        query = f"{query} {category_text}"
+    category_rule = (
+        "品類是硬性條件：每一筆都必須是此品類的商品，其他品類一律不得列入。"
+        if category_text != "未指定"
+        else ""
+    )
     prompt = (
         f"搜尋台灣官方品牌頁：{query}。"
-        f"膚質 {skin_type}；需求 {concern_text}；品類 {category_text}。"
+        f"膚質 {skin_type}；需求 {concern_text}；品類 {category_text}。{category_rule}"
         f"選出 {max_results} 個最相關且彼此不同的真實商品。"
         "每一筆必須是不同商品的官方商品詳情頁；禁止使用品牌首頁、分類頁或重複商品。"
         "只可使用官方品牌頁或官方商城頁的資訊，不採用論壇、內容農場或搜尋摘要。"
@@ -405,6 +440,7 @@ def search_named_product(
         existing = [
             item for item in (parsed.get("products") or [])
             if isinstance(item, dict)
+            and _matches_requested_category(item, category)
         ]
         if not existing and sources:
             source_product = _product_from_source_pages(
@@ -413,7 +449,9 @@ def search_named_product(
                 category=category,
                 search_terms=concerns,
             )
-            if source_product:
+            if source_product and _matches_requested_category(
+                source_product, category
+            ):
                 existing.append(source_product)
 
         # Some web-search models return one cited result even when asked for a
@@ -458,6 +496,8 @@ def search_named_product(
             )
             if not source_product:
                 continue
+            if not _matches_requested_category(source_product, category):
+                continue
             candidate_name = re.sub(
                 r"\W+", "", str(source_product.get("name") or "").casefold()
             )
@@ -496,6 +536,8 @@ def search_named_product(
             name = str(item.get("name") or "").strip()
             summary = str(item.get("summary") or "").strip()
             if not name or not summary or not sources:
+                continue
+            if not _matches_requested_category(item, category):
                 continue
             normalized_name = re.sub(r"\W+", "", name.casefold())
             summary = re.sub(r"[|｜]+", "，", summary)

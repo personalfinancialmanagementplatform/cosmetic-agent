@@ -14,6 +14,8 @@ sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 import os
 import json
 import requests
+import time
+from core.observability import observe_pipeline_stage
 from typing import Optional
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -1007,6 +1009,7 @@ class RootAgentOrchestrator:
             "product_category": {
                 "洗面乳": "洗面乳", "化妝水": "化妝水", "面膜": "面膜",
                 "精華": "精華液", "精華液": "精華液", "乳液": "乳液",
+                "乳液/乳霜": "乳液",
                 "乳霜": "乳霜", "保濕棉片": "保濕棉片", "防曬": "防曬乳",
                 "防曬乳": "防曬乳",
             },
@@ -1814,6 +1817,7 @@ class RootAgentOrchestrator:
         # 才能確認這是不是目前 conversation 的第一句真實訊息。
         # Terra 或標題寫入失敗時，不能中斷原本聊天流程。
         title_updated = False
+        title_started = time.perf_counter()
 
         try:
             title_updated = bool(
@@ -1828,6 +1832,7 @@ class RootAgentOrchestrator:
                 "WARNING",
                 f"ConversationTitleService 失敗：{e}",
             )
+        observe_pipeline_stage("root", "conversation_title", title_started)
 
         # touch_conversation 同時負責刷新對話列表的 updated_at。
         # 第一輪已由 TitleService 呼叫；後續輪次只更新時間，不改標題。
@@ -1840,6 +1845,7 @@ class RootAgentOrchestrator:
                     f"更新 conversation 時間失敗：{e}",
                 )
 
+        memory_started = time.perf_counter()
         try:
             self._turn_memory = self.memory_service.begin_turn(
                 user_message=_clean_internal_user_message(user_input),
@@ -1848,6 +1854,7 @@ class RootAgentOrchestrator:
         except Exception as e:
             self._turn_memory = None
             self._log("WARNING", f"ConversationMemoryService.begin_turn 失敗：{e}")
+        observe_pipeline_stage("root", "memory_begin_turn", memory_started)
 
 
         try:
@@ -2328,7 +2335,7 @@ class RootAgentOrchestrator:
         user_input: str,
         ignore_history: bool = False,
     ) -> dict:
-        self._log("STEP", "呼叫 intent_parser + Pain & Gain 分析")
+        self._log("STEP", "先解析 intent；只有需要時才補做 Pain & Gain 分析")
 
 
         long_term = self._intent_memory_context()
@@ -2336,22 +2343,19 @@ class RootAgentOrchestrator:
             self._log("MEMORY", f"已載入個人資料與 GetZep context，長度={len(long_term)}")
 
 
-        # Pain & Gain 分析（長文字才做）
-        if len(user_input) > 20:
-            pain_gain = _analyze_pain_gain(user_input)
-            self.state.pain_gain = pain_gain
-            self._log("PAIN_GAIN", json.dumps(pain_gain, ensure_ascii=False))
-        else:
-            self.state.pain_gain = {}
+        # 商品意圖已包含膚質、需求、類別與預算；不要先做第二次重複的 LLM 分析。
+        self.state.pain_gain = {}
 
 
         # Intent 解析
+        intent_started = time.perf_counter()
         intent = parse_intent(
             user_query=user_input,
             session_history=([] if ignore_history else self.state.history[:-1]),
             long_term_summary=long_term,
             model=self.model,
         )
+        observe_pipeline_stage("root", "intent_parse", intent_started)
         if intent is None:
             self._log("ERROR", "intent_parser 回傳 None")
             intent = IntentParseResult(
@@ -2365,6 +2369,40 @@ class RootAgentOrchestrator:
         self.state.intent = intent
         self._refresh_intent_scores()
         intent = self.state.intent
+
+        if intent.intent_type in (IntentType.FIND_PRODUCT, IntentType.RECOMMENDATION):
+            raw_concerns = intent.concern or []
+            if not isinstance(raw_concerns, (list, tuple, set)):
+                raw_concerns = [raw_concerns]
+            concerns = [
+                str(getattr(item, "value", item)).strip()
+                for item in raw_concerns
+                if str(getattr(item, "value", item)).strip()
+            ]
+            skin_type = str(getattr(intent.skin_type, "value", intent.skin_type) or "")
+            category = str(
+                getattr(intent.product_category, "value", intent.product_category) or "商品"
+            )
+            budget = getattr(intent, "budget_range", None)
+            self.state.pain_gain = {
+                "pain": "、".join(concerns),
+                "gain": f"找到符合條件的{category}",
+                "skin_summary": skin_type,
+                "key_concerns": concerns,
+                "budget_hint": str(budget) if budget else "",
+                "special_notes": "",
+            }
+            self._log(
+                "PAIN_GAIN_FAST_PATH",
+                json.dumps(self.state.pain_gain, ensure_ascii=False),
+            )
+        elif len(user_input) > 20:
+            pain_gain_started = time.perf_counter()
+            self.state.pain_gain = _analyze_pain_gain(user_input)
+            observe_pipeline_stage("root", "pain_gain_analysis", pain_gain_started)
+            self._log(
+                "PAIN_GAIN", json.dumps(self.state.pain_gain, ensure_ascii=False)
+            )
 
 
         self._log("INTENT", json.dumps({

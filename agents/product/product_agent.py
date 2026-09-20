@@ -34,12 +34,27 @@ NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
 NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
 TAIDE_URL      = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
+EMBEDDING_BASE_URL = os.getenv("EMBEDDING_BASE_URL", "http://127.0.0.1:8002/v1").rstrip("/")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
+EMBEDDING_TIMEOUT_SECONDS = max(0.1, float(os.getenv("EMBEDDING_TIMEOUT_SECONDS", "2.0")))
+
+# The imported Olive Young catalogue uses USD, while the Taiwan catalogues use
+# TWD.  Keep the conversion configurable, but use the latest Bank of Taiwan
+# spot selling rate available when this change was made (2026-09-18).
+_CATALOG_SOURCE_CURRENCIES = {
+    "oliveyoung": "USD",
+}
+_TWD_EXCHANGE_RATES = {
+    "TWD": 1.0,
+    "USD": float(os.getenv("PRODUCT_USD_TWD_RATE", "31.855")),
+}
 
 CATEGORY_MAP = {
     "面膜":    ["面膜"],
     "精華液":  ["精華液"],
     "化妝水":  ["化妝水"],
-    "乳液":    ["乳液"],
+    "乳液":    ["乳液", "乳霜"],
+    "乳霜":    ["乳霜", "乳液"],
     "洗面乳":  ["洗面乳"],
     "防曬乳":  ["防曬乳"],
     "保濕棉片":["保濕棉片"],
@@ -56,6 +71,7 @@ _CATEGORY_NAME_KEYWORDS = {
     "精華液": ["精華", "安瓶"],
     "化妝水": ["化妝水", "爽膚水", "機能水", "化粧水"],
     "乳液": ["乳液", "乳霜", "凝乳", "保濕乳", "修護乳"],
+    "乳霜": ["乳霜", "面霜", "乳液", "凝霜", "保濕霜", "修護霜"],
     "防曬乳": ["防曬", "隔離乳", "防曬乳"],
     "保濕棉片": ["棉片"],
 }
@@ -96,6 +112,27 @@ def get_model():
     if _model is None:
         _model = BGEM3FlagModel('BAAI/bge-m3', use_fp16=True)
     return _model
+
+
+def get_query_embedding(query: str) -> list:
+    """Use the dedicated embedding server and fall back locally only once."""
+    endpoint = f"{EMBEDDING_BASE_URL}/embeddings"
+    try:
+        response = requests.post(
+            endpoint,
+            json={"model": EMBEDDING_MODEL, "input": [query]},
+            timeout=EMBEDDING_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        data = response.json().get("data") or []
+        vector = data[0].get("embedding") if data else None
+        if not isinstance(vector, list) or len(vector) != 1024:
+            raise ValueError("embeding service returned an invalid 1024-d vector")
+        return vector
+    except Exception as exc:
+        _log("embedding_fallback", f"Dedicated embedding service unavailable: {exc}")
+        model = get_model()
+        return model.encode([query])["dense_vecs"][0].tolist()
 
 
 def get_driver():
@@ -148,6 +185,30 @@ def _parse_budget(budget) -> float:
     except (ValueError, TypeError):
         pass
     return None
+
+
+def _normalize_catalog_price(product: dict) -> dict:
+    """Return a catalogue row whose public price is always in New Taiwan dollars."""
+    source = str(product.get("source") or "").strip().casefold()
+    original_currency = _CATALOG_SOURCE_CURRENCIES.get(source, "TWD")
+    original_price = product.get("price")
+    try:
+        numeric_price = float(original_price)
+    except (TypeError, ValueError):
+        product["price"] = None
+        product["currency"] = "TWD"
+        return product
+
+    rate = _TWD_EXCHANGE_RATES.get(original_currency, 1.0)
+    product["original_price"] = numeric_price
+    product["original_currency"] = original_currency
+    product["price"] = int(round(numeric_price * rate))
+    product["currency"] = "TWD"
+    return product
+
+
+def _normalize_catalog_prices(products: list) -> list:
+    return [_normalize_catalog_price(product) for product in products]
 
 
 def _log(stage: str, msg: str):
@@ -305,8 +366,13 @@ def product_search(
     沒有明確品類時：
     維持原本 product_vector_index 全庫向量搜尋。
     """
-    model = get_model()
-    vec = model.encode([query])["dense_vecs"][0].tolist()
+    embedding_started = time.perf_counter()
+    vec = get_query_embedding(query)
+    observe_pipeline_stage(
+        "product",
+        "embedding_encode",
+        embedding_started,
+    )
 
     target_cats = None
     if category and category != "不明":
@@ -315,10 +381,13 @@ def product_search(
             target_cats = [category]
     category_keywords = _CATEGORY_NAME_KEYWORDS.get(category, [])
 
+    requested_top_k = max(1, int(top_k))
+    index_top_k = min(1000, max(200, requested_top_k * int(os.getenv("PRODUCT_VECTOR_PREFETCH_MULTIPLIER", "10"))))
     driver = get_driver()
 
+    vector_query_started = time.perf_counter()
     with driver.session() as session:
-        if target_cats:
+        if target_cats and os.getenv("PRODUCT_USE_LEGACY_CATEGORY_SCAN", "false").lower() == "true":
             result = session.run("""
                 MATCH (node:Product)
                 WHERE (
@@ -342,6 +411,7 @@ def product_search(
                     node.brand                       AS brand,
                     node.category                    AS category,
                     node.price                       AS price,
+                    node.source                      AS source,
                     coalesce(node.is_partner, false) AS is_partner,
                     node.ingredients_list            AS ingredients_list,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
@@ -358,27 +428,43 @@ def product_search(
             result = session.run("""
                 CALL db.index.vector.queryNodes(
                     'product_vector_index',
-                    $top_k,
+                    $index_top_k,
                     $embedding
                 )
                 YIELD node, score
+                WHERE $target_cats IS NULL
+                   OR node.category IN $target_cats
+                   OR any(
+                       keyword IN $category_keywords
+                       WHERE toLower(coalesce(node.name, '')) CONTAINS toLower(keyword)
+                   )
                 RETURN
                     elementId(node)                  AS id,
                     node.name                        AS name,
                     node.brand                       AS brand,
                     node.category                    AS category,
                     node.price                       AS price,
+                    node.source                      AS source,
                     coalesce(node.is_partner, false) AS is_partner,
                     node.ingredients_list            AS ingredients_list,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
                 ORDER BY score DESC
+                LIMIT $top_k
             """,
                 embedding=vec,
                 top_k=top_k,
+                index_top_k=index_top_k,
+                target_cats=target_cats,
+                category_keywords=category_keywords,
             )
 
-        candidates = [dict(r) for r in result]
+        candidates = _normalize_catalog_prices([dict(r) for r in result])
+    observe_pipeline_stage(
+        "product",
+        "vector_candidate_query",
+        vector_query_started,
+    )
 
     return candidates
 
@@ -421,6 +507,7 @@ def product_search_by_brands(
                 node.brand                       AS brand,
                 node.category                    AS category,
                 node.price                       AS price,
+                node.source                      AS source,
                 coalesce(node.is_partner, false) AS is_partner,
                 node.ingredients_list            AS ingredients_list,
                 coalesce(node.review_score, node.rating, 0.5) AS review_score,
@@ -429,7 +516,7 @@ def product_search_by_brands(
             LIMIT $limit
         """, brands=normalized_brands, limit=limit)
 
-        candidates = [dict(r) for r in result]
+        candidates = _normalize_catalog_prices([dict(r) for r in result])
 
     # 明確指定 category 時仍保留 category hard constraint。
     if category and category != "不明":
@@ -745,7 +832,7 @@ def run(
         candidates = product_search(
             query,
             category=category,
-            top_k=int(os.getenv("PRODUCT_CANDIDATE_POOL_SIZE", "120")),
+            top_k=int(os.getenv("PRODUCT_CANDIDATE_POOL_SIZE", "40")),
         )
     candidates = filter_unseen_products(candidates, excluded_product_ids)
     observe_pipeline_stage(
@@ -1135,6 +1222,15 @@ def _batch_generate_rank_content(
 
             p["recommendation_reason"] = "；".join(reason_parts)
             p.pop("vs_prev", None)
+    if os.getenv("PRODUCT_COPY_USE_LLM", "0").strip().lower() not in {
+        "1", "true", "yes", "on",
+    }:
+        _fill_fallback()
+        _log(
+            "BATCH_COPY_FAST_PATH",
+            "使用資料庫證據產生商品文案，跳過額外 TAIDE 呼叫",
+        )
+        return products
 
     lines = []
     for i, p in enumerate(products):
@@ -1229,6 +1325,12 @@ def _batch_generate_rank_content(
                     if marker in copy_text:
                         copy_text = copy_text.split(marker, 1)[0].rstrip()
                         break
+                copy_text = re.sub(r"[|｜]+", "，", copy_text)
+                copy_text = re.sub(
+                    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF]",
+                    "",
+                    copy_text,
+                )
                 p['copy'] = copy_text[:120]
             p.pop('vs_prev', None)
         _fill_fallback()   # TAIDE 少給幾筆時補齊
