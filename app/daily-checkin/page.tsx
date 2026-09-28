@@ -19,7 +19,6 @@ import {
 import {
   getDailyContents,
   getCheckinStatus,
-  getOrCreateCheckinUserId,
   submitDailyCheckin,
   type CheckinStatus,
   type DailyContentsResponse,
@@ -29,6 +28,10 @@ import {
   readSession,
   writeSession,
 } from "@/lib/storage";
+
+import {
+  getCurrentAuthIdentity,
+} from "@/lib/auth-client";
 
 
 const TOTAL_DAYS = 14;
@@ -256,8 +259,20 @@ export default function DailyCheckinPage() {
 
     async function loadCheckin() {
 
-      const uid =
-        await getOrCreateCheckinUserId();
+      const identity =
+        await getCurrentAuthIdentity();
+
+      if (!identity) {
+        if (!cancelled) {
+          setLoaded(true);
+          router.replace(
+            "/login?next=%2Fdaily-checkin"
+          );
+        }
+        return;
+      }
+
+      const uid = identity.userId;
 
 
       setUserId(
@@ -641,7 +656,7 @@ export default function DailyCheckinPage() {
 
       <section className="retro-frame checkin-card">
 
-        {/* 我的點數固定最右邊 */}
+        {/* 我的三友點數固定最右邊 */}
         <div
           className="checkin-card-topline"
           style={{
@@ -655,7 +670,7 @@ export default function DailyCheckinPage() {
           <div className="points-ticket">
 
             <span>
-              我的點數
+              我的三友點數
             </span>
 
 

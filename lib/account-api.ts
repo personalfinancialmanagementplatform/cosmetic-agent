@@ -1,14 +1,13 @@
-import { API_ORIGIN } from "@/lib/api-origin";
+import {
+  API_ORIGIN,
+  browserMemberAuthBase,
+  browserMemberAuthUrl,
+} from "@/lib/api-origin";
 
 const DIRECT_API_BASE = API_ORIGIN;
 
 function accountApiBase(): string {
-  if (typeof window === "undefined") {
-    return `${DIRECT_API_BASE}/api/auth`;
-  }
-  return ["localhost", "127.0.0.1"].includes(window.location.hostname)
-    ? "/member-auth"
-    : `${DIRECT_API_BASE}/api/auth`;
+  return browserMemberAuthBase();
 }
 
 export type AuthProvider = "google" | "line";
@@ -163,7 +162,7 @@ export function verifyCurrentPassword(
 }
 
 export function getProviderLinkUrl(provider: AuthProvider): string {
-  return `${DIRECT_API_BASE}/api/auth/${provider}/login?mode=link`;
+  return `${browserMemberAuthUrl(`/${provider}/login`)}?mode=link`;
 }
 
 export function requestPasswordResetCode(): Promise<PasswordResetRequestResult> {

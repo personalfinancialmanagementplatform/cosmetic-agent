@@ -6,6 +6,14 @@ function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   return fetch(input, { ...init, credentials: "include" });
 }
 
+function chatRequestId(explicit?: string) {
+  if (explicit) return explicit;
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  throw new Error("Secure request identifiers are unavailable");
+}
+
 
 /* =========================================================
    Frontend Quiz Types
@@ -300,12 +308,14 @@ export async function getLatestQuizResult(
 ========================================================= */
 import type {
   ChatCard,
+  ConversationLimitStatus,
   ProfileForm,
   QuickReply,
   RootAgentResponse,
   RootRoute,
   SkinRecordPayload,
 } from "@/types";
+export type { ConversationLimitStatus } from "@/types";
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
@@ -326,6 +336,48 @@ export type ChatHistoryMessage = {
   quickReplies?: QuickReply[];
   cards?: ChatCard[];
 };
+
+
+
+export type ChatHistoryState = {
+  messages: ChatHistoryMessage[];
+  conversation_limit: ConversationLimitStatus | null;
+};
+
+export class ConversationLimitReachedError extends Error {
+  readonly limit: ConversationLimitStatus;
+
+  constructor(limit: ConversationLimitStatus, message?: string) {
+    super(message || limit.message || "對話內容已額滿，請開新對話。");
+    this.name = "ConversationLimitReachedError";
+    this.limit = limit;
+  }
+}
+
+export class ChatRequestRejectedError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly retryAfterSeconds?: number;
+
+  constructor(
+    message: string,
+    status: number,
+    options: {
+      code?: string;
+      retryAfterSeconds?: number;
+    } = {},
+  ) {
+    super(message);
+    this.name = "ChatRequestRejectedError";
+    this.status = status;
+    this.code = options.code;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+  }
+}
+
+function isConversationLimitStatus(value: unknown): value is ConversationLimitStatus {
+  return Boolean(value && typeof value === "object" && "blocked" in value);
+}
 
 
 export type ConversationSummary = {
@@ -505,14 +557,14 @@ export async function deleteConversation(
    GET /api/chat/history
 ========================================================= */
 
-export async function getChatHistory(
+export async function getChatHistoryState(
   userId: string,
   conversationId:
     string = "default",
   lastn = 100,
-): Promise<ChatHistoryMessage[]> {
+): Promise<ChatHistoryState> {
   if (USE_MOCK) {
-    return [];
+    return { messages: [], conversation_limit: null };
   }
 
   const params =
@@ -560,9 +612,10 @@ export async function getChatHistory(
       conversation_id?: string;
       messages?:
         ChatHistoryMessage[];
+    conversation_limit?: ConversationLimitStatus;
     };
 
-  return Array.isArray(
+  const messages = Array.isArray(
     data.messages,
   )
     ? data.messages.map(
@@ -574,6 +627,27 @@ export async function getChatHistory(
         }),
       )
     : [];
+
+  const limit =
+    isConversationLimitStatus(data.conversation_limit)
+      ? data.conversation_limit
+      : null;
+
+  return { messages, conversation_limit: limit };
+}
+
+export async function getChatHistory(
+  userId: string,
+  conversationId: string = "default",
+  lastn = 100,
+): Promise<ChatHistoryMessage[]> {
+  return (
+    await getChatHistoryState(
+      userId,
+      conversationId,
+      lastn,
+    )
+  ).messages;
 }
 
 
@@ -591,11 +665,8 @@ export async function sendRootMessage(
       string;
     flow?: string;
     token?: string;
-    /**
-     * One stable key per user action.  Reuse it if the same action is
-     * retried, so a network retry cannot create a second model request.
-     */
-    idempotencyKey?: string;
+    action?: string;
+    requestId?: string;
   },
 ): Promise<RootAgentResponse> {
   const conversationId =
@@ -604,7 +675,6 @@ export async function sendRootMessage(
       || "default"
     ).trim()
     || "default";
-  const idempotencyKey = input.idempotencyKey || crypto.randomUUID();
 
   if (USE_MOCK) {
     await new Promise(
@@ -640,9 +710,8 @@ export async function sendRootMessage(
         headers: {
           "Content-Type":
             "application/json",
-
           "Idempotency-Key":
-            idempotencyKey,
+            chatRequestId(input.requestId),
 
           ...(
             input.token
@@ -667,6 +736,7 @@ export async function sendRootMessage(
 
             flow:
               input.flow,
+            action: input.action,
           }),
       },
     );
@@ -701,13 +771,15 @@ export async function sendRootMessageStream(
     conversationId?: string;
     flow?: string;
     token?: string;
-    idempotencyKey?: string;
+    action?: string;
+    requestId?: string;
+    signal?: AbortSignal;
+    waitUntilResumed?: () => Promise<void>;
   },
   onDelta: (text: string) => void,
 ): Promise<RootAgentResponse> {
   const conversationId =
     (input.conversationId || "default").trim() || "default";
-  const idempotencyKey = input.idempotencyKey || crypto.randomUUID();
 
   if (USE_MOCK) {
     const result = await sendRootMessage(input);
@@ -719,9 +791,10 @@ export async function sendRootMessageStream(
     API_BASE + "/api/chat/message/stream",
     {
       method: "POST",
+      signal: input.signal,
       headers: {
         "Content-Type": "application/json",
-        "Idempotency-Key": idempotencyKey,
+        "Idempotency-Key": chatRequestId(input.requestId),
         ...(input.token
           ? { Authorization: "Bearer " + input.token }
           : {}),
@@ -731,13 +804,60 @@ export async function sendRootMessageStream(
         user_id: input.userId,
         conversation_id: conversationId,
         flow: input.flow,
+            action: input.action,
       }),
     },
   );
 
-  if (!response.ok || !response.body) {
-    throw new Error(
-      "Streaming chat request failed: " + response.status,
+  if (!response.ok) {
+    const payload = (await response
+      .json()
+      .catch(() => null)) as
+      | {
+          detail?:
+            | string
+            | {
+                code?: string;
+                message?: string;
+                conversation_limit?: unknown;
+              };
+        }
+      | null;
+    const detail = payload?.detail;
+    const detailObject =
+      detail && typeof detail === "object"
+        ? detail
+        : null;
+    const errorMessage =
+      typeof detail === "string"
+        ? detail
+        : detailObject?.message;
+    if (
+      response.status === 409 &&
+      detailObject?.code === "conversation_limit_reached" &&
+      isConversationLimitStatus(detailObject.conversation_limit)
+    ) {
+      throw new ConversationLimitReachedError(
+        detailObject.conversation_limit,
+        detailObject.message,
+      );
+    }
+
+    const retryAfterHeader = response.headers.get("Retry-After");
+    const retryAfterValue = retryAfterHeader
+      ? Number.parseInt(retryAfterHeader, 10)
+      : Number.NaN;
+    const retryAfterSeconds = Number.isFinite(retryAfterValue)
+      ? Math.max(1, retryAfterValue)
+      : undefined;
+
+    throw new ChatRequestRejectedError(
+      errorMessage || "Streaming chat request failed: " + response.status,
+      response.status,
+      {
+        code: detailObject?.code,
+        retryAfterSeconds,
+      },
     );
   }
 
@@ -771,6 +891,7 @@ export async function sendRootMessageStream(
   };
 
   while (true) {
+    await input.waitUntilResumed?.();
     const { value, done } = await reader.read();
     buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
     buffer = buffer.replace(/\r\n/g, "\n");

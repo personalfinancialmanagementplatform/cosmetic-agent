@@ -148,7 +148,11 @@ export function HistoryCareSummary({
             <div>
               <h4>依近期紀錄篩選的商品候選</h4>
             </div>
-            <p>{recommendations?.basis ?? "正在比對膚況與商品資料…"}</p>
+            {recommendationsLoading ? (
+              <p>正在比對膚況與商品資料…</p>
+            ) : recommendations?.basis ? (
+              <p>{recommendations.basis}</p>
+            ) : null}
           </div>
 
           {recommendationsLoading ? (

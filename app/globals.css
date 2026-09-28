@@ -628,6 +628,16 @@ body::after {
   white-space: nowrap;
 }
 
+.personality-refresh-icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  background: var(--coffee-700);
+  -webkit-mask: url("/profile-icons/refresh.png") center / contain no-repeat;
+  mask: url("/profile-icons/refresh.png") center / contain no-repeat;
+}
+
 /* 摨閖��滢��厰�嚗朞�瘨�祥鈭箸聢�⊥��贝��� */
 .page-actions {
   min-height: 58px;
@@ -1825,6 +1835,39 @@ body::after {
 }
 
 /* 四個臉部區域快速選擇按鈕 */
+.report-map-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0.45rem;
+}
+
+.report-map-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid rgba(170, 124, 180, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #6d5267;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.report-map-tag strong {
+  color: #d86843;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.report-map-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .report-region-switches {
   width: 100%;
   display: grid;
@@ -2775,6 +2818,41 @@ body::after {
 
 .history-record-heading-icon svg {
   width: 20px;
+}
+
+/* 非診斷性的使用者觀察標籤 */
+.history-observation-tags {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(212, 190, 220, 0.48);
+  border-radius: 14px;
+  background: rgba(250, 247, 252, 0.88);
+}
+
+.history-observation-tags h4 {
+  margin: 0 0 8px;
+  color: var(--coffee-700);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-observation-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.history-observation-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid rgba(151, 112, 168, 0.24);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--coffee-700);
+  font-size: 13px;
+  line-height: 1.35;
 }
 
 /* 四個臉部區域 */
@@ -4464,6 +4542,93 @@ body::after {
    CHAT INPUT AREA
    ========================================================= */
 
+.chat-message-actions {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  flex: 0 0 auto;
+  gap: 0;
+  margin: 0 0 6px -4px;
+}
+
+.chat-message-action {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  padding: 5px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: #80638a;
+  opacity: 0.72;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease, transform 160ms ease;
+}
+
+.chat-message-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chat-message-action--regenerate svg {
+  display: none;
+}
+
+.chat-message-action--regenerate::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  display: block;
+  background-color: currentColor;
+  -webkit-mask: url("/icons/circular.png") center / contain no-repeat;
+  mask: url("/icons/circular.png") center / contain no-repeat;
+}
+
+.chat-message-action:hover:not(:disabled) {
+  background: rgba(128, 99, 138, 0.12);
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.chat-message-action:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.chat-message-action--cancel:hover:not(:disabled) {
+  color: #984b58;
+  background: rgba(152, 75, 88, 0.12);
+}
+
+.chat-message-action:focus-visible {
+  outline: 2px solid rgba(128, 99, 138, 0.5);
+  outline-offset: 2px;
+}
+
+.chat-send-button--generation {
+  cursor: pointer;
+}
+
+.chat-send-stop-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: #fff;
+  display: block;
+}
+
+.chat-send-resume-icon {
+  width: 25px;
+  height: 25px;
+  fill: #fff;
+}
+
 .chat-main-content .chat-input-form,
 .chat-input-form {
   position: relative;
@@ -4764,6 +4929,244 @@ body::after {
 
 .chat-bubble {
   white-space: pre-line;
+}
+
+
+/* =========================================================
+   PRODUCT RECOMMENDATION COPY UI
+   僅調整 AI 商品推薦文案層級，不影響既有聊天介面與互動。
+========================================================= */
+
+.product-recommendation-response {
+  white-space: normal;
+}
+
+.product-recommendation-response__intro {
+  margin: 0 2px 15px;
+  color: var(--coffee-800);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.product-recommendation-list {
+  display: grid;
+  gap: 14px;
+}
+
+.product-recommendation-card {
+  overflow: hidden;
+  padding: 20px;
+  border: 1.5px solid rgba(207, 231, 230, .96);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle,
+      rgba(163, 154, 144, .16) 0 1px,
+      transparent 1.35px
+    ) 0 0 / 18px 18px,
+    linear-gradient(
+      145deg,
+      rgba(255, 254, 250, .99),
+      rgba(249, 247, 243, .98)
+    );
+  box-shadow: 0 4px 13px rgba(103, 79, 114, .055);
+}
+
+.product-recommendation-card__header {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 11px;
+}
+
+.product-recommendation-card__number {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(196, 223, 222, .9);
+  border-radius: 50%;
+  background: #dcefee;
+  color: #526a6a;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.product-recommendation-card__heading {
+  min-width: 0;
+}
+
+.product-recommendation-card__heading h3 {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.45;
+}
+
+.product-recommendation-card__heading .chat-product-title {
+  color: var(--coffee-800);
+}
+
+.product-recommendation-card__heading .chat-message-emphasis {
+  color: var(--coffee-800);
+}
+
+.product-recommendation-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.product-recommendation-card__tags span {
+  padding: 4px 9px;
+  border: 1px solid rgba(164, 155, 145, .22);
+  border-radius: 999px;
+  background: rgba(232, 228, 223, .92);
+  color: #6f675f;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.product-recommendation-card__price {
+  padding: 7px 11px;
+  border: 1px solid rgba(207, 231, 230, .96);
+  border-radius: 11px;
+  background: #e6f1f1;
+  color: #637a7b;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.product-recommendation-card__highlight,
+.product-recommendation-card__description,
+.product-recommendation-card__source-row {
+  margin: 13px 0 0 47px;
+}
+
+.product-recommendation-card__highlight {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(236, 232, 226, .84);
+}
+
+.product-recommendation-card__highlight > span,
+.product-recommendation-card__description > span,
+.product-recommendation-card__source-row > span {
+  display: block;
+  margin-bottom: 5px;
+  color: #756d64;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: .02em;
+}
+
+.product-recommendation-card__highlight p,
+.product-recommendation-card__description p,
+.product-recommendation-card__source-row p,
+.product-recommendation-card__source-row a {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.product-recommendation-card__description,
+.product-recommendation-card__source-row {
+  padding: 0 2px;
+}
+
+.product-recommendation-card__description p,
+.product-recommendation-card__source-row p {
+  margin: 0;
+  color: rgba(85, 63, 54, .88);
+}
+
+.product-recommendation-card__description > span,
+.product-recommendation-card__source-row > span {
+  color: #756d64;
+}
+
+.product-recommendation-card__description p + p {
+  margin-top: 6px;
+}
+
+.product-recommendation-card__source-row a {
+  color: #637a7b;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
+}
+
+.product-recommendation-card__source-row a:hover {
+  text-decoration: underline;
+}
+
+.product-recommendation-card__source-row .chat-message-link {
+  color: #637a7b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.product-recommendation-response__conclusion {
+  margin-top: 16px;
+  color: var(--coffee-800);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.product-recommendation-response__conclusion hr {
+  width: 150px;
+  margin: 0 0 13px;
+  border: 0;
+  border-top: 1px solid rgba(114, 87, 70, .34);
+}
+
+.product-recommendation-response__conclusion p {
+  margin: 0;
+}
+
+.product-recommendation-response__conclusion p + p {
+  margin-top: 5px;
+}
+
+@media (max-width: 790px) {
+  .product-recommendation-response__intro {
+    font-size: 15px;
+  }
+
+  .product-recommendation-card {
+    padding: 16px;
+  }
+
+  .product-recommendation-card__header {
+    grid-template-columns: 33px minmax(0, 1fr);
+  }
+
+  .product-recommendation-card__number {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .product-recommendation-card__price {
+    grid-column: 2;
+    width: fit-content;
+  }
+
+  .product-recommendation-card__highlight,
+  .product-recommendation-card__description,
+  .product-recommendation-card__source-row {
+    margin-left: 0;
+  }
 }
 
 
@@ -8924,3 +9327,167 @@ SKIN REPORT — Primary warning icon
 .chat-bubble { position: relative; }
 .chat-row:has(.chat-message-time) { margin-bottom: 24px; }
 .chat-message-time { text-align: right; }
+
+.chat-date-divider {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 18px;
+}
+
+.chat-date-divider > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 14px;
+  border: 1px solid rgba(164, 205, 193, 0.48);
+  border-radius: 999px;
+  background: rgba(208, 235, 226, 0.92);
+  color: #725746;
+  box-shadow: 0 2px 0 rgba(103, 79, 114, 0.08);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Prevent iPhone Safari from zooming the page when the chat field is focused. */
+@media (max-width: 790px) {
+  .chat-input-form textarea,
+  .chat-input-form textarea:focus {
+    font-size: 18px;
+  }
+}
+
+.conversation-limit-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(180, 145, 64, 0.38);
+  border-radius: 14px;
+  background: rgba(255, 249, 229, 0.96);
+  color: #674f16;
+  box-shadow: 0 8px 24px rgba(77, 60, 20, 0.08);
+}
+
+.conversation-limit-notice.is-blocked {
+  border-color: rgba(163, 68, 75, 0.34);
+  background: rgba(255, 239, 240, 0.98);
+  color: #852f3a;
+}
+
+.conversation-limit-notice strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.conversation-limit-notice p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.conversation-limit-notice button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: #852f3a;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.conversation-limit-notice button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.chat-input-form textarea:disabled {
+  cursor: not-allowed;
+  color: rgba(65, 54, 57, 0.58);
+  background: rgba(248, 244, 244, 0.96);
+}
+
+.chat-send-button:disabled,
+.quick-reply-option:disabled,
+.quick-reply-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  .conversation-limit-notice {
+    align-items: flex-start;
+  }
+
+  .conversation-limit-notice button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* AI conversation avatar image */
+.chat-avatar,
+.message-avatar,
+.chat-message.assistant > span {
+  overflow: hidden;
+  padding: 0;
+  background: #fff;
+}
+
+.chat-avatar img,
+.message-avatar img,
+.chat-message.assistant > span img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.chat-product-title {
+  display: inline-block;
+  margin: 0.3rem 0 0.1rem;
+  color: var(--coffee-800);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+}
+
+.chat-message-emphasis {
+  color: #a14f3f;
+  font-weight: 700;
+}
+
+.chat-message-link {
+  color: #637a7b;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-message-link:hover {
+  color: #526a6a;
+}
+
+/* Product cards use the diary palette instead of the global red copy accents. */
+.product-recommendation-response .product-recommendation-card .chat-product-title,
+.product-recommendation-response .product-recommendation-card .chat-message-emphasis {
+  color: var(--coffee-800) !important;
+}
+
+.product-recommendation-response .product-recommendation-card .chat-message-link {
+  color: #637a7b !important;
+}
+
+.product-recommendation-response .product-recommendation-card .chat-message-link:hover {
+  color: #526a6a !important;
+}

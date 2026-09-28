@@ -3,6 +3,13 @@ import { format, parseISO } from "date-fns";
 import { Icon } from "@/components/Icon";
 import type { FaceRegion } from "@/types";
 
+export type HistoryObservationTag = {
+  key: string;
+  displayName: string;
+  subregionLabel?: string;
+  category?: string;
+};
+
 export type HistoryRegionRecord = {
   region: FaceRegion;
   name: string;
@@ -14,6 +21,7 @@ export type HistoryRegionRecord = {
 export type SkinHistoryRecord = {
   date: string;
   weekDay: string;
+  observationTags?: HistoryObservationTag[];
   regions: HistoryRegionRecord[];
 };
 
@@ -66,6 +74,20 @@ export function HistoryCard({
           <Icon name="calendar" />
         </div>
       </div>
+
+      {record.observationTags?.length ? (
+        <section className="history-observation-tags" aria-label="觀察標籤">
+          <h4>觀察標籤</h4>
+          <div className="history-observation-tag-list">
+            {record.observationTags.map((tag) => (
+              <span className="history-observation-tag" key={tag.key}>
+                {tag.subregionLabel ? `${tag.subregionLabel}・` : null}
+                {tag.displayName}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {/* 一天完整顯示四個臉部區域 */}
       <div className="history-region-grid">

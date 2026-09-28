@@ -794,12 +794,12 @@ export default function CustomerQuiz({
         <style jsx>{`
           .customer-quiz-state-card {
             width: min(
-              680px,
+              880px,
               100%
             );
 
             min-height:
-              300px;
+              440px;
 
             margin:
               18px auto
@@ -894,12 +894,12 @@ export default function CustomerQuiz({
         <style jsx>{`
           .customer-quiz-state-card {
             width: min(
-              680px,
+              880px,
               100%
             );
 
             min-height:
-              300px;
+              440px;
 
             margin:
               18px auto
@@ -1135,7 +1135,7 @@ export default function CustomerQuiz({
         <style jsx>{`
           .customer-quiz-card {
             width: min(
-              680px,
+              880px,
               100%
             );
 
@@ -1721,7 +1721,7 @@ export default function CustomerQuiz({
       <style jsx>{`
         .customer-quiz-card {
           width: min(
-            680px,
+            880px,
             100%
           );
 

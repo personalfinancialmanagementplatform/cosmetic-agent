@@ -9,7 +9,16 @@ import {
   useRouter,
 } from "next/navigation";
 
-import { API_ORIGIN } from "@/lib/api-origin";
+import { browserMemberAuthUrl } from "@/lib/api-origin";
+
+const POST_LOGIN_REDIRECT_KEY = "blink_post_login_redirect";
+
+function safeNextPath(value: string | null): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  return value;
+}
 
 /* =========================================================
 
@@ -31,7 +40,7 @@ function GoogleLoginSuccessContent() {
     async function completeLogin() {
       try {
         const response = await fetch(
-          API_ORIGIN + "/api/auth/session",
+          browserMemberAuthUrl("/session"),
           {
             credentials: "include",
             cache: "no-store",
@@ -61,10 +70,20 @@ function GoogleLoginSuccessContent() {
         window.dispatchEvent(
           new Event("blink-auth-updated"),
         );
-        router.replace("/");
+        const nextPath = safeNextPath(
+          window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY),
+        );
+        window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        router.replace(nextPath);
       } catch {
         if (!cancelled) {
-          router.replace("/login");
+          const nextPath = safeNextPath(
+            window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY),
+          );
+          window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+          router.replace(
+            `/login?next=${encodeURIComponent(nextPath)}&oauth_error=session_not_created`,
+          );
         }
       }
     }

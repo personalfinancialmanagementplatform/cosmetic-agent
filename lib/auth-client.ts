@@ -1,6 +1,6 @@
 "use client";
 
-import { API_ORIGIN } from "@/lib/api-origin";
+import { browserMemberAuthUrl } from "@/lib/api-origin";
 
 export type AuthIdentity = {
   userId: string;
@@ -111,7 +111,7 @@ export async function getCurrentAuthIdentity(options?: {
 
   identityRequest = (async () => {
     const response = await fetch(
-      API_ORIGIN + "/api/auth/session",
+      browserMemberAuthUrl("/session"),
       {
         credentials: "include",
         cache: "no-store",
@@ -149,6 +149,7 @@ export function invalidateAuthIdentity(): void {
 
 const GUEST_USER_ID_PATTERN = /^guest-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let ephemeralGuestUserId: string | null = null;
+let guestIdentityRequest: Promise<string> | null = null;
 
 function createGuestUserId(): string {
   const bytes = new Uint8Array(16);
@@ -181,7 +182,33 @@ export function getOrCreateGuestUserId(): string {
 
 export async function resolveCurrentUserId(): Promise<string> {
   const identity = await getCurrentAuthIdentity();
-  return identity?.userId || getOrCreateGuestUserId();
+  if (identity?.userId) return identity.userId;
+  if (guestIdentityRequest) return guestIdentityRequest;
+
+  guestIdentityRequest = (async () => {
+    const response = await fetch(browserMemberAuthUrl("/guest-session"), {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      throw new Error("Unable to create a protected guest session");
+    }
+    const payload = (await response.json()) as { user_id?: unknown };
+    const userId =
+      typeof payload.user_id === "string" ? payload.user_id.trim().toLowerCase() : "";
+    if (!GUEST_USER_ID_PATTERN.test(userId)) {
+      throw new Error("The guest session response is invalid");
+    }
+    return userId;
+  })();
+
+  try {
+    return await guestIdentityRequest;
+  } finally {
+    guestIdentityRequest = null;
+  }
 }
 
 function publishLogout(): void {
@@ -195,4 +222,44 @@ function publishLogout(): void {
 
   if (typeof BroadcastChannel !== "undefined") {
     const channel = new BroadcastChannel(AUTH_CHANNEL);
-channel.postMessage({ type: "logout" }); channel.close(); } } export async function logoutCurrentSession(): Promise<void> { const response = await fetch(API_ORIGIN + "/api/auth/logout", { method: "POST", credentials: "include", cache: "no-store", headers: { Accept: "application/json" } }); if (!response.ok && response.status !== 401) throw new Error("Logout failed"); invalidateAuthIdentity(); clearSensitiveSessionStorage(); publishLogout(); } export function subscribeToLogout(onLogout: () => void): () => void { if (typeof window === "undefined") return () => undefined; const handleStorage = (event: StorageEvent) => { if (event.key === AUTH_EVENT_KEY) onLogout(); }; const handleMessage = () => onLogout(); window.addEventListener("storage", handleStorage); const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(AUTH_CHANNEL) : null; channel?.addEventListener("message", handleMessage); return () => { window.removeEventListener("storage", handleStorage); channel?.removeEventListener("message", handleMessage); channel?.close(); }; }
+    channel.postMessage({ type: "logout" });
+    channel.close();
+  }
+}
+
+export async function logoutCurrentSession(): Promise<void> {
+  const response = await fetch(browserMemberAuthUrl("/logout"), {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok && response.status !== 401) {
+    throw new Error("Logout failed");
+  }
+  invalidateAuthIdentity();
+  clearSensitiveSessionStorage();
+  publishLogout();
+}
+
+export function subscribeToLogout(onLogout: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === AUTH_EVENT_KEY) onLogout();
+  };
+  const handleMessage = () => onLogout();
+
+  window.addEventListener("storage", handleStorage);
+  const channel =
+    typeof BroadcastChannel !== "undefined"
+      ? new BroadcastChannel(AUTH_CHANNEL)
+      : null;
+  channel?.addEventListener("message", handleMessage);
+
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    channel?.removeEventListener("message", handleMessage);
+    channel?.close();
+  };
+}

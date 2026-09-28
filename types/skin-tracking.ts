@@ -6,6 +6,8 @@ export type SkinIssue =
   | "redness"
   | "oiliness"
   | "itching"
+  | "pigmentation"
+  | "acne_scar"
   | "dark_spot"
   | "other";
 
@@ -27,6 +29,27 @@ export interface SkinTrackingResponse {
   } | null;
 }
 
+export interface SkinRecordTag {
+  slug?: string | null;
+  display_name?: string | null;
+  label?: string | null;
+  category?: string | null;
+  subregion?: string | null;
+  subregion_label?: string | null;
+  detail_zone?: string | null;
+  detail_zone_label?: string | null;
+}
+
+export type SkinRecordTagValue = string | SkinRecordTag;
+
+export interface SkinRecordSubregion {
+  slug?: string | null;
+  display_name?: string | null;
+  label?: string | null;
+}
+
+export type SkinRecordSubregionValue = string | SkinRecordSubregion;
+
 export interface SkinTrackingRecord {
   record_id: string;
   date: string;
@@ -36,7 +59,12 @@ export interface SkinTrackingRecord {
   onset_date?: string | null;
   duration_days?: number | null;
   note?: string;
+  display_note?: string | null;
   products: string[];
+  tag_slugs?: string[] | null;
+  tags?: SkinRecordTagValue[] | null;
+  detail_zones?: SkinRecordSubregionValue[] | null;
+  subregions?: SkinRecordSubregionValue[] | null;
   record_status: "recorded" | "stable";
   stability_source: "user_reported" | "agent_confirmed" | null;
 }
@@ -73,7 +101,6 @@ export interface SkinReportResponse {
   report: SkinReportData | null;
   records: SkinTrackingRecord[];
 }
-
 
 export interface SkinRecommendationProduct {
   id: string;

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
 import { useEffect, useMemo, useState } from "react";
 
 import { FaceMap } from "@/components/FaceMap";
@@ -14,8 +16,9 @@ import {
 } from "@/lib/skin-tracking-api";
 import {
   buildHistoryRecords,
+  buildRegionMapTags,
   buildRegionSummaries,
-  buildReportCareTips
+  buildSelectedRangeCareTips
 } from "@/lib/skin-report";
 import { resolveCurrentUserId } from "@/lib/auth-client";
 import type {
@@ -64,7 +67,7 @@ function reportErrorMessage(error: unknown): ReportErrorInfo {
 function compactRecentRecord(items: string[]): string {
   const cleaned = items.map((item) => item.trim()).filter(Boolean);
   const severityItems = cleaned.filter(
-    (item) => item.includes("程度") && item.includes("/5"),
+    (item) => item.includes("程度"),
   );
   const candidates = severityItems.length > 0 ? severityItems : cleaned;
   const summaries = Array.from(
@@ -75,7 +78,7 @@ function compactRecentRecord(items: string[]): string {
           const closingBracket = text.indexOf("]");
           if (closingBracket >= 0) text = text.slice(closingBracket + 1).trim();
         }
-        text = text.replace("， 程度 ", " ").replace("，程度", " ");
+        text = text.replace("，程度 ", "，程度");
         while (text.endsWith("。") || text.endsWith(".")) text = text.slice(0, -1);
         return text.trim();
       }),
@@ -90,6 +93,7 @@ const REPORT_ACCESS_ALWAYS_ENABLED = true;
 export default function SkinReportPage() {
   const [selectedRegion, setSelectedRegion] = useState<FaceRegion>("t_zone");
   const [payload, setPayload] = useState<SkinReportResponse | null>(null);
+  const [selectedRange, setSelectedRange] = useState<DateRange | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ReportErrorInfo | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -104,6 +108,7 @@ export default function SkinReportPage() {
 void resolveCurrentUserId().then((userId) => getCurrentSkinReport(14, undefined, userId))
       .then((result) => {
         if (!active) return;
+        setSelectedRange(undefined);
         setPayload(result);
         if (result.report?.worst_zone) setSelectedRegion(result.report.worst_zone);
       })
@@ -118,24 +123,43 @@ void resolveCurrentUserId().then((userId) => getCurrentSkinReport(14, undefined,
     };
   }, [reloadKey]);
 
+  const rangeFrom = selectedRange?.from
+    ? format(selectedRange.from, "yyyy-MM-dd")
+    : null;
+  const rangeTo = selectedRange?.from
+    ? format(selectedRange.to ?? selectedRange.from, "yyyy-MM-dd")
+    : null;
+  const selectedSkinRecords = useMemo(() => {
+    if (!payload || !rangeFrom || !rangeTo) return [];
+    return payload.records.filter(
+      (record) => record.date >= rangeFrom && record.date <= rangeTo
+    );
+  }, [payload, rangeFrom, rangeTo]);
+
   useEffect(() => {
-    if (!payload?.report) {
+    if (!payload || !rangeFrom || !rangeTo || selectedSkinRecords.length === 0) {
       setRecommendations(null);
       setRecommendationsLoading(false);
       return;
     }
 
     let active = true;
-setRecommendationsLoading(true);
-void resolveCurrentUserId()
-.then((userId) => getSkinReportRecommendations(14, 3, undefined, userId))
+    setRecommendations(null);
+    setRecommendationsLoading(true);
+    void resolveCurrentUserId()
+      .then((userId) =>
+        getSkinReportRecommendations(14, 3, undefined, userId, {
+          from: rangeFrom,
+          to: rangeTo
+        })
+      )
       .then((result) => {
         if (active) setRecommendations(result);
       })
       .catch(() => {
         if (active) {
           setRecommendations({
-            basis: "近期膚況分析已完成。",
+            basis: "依 " + rangeFrom + "～" + rangeTo + " 的膚況紀錄。",
             products: [],
             excluded_ingredients: [],
             message: "商品資料暫時無法讀取，稍後重新整理即可再試。"
@@ -148,7 +172,7 @@ void resolveCurrentUserId()
     return () => {
       active = false;
     };
-  }, [payload]);
+  }, [payload, rangeFrom, rangeTo, selectedSkinRecords.length]);
 
   const summaries = useMemo(
     () => (payload ? buildRegionSummaries(payload) : []),
@@ -158,9 +182,12 @@ void resolveCurrentUserId()
     () => buildHistoryRecords(payload?.records ?? []),
     [payload]
   );
+  const selectedMapTags = useMemo(() => {
+    return buildRegionMapTags(payload?.records ?? [], selectedRegion, 4);
+  }, [payload, selectedRegion]);
   const careTips = useMemo(
-    () => (payload ? buildReportCareTips(payload) : []),
-    [payload]
+    () => buildSelectedRangeCareTips(selectedSkinRecords),
+    [selectedSkinRecords]
   );
   const selectedSummary =
     summaries.find((summary) => summary.region === selectedRegion) ?? summaries[0];
@@ -224,6 +251,16 @@ void resolveCurrentUserId()
               <div className="report-face-map-wrap">
                 <FaceMap selected={selectedRegion} onSelect={setSelectedRegion} compact />
               </div>
+              {selectedMapTags.length > 0 ? (
+                <div className="report-map-tags" aria-label="臉部地圖標籤">
+                  {selectedMapTags.map((tag) => (
+                    <span className="report-map-tag" key={tag.key}>
+                       {tag.subregionLabel ? <strong>{tag.subregionLabel}</strong> : null}
+                      <span>{tag.displayName}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               <p className="report-face-hint">點擊臉部區塊即可查看真實紀錄統計～</p>
               <div className="report-region-switches">
                 {summaries.map((summary) => (
@@ -312,6 +349,7 @@ void resolveCurrentUserId()
           <OverallSkinDiary
             records={historyRecords}
             careTips={careTips}
+            onRangeChange={setSelectedRange}
             recommendations={recommendations}
             recommendationsLoading={recommendationsLoading}
           />

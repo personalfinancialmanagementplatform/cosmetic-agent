@@ -46,7 +46,7 @@ export const CHAT_FLOW_CONFIG: Record<
     assistantName: "BLINK AI",
 
     greeting:
-      "我會用一問一答的方式，解答你皮膚膚況、保養品成分功效等問題。",
+      "嗨～想聊聊最近的膚況，或有保養品、成分上的疑問嗎？直接告訴我就好，我會陪你一起整理出適合的保養方向 ♡",
 
     inputPlaceholder:
       "例如：最近兩頰洗完臉會刺痛和脫皮……",

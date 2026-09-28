@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/Icon";
-import { API_ORIGIN } from "@/lib/api-origin";
+import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { getCurrentAuthIdentity } from "@/lib/auth-client";
 
-const API_BASE = API_ORIGIN;
+const POST_LOGIN_REDIRECT_KEY = "blink_post_login_redirect";
 
 const USERNAME_PATTERN = /^[a-z0-9._]{4,20}$/;
 
@@ -20,6 +21,13 @@ type TouchedState = {
 
 function normalizeUsername(value: string): string {
   return value.trim().toLowerCase().replace(/^@/, "");
+}
+
+function safeNextPath(value: string | null): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  return value;
 }
 
 function validateUsername(value: string): string {
@@ -72,6 +80,7 @@ async function readErrorMessage(response: Response): Promise<string> {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [nextPath, setNextPath] = useState("/");
   const [mode, setMode] = useState<FormMode>("login");
   const [email, setEmail] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
@@ -88,6 +97,32 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const searchParams = new URLSearchParams(window.location.search);
+    const requestedPath = safeNextPath(searchParams.get("next"));
+    setNextPath(requestedPath);
+    if (searchParams.get("oauth_error") === "session_not_created") {
+      setError("LINE／Google 已完成驗證，但登入狀態沒有成功保存，請再試一次。");
+    }
+
+    async function redirectAuthenticatedUser() {
+      try {
+        const identity = await getCurrentAuthIdentity({ force: true });
+        if (!cancelled && identity) {
+          router.replace(requestedPath);
+        }
+      } catch {
+        // 後端暫時無法連線時保留登入頁，讓使用者稍後重試。
+      }
+    }
+
+    void redirectAuthenticatedUser();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const emailError = mode === "register" && touched.email
     ? validateEmail(email)
@@ -152,7 +187,7 @@ export default function LoginPage() {
     try {
       if (mode === "register" && !registrationRequestId) {
         const requestResponse = await fetch(
-          `${API_BASE}/api/auth/password/register/request`,
+          browserMemberAuthUrl("/password/register/request"),
           {
             method: "POST",
             credentials: "include",
@@ -179,9 +214,9 @@ export default function LoginPage() {
       }
       const endpoint =
         mode === "register"
-          ? "/api/auth/password/register/confirm"
-          : "/api/auth/password/login";
-      const response = await fetch(`${API_BASE}${endpoint}`, {
+          ? "/password/register/confirm"
+          : "/password/login";
+      const response = await fetch(browserMemberAuthUrl(endpoint), {
         method: "POST",
         credentials: "include",
         headers: {
@@ -213,7 +248,7 @@ export default function LoginPage() {
         throw new Error("登入服務未回傳 user_id");
       }
 
-      router.push("/");
+      router.replace(nextPath);
     } catch (loginError) {
       setError(
         loginError instanceof Error
@@ -434,7 +469,11 @@ export default function LoginPage() {
             className="social-login line-login"
             type="button"
             onClick={() => {
-              window.location.href = `${API_BASE}/api/auth/line/login`;
+              window.sessionStorage.setItem(
+                POST_LOGIN_REDIRECT_KEY,
+                nextPath,
+              );
+              window.location.href = browserMemberAuthUrl("/line/login");
             }}
           >
             LINE 登入
@@ -444,7 +483,11 @@ export default function LoginPage() {
             className="social-login"
             type="button"
             onClick={() => {
-              window.location.href = `${API_BASE}/api/auth/google/login`;
+              window.sessionStorage.setItem(
+                POST_LOGIN_REDIRECT_KEY,
+                nextPath,
+              );
+              window.location.href = browserMemberAuthUrl("/google/login");
             }}
           >
             Google 登入

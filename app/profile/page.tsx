@@ -39,10 +39,6 @@ import {
 } from "@/lib/storage";
 
 import {
-  getOrCreateCheckinUserId,
-} from "@/lib/checkin-api";
-
-import {
   getLatestQuizResult,
   type LatestQuizResult,
 } from "@/lib/quiz-api";
@@ -168,7 +164,8 @@ function ProfileFieldIcon({
 }: {
   name: ProfileFieldIconName;
 }) {
-  const iconSources: Record<ProfileFieldIconName, string> = {
+  const iconSources:
+  Record<ProfileFieldIconName, string> = {
     name: "/profile-field-icons/name-v3.png",
     email: "/profile-field-icons/email-v3.png",
     birthday: "/profile-field-icons/birthday-v3.png",
@@ -184,6 +181,7 @@ function ProfileFieldIcon({
     />
   );
 }
+
 
 /* =========================================================
    Customer Type Display
@@ -247,14 +245,6 @@ Record<string, string> = {
 
 /* =========================================================
    Empty Profile
-
-   不再放：
-   王小美
-   女
-   2004/10/20
-   abcd@gmail.com
-
-   避免把展示資料誤認成真正使用者資料。
 ========================================================= */
 
 const initialProfile:
@@ -304,7 +294,10 @@ ProfileForm = {
 function parseAllergenInput(
   value: string,
 ): string[] {
-  return value
+  return (
+    value
+      ?? ""
+  )
     .split(
       /[、,，]/,
     )
@@ -323,11 +316,28 @@ function parseAllergenInput(
 function getLocalDateInputValue(
   date: Date,
 ): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const year =
+    date.getFullYear();
 
-  return `${year}-${month}-${day}`;
+  const month =
+    String(
+      date.getMonth() + 1,
+    ).padStart(
+      2,
+      "0",
+    );
+
+  const day =
+    String(
+      date.getDate(),
+    ).padStart(
+      2,
+      "0",
+    );
+
+  return (
+    `${year}-${month}-${day}`
+  );
 }
 
 
@@ -347,6 +357,9 @@ function commitAllergenDraft(
     return {
       ...profile,
 
+      email:
+        profile.email ?? "",
+
       otherAllergen:
         "",
     };
@@ -356,7 +369,7 @@ function commitAllergenDraft(
   const mergedAllergens =
     Array.from(
       new Set([
-        ...profile.allergens,
+        ...(profile.allergens ?? []),
         ...newItems,
       ]),
     );
@@ -364,6 +377,9 @@ function commitAllergenDraft(
 
   return {
     ...profile,
+
+    email:
+      profile.email ?? "",
 
     allergens:
       mergedAllergens,
@@ -379,7 +395,10 @@ function isValidEmail(
 ): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     .test(
-      value.trim(),
+      (
+        value
+        ?? ""
+      ).trim(),
     );
 }
 
@@ -391,6 +410,7 @@ function isValidEmail(
 export default function ProfilePage() {
   const router =
     useRouter();
+
 
   const todayDate =
     getLocalDateInputValue(
@@ -448,12 +468,26 @@ export default function ProfilePage() {
 
 
   const [
+    authState,
+    setAuthState,
+  ] =
+    useState<
+      "loading" |
+      "authenticated" |
+      "error"
+    >(
+      "loading",
+    );
+
+
+  const [
     username,
     setUsername,
   ] =
     useState(
       "",
     );
+
 
   const [
     verifiedEmail,
@@ -463,6 +497,7 @@ export default function ProfilePage() {
       "",
     );
 
+
   const [
     emailVerified,
     setEmailVerified,
@@ -470,6 +505,7 @@ export default function ProfilePage() {
     useState(
       false,
     );
+
 
   const [
     emailTouched,
@@ -479,6 +515,7 @@ export default function ProfilePage() {
       false,
     );
 
+
   const [
     hasEditedThisVisit,
     setHasEditedThisVisit,
@@ -487,6 +524,7 @@ export default function ProfilePage() {
       false,
     );
 
+
   const [
     pendingNavigation,
     setPendingNavigation,
@@ -494,6 +532,7 @@ export default function ProfilePage() {
     useState(
       "",
     );
+
 
   const allowLeaveRef =
     useRef(
@@ -546,43 +585,70 @@ export default function ProfilePage() {
 
     async function loadPage() {
       /* ===================================================
-         1. 取得目前真正使用中的 user_id
-
-         已登入：
-         → blink_user_id
-
-         未登入：
-         → guest
+         1. 取得目前真正登入中的帳號
       =================================================== */
 
       let userId =
-        await getOrCreateCheckinUserId();
+        "";
+
 
       let account:
-        Awaited<ReturnType<typeof getAccountSecurity>> |
-        null = null;
+        Awaited<
+          ReturnType<
+            typeof getAccountSecurity
+          >
+        > |
+        null =
+          null;
+
 
       try {
         account =
           await getAccountSecurity();
 
+
         userId =
-          account.user_id;
+          (
+            account.user_id
+            ?? ""
+          ).trim();
+
+
+        if (
+          !userId
+        ) {
+          throw new Error(
+            "登入服務未回傳 user_id",
+          );
+        }
+
+
+        /*
+         * SessionStorage 永遠只寫入字串。
+         *
+         * LINE 舊帳號可能：
+         * email = null
+         *
+         * 不可以把 null 原封不動存進前端身份資料。
+         */
 
         writeSession(
           LOGIN_USER_ID_KEY,
-          account.user_id,
+          userId,
         );
+
 
         writeSession(
           USERNAME_KEY,
-          account.username,
+          account.username ?? "",
         );
+
 
         writeSession(
           EMAIL_KEY,
-          account.email,
+          account.email ?? "",
         );
+
 
         if (
           account.display_name?.trim()
@@ -592,6 +658,7 @@ export default function ProfilePage() {
             account.display_name.trim(),
           );
         }
+
       } catch (
         error
       ) {
@@ -599,6 +666,22 @@ export default function ProfilePage() {
           "Load account session failed:",
           error,
         );
+
+
+        if (
+          !cancelled
+        ) {
+          setAuthState(
+            "error",
+          );
+
+          router.replace(
+            "/login?next=%2Fprofile",
+          );
+        }
+
+
+        return;
       }
 
 
@@ -608,11 +691,15 @@ export default function ProfilePage() {
         setCurrentUserId(
           userId,
         );
+
+        setAuthState(
+          "authenticated",
+        );
       }
 
 
       /* ===================================================
-         2. 取得登入方式
+         2. 登入方式 + 帳號 Email
       =================================================== */
 
       const provider =
@@ -622,38 +709,66 @@ export default function ProfilePage() {
         );
 
 
-      const loginUsername =
-        account?.username ||
+      const storedUsername =
         readSession<string>(
           USERNAME_KEY,
           "",
         );
 
+
+      const loginUsername =
+        String(
+          account?.username
+          ?? storedUsername
+          ?? ""
+        ).trim();
+
+
       if (
         !cancelled
       ) {
         setUsername(
-          loginUsername.trim(),
+          loginUsername,
         );
       }
 
-      const loginEmail =
-        account?.email ||
+
+      const storedEmail =
         readSession<string>(
           EMAIL_KEY,
           "",
         );
 
+
+      /*
+       * 最重要的修正：
+       *
+       * account.email 可以是 null。
+       *
+       * 一律先轉成安全字串，
+       * 後面才可以使用 trim()。
+       */
+
+      const loginEmail =
+        String(
+          account?.email
+          ?? storedEmail
+          ?? ""
+        ).trim();
+
+
       if (
         !cancelled
       ) {
         setVerifiedEmail(
-          loginEmail.trim(),
+          loginEmail,
         );
+
 
         setEmailVerified(
           Boolean(
-            account?.email_verified,
+            account?.email_verified
+            && loginEmail
           ),
         );
       }
@@ -661,14 +776,6 @@ export default function ProfilePage() {
 
       /* ===================================================
          3. 每個 user 使用自己的 Profile key
-
-         原本：
-         blink-profile
-
-         現在：
-         blink-profile:user_xxx
-
-         避免不同登入帳號共用一份 Profile。
       =================================================== */
 
       const profileStorageKey =
@@ -681,14 +788,17 @@ export default function ProfilePage() {
           initialProfile,
         );
 
+
       let serverProfile:
         Partial<ProfileForm> = {};
+
 
       try {
         serverProfile =
           await getProfile(
             userId,
           );
+
       } catch (
         error
       ) {
@@ -700,47 +810,81 @@ export default function ProfilePage() {
 
 
       /* ===================================================
-         4. 讀取登入名稱
-
-         LINE Login：
-         blink_display_name
-
-         未來 Google / email
-         也使用相同 key。
+         4. 登入名稱
       =================================================== */
 
-      const displayName =
-        account?.display_name?.trim() ||
+      const storedDisplayName =
         readSession<string>(
           DISPLAY_NAME_KEY,
           "",
         );
 
 
-      /* ===================================================
-         5. LINE 綁定狀態不是寫死
+      const accountDisplayName =
+        (
+          account?.display_name
+          ?? ""
+        ).trim();
 
-         provider === line
-         → 已綁定
+
+      const displayName =
+        accountDisplayName
+        || (
+          storedDisplayName
+          ?? ""
+        ).trim();
+
+
+      /* ===================================================
+         5. LINE 綁定狀態
       =================================================== */
 
       const lineBound =
         account
-          ? account.providers.includes(
+          ? (
+              account.providers
+              ?? []
+            ).includes(
               "line",
             )
           : provider ===
             "line";
 
+
+      /*
+       * 舊資料可能曾經存過：
+       *
+       * email: null
+       *
+       * 因此這裡最後一定重新正規化。
+       */
+
       const resolvedProfile:
       ProfileForm = {
         ...initialProfile,
+
         ...storedProfile,
+
         ...serverProfile,
+
+        name:
+          String(
+            serverProfile.name
+            ?? storedProfile.name
+            ?? ""
+          ),
+
+        email:
+          String(
+            serverProfile.email
+            ?? storedProfile.email
+            ?? ""
+          ),
+
         allergens:
-          serverProfile.allergens ??
-          storedProfile.allergens ??
-          [],
+          serverProfile.allergens
+          ?? storedProfile.allergens
+          ?? [],
       };
 
 
@@ -748,13 +892,7 @@ export default function ProfilePage() {
       ProfileForm = {
         ...resolvedProfile,
 
-        /*
-         * 如果 Profile 本身還沒有姓名，
-         * 才使用登入服務提供的名稱。
-         *
-         * 使用者後來自己改過姓名，
-         * 不會每次重新被 LINE 名稱覆蓋。
-         */
+
         name:
           resolvedProfile
             .name
@@ -762,44 +900,88 @@ export default function ProfilePage() {
             ? resolvedProfile.name
             : displayName,
 
+
+        /*
+         * 登入系統的 Email 優先。
+         *
+         * LINE OAuth 成功取得 Email 後，
+         * account.email 就會進這裡。
+         */
+
         email:
-          account?.email?.trim() ||
-          resolvedProfile.email?.trim() ||
-          loginEmail,
+          account?.email?.trim()
+          || resolvedProfile.email?.trim()
+          || loginEmail
+          || "",
+
 
         lineBound,
       };
 
 
+      /* ===================================================
+         Profile Draft
+      =================================================== */
+
       const profileDraftKey =
         `blink-profile-draft:${userId}`;
 
+
       const draftProfile =
-        readSession<ProfileForm | null>(
+        readSession<
+          ProfileForm |
+          null
+        >(
           profileDraftKey,
           null,
         );
+
+
+      const safeDraftProfile:
+        ProfileForm |
+        null =
+        draftProfile
+          ? {
+              ...initialProfile,
+
+              ...draftProfile,
+
+              name:
+                String(
+                  draftProfile.name
+                  ?? ""
+                ),
+
+              email:
+                String(
+                  draftProfile.email
+                  ?? mergedProfile.email
+                  ?? ""
+                ),
+
+              allergens:
+                draftProfile.allergens
+                ?? [],
+            }
+          : null;
+
 
       if (
         !cancelled
       ) {
         setProfile(
-          draftProfile
-            ? {
-                ...initialProfile,
-                ...draftProfile,
-                allergens:
-                  draftProfile.allergens ?? [],
-              }
-            : mergedProfile,
+          safeDraftProfile
+          ?? mergedProfile,
         );
+
 
         setSavedProfile(
           mergedProfile,
         );
 
+
         if (
-          draftProfile
+          safeDraftProfile
         ) {
           setNotice(
             "已恢復上次未儲存的草稿。",
@@ -810,14 +992,13 @@ export default function ProfilePage() {
 
       /* ===================================================
          6. 最新 Quiz
-
-         和 CustomerQuiz 使用完全相同 userId。
       =================================================== */
 
       try {
         setQuizLoading(
           true,
         );
+
 
         setQuizLoadError(
           "",
@@ -844,11 +1025,13 @@ export default function ProfilePage() {
           setLatestQuiz(
             response.result,
           );
+
         } else {
           setLatestQuiz(
             null,
           );
         }
+
       } catch (
         error
       ) {
@@ -873,6 +1056,7 @@ export default function ProfilePage() {
               : "無法取得消費人格結果",
           );
         }
+
       } finally {
         if (
           !cancelled
@@ -892,16 +1076,30 @@ export default function ProfilePage() {
       cancelled =
         true;
     };
-  }, []);
+
+  }, [
+    router,
+  ]);
+
+
+  /* =======================================================
+     Email
+  ======================================================= */
 
   const normalizedEmail =
-    profile.email.trim();
+    (
+      profile.email
+      ?? ""
+    ).trim();
+
 
   const emailIsValid =
-    !normalizedEmail ||
+    !normalizedEmail
+    ||
     isValidEmail(
       normalizedEmail,
     );
+
 
   const emailError =
     emailTouched
@@ -913,22 +1111,34 @@ export default function ProfilePage() {
         )
       : "";
 
-  const emailIsVerified =
-    emailVerified &&
-    emailIsValid &&
-    normalizedEmail
-      .toLowerCase() ===
-      verifiedEmail
-        .trim()
-        .toLowerCase();
 
+  const emailIsVerified =
+    emailVerified
+    &&
+    emailIsValid
+    &&
+    normalizedEmail
+      .toLowerCase()
+    ===
+    (
+      verifiedEmail
+      ?? ""
+    )
+      .trim()
+      .toLowerCase();
+
+
+  /* =======================================================
+     Dirty State
+  ======================================================= */
 
   const isDirty =
     useMemo(
       () =>
         JSON.stringify(
           profile,
-        ) !==
+        )
+        !==
         JSON.stringify(
           savedProfile,
         ),
@@ -938,6 +1148,7 @@ export default function ProfilePage() {
       ],
     );
 
+
   useEffect(() => {
     if (
       !currentUserId
@@ -945,8 +1156,10 @@ export default function ProfilePage() {
       return;
     }
 
+
     const profileDraftKey =
       `blink-profile-draft:${currentUserId}`;
+
 
     if (
       isDirty
@@ -955,20 +1168,25 @@ export default function ProfilePage() {
         profileDraftKey,
         profile,
       );
+
     } else {
       removeSession(
         profileDraftKey,
       );
     }
+
   }, [
     currentUserId,
     isDirty,
     profile,
   ]);
 
+
   const shouldBlockNavigation =
-    isDirty &&
+    isDirty
+    &&
     hasEditedThisVisit;
+
 
   useEffect(() => {
     if (
@@ -976,6 +1194,7 @@ export default function ProfilePage() {
     ) {
       return;
     }
+
 
     const handleBeforeUnload =
       (
@@ -988,10 +1207,13 @@ export default function ProfilePage() {
           return;
         }
 
+
         event.preventDefault();
+
         event.returnValue =
           "";
       };
+
 
     const handleDocumentClick =
       (
@@ -999,19 +1221,28 @@ export default function ProfilePage() {
           MouseEvent,
       ) => {
         if (
-          !(event.target instanceof Element)
+          !(
+            event.target
+            instanceof Element
+          )
         ) {
           return;
         }
 
+
         const link =
-          event.target.closest<HTMLAnchorElement>(
+          event.target.closest<
+            HTMLAnchorElement
+          >(
             "a[href]",
           );
 
+
         if (
-          !link ||
-          link.target ||
+          !link
+          ||
+          link.target
+          ||
           link.hasAttribute(
             "download",
           )
@@ -1019,31 +1250,39 @@ export default function ProfilePage() {
           return;
         }
 
+
         const destination =
           new URL(
             link.href,
             window.location.href,
           );
 
+
         if (
-          destination.href ===
+          destination.href
+          ===
           window.location.href
         ) {
           return;
         }
 
+
         event.preventDefault();
+
         event.stopPropagation();
+
 
         setPendingNavigation(
           destination.href,
         );
       };
 
+
     window.addEventListener(
       "beforeunload",
       handleBeforeUnload,
     );
+
 
     document.addEventListener(
       "click",
@@ -1051,11 +1290,13 @@ export default function ProfilePage() {
       true,
     );
 
+
     return () => {
       window.removeEventListener(
         "beforeunload",
         handleBeforeUnload,
       );
+
 
       document.removeEventListener(
         "click",
@@ -1063,35 +1304,11 @@ export default function ProfilePage() {
         true,
       );
     };
+
   }, [
     shouldBlockNavigation,
   ]);
 
-  function requestNavigation(
-    href: string,
-  ) {
-    const destination =
-      new URL(
-        href,
-        window.location.href,
-      );
-
-    if (
-      shouldBlockNavigation
-    ) {
-      setPendingNavigation(
-        destination.href,
-      );
-
-      return;
-    }
-
-    router.push(
-      destination.pathname +
-      destination.search +
-      destination.hash,
-    );
-  }
 
   function confirmNavigation() {
     if (
@@ -1100,31 +1317,40 @@ export default function ProfilePage() {
       return;
     }
 
+
     const destination =
       new URL(
         pendingNavigation,
         window.location.href,
       );
 
+
     allowLeaveRef.current =
       true;
+
 
     setPendingNavigation(
       "",
     );
 
+
     if (
-      destination.origin ===
+      destination.origin
+      ===
       window.location.origin
     ) {
       router.push(
-        destination.pathname +
-        destination.search +
+        destination.pathname
+        +
+        destination.search
+        +
         destination.hash,
       );
 
+
       return;
     }
+
 
     window.location.assign(
       destination.href,
@@ -1140,8 +1366,7 @@ export default function ProfilePage() {
     K extends keyof ProfileForm
   >(
     key: K,
-    value:
-      ProfileForm[K],
+    value: ProfileForm[K],
   ) {
     setProfile(
       (
@@ -1158,6 +1383,7 @@ export default function ProfilePage() {
     setHasEditedThisVisit(
       true,
     );
+
 
     setNotice(
       "",
@@ -1177,28 +1403,44 @@ export default function ProfilePage() {
         current,
       ) => ({
         ...current,
+
         allergens:
-          current.allergens.filter(
+          (
+            current.allergens
+            ?? []
+          ).filter(
             (
               item,
-            ) => item !== value,
+            ) =>
+              item
+              !==
+              value,
           ),
+
         otherAllergen:
           parseAllergenInput(
-            current.otherAllergen,
+            current.otherAllergen
+            ?? "",
           )
             .filter(
               (
                 item,
-              ) => item !== value,
+              ) =>
+                item
+                !==
+                value,
             )
-            .join("、"),
+            .join(
+              "、",
+            ),
       }),
     );
+
 
     setHasEditedThisVisit(
       true,
     );
+
 
     setNotice(
       "",
@@ -1210,6 +1452,7 @@ export default function ProfilePage() {
     setHasEditedThisVisit(
       true,
     );
+
 
     setProfile(
       (
@@ -1229,10 +1472,13 @@ export default function ProfilePage() {
 
   function handleAllergenKeyDown(
     event:
-      React.KeyboardEvent<HTMLInputElement>,
+      React.KeyboardEvent<
+        HTMLInputElement
+      >,
   ) {
     if (
-      event.key !==
+      event.key
+      !==
       "Enter"
     ) {
       return;
@@ -1255,8 +1501,16 @@ export default function ProfilePage() {
       true,
     );
 
+
     if (
-      saving ||
+      authState
+        !==
+        "authenticated"
+      ||
+      !currentUserId
+      ||
+      saving
+      ||
       !emailIsValid
     ) {
       return;
@@ -1264,9 +1518,13 @@ export default function ProfilePage() {
 
 
     const profileToSave =
-      commitAllergenDraft(
-        profile,
-      );
+      commitAllergenDraft({
+        ...profile,
+
+        email:
+          profile.email
+          ?? "",
+      });
 
 
     setProfile(
@@ -1285,18 +1543,11 @@ export default function ProfilePage() {
 
 
     try {
-      /*
-       * 保留你目前既有 backend saveProfile。
-       */
       await saveProfile(
         profileToSave,
         currentUserId,
       );
 
-
-      /*
-       * 每個 user 使用自己的 sessionStorage Profile。
-       */
 
       const profileStorageKey =
         `blink-profile:${currentUserId}`;
@@ -1308,18 +1559,18 @@ export default function ProfilePage() {
       );
 
 
-      /*
-       * Sidebar 顯示名稱也同步更新。
-       */
-
       if (
-        profileToSave
-          .name
-          .trim()
+        (
+          profileToSave.name
+          ?? ""
+        ).trim()
       ) {
         writeSession(
           DISPLAY_NAME_KEY,
-          profileToSave.name.trim(),
+          (
+            profileToSave.name
+            ?? ""
+          ).trim(),
         );
 
 
@@ -1335,9 +1586,11 @@ export default function ProfilePage() {
         profileToSave,
       );
 
+
       setHasEditedThisVisit(
         false,
       );
+
 
       removeSession(
         `blink-profile-draft:${currentUserId}`,
@@ -1347,6 +1600,7 @@ export default function ProfilePage() {
       setNotice(
         "資料已儲存完成 ♡",
       );
+
     } catch (
       error
     ) {
@@ -1357,10 +1611,12 @@ export default function ProfilePage() {
 
 
       setNotice(
-        error instanceof Error
+        error instanceof
+          Error
           ? error.message
           : "儲存失敗，請稍後再試。",
       );
+
     } finally {
       setSaving(
         false,
@@ -1378,13 +1634,16 @@ export default function ProfilePage() {
       savedProfile,
     );
 
+
     removeSession(
       `blink-profile-draft:${currentUserId}`,
     );
 
+
     setEmailTouched(
       false,
     );
+
 
     setHasEditedThisVisit(
       false,
@@ -1410,21 +1669,23 @@ export default function ProfilePage() {
 
   const primaryType =
     latestQuiz
-      ?.primary_type ??
-    "";
+      ?.primary_type
+    ?? "";
 
 
   const customerTypeLabel =
     customerTypeLabels[
       primaryType
-    ] ??
+    ]
+    ??
     primaryType;
 
 
   const customerTypeDescription =
     customerTypeDescriptions[
       primaryType
-    ] ??
+    ]
+    ??
     (
       hasCompletedQuiz
         ? "BLINK AI 會依照你的消費偏好，提供更符合你的商品資訊與推薦方式。"
@@ -1442,25 +1703,26 @@ export default function ProfilePage() {
         ? "retake"
         : "start";
 
-    /*
-     * 離開基本資料頁前，立即保存最新草稿。
-     * 不依賴 useEffect 的執行時機，避免最後一次修改遺失。
-     */
+
     if (
       currentUserId
     ) {
       writeSession(
         `blink-profile-draft:${currentUserId}`,
-        profile,
+        {
+          ...profile,
+
+          email:
+            profile.email
+            ?? "",
+        },
       );
     }
 
-    /*
-     * 草稿已經保存，可以直接前往獨立測驗頁，
-     * 不需要再顯示「尚未儲存」提示。
-     */
+
     allowLeaveRef.current =
       true;
+
 
     router.push(
       `/personality-quiz?mode=${mode}`,
@@ -1471,6 +1733,26 @@ export default function ProfilePage() {
   /* =======================================================
      Render
   ======================================================= */
+
+  if (
+    authState
+    !==
+    "authenticated"
+  ) {
+    return (
+      <div
+        className="content-wrap profile-page"
+        role="status"
+        aria-live="polite"
+      >
+        {authState ===
+        "loading"
+          ? "正在驗證登入狀態…"
+          : "登入狀態無效，正在返回登入頁…"}
+      </div>
+    );
+  }
+
 
   return (
     <div className="content-wrap profile-page">
@@ -1505,6 +1787,7 @@ export default function ProfilePage() {
             <input
               value={
                 profile.name
+                ?? ""
               }
               onChange={(
                 event,
@@ -1533,6 +1816,7 @@ export default function ProfilePage() {
                 type="email"
                 value={
                   profile.email
+                  ?? ""
                 }
                 readOnly
                 aria-readonly="true"
@@ -1548,9 +1832,11 @@ export default function ProfilePage() {
                   )
                 }
                 aria-describedby={
-                  emailError ||
+                  emailError
+                  ||
                   (
-                    !emailIsVerified &&
+                    !emailIsVerified
+                    &&
                     emailIsValid
                   )
                     ? "profile-email-feedback"
@@ -1562,6 +1848,7 @@ export default function ProfilePage() {
                     ? {
                         borderColor:
                           "#c94f68",
+
                         boxShadow:
                           "0 0 0 3px rgba(201, 79, 104, 0.16)",
                       }
@@ -1569,8 +1856,10 @@ export default function ProfilePage() {
                 }
               />
 
+
               {emailIsVerified &&
               !emailError ? (
+
                 <span
                   className="profile-email-verified"
                   aria-label="Email 已驗證"
@@ -1578,17 +1867,22 @@ export default function ProfilePage() {
                 >
                   <Icon name="check" />
                 </span>
+
               ) : null}
 
             </div>
 
 
-            {emailError ||
+            {emailError
+            ||
             (
-              !emailIsVerified &&
-              normalizedEmail &&
+              !emailIsVerified
+              &&
+              normalizedEmail
+              &&
               emailIsValid
             ) ? (
+
               <small
                 id="profile-email-feedback"
                 className={
@@ -1597,18 +1891,24 @@ export default function ProfilePage() {
                     : "profile-email-feedback"
                 }
               >
-                {emailError || "尚未驗證"}
+                {emailError ||
+                  "尚未驗證"}
               </small>
+
             ) : null}
 
-            {!normalizedEmail &&
+
+            {!normalizedEmail
+            &&
             profile.lineBound ? (
+
               <small
                 id="profile-email-feedback"
                 className="profile-email-feedback"
               >
                 LINE 未提供 Email，可先儲存其他基本資料
               </small>
+
             ) : null}
 
           </label>
@@ -1625,6 +1925,7 @@ export default function ProfilePage() {
               type="date"
               value={
                 profile.birthday
+                ?? ""
               }
               onChange={(
                 event,
@@ -1649,6 +1950,7 @@ export default function ProfilePage() {
             <select
               value={
                 profile.gender
+                ?? "不透露"
               }
               onChange={(
                 event,
@@ -1682,7 +1984,6 @@ export default function ProfilePage() {
 
 
           <AccountSecurityPanel />
-
 
         </div>
 
@@ -1720,7 +2021,8 @@ export default function ProfilePage() {
                   }
                   type="button"
                   className={
-                    profile.skinType ===
+                    profile.skinType
+                    ===
                     item
                       ? "selected"
                       : ""
@@ -1752,35 +2054,42 @@ export default function ProfilePage() {
 
           <div className="allergen-area">
 
-            {profile.allergens.length > 0 ? (
+            {(profile.allergens ?? []).length > 0 ? (
+
               <div className="choice-list selected-allergen-list">
 
-              {profile.allergens.map(
-                (
-                  item,
-                ) => (
+                {(profile.allergens ?? []).map(
+                  (
+                    item,
+                  ) => (
 
-                  <button
-                    key={
-                      item
-                    }
-                    type="button"
-                    className="allergen-chip"
-                    title={`移除 ${item}`}
-                    onClick={() =>
-                      removeCustomAllergen(
-                        item,
-                      )
-                    }
-                  >
-                    <span>{item}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
+                    <button
+                      key={
+                        item
+                      }
+                      type="button"
+                      className="allergen-chip"
+                      title={`移除 ${item}`}
+                      onClick={() =>
+                        removeCustomAllergen(
+                          item,
+                        )
+                      }
+                    >
+                      <span>
+                        {item}
+                      </span>
 
-                ),
-              )}
+                      <span aria-hidden="true">
+                        ×
+                      </span>
+                    </button>
+
+                  ),
+                )}
 
               </div>
+
             ) : null}
 
 
@@ -1788,8 +2097,12 @@ export default function ProfilePage() {
               className="allergen-preset-select"
               value=""
               aria-label="選擇常見禁忌成分"
-              onChange={(event) => {
-                if (event.target.value) {
+              onChange={(
+                event,
+              ) => {
+                if (
+                  event.target.value
+                ) {
                   update(
                     "otherAllergen",
                     event.target.value,
@@ -1797,23 +2110,58 @@ export default function ProfilePage() {
                 }
               }}
             >
+
               <option value="">
                 選擇常見禁忌成分
               </option>
 
-              {allergenOptionGroups.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.options.map((option) => (
-                    <option
-                      key={option.value}
-                      value={option.value}
-                      disabled={profile.allergens.includes(option.value)}
-                    >
-                      {option.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
+
+              {allergenOptionGroups.map(
+                (
+                  group,
+                ) => (
+
+                  <optgroup
+                    key={
+                      group.label
+                    }
+                    label={
+                      group.label
+                    }
+                  >
+
+                    {group.options.map(
+                      (
+                        option,
+                      ) => (
+
+                        <option
+                          key={
+                            option.value
+                          }
+                          value={
+                            option.value
+                          }
+                          disabled={
+                            (
+                              profile.allergens
+                              ?? []
+                            ).includes(
+                              option.value,
+                            )
+                          }
+                        >
+                          {option.label}
+                        </option>
+
+                      ),
+                    )}
+
+                  </optgroup>
+
+                ),
+              )}
+
             </select>
 
 
@@ -1822,8 +2170,11 @@ export default function ProfilePage() {
               <input
                 value={
                   profile.otherAllergen
+                  ?? ""
                 }
-                maxLength={MAX_OTHER_ALLERGEN_LENGTH}
+                maxLength={
+                  MAX_OTHER_ALLERGEN_LENGTH
+                }
                 onChange={(
                   event,
                 ) =>
@@ -1839,11 +2190,19 @@ export default function ProfilePage() {
                 aria-label="輸入其他禁忌成分"
               />
 
+
               <button
                 type="button"
                 className="allergen-add-button"
-                disabled={!profile.otherAllergen.trim()}
-                onClick={addOtherAllergen}
+                disabled={
+                  !(
+                    profile.otherAllergen
+                    ?? ""
+                  ).trim()
+                }
+                onClick={
+                  addOtherAllergen
+                }
               >
                 ＋ 加入
               </button>
@@ -1859,80 +2218,184 @@ export default function ProfilePage() {
 
 
         <div className="wellness-heading">
-          <strong>週期與身體狀態</strong>
 
-          <span>選填</span>
+          <strong>
+            週期與身體狀態
+          </strong>
+
+          <span>
+            選填
+          </span>
+
         </div>
 
 
         <div className="wellness-grid">
+
           <label>
-            <span>目前狀態</span>
+
+            <span>
+              目前狀態
+            </span>
+
             <select
-              value={profile.wellnessStatus}
-              onChange={(event) =>
+              value={
+                profile.wellnessStatus
+                ?? ""
+              }
+              onChange={(
+                event,
+              ) =>
                 update(
                   "wellnessStatus",
                   event.target.value,
                 )
               }
             >
-              <option value="">未設定</option>
-              <option value="none">目前無特殊狀態</option>
-              <option value="trying">備孕中</option>
-              <option value="pregnant">懷孕中</option>
-              <option value="breastfeeding">哺乳中</option>
-              <option value="prefer_not_to_say">不方便透露</option>
+
+              <option value="">
+                未設定
+              </option>
+
+              <option value="none">
+                目前無特殊狀態
+              </option>
+
+              <option value="trying">
+                備孕中
+              </option>
+
+              <option value="pregnant">
+                懷孕中
+              </option>
+
+              <option value="breastfeeding">
+                哺乳中
+              </option>
+
+              <option value="prefer_not_to_say">
+                不方便透露
+              </option>
+
             </select>
+
           </label>
 
-          <label>
-            <span>最近一次月經開始日</span>
-            <input
-              type="date"
-              max={todayDate}
-              value={profile.periodStartDate}
-              onChange={(event) => {
-                const value = event.target.value;
-
-                if (value && value > todayDate) {
-                  return;
-                }
-
-                setProfile((current) => ({
-                  ...current,
-                  periodStartDate: value,
-                  periodEndDate:
-                    current.periodEndDate &&
-                    value &&
-                    current.periodEndDate < value
-                      ? ""
-                      : current.periodEndDate,
-                }));
-                setHasEditedThisVisit(true);
-                setNotice("");
-              }}
-            />
-          </label>
 
           <label>
-            <span>最近一次月經結束日</span>
+
+            <span>
+              最近一次月經開始日
+            </span>
+
             <input
               type="date"
-              min={profile.periodStartDate || undefined}
-              max={todayDate}
-              value={profile.periodEndDate}
-              onChange={(event) => {
-                const value = event.target.value;
+              max={
+                todayDate
+              }
+              value={
+                profile.periodStartDate
+                ?? ""
+              }
+              onChange={(
+                event,
+              ) => {
+                const value =
+                  event.target.value;
+
 
                 if (
-                  (value && value > todayDate) ||
-                  (value &&
-                    profile.periodStartDate &&
-                    value < profile.periodStartDate)
+                  value
+                  &&
+                  value > todayDate
                 ) {
                   return;
                 }
+
+
+                setProfile(
+                  (
+                    current,
+                  ) => ({
+                    ...current,
+
+                    periodStartDate:
+                      value,
+
+                    periodEndDate:
+                      current.periodEndDate
+                      &&
+                      value
+                      &&
+                      current.periodEndDate
+                      <
+                      value
+                        ? ""
+                        : current.periodEndDate,
+                  }),
+                );
+
+
+                setHasEditedThisVisit(
+                  true,
+                );
+
+
+                setNotice(
+                  "",
+                );
+              }}
+            />
+
+          </label>
+
+
+          <label>
+
+            <span>
+              最近一次月經結束日
+            </span>
+
+            <input
+              type="date"
+              min={
+                profile.periodStartDate
+                || undefined
+              }
+              max={
+                todayDate
+              }
+              value={
+                profile.periodEndDate
+                ?? ""
+              }
+              onChange={(
+                event,
+              ) => {
+                const value =
+                  event.target.value;
+
+
+                if (
+                  (
+                    value
+                    &&
+                    value > todayDate
+                  )
+                  ||
+                  (
+                    value
+                    &&
+                    profile.periodStartDate
+                    &&
+                    value
+                    <
+                    profile.periodStartDate
+                  )
+                ) {
+                  return;
+                }
+
 
                 update(
                   "periodEndDate",
@@ -1940,6 +2403,7 @@ export default function ProfilePage() {
                 );
               }}
             />
+
           </label>
 
         </div>
@@ -1991,9 +2455,11 @@ export default function ProfilePage() {
 
 
           {quizLoadError ? (
+
             <small>
               暫時無法取得最新測驗結果
             </small>
+
           ) : null}
 
         </div>
@@ -2010,8 +2476,9 @@ export default function ProfilePage() {
           }
         >
 
-          <Icon
-            name="refresh"
+          <span
+            className="personality-refresh-icon"
+            aria-hidden="true"
           />
 
 
@@ -2060,7 +2527,12 @@ export default function ProfilePage() {
             handleSave
           }
           disabled={
-            saving ||
+            authState
+              !==
+              "authenticated"
+            ||
+            saving
+            ||
             !emailIsValid
           }
         >
@@ -2071,11 +2543,14 @@ export default function ProfilePage() {
 
       </div>
 
+
       {pendingNavigation ? (
+
         <div
           className="profile-leave-backdrop"
           role="presentation"
         >
+
           <section
             className="profile-leave-dialog"
             role="alertdialog"
@@ -2083,19 +2558,24 @@ export default function ProfilePage() {
             aria-labelledby="profile-leave-title"
             aria-describedby="profile-leave-description"
           >
+
             <span className="profile-leave-kicker">
               UNSAVED CHANGES
             </span>
+
 
             <h2 id="profile-leave-title">
               資料還沒儲存喔
             </h2>
 
+
             <p id="profile-leave-description">
               這次的修改會保留成草稿。你要繼續編輯，還是先離開這一頁？
             </p>
 
+
             <div className="profile-leave-actions">
+
               <button
                 type="button"
                 className="ghost-button"
@@ -2108,6 +2588,7 @@ export default function ProfilePage() {
                 繼續編輯
               </button>
 
+
               <button
                 type="button"
                 className="glossy-primary"
@@ -2117,8 +2598,11 @@ export default function ProfilePage() {
               >
                 保留草稿並離開
               </button>
+
             </div>
+
           </section>
+
 
           <style jsx>{`
             .profile-leave-backdrop {
@@ -2138,7 +2622,11 @@ export default function ProfilePage() {
               text-align: center;
               color: #6f5359;
               background:
-                radial-gradient(circle at top right, rgba(226, 244, 237, 0.8), transparent 42%),
+                radial-gradient(
+                  circle at top right,
+                  rgba(226, 244, 237, 0.8),
+                  transparent 42%
+                ),
                 #fffdf9;
               border: 4px solid #ffffff;
               outline: 3px solid #c7a7d5;
@@ -2181,7 +2669,9 @@ export default function ProfilePage() {
               flex-wrap: wrap;
             }
           `}</style>
+
         </div>
+
       ) : null}
 
     </div>

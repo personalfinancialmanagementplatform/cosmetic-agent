@@ -15,6 +15,7 @@ import type { SkinRecommendationsResponse } from "@/types/skin-tracking";
 type OverallSkinDiaryProps = {
   records: SkinHistoryRecord[];
   careTips: string[];
+  onRangeChange?: (range: DateRange | undefined) => void;
   recommendations?: SkinRecommendationsResponse | null;
   recommendationsLoading?: boolean;
 };
@@ -31,6 +32,7 @@ function defaultRange(records: SkinHistoryRecord[]): DateRange | undefined {
 export function OverallSkinDiary({
   records,
   careTips,
+  onRangeChange,
   recommendations = null,
   recommendationsLoading = false
 }: OverallSkinDiaryProps) {
@@ -39,8 +41,10 @@ export function OverallSkinDiary({
   );
 
   useEffect(() => {
-    setSelectedRange(defaultRange(records));
-  }, [records]);
+    const range = defaultRange(records);
+    setSelectedRange(range);
+    onRangeChange?.(range);
+  }, [records, onRangeChange]);
 
   const recordDates = useMemo(
     () => records.map((record) => parseISO(record.date)),
@@ -73,7 +77,10 @@ export function OverallSkinDiary({
           <Calendar
             selectedRange={selectedRange}
             recordDates={recordDates}
-            onRangeChange={setSelectedRange}
+            onRangeChange={(range) => {
+              setSelectedRange(range);
+              onRangeChange?.(range);
+            }}
           />
         </aside>
         <HistoryList

@@ -4,9 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/Icon";
-import { API_ORIGIN } from "@/lib/api-origin";
-
-const API_BASE = API_ORIGIN;
+import { browserMemberAuthUrl } from "@/lib/api-origin";
 
 const USERNAME_PATTERN = /^[a-z0-9._]{4,20}$/;
 
@@ -65,7 +63,7 @@ export default function SetupUsernamePage() {
 
     async function loadAccount() {
       try {
-        const response = await fetch(`${API_BASE}/api/auth/onboarding/status`, {
+        const response = await fetch(browserMemberAuthUrl("/onboarding/status"), {
           credentials: "include",
         });
         if (!response.ok) {
@@ -126,7 +124,7 @@ export default function SetupUsernamePage() {
     try {
       const normalized = normalizeUsername(username);
       const response = await fetch(
-        `${API_BASE}/api/auth/username/availability?username=${encodeURIComponent(normalized)}`,
+        `${browserMemberAuthUrl("/username/availability")}?username=${encodeURIComponent(normalized)}`,
         { credentials: "include" },
       );
       if (!response.ok) {
@@ -159,7 +157,7 @@ export default function SetupUsernamePage() {
     setSubmitting(true);
     try {
       const normalized = normalizeUsername(username);
-      const response = await fetch(`${API_BASE}/api/auth/onboarding/username`, {
+      const response = await fetch(browserMemberAuthUrl("/onboarding/username"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

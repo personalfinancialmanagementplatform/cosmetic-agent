@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./mobile-overrides.css";
 import { AppShell } from "@/components/AppShell";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const siteDescription = "最懂你的美妝小助手!";
 
@@ -34,7 +35,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-Hant">
-      <body><AppShell>{children}</AppShell></body>
+      <body>
+        <AppShell>{children}</AppShell>
+        <SpeedInsights />
+      </body>
     </html>
   );
 }

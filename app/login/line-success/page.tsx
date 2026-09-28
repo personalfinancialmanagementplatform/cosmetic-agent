@@ -9,8 +9,16 @@ import {
   useRouter,
 } from "next/navigation";
 
-import { API_ORIGIN } from "@/lib/api-origin";
+import { browserMemberAuthUrl } from "@/lib/api-origin";
 
+const POST_LOGIN_REDIRECT_KEY = "blink_post_login_redirect";
+
+function safeNextPath(value: string | null): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  return value;
+}
 
 
 
@@ -32,15 +40,30 @@ function LineLoginSuccessContent() {
 
     async function completeLogin() {
       try {
-        const response = await fetch(
-          API_ORIGIN + "/api/auth/session",
-          {
-            credentials: "include",
-            cache: "no-store",
-          },
-        );
+        let response: Response | null = null;
 
-        if (!response.ok) {
+        // OAuth callback 已先建立 session，再導回這個頁面。若資料庫或
+        // 反向代理剛好稍慢，給 session 一個短暫的同步時間，避免第一次
+        // 401 就立刻跳回登入頁形成循環。
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          response = await fetch(
+            browserMemberAuthUrl("/session"),
+            {
+              credentials: "include",
+              cache: "no-store",
+              headers: { Accept: "application/json" },
+            },
+          );
+
+          if (response.ok) break;
+          if (attempt < 2) {
+            await new Promise((resolve) =>
+              window.setTimeout(resolve, 400 * (attempt + 1)),
+            );
+          }
+        }
+
+        if (!response?.ok) {
           throw new Error("Session validation failed");
         }
 
@@ -63,10 +86,20 @@ function LineLoginSuccessContent() {
         window.dispatchEvent(
           new Event("blink-auth-updated"),
         );
-        router.replace("/");
+        const nextPath = safeNextPath(
+          window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY),
+        );
+        window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        router.replace(nextPath);
       } catch {
         if (!cancelled) {
-          router.replace("/login");
+          const nextPath = safeNextPath(
+            window.sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY),
+          );
+          window.sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+          router.replace(
+            `/login?next=${encodeURIComponent(nextPath)}&oauth_error=session_not_created`,
+          );
         }
       }
     }

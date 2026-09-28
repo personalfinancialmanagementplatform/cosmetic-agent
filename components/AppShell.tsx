@@ -82,16 +82,13 @@ const navItems: NavItem[] = [
 
   {
     href:
-      "https://www.tomods.com.tw/",
+      "/tomods",
 
     label:
-      "三友專區",
+      "三友藥妝專區",
 
     icon:
       "store",
-
-    external:
-      true,
   },
 ];
 
@@ -344,7 +341,13 @@ const [currentUserId, setCurrentUserId] = useState("");
   Refresh Login State
   ======================================================= */
 
-async function refreshAuthState() { try { const identity = await getCurrentAuthIdentity({ force: true }); setCurrentUserId(identity?.userId ?? ""); setIsLoggedIn(Boolean(identity?.userId)); setDisplayName(identity?.displayName ?? ""); setAuthProvider(identity?.provider ?? ""); } catch { console.error("Unable to refresh authentication state"); } }
+async function refreshAuthState() { try { const identity = await getCurrentAuthIdentity({ force: true }); setCurrentUserId(identity?.userId ?? ""); setIsLoggedIn(Boolean(identity?.userId)); setDisplayName(identity?.displayName ?? ""); setAuthProvider(identity?.provider ?? ""); } catch {
+      setCurrentUserId("");
+      setIsLoggedIn(false);
+      setDisplayName("");
+      setAuthProvider("");
+      console.error("Unable to refresh authentication state");
+    } }
 
   /* =======================================================
   Pathname Change
@@ -740,12 +743,15 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
       false,
     );
 
-    router.push(
-      "/chat?conversation_id=" +
-      encodeURIComponent(
-        normalized,
-      ) + (draft ? "&draft=1" : ""),
-    );
+    const query = new URLSearchParams();
+
+    query.set("conversation_id", normalized);
+
+    if (draft) {
+      query.set("draft", "1");
+    }
+
+    router.push("/chat?" + query.toString());
   }
 
   function openConversationMenu(

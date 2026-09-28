@@ -97,18 +97,22 @@ export async function getCurrentSkinReport(
   return (await response.json()) as SkinReportResponse;
 }
 
-
 export async function getSkinReportRecommendations(
   periodDays = 14,
   limit = 3,
   token?: string,
-  userId?: string
+  userId?: string,
+  dateRange?: { from: string; to: string }
 ): Promise<SkinRecommendationsResponse> {
   const params = new URLSearchParams({
     period_days: String(periodDays),
     limit: String(limit)
   });
   if (userId?.trim()) params.set("user_id", userId.trim());
+  if (dateRange) {
+    params.set("date_from", dateRange.from);
+    params.set("date_to", dateRange.to);
+  }
   const response = await reportFetch(
     `${API_BASE}/api/skin-tracking/reports/recommendations?${params.toString()}`,
     {

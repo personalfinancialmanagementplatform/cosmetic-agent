@@ -2,16 +2,10 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import {
-  useMemo,
-  useState,
-} from "react";
-import {
-  useRouter,
-} from "next/navigation";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
-
-
+import styles from "./HomePersonalityQuizFab.module.css";
 
 /* =========================================================
    首頁功能卡
@@ -47,268 +41,158 @@ const featureCards: Array<{
   },
 ];
 
-
 /* =========================================================
    Home
    ========================================================= */
 
 export default function HomePage() {
-  const router =
-    useRouter();
+  const router = useRouter();
 
+  const [message, setMessage] = useState("");
+  const [assistantMessage] = useState("");
+  const [loading] = useState(false);
 
-  const [
-    message,
-    setMessage,
-  ] = useState("");
-
-
-  const [
-    assistantMessage,
-    setAssistantMessage,
-  ] = useState("");
-
-
-  const [
-    loading,
-    setLoading,
-  ] = useState(false);
-
-
-  const sessionId =
-    useMemo(
-      () =>
-        `web-${Date.now().toString(
-          36,
-        )}`,
-      [],
-    );
-
+  useMemo(() => `web-${Date.now().toString(36)}`, []);
 
   /* =======================================================
      Submit
      ======================================================= */
 
   function submitMessage() {
-    const trimmed =
-      message.trim();
+    const trimmed = message.trim();
 
-
-    if (
-      !trimmed ||
-      loading
-    ) {
+    if (!trimmed || loading) {
       return;
     }
 
-
     router.push(
-      `/chat?flow=auto&new=1&message=${encodeURIComponent(
-        trimmed,
-      )}`,
+      `/chat?flow=auto&new=1&message=${encodeURIComponent(trimmed)}`,
     );
   }
-
 
   /* =======================================================
      Render
      ======================================================= */
 
   return (
-    <div className="content-wrap home-page">
-
+    <div className={`content-wrap home-page ${styles.homePage}`}>
       {/* ===================================================
           Hero
           =================================================== */}
 
       <section className="home-hero retro-frame">
-
-        <div
-          className="hero-sparkles"
-          aria-hidden="true"
-        >
-          <span>
-            ✦
-          </span>
-
-          <span>
-            ♡
-          </span>
-
-          <span>
-            ✦
-          </span>
+        <div className="hero-sparkles" aria-hidden="true">
+          <span>✦</span>
+          <span>♡</span>
+          <span>✦</span>
         </div>
-
 
         <div className="hero-copy">
+          <span className="retro-kicker">HELLO!</span>
 
-          <span className="retro-kicker">
-            HELLO!
-          </span>
-
-
-          {/*
-           * 不加入 <br />，
-           * 讓桌面版保持整句同一行。
-           */}
-
+          {/* 不加入 <br />，讓桌面版保持整句同一行。 */}
           <h1 className="home-main-title">
-            今天有什麼需要{" "}
-            <em>
-              BLINK AI
-            </em>{" "}
-            協助的呢？
+            今天有什麼需要 <em>BLINK AI</em> 協助的呢？
           </h1>
-
         </div>
-
       </section>
-
 
       {/* ===================================================
           功能卡
           =================================================== */}
 
-      <section
-        className="feature-grid"
-        aria-label="主要功能"
-      >
+      <section className="feature-grid" aria-label="主要功能">
+        {featureCards.map((card, index) => (
+          <Link
+            key={card.title}
+            href={card.href}
+            className={`feature-card feature-card-${index + 1}`}
+          >
+            <span className="card-sticker">{card.label}</span>
 
-        {featureCards.map(
-          (
-            card,
-            index,
-          ) => (
-            <Link
-              key={
-                card.title
-              }
-              href={
-                card.href
-              }
-              className={
-                `feature-card feature-card-${
-                  index + 1
-                }`
-              }
-            >
+            <span className="card-bow" aria-hidden="true">
+              ୨୧
+            </span>
 
-              <span className="card-sticker">
-                {card.label}
-              </span>
+            <div className="feature-icon">
+              <img
+                src={card.image}
+                alt=""
+                className="feature-icon-image"
+              />
+            </div>
 
+            <h2>{card.title}</h2>
+            <p>{card.text}</p>
 
-              <span
-                className="card-bow"
-                aria-hidden="true"
-              >
-                ୨୧
-              </span>
-
-
-              <div className="feature-icon">
-                <img src={card.image} alt="" className="feature-icon-image" />
-              </div>
-
-
-              <h2>
-                {card.title}
-              </h2>
-
-
-              <p>
-                {card.text}
-              </p>
-
-
-              <span className="feature-action">
-
-                開始對話
-
-                <Icon
-                  name="arrow"
-                />
-
-              </span>
-
-            </Link>
-          ),
-        )}
-
+            <span className="feature-action">
+              開始對話
+              <Icon name="arrow" />
+            </span>
+          </Link>
+        ))}
       </section>
-
 
       {/* ===================================================
           首頁輸入
           =================================================== */}
 
       <section className="composer-panel">
-
         {assistantMessage ? (
-          <div className="clarify-bubble">
-            {assistantMessage}
-          </div>
+          <div className="clarify-bubble">{assistantMessage}</div>
         ) : null}
 
-
         <div className="composer-row">
-
           <input
-            value={
-              message
-            }
-            onChange={(
-              event,
-            ) =>
-              setMessage(
-                event.target.value,
-              )
-            }
-            onKeyDown={(
-              event,
-            ) => {
-              if (
-                event.key ===
-                "Enter"
-              ) {
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
                 event.preventDefault();
-
-                void submitMessage();
+                submitMessage();
               }
             }}
             placeholder="請輸入您的需求……"
             aria-label="輸入需求"
           />
 
-
           <button
             type="button"
-            onClick={() =>
-              void submitMessage()
-            }
-            disabled={
-              loading
-            }
+            onClick={submitMessage}
+            disabled={loading}
             aria-label="送出需求"
           >
-
             {loading ? (
-              <span className="loading-dot">
-                •••
-              </span>
+              <span className="loading-dot">•••</span>
             ) : (
-              <Icon
-                name="send"
-              />
+              <Icon name="send" />
             )}
-
           </button>
-
         </div>
-
       </section>
 
+      {/* ===================================================
+          消費者人格測驗懸浮入口
+          =================================================== */}
+
+      <Link
+        href="/chat?flow=customer_quiz&new=1"
+        className={styles.quizFab}
+        aria-label="開始消費者人格測驗"
+        title="開始消費者人格測驗"
+      >
+        <span className={styles.quizFabIcon} aria-hidden="true">
+          <img
+            src="/home-card-icons/personality-purple.png"
+            alt=""
+            className={styles.quizFabIconImage}
+            width={40}
+            height={40}
+          />
+        </span>
+
+        <span className={styles.quizFabText}>人格測驗</span>
+      </Link>
     </div>
   );
 }

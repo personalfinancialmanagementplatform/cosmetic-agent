@@ -31,7 +31,7 @@ function PersonalityQuizContent() {
       <PageHeader
         eyebrow="PERSONALITY QUIZ"
         title="消費人格測驗"
-        description="依照平常購買保養品時最接近你的想法作答，完成後會更新基本資料中的消費人格。"
+        description="請依照平時購買保養品的想法去選擇最符合的選項作答，完成測驗後會更新於基本資料中！"
       />
 
       <div className="personality-quiz-toolbar">
@@ -57,7 +57,7 @@ function PersonalityQuizContent() {
         }
 
         .personality-quiz-toolbar {
-          width: min(680px, 100%);
+          width: min(880px, 100%);
           margin: 0 auto 10px;
         }
 

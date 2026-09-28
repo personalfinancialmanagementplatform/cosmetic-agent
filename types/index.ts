@@ -18,6 +18,7 @@ export type SkinCondition =
 export interface QuickReply {
   label: string;
   value: string;
+  action?: string;
 }
 
 export interface ChatCardField {
@@ -40,12 +41,28 @@ export interface SummaryChatCard {
 
 export type ChatCard = ChoiceChatCard | SummaryChatCard;
 
+export interface ConversationLimitStatus {
+  blocked: boolean;
+  warning: boolean;
+  reason: "messages" | "tokens" | null;
+  user_messages: number;
+  total_messages: number;
+  used_tokens: number;
+  max_user_messages: number;
+  max_tokens: number;
+  remaining_user_messages: number;
+  remaining_tokens: number;
+  warning_percent: number;
+  message: string;
+}
+
 export interface RootAgentResponse {
   route: RootRoute;
   reply: string;
   sessionId: string;
   quick_replies?: QuickReply[];
   cards?: ChatCard[];
+  conversation_limit?: ConversationLimitStatus;
 }
 
 export interface ProfileForm {

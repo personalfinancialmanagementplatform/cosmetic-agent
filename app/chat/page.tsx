@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   FormEvent,
   Suspense,
   useEffect,
@@ -21,15 +22,19 @@ import {
 } from "@/lib/chat-flow";
 
 import {
-  sendRootMessage,
+  sendRootMessageStream,
   clearSession,
+  getChatHistoryState,
   getChatHistory,
   createConversation,
   classifyLocally,
+  ConversationLimitReachedError,
+  ChatRequestRejectedError,
 } from "@/lib/api";
 
 import type {
   ChatCard,
+  ConversationLimitStatus,
   QuickReply,
 } from "@/types";
 
@@ -51,6 +56,82 @@ const CHAT_PENDING_KEY_PREFIX =
 const CHAT_PENDING_TTL_MS =
   5 * 60 * 1000;
 
+function getChatFailureMessage(error: unknown): string {
+  if (
+    error instanceof ChatRequestRejectedError &&
+    error.status === 429
+  ) {
+    const waitText = error.retryAfterSeconds
+      ? `，請約 ${error.retryAfterSeconds} 秒後再試`
+      : "，請稍候再試";
+    const previousReplyStillRunning =
+      error.code === "chat_request_in_progress" ||
+      /already being generated|still.*generat/i.test(error.message);
+
+    return previousReplyStillRunning
+      ? `上一則回覆仍在處理中${waitText}。`
+      : `訊息傳送太頻繁${waitText}。`;
+  }
+
+  return "抱歉，系統忙碌中，請稍後再試一次 🙏";
+}
+
+const CHAT_ACTIVE_RETRY_MAX_WAIT_MS = 60_000;
+
+function isPreviousReplyStillRunning(error: unknown): error is ChatRequestRejectedError {
+  return (
+    error instanceof ChatRequestRejectedError &&
+    error.status === 429 &&
+    (error.code === "chat_request_in_progress" ||
+      /already being generated|still.*generat/i.test(error.message))
+  );
+}
+
+function waitForAbortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+
+  return new Promise((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      signal?.removeEventListener("abort", handleAbort);
+      resolve();
+    }, ms);
+    const handleAbort = () => {
+      window.clearTimeout(timeoutId);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", handleAbort, { once: true });
+  });
+}
+
+async function sendRootMessageStreamWhenAvailable(
+  input: Parameters<typeof sendRootMessageStream>[0],
+  onDelta: Parameters<typeof sendRootMessageStream>[1],
+) {
+  const requestId = input.requestId ?? crypto.randomUUID();
+  const startedAt = Date.now();
+
+  for (;;) {
+    try {
+      return await sendRootMessageStream({ ...input, requestId }, onDelta);
+    } catch (error) {
+      if (!isPreviousReplyStillRunning(error)) {
+        throw error;
+      }
+
+      const retryDelayMs = Math.max(
+        1_000,
+        (error.retryAfterSeconds ?? 5) * 1_000,
+      );
+      if (Date.now() - startedAt + retryDelayMs > CHAT_ACTIVE_RETRY_MAX_WAIT_MS) {
+        throw error;
+      }
+      await waitForAbortableDelay(retryDelayMs, input.signal);
+    }
+  }
+}
+
 type PendingChatRequest = {
   message: string;
   displayMessage?: string;
@@ -66,6 +147,19 @@ function getPendingChatKey(
     ":" +
     chatHistoryKey
   );
+}
+
+function uniqueQuickReplies(replies: QuickReply[]): QuickReply[] {
+  const seen = new Set<string>();
+
+  return replies.filter((reply) => {
+    if (seen.has(reply.value)) {
+      return false;
+    }
+
+    seen.add(reply.value);
+    return true;
+  });
 }
 
 function readPendingChatRequest(
@@ -162,13 +256,137 @@ interface ChatMessage {
 
 
 /* =========================================================
+   Message Date / Time
+
+   - 訊息旁只顯示 24 小時制時間。
+   - 每個日期群組只顯示一次置中的日期標籤。
+========================================================= */
+
+function parseMessageDate(
+  value?: string,
+): Date | null {
+  if (!value) return null;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date;
+}
+
+
+function localDayKey(
+  date: Date,
+): string {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+
+function localDayNumber(
+  date: Date,
+): number {
+  return Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+}
+
+
+function formatMessageDateLabel(
+  value: string,
+): string {
+  const date = parseMessageDate(value);
+  if (!date) return "";
+
+  const today = new Date();
+  const dayDifference = Math.round(
+    (
+      localDayNumber(today) -
+      localDayNumber(date)
+    ) /
+      (24 * 60 * 60 * 1000),
+  );
+
+  if (dayDifference === 0) return "今天";
+  if (dayDifference === 1) return "昨天";
+
+  const weekday = date.toLocaleDateString(
+    "zh-TW",
+    { weekday: "short" },
+  );
+
+  return `${date.getMonth() + 1}/${date.getDate()}（${weekday}）`;
+}
+
+
+function formatMessageTime(
+  value: string,
+): string {
+  const date = parseMessageDate(value);
+  if (!date) return "";
+
+  return date.toLocaleTimeString(
+    "zh-TW",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    },
+  );
+}
+
+
+function shouldShowDateDivider(
+  messages: ChatMessage[],
+  index: number,
+): boolean {
+  const currentDate = parseMessageDate(
+    messages[index]?.created_at,
+  );
+  if (!currentDate) return false;
+
+  const currentKey = localDayKey(currentDate);
+
+  for (
+    let previousIndex = index - 1;
+    previousIndex >= 0;
+    previousIndex -= 1
+  ) {
+    const previousDate = parseMessageDate(
+      messages[previousIndex]?.created_at,
+    );
+
+    if (previousDate) {
+      return localDayKey(previousDate) !== currentKey;
+    }
+  }
+
+  return true;
+}
+
+
+/* =========================================================
    Internal Commands
 
    這些值是前後端控制流程使用的指令，不是真正的使用者訊息。
    不顯示成對話泡泡，也不寫入 sessionStorage。
 ========================================================= */
 
-const INTERNAL_USER_MESSAGES =
+const INTERNAL_ACTION_LABELS: Record<string, string> = {
+  confirm_yes: "✅ 對，就是這樣",
+  confirm_no: "❌ 需要調整",
+  cycle_more: "調整推薦條件",
+  cycle_replace_batch: "調整推薦條件",
+  cycle_change_category: "調整推薦條件",
+  cycle_change_condition: "調整推薦條件",
+  cycle_rank_feedback: "排序不對，幫我調整",
+};
+
+const HIDDEN_INTERNAL_USER_MESSAGES =
   new Set([
     "cycle_skin_tracking",
   ]);
@@ -177,14 +395,584 @@ const SKIN_RECORD_ENTRY_PROMPT =
   "嗨～一起看看今天的肌膚在說什麼吧 ♡ 最近有哪個變化讓你特別在意？你可以直接說完整一點，例如「這兩天下巴冒了幾顆痘，摸起來有點痛」。";
 
 
+const SKIN_RECORD_QUICK_REPLIES: QuickReply[] = [
+  { label: "痘痘", value: "痘痘" },
+  { label: "乾燥", value: "乾燥" },
+  { label: "泛紅", value: "泛紅" },
+  { label: "出油", value: "出油" },
+  { label: "搔癢", value: "搔癢" },
+  { label: "斑點", value: "斑點" },
+  { label: "痘疤", value: "痘疤" },
+  { label: "其他狀況…", value: "其他狀況…" },
+]
+
 function isVisibleChatMessage(
   message: ChatMessage,
 ): boolean {
+  const content = message.content.trim();
+
   return !(
     message.role === "user" &&
-    INTERNAL_USER_MESSAGES.has(
-      message.content.trim(),
+    (
+      HIDDEN_INTERNAL_USER_MESSAGES.has(content) ||
+      (
+        content.startsWith("cycle_") &&
+        !(content in INTERNAL_ACTION_LABELS)
+      )
     )
+  );
+}
+
+
+function normalizeInternalActionMessage(
+  message: ChatMessage,
+): ChatMessage {
+  if (message.role !== "user") {
+    return message;
+  }
+
+  const action = message.content.trim();
+  const label = INTERNAL_ACTION_LABELS[action];
+
+  return label
+    ? {
+        ...message,
+        content: label,
+        requestContent: action,
+      }
+    : message;
+}
+
+
+function normalizeMessageLinks(content: string): string {
+  const repairedMarkdownLinks = content.replace(
+    /\[([^\]\n]+)\]\(\s*(https?)([\s\S]*?)\)/gi,
+    (original, label: string, scheme: string, rawTarget: string) => {
+      const compactTarget = rawTarget.replace(/[\s\\]+/g, "");
+      const slashPairIndex = compactTarget.indexOf("//");
+
+      if (slashPairIndex < 0) {
+        return original;
+      }
+
+      const url = `${scheme.toLowerCase()}:${compactTarget.slice(slashPairIndex)}`;
+
+      try {
+        new URL(url);
+        return `[${label}](${url})`;
+      } catch {
+        return original;
+      }
+    },
+  );
+
+  return repairedMarkdownLinks.replace(
+    /(https?)[\s\\:]*\/[\s\\]*\/[\s\\]*/gi,
+    "$1://",
+  );
+}
+
+
+function isExternalTemplateArtifact(content: string): boolean {
+  return /(?:amazonProductReview|product[\\_]*\.product[\\_]*review|translateModel|name[\\_]*translations|reviews['"]?\s*\|\s*translate)/i.test(
+    content,
+  );
+}
+
+
+function sanitizeExternalMessageContent(content: string): string {
+  return content
+    .split(/\r?\n/)
+    .filter((line) => !isExternalTemplateArtifact(line))
+    .join("\n");
+}
+
+
+function renderInlineContent(content: string, keyPrefix: string) {
+  const normalizedContent = normalizeMessageLinks(
+    sanitizeExternalMessageContent(content),
+  );
+  const labeledRawLink = normalizedContent.match(
+    /^(查看商品資料|商品資料|參考資料|資料來源|來源)\s*[：:]\s*(https?:\/\/[^\s，。；;]+)\s*$/,
+  );
+
+  if (labeledRawLink) {
+    const label = labeledRawLink[1];
+    const linkText = label.includes("商品")
+      ? "查看商品資料 ↗"
+      : "查看來源";
+
+    return label.includes("商品")
+      ? [
+          <a
+            className="chat-message-link"
+            href={labeledRawLink[2]}
+            key={keyPrefix + "-labeled-source"}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {linkText}
+          </a>,
+        ]
+      : [
+          <strong
+            className="chat-message-emphasis"
+            key={keyPrefix + "-source-label"}
+          >
+            {label}：
+          </strong>,
+          " ",
+          <a
+            className="chat-message-link"
+            href={labeledRawLink[2]}
+            key={keyPrefix + "-labeled-source"}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {linkText}
+          </a>,
+        ];
+  }
+
+  const detailMatch = normalizedContent.match(/^(品牌：|適合你的原因：|重點成分：|商品特色：)(.*)$/);
+  if (detailMatch) {
+    return [
+      <strong className="chat-message-emphasis" key={keyPrefix + "-label"}>
+        {detailMatch[1]}
+      </strong>,
+      ...renderInlineContent(detailMatch[2], keyPrefix + "-detail"),
+    ];
+  }
+  return normalizedContent
+    .split(/(\*\*[^*\n]+\*\*|「[^」\n]+」|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s，。；;)）\]}>]+)/g)
+    .filter(Boolean)
+    .map((part, index) => {
+      if (part.startsWith("「") && part.endsWith("」")) {
+        return (
+          <strong className="chat-message-emphasis" key={keyPrefix + "-quote-" + index}>
+            {part.slice(1, -1)}
+          </strong>
+        );
+      }
+
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return (
+          <strong className="chat-message-emphasis" key={keyPrefix + "-bold-" + index}>
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+
+      const linkMatch = part.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/);
+      if (linkMatch) {
+        return (
+          <a
+            className="chat-message-link"
+            href={linkMatch[2]}
+            key={keyPrefix + "-link-" + index}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {linkMatch[1]}
+          </a>
+        );
+      }
+
+      if (/^https?:\/\//.test(part)) {
+        return (
+          <a
+            className="chat-message-link"
+            href={part}
+            key={keyPrefix + "-raw-link-" + index}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            查看來源
+          </a>
+        );
+      }
+
+      return part;
+    });
+}
+
+function renderMessageContent(content: string) {
+  const lines = normalizeMessageLinks(
+    sanitizeExternalMessageContent(content),
+  ).split("\n");
+
+  return lines.map((line, lineIndex) => {
+    const isProductTitle = line.startsWith("### ");
+    const lineContent = isProductTitle ? line.slice(4) : line;
+    const renderedLine = renderInlineContent(lineContent, "line-" + lineIndex);
+
+    return (
+      <Fragment key={"message-line-" + lineIndex}>
+        {isProductTitle ? (
+          <span className="chat-product-title">{renderedLine}</span>
+        ) : (
+          renderedLine
+        )}
+        {lineIndex < lines.length - 1 ? <br /> : null}
+      </Fragment>
+    );
+  });
+}
+
+
+/* =========================================================
+   Readable Product Recommendation Copy
+
+   後端仍維持原本的純文字回覆格式；前端只在辨識到商品推薦時，
+   將商品名稱、價格、推薦重點與補充資訊排成易讀卡片。
+   其他類型訊息沿用既有 renderMessageContent。
+========================================================= */
+
+interface ProductRecommendationBlock {
+  number: string;
+  title: string;
+  lines: string[];
+}
+
+
+interface ParsedProductRecommendations {
+  introduction: string[];
+  products: ProductRecommendationBlock[];
+  conclusion: string[];
+  hasConclusionDivider: boolean;
+}
+
+
+const PRODUCT_RECOMMENDATION_FIELD_LABELS = new Set([
+  "品牌",
+  "類型",
+  "價格",
+  "售價",
+  "適合你的原因",
+  "推薦理由",
+  "推薦重點",
+  "商品介紹",
+  "商品特色",
+  "熱門依據",
+  "參考資料",
+  "資料來源",
+  "來源",
+  "查看商品資料",
+  "商品資料",
+]);
+
+
+const PRODUCT_RECOMMENDATION_SOURCE_LABELS = new Set([
+  "參考資料",
+  "資料來源",
+  "來源",
+  "查看商品資料",
+  "商品資料",
+]);
+
+
+function normalizeRecommendationStructure(line: string): string {
+  let normalized = line.trim();
+
+  normalized = normalized.replace(/^#{1,6}\s+/, "");
+  normalized = normalized.replace(/^[-*]\s+/, "");
+
+  if (normalized.startsWith("**") && normalized.endsWith("**")) {
+    normalized = normalized.slice(2, -2).trim();
+  }
+
+  return normalized;
+}
+
+
+function parseProductRecommendations(
+  content: string,
+): ParsedProductRecommendations | null {
+  const lines = normalizeMessageLinks(
+    sanitizeExternalMessageContent(content),
+  )
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  const introduction: string[] = [];
+  const products: ProductRecommendationBlock[] = [];
+  const conclusion: string[] = [];
+  let currentProduct: ProductRecommendationBlock | null = null;
+  let hasConclusionDivider = false;
+  let readingConclusion = false;
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const structuralLine = normalizeRecommendationStructure(line);
+    const numberedLine = structuralLine.match(
+      /^(?:第\s*)?(\d+)\s*[.、．)）]\s*(.*)$/,
+    );
+
+    if (
+      currentProduct &&
+      /^[-_—─]{3,}$/.test(structuralLine)
+    ) {
+      hasConclusionDivider = true;
+      readingConclusion = true;
+      continue;
+    }
+
+    if (readingConclusion) {
+      if (line) {
+        conclusion.push(line);
+      }
+      continue;
+    }
+
+    if (numberedLine) {
+      let title = numberedLine[2].trim();
+
+      if (!title) {
+        let titleIndex = index + 1;
+
+        while (titleIndex < lines.length && !lines[titleIndex]) {
+          titleIndex += 1;
+        }
+
+        title = normalizeRecommendationStructure(lines[titleIndex] ?? "");
+
+        if (title) {
+          index = titleIndex;
+        }
+      }
+
+      if (!title) {
+        return null;
+      }
+
+      currentProduct = {
+        number: numberedLine[1],
+        title,
+        lines: [],
+      };
+      products.push(currentProduct);
+      continue;
+    }
+
+    if (currentProduct) {
+      if (line) {
+        currentProduct.lines.push(line);
+      }
+    } else if (line) {
+      introduction.push(line);
+    }
+  }
+
+  const hasRecommendationFields = products.some((product) =>
+    product.lines.some((line) => {
+      const field = splitRecommendationField(line);
+      return Boolean(
+        field && PRODUCT_RECOMMENDATION_FIELD_LABELS.has(field.label),
+      );
+    }),
+  );
+
+  return products.length > 0 && hasRecommendationFields
+    ? {
+        introduction,
+        products,
+        conclusion,
+        hasConclusionDivider,
+      }
+    : null;
+}
+
+
+function splitRecommendationField(line: string): {
+  label: string;
+  value: string;
+} | null {
+  const normalized = normalizeRecommendationStructure(line)
+    .replace(/\*\*/g, "")
+    .trim();
+  const markdownLink = normalized.match(
+    /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/,
+  );
+  if (markdownLink) {
+    return {
+      label: markdownLink[1].replace(/\s*↗\s*$/, "").trim(),
+      value: markdownLink[2],
+    };
+  }
+
+  const match = normalized.match(/^([^：:]+)[：:]\s*(.*)$/);
+
+  return match
+    ? {
+        label: match[1].trim(),
+        value: match[2].trim(),
+      }
+    : null;
+}
+
+
+function ProductRecommendationCard({
+  product,
+}: {
+  product: ProductRecommendationBlock;
+}) {
+  const fields = product.lines
+    .map(splitRecommendationField)
+    .filter(
+      (
+        field,
+      ): field is {
+        label: string;
+        value: string;
+      } => field !== null,
+    );
+  const brandField = fields.find((field) => field.label === "品牌");
+  const metadata = brandField?.value
+    .split(/[，,|｜]/)
+    .map((item) => item.trim())
+    .filter(Boolean) ?? [];
+  const priceIndex = metadata.findIndex((item) =>
+    /NT\$|NTD|售價|價格/.test(item),
+  );
+  const price = priceIndex >= 0 ? metadata[priceIndex] : "";
+  const tags = metadata.filter((_, index) => index !== priceIndex);
+  const detailLines = product.lines.filter((line) => {
+    const field = splitRecommendationField(line);
+
+    if (field?.label === "品牌") {
+      return false;
+    }
+
+    return !field || field.value.trim().length > 0;
+  });
+
+  return (
+    <article className="product-recommendation-card">
+      <header className="product-recommendation-card__header">
+        <span
+          className="product-recommendation-card__number"
+          aria-label={`推薦商品 ${product.number}`}
+        >
+          {product.number}
+        </span>
+
+        <div className="product-recommendation-card__heading">
+          <h3>{renderMessageContent(product.title)}</h3>
+
+          {tags.length > 0 && (
+            <div className="product-recommendation-card__tags">
+              {tags.map((tag, index) => (
+                <span key={`${tag}-${index}`}>
+                  {index === 0 && brandField
+                    ? `${brandField.label}：${tag}`
+                    : tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {price && (
+          <strong className="product-recommendation-card__price">
+            {price}
+          </strong>
+        )}
+      </header>
+
+      {detailLines.map((line, index) => {
+        const field = splitRecommendationField(line);
+        const isHighlight =
+          field?.label === "適合你的原因" ||
+          field?.label === "推薦理由";
+        const isSource = Boolean(
+          field && PRODUCT_RECOMMENDATION_SOURCE_LABELS.has(field.label),
+        );
+        const rawSourceUrl = isSource
+          ? field?.value.match(/^https?:\/\/[^\s]+$/)?.[0] ?? ""
+          : "";
+        const className = isHighlight
+          ? "product-recommendation-card__highlight"
+          : isSource
+            ? "product-recommendation-card__source-row"
+            : "product-recommendation-card__description";
+
+        return (
+          <section
+            className={className}
+            key={`${line}-${index}`}
+          >
+            {field ? (
+              <>
+                <span>{field.label}</span>
+                <p>
+                  {rawSourceUrl ? (
+                    <a
+                      className="chat-message-link"
+                      href={rawSourceUrl}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {field.label.includes("商品")
+                        ? "查看商品資料 ↗"
+                        : "查看來源"}
+                    </a>
+                  ) : (
+                    renderMessageContent(field.value)
+                  )}
+                </p>
+              </>
+            ) : (
+              <p>{renderMessageContent(line)}</p>
+            )}
+          </section>
+        );
+      })}
+    </article>
+  );
+}
+
+
+function ReadableAssistantMessage({
+  content,
+}: {
+  content: string;
+}) {
+  const recommendations = parseProductRecommendations(content);
+
+  if (!recommendations) {
+    return <>{renderMessageContent(content)}</>;
+  }
+
+  return (
+    <div className="product-recommendation-response">
+      {recommendations.introduction.length > 0 && (
+        <p className="product-recommendation-response__intro">
+          {renderMessageContent(recommendations.introduction.join("\n"))}
+        </p>
+      )}
+
+      <div className="product-recommendation-list">
+        {recommendations.products.map((product) => (
+          <ProductRecommendationCard
+            key={`${product.number}-${product.title}`}
+            product={product}
+          />
+        ))}
+      </div>
+
+      {(
+        recommendations.hasConclusionDivider ||
+        recommendations.conclusion.length > 0
+      ) && (
+        <div className="product-recommendation-response__conclusion">
+          {recommendations.hasConclusionDivider && <hr />}
+          {recommendations.conclusion.map((line, index) => (
+            <p key={`${line}-${index}`}>
+              {renderMessageContent(line)}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -330,12 +1118,22 @@ const CHAT_ASSISTANT_ROUTE_KEY =
 
 const FACE_ZONE_VALUES =
   new Set([
+  "t_zone",
+  "left_cheek",
+  "right_cheek",
+  "chin",
     "T字部位（額頭、鼻子）",
     "左臉頰區（含左眼周）",
     "右臉頰區（含右眼周）",
     "下巴區（嘴周、人中、下巴）",
   ]);
 
+
+function isNumericSeverityQuickReplies(quickReplies: QuickReply[]): boolean {
+  return quickReplies.length === 5 && quickReplies.every(
+    (reply, index) => reply.value === String(index + 1),
+  );
+}
 
 function isFaceZoneQuickReplyGroup(
   quickReplies: QuickReply[],
@@ -706,6 +1504,13 @@ function ChatPageContent() {
       false,
     );
 
+  const hasVisibleLoadingIndicator = messages.some(
+    (message) => message.id === "loading-indicator",
+  );
+  const isGenerationActive = isLoading || hasVisibleLoadingIndicator;
+  const [conversationLimit, setConversationLimit] =
+    useState<ConversationLimitStatus | null>(null);
+  const conversationBlocked = conversationLimit?.blocked === true;
   const [
     newConversationError,
     setNewConversationError,
@@ -804,7 +1609,12 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
     message: string,
     displayMessage?: string,
     clientMessageId?: string,
-  ): void {
+  ): boolean {
+    if (chatRequestInFlightRef.current) {
+      return false;
+    }
+
+    chatRequestInFlightRef.current = true;
     writePendingChatRequest(
       pendingChatKey,
       message,
@@ -812,9 +1622,11 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
       clientMessageId,
     );
     setIsLoading(true);
+    return true;
   }
 
   function finishChatRequest(): void {
+    chatRequestInFlightRef.current = false;
     clearPendingChatRequest(
       pendingChatKey,
     );
@@ -824,8 +1636,70 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
   const autoSent = useRef(false);
   const newConversationStarted = useRef(false);
   const newConversationInFlight = useRef(false);
+  const chatRequestInFlightRef = useRef(false);
   const draftCommittedRef = useRef(false);
   const messageAreaRef = useRef<HTMLDivElement | null>(null);
+  const activeGenerationControllerRef = useRef<AbortController | null>(null);
+
+  function beginGenerationControl(): AbortController {
+    const controller = new AbortController();
+    activeGenerationControllerRef.current = controller;
+    return controller;
+  }
+
+  function finishGenerationControl(controller: AbortController): void {
+    if (activeGenerationControllerRef.current !== controller) {
+      return;
+    }
+
+    activeGenerationControllerRef.current = null;
+  }
+
+  function cancelGeneration(): void {
+    const controller = activeGenerationControllerRef.current;
+    if (!controller) {
+      finalizeCancelledGeneration();
+      finishChatRequest();
+      return;
+    }
+
+    controller.abort();
+  }
+
+  function isGenerationAbort(
+    error: unknown,
+    controller: AbortController,
+  ): boolean {
+    return (
+      controller.signal.aborted ||
+      (error instanceof DOMException && error.name === "AbortError")
+    );
+  }
+
+  function finalizeCancelledGeneration(): void {
+    setMessages((current) =>
+      current.flatMap((message) => {
+        if (message.id !== "loading-indicator") {
+          return [message];
+        }
+
+        const partialContent = message.content.trim();
+        if (!partialContent) {
+          return [];
+        }
+
+        return [
+          {
+            ...message,
+            id: crypto.randomUUID(),
+            content: partialContent + "\n\n（已取消生成）",
+            created_at: new Date().toISOString(),
+          },
+        ];
+      }),
+    );
+  }
+
 
 
   const initialMessage =
@@ -882,6 +1756,7 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
     setHistoryLoaded(
       false,
     );
+    setConversationLimit(null);
 
     setLoadedConversationId(
       "",
@@ -945,7 +1820,7 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
           sessionStorage.getItem(
             chatHistoryKey,
           );
-const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (parsed && parsed.version === 1 && Number.isFinite(parsed.expiresAt) && parsed.expiresAt > Date.now() && Array.isArray(parsed.messages)) { cachedHistory = dedupeConsecutiveMessages(parsed.messages.filter((message) => message.id !== "loading-indicator" && isVisibleChatMessage(message))); } else if (saved) { window.sessionStorage.removeItem(chatHistoryKey); }
+const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (parsed && parsed.version === 1 && Number.isFinite(parsed.expiresAt) && parsed.expiresAt > Date.now() && Array.isArray(parsed.messages)) { cachedHistory = dedupeConsecutiveMessages(parsed.messages.map(normalizeInternalActionMessage).filter((message) => message.id !== "loading-indicator" && isVisibleChatMessage(message))); } else if (saved) { window.sessionStorage.removeItem(chatHistoryKey); }
       } catch (error) {
         console.error(
           "Load local chat history failed:",
@@ -959,13 +1834,15 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
 
 
       try {
+        const historyState = await getChatHistoryState(
+          userId,
+          conversationId,
+        );
+        setConversationLimit(historyState.conversation_limit);
         const remote =
           dedupeConsecutiveMessages(
-            (
-              await getChatHistory(
-                userId,
-                conversationId,
-              )
+            historyState.messages.map(
+              normalizeInternalActionMessage,
             ).filter(
               (message) =>
                 (
@@ -1029,9 +1906,8 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
           restored.length >
           0
         ) {
-          setMessages(
-            restored,
-          );
+          /* Existing conversations must be rendered from persisted history only. */
+          setMessages(restored);
         }
 
 
@@ -1146,6 +2022,8 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
                 userId,
                 conversationId,
               )
+            ).map(
+              normalizeInternalActionMessage,
             ).filter((message) =>
               isVisibleChatMessage(message),
             ),
@@ -1160,7 +2038,10 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
           const message = remote[index];
           if (
             message.role === "user" &&
-            message.content.trim() ===
+            (
+              message.requestContent ??
+              message.content
+            ).trim() ===
               pending.message.trim()
           ) {
             pendingUserIndex = index;
@@ -1347,10 +2228,21 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     text: string,
     showUserMessage = true,
   ) {
-    // This ID is both the displayed user-message ID (when applicable) and
-    // the idempotency key for this single send action.  It must survive a
-    // retry of this action so the backend never starts a second AI request.
-    const clientMessageId = crypto.randomUUID();
+    if (conversationBlocked) {
+      return;
+    }
+    const clientMessageId =
+      showUserMessage
+        ? crypto.randomUUID()
+        : undefined;
+
+    if (!beginChatRequest(
+      text,
+      showUserMessage ? text : undefined,
+      clientMessageId,
+    )) {
+      return;
+    }
 
     setMessages(
       (current) => {
@@ -1382,18 +2274,12 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
       },
     );
 
-    beginChatRequest(
-      text,
-      showUserMessage
-        ? text
-        : undefined,
-      clientMessageId,
-    );
-
+    const generationController = beginGenerationControl();
 
     try {
+      let streamedReply = "";
       const res =
-        await sendRootMessage({
+        await sendRootMessageStreamWhenAvailable({
           message:
             text,
 
@@ -1401,13 +2287,26 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
           conversationId,
 
-          idempotencyKey:
-            clientMessageId,
-
           flow:
             requestedFlow ??
             undefined,
+          signal: generationController.signal,
+      }, (delta) => {
+          streamedReply += delta;
+          setMessages(
+            (current) => current.map(
+              (message) => message.id === "loading-indicator"
+                ? {
+                    ...message,
+                    content: streamedReply,
+                    created_at: message.created_at ?? new Date().toISOString(),
+                  }
+                : message,
+            ),
+          );
         });
+
+      setConversationLimit(res.conversation_limit ?? null);
 
       if (isDraftConversation && !draftCommittedRef.current) {
         draftCommittedRef.current = true;
@@ -1471,10 +2370,25 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     } catch (
       error
     ) {
-      console.error(
-        "Send message failed:",
-        error,
-      );
+      if (isGenerationAbort(error, generationController)) {
+        finalizeCancelledGeneration();
+        return;
+      }
+
+      if (error instanceof ConversationLimitReachedError) {
+        setConversationLimit(error.limit);
+        setMessages((current) =>
+          current.filter(
+            (message) =>
+              message.id !== "loading-indicator" &&
+              message.id !== clientMessageId,
+          ),
+        );
+        return;
+      }
+
+      const failureMessage = getChatFailureMessage(error);
+      console.warn("Send message rejected:", failureMessage);
 
 
       setMessages(
@@ -1497,11 +2411,12 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
               "assistant",
 
             content:
-              "抱歉，系統忙碌中，請稍後再試一次 🙏",
+              failureMessage,
           },
         ],
       );
     } finally {
+      finishGenerationControl(generationController);
       finishChatRequest();
     }
   }
@@ -1515,17 +2430,43 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     value: string,
     displayMessage: string,
     clientMessageId: string,
+    action?: string,
   ) {
-    beginChatRequest(
+    if (conversationBlocked) {
+      return;
+    }
+    if (!beginChatRequest(
       value,
       displayMessage,
       clientMessageId,
+    )) {
+      return;
+    }
+
+    setMessages(
+      (current) => [
+        ...current,
+        {
+          id: clientMessageId,
+          role: "user",
+          content: displayMessage,
+          requestContent: value,
+          created_at: new Date().toISOString(),
+        },
+        {
+          id: "loading-indicator",
+          role: "assistant",
+          content: loadingMessage,
+        },
+      ],
     );
 
+    const generationController = beginGenerationControl();
 
     try {
+      let streamedReply = "";
       const res =
-        await sendRootMessage({
+        await sendRootMessageStreamWhenAvailable({
           message:
             value,
 
@@ -1533,13 +2474,27 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
           conversationId,
 
-          idempotencyKey:
-            clientMessageId,
-
           flow:
             requestedFlow ??
             undefined,
+          action,
+          signal: generationController.signal,
+      }, (delta) => {
+          streamedReply += delta;
+          setMessages(
+            (current) => current.map(
+              (message) => message.id === "loading-indicator"
+                ? {
+                    ...message,
+                    content: streamedReply,
+                    created_at: message.created_at ?? new Date().toISOString(),
+                  }
+                : message,
+            ),
+          );
         });
+
+      setConversationLimit(res.conversation_limit ?? null);
 
       if (isDraftConversation && !draftCommittedRef.current) {
         draftCommittedRef.current = true;
@@ -1603,10 +2558,25 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     } catch (
       error
     ) {
-      console.error(
-        "Quick reply failed:",
-        error,
-      );
+      if (isGenerationAbort(error, generationController)) {
+        finalizeCancelledGeneration();
+        return;
+      }
+
+      if (error instanceof ConversationLimitReachedError) {
+        setConversationLimit(error.limit);
+        setMessages((current) =>
+          current.filter(
+            (message) =>
+              message.id !== "loading-indicator" &&
+              message.id !== clientMessageId,
+          ),
+        );
+        return;
+      }
+
+      const failureMessage = getChatFailureMessage(error);
+      console.warn("Quick reply rejected:", failureMessage);
 
 
       setMessages(
@@ -1629,11 +2599,12 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
               "assistant",
 
             content:
-              "抱歉，系統忙碌中，請稍後再試一次 🙏",
+              failureMessage,
           },
         ],
       );
     } finally {
+      finishGenerationControl(generationController);
       finishChatRequest();
     }
   }
@@ -1643,12 +2614,38 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
      Option
   ======================================================= */
 
+  function handleRegenerate(): void {
+    if (isLoading || conversationBlocked) {
+      return;
+    }
+
+    const lastUserIndex = messages.findLastIndex(
+      (message) => message.role === "user",
+    );
+    if (lastUserIndex < 0) {
+      return;
+    }
+
+    const lastUserMessage = messages[lastUserIndex];
+    const requestText = (
+      lastUserMessage.requestContent ?? lastUserMessage.content
+    ).trim();
+    if (!requestText) {
+      return;
+    }
+
+    setMessages((current) => current.slice(0, lastUserIndex + 1));
+    void sendMessage(requestText, false);
+  }
+
   function handleOption(
     label: string,
     value: string,
+    action?: string,
   ) {
     if (
-      isLoading
+      isLoading ||
+      conversationBlocked
     ) {
       return;
     }
@@ -1672,28 +2669,11 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
     const clientMessageId =
       crypto.randomUUID();
 
-    setMessages(
-      (current) => [
-        ...current,
-        {
-          id: clientMessageId,
-          role: "user",
-          content: label,
-          requestContent: value,
-          created_at: new Date().toISOString(),
-        },
-        {
-          id: "loading-indicator",
-          role: "assistant",
-          content: loadingMessage,
-        },
-      ],
-    );
-
     void sendQuickReply(
       value,
       label,
       clientMessageId,
+      action,
     );
   }
 
@@ -1783,6 +2763,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
             quickReply.value,
         )
         .join("、"),
+      isFaceZoneQuickReplyGroup(quickReplies) ? "record_location" : undefined,
     );
   }
 
@@ -1827,6 +2808,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
         await createConversation(
           userId,
         );
+    setConversationLimit(null);
 
 
       const params =
@@ -2014,6 +2996,13 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
       );
 
 
+    const isAutomaticSkinRecordStart =
+      entryMessage === "cycle_skin_tracking";
+
+    if (isAutomaticSkinRecordStart && !isDraftConversation) {
+      return;
+    }
+
     if (
       entryMessage &&
       !autoSent.current &&
@@ -2037,6 +3026,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
   }, [
     flow,
     initialMessage,
+    isDraftConversation,
     historyLoaded,
     messages,
     newConversationRequested,
@@ -2061,7 +3051,8 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
     if (
       !trimmed ||
-      isLoading
+      isLoading ||
+      conversationBlocked
     ) {
       return;
     }
@@ -2227,8 +3218,8 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
               className="chat-avatar"
               aria-hidden="true"
             >
-              B
-            </div>
+<img src="/blink-ai-avatar.jpg" alt="" />
+</div>
 
 
             <div>
@@ -2273,15 +3264,53 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
         <div className="chat-message-area" ref={messageAreaRef}>
 
-          {messages.map(
+          {messages
+          .filter(
+            (message) =>
+              !(
+                message.id === "initial-greeting" &&
+                flow === "skin_record" &&
+                (newConversationRequested ||
+                  isDraftConversation ||
+                  autoSent.current)
+              ),
+          )
+          .map((message) =>
+            flow === "skin_record" &&
+            message.role === "assistant" &&
+            message.content.trim() === SKIN_RECORD_ENTRY_PROMPT &&
+            !(message.quickReplies && message.quickReplies.length)
+              ? {
+                  ...message,
+                  quickReplies: SKIN_RECORD_QUICK_REPLIES,
+                }
+              : message,
+          )
+          .map(
             (
               message,
+              messageIndex,
             ) => (
 
+              <Fragment key={message.id}>
+
+              {message.created_at &&
+                shouldShowDateDivider(
+                  messages,
+                  messageIndex,
+                ) && (
+                  <div
+                    className="chat-date-divider"
+                    role="separator"
+                    aria-label={formatMessageDateLabel(message.created_at)}
+                  >
+                    <span>
+                      {formatMessageDateLabel(message.created_at)}
+                    </span>
+                  </div>
+                )}
+
               <div
-                key={
-                  message.id
-                }
                 className={
                   `chat-row chat-row--${message.role}`
                 }
@@ -2294,8 +3323,8 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                     className="message-avatar"
                     aria-hidden="true"
                   >
-                    B
-                  </div>
+<img src="/blink-ai-avatar.jpg" alt="" />
+</div>
 
                 )}
 
@@ -2326,21 +3355,64 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                         <span />
                       </span>
                     </span>
+                  ) : message.role === "assistant" ? (
+                    <ReadableAssistantMessage content={message.content} />
                   ) : (
-                    message.content
+                    renderMessageContent(message.content)
                   )}
 
 
                   {message.created_at && !Number.isNaN(Date.parse(message.created_at)) && (
                     <time className="chat-message-time" dateTime={message.created_at}>
-                      {new Date(message.created_at).toLocaleString("zh-TW", {
-                        month: "2-digit", day: "2-digit",
-                        hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-                      })}
+                      {formatMessageTime(message.created_at)}
                     </time>
                   )}
 
-                  {/* =========================
+                  {message.role === "assistant" &&
+                messages.some((item) => item.role === "user") &&
+                messageIndex ===
+                  messages.findLastIndex((item) => item.role === "assistant") ? (
+                <div className="chat-message-actions" aria-label="AI 回覆操作">
+                  <button
+                    type="button"
+                    className="chat-message-action chat-message-action--regenerate"
+                    onClick={handleRegenerate}
+                    disabled={isGenerationActive || conversationBlocked}
+                    aria-label="重新生成"
+                    title="重新生成"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 7h-4V3" />
+                      <path d="M20 7a8 8 0 0 0-13.7-2.8L4 7" />
+                      <path d="M4 17h4v4" />
+                      <path d="M4 17a8 8 0 0 0 13.7 2.8L20 17" />
+                    </svg>
+                  </button>
+                  {isGenerationActive ? (
+                    <button
+                      type="button"
+                      className="chat-message-action chat-message-action--cancel"
+                      onClick={cancelGeneration}
+                      aria-label="取消生成"
+                      title="取消生成"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* =========================
                       Tracking Cards
                   ========================== */}
 
@@ -2348,7 +3420,8 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                     "assistant" &&
                     message.cards &&
                     message.cards.length >
-                      0 && (
+                      0 &&
+        !isNumericSeverityQuickReplies(message.quickReplies) && (
 
                     <div
                       className="tracking-card-stack"
@@ -2508,8 +3581,9 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                   {message.role ===
                     "assistant" &&
                     message.quickReplies &&
-                    message.quickReplies.length >
-                      0 && (
+        message.quickReplies.length >
+          0 &&
+        (
 
                     message.quickReplies
                       .map(
@@ -2550,24 +3624,6 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                           const requestContent =
                             String(severity);
 
-                          setMessages(
-                            (current) => [
-                              ...current,
-                              {
-                                id: clientMessageId,
-                                role: "user",
-                                content: displayMessage,
-                                requestContent,
-                              },
-                              {
-                                id: "loading-indicator",
-                                role: "assistant",
-                                content:
-                                  "BLINK AI 思考中…",
-                              },
-                            ],
-                          );
-
                           void sendQuickReply(
                             requestContent,
                             displayMessage,
@@ -2585,11 +3641,11 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                       >
 
                         <p className="quick-replies__hint">
-                          可以選不只一個，也可以直接在下方用自己的話描述
+                          請直接點選下方固定部位，可以複選
                         </p>
 
 
-                        {message.quickReplies.map(
+                        {uniqueQuickReplies(message.quickReplies).map(
                           (quickReply) => {
                             const selected =
                               (
@@ -2679,7 +3735,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                         }}
                       >
 
-                        {message.quickReplies.map(
+                        {uniqueQuickReplies(message.quickReplies).map(
                           (
                             quickReply,
                           ) => (
@@ -2696,6 +3752,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                                 handleOption(
                                   quickReply.label,
                                   quickReply.value,
+                    quickReply.action,
                                 )
                               }
                               style={{
@@ -2721,7 +3778,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                                   "14px",
                               }}
                             >
-                              {quickReply.label}
+                              {isNumericSeverityQuickReplies(message.quickReplies) && /^[1-5]｜/.test(quickReply.label) ? (<><span style={{ color: Number(quickReply.value) <= 2 ? "#B8860B" : Number(quickReply.value) === 3 ? "#C65B14" : "#B3261E" }}>{quickReply.value}</span>{quickReply.label.slice(1)}</>) : quickReply.label}
                             </button>
 
                           ),
@@ -2735,6 +3792,8 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                 </div>
 
               </div>
+
+              </Fragment>
 
             ),
           )}
@@ -2809,12 +3868,18 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
               )
             }
 
+            disabled={
+              isLoading ||
+              conversationBlocked
+            }
             placeholder={
-              flow ===
-                "customer_quiz" &&
-              !showCustomerQuiz
-                ? "回覆後開始測驗..."
-                : config.inputPlaceholder
+              conversationBlocked
+                ? "此對話已額滿，請開新對話"
+                : flow ===
+                    "customer_quiz" &&
+                  !showCustomerQuiz
+                  ? "回覆後開始測驗..."
+                  : config.inputPlaceholder
             }
 
             rows={1}
@@ -2822,15 +3887,41 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
 
           <button
-            type="submit"
-            className="chat-send-button"
-            aria-label="傳送訊息"
-            disabled={
-              isLoading
-            }
-          >
-            ➤
-          </button>
+          type={isGenerationActive ? "button" : "submit"}
+          className={
+            isGenerationActive
+              ? "chat-send-button chat-send-button--generation"
+              : "chat-send-button"
+          }
+          aria-label={
+            isGenerationActive
+              ? "停止生成"
+              : "傳送訊息"
+          }
+          title={
+            isGenerationActive
+              ? "停止生成"
+              : "傳送訊息"
+          }
+          onClick={
+            isGenerationActive
+              ? (event) => {
+                  event.preventDefault();
+                  cancelGeneration();
+                }
+              : undefined
+          }
+          disabled={
+            conversationBlocked ||
+            (!isGenerationActive && !input.trim())
+          }
+        >
+          {isGenerationActive ? (
+            <span className="chat-send-stop-icon" aria-hidden="true" />
+          ) : (
+            "➤"
+          )}
+        </button>
 
         </form>
 

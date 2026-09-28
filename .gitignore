@@ -11,3 +11,5 @@ tsconfig.tsbuildinfo
 .env.*
 **/.ipynb_checkpoints/
 .next-*
+.vercel
+.env*
