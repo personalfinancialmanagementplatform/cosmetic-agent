@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "description": "Separates official, Taiwan-market, original-language and common online product names. Empty INCI arrays are intentional until an exact regional formula and source are verified.",
+  "products": {
+    "avene-thermal-spring-water": {
+      "official_name": "Eau Thermale Avène Thermal Spring Water",
+      "taiwan_official_name": "舒護活泉水",
+      "common_names": [
+        "雅漾活泉水",
+        "活泉噴霧"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "ipsa-the-time-reset-aqua": {
+      "official_name": "IPSA The Time Reset Aqua",
+      "taiwan_official_name": "美膚機能液",
+      "common_names": [
+        "流金水",
+        "IPSA 流金水"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "albion-skin-conditioner-essential": {
+      "official_name": "ALBION Skin Conditioner Essential",
+      "taiwan_official_name": "健康化妝水",
+      "common_names": [
+        "健康水",
+        "ALBION 健康水"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "kose-sekkisei-lotion": {
+      "official_name": "SEKKISEI Lotion",
+      "taiwan_official_name": "雪肌精",
+      "common_names": [
+        "雪肌精化妝水"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "la-roche-posay-cicaplast-baume-b5-plus": {
+      "official_name": "Cicaplast Baume B5+",
+      "taiwan_official_name": "B5+ 全面修復霜",
+      "common_names": [
+        "B5 修復霜",
+        "B5 霜",
+        "理膚 B5"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "helena-rubinstein-replasty-age-recovery-cream": {
+      "official_name": "Re-Plasty Age Recovery Day Cream",
+      "taiwan_official_name": "黑繃帶修護乳霜",
+      "common_names": [
+        "黑繃帶",
+        "HR 黑繃帶"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "la-mer-creme-de-la-mer": {
+      "official_name": "Crème de la Mer",
+      "taiwan_official_name": "經典乳霜",
+      "common_names": [
+        "海洋拉娜經典乳霜",
+        "LA MER 經典乳霜"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "vt-reedle-shot-100": {
+      "official_name": "VT Reedle Shot 100",
+      "taiwan_official_name": "微晶精華 100",
+      "common_names": [
+        "微針精華",
+        "VT 微晶精華",
+        "VT 100"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "estee-lauder-advanced-night-repair": {
+      "official_name": "Advanced Night Repair Synchronized Multi-Recovery Complex",
+      "taiwan_official_name": "特潤超導全方位修護露",
+      "common_names": [
+        "小棕瓶",
+        "ANR",
+        "特潤"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "sk2-facial-treatment-essence": {
+      "official_name": "SK-II Facial Treatment Essence",
+      "taiwan_official_name": "青春露",
+      "common_names": [
+        "SK-II 青春露",
+        "神仙水"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "kiehls-clearly-corrective-dark-spot-solution": {
+      "official_name": "Clearly Corrective Dark Spot Solution",
+      "taiwan_official_name": "激光極淨白淡斑精華",
+      "common_names": [
+        "激光淡斑精華",
+        "Kiehl's 淡斑精華"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "bioderma-sensibio-h2o": {
+      "official_name": "BIODERMA Sensibio H2O",
+      "taiwan_official_name": "舒敏高效潔膚液",
+      "common_names": [
+        "貝膚黛瑪紅水",
+        "紅水",
+        "紅蓋潔膚液"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "paulas-choice-skin-perfecting-2-bha": {
+      "official_name": "Skin Perfecting 2% BHA Liquid Exfoliant",
+      "taiwan_official_name": "2% 水楊酸精華液",
+      "common_names": [
+        "寶拉 2% BHA",
+        "寶拉水楊酸",
+        "2% BHA"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "medicube-zero-pore-pad-2": {
+      "official_name": "Zero Pore Pad 2.0",
+      "taiwan_official_name": "ZERO 毛孔爽膚棉 2.0",
+      "common_names": [
+        "毛孔棉片",
+        "Medicube 毛孔棉片",
+        "零毛孔棉片"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "laneige-water-sleeping-mask-ex": {
+      "official_name": "Water Sleeping Mask EX",
+      "taiwan_official_name": "超能亮睡美人晚安面膜",
+      "common_names": [
+        "睡美人晚安面膜",
+        "蘭芝睡美人"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "anessa-perfect-uv-sunscreen-skincare-milk-na": {
+      "official_name": "ANESSA Perfect UV Sunscreen Skincare Milk NA",
+      "taiwan_official_name": "金鑽高效防曬露 NA 5X 版",
+      "common_names": [
+        "安耐曬小金瓶",
+        "小金瓶",
+        "ANESSA 金鑽"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "origins-mega-mushroom-relief-resilience-lotion": {
+      "official_name": "Dr. Andrew Weil for Origins Mega-Mushroom Relief & Resilience Soothing Treatment Lotion",
+      "taiwan_official_name": "DR.WEIL 青春無敵靈芝光潤機能水",
+      "common_names": [
+        "靈芝水",
+        "ORIGINS 靈芝水"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "sulwhasoo-first-care-activating-serum": {
+      "official_name": "First Care Activating Serum",
+      "taiwan_official_name": "潤燥養膚精華",
+      "common_names": [
+        "潤燥精華",
+        "雪花秀潤燥"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "shiseido-ultimune-power-infusing-concentrate": {
+      "official_name": "ULTIMUNE Power Infusing Concentrate",
+      "taiwan_official_name": "紅妍超導循環肌活露",
+      "common_names": [
+        "紅腰子",
+        "資生堂紅腰子",
+        "小紅瓶"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "lancome-advanced-genifique-serum": {
+      "official_name": "Advanced Génifique Youth Activating Serum",
+      "taiwan_official_name": "超未來肌因賦活露",
+      "common_names": [
+        "小黑瓶",
+        "蘭蔻小黑瓶",
+        "肌因賦活露"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "clarins-double-serum-light-texture": {
+      "official_name": "Double Serum Light Texture",
+      "taiwan_official_name": "黃金雙激萃－清爽版",
+      "common_names": [
+        "黃金雙激萃",
+        "克蘭詩雙激萃"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "decorte-liposome-advanced-repair-serum": {
+      "official_name": "Liposome Advanced Repair Serum",
+      "taiwan_official_name": "超微導全能修護精粹",
+      "common_names": [
+        "小紫瓶",
+        "黛珂小紫瓶",
+        "超微導精華"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "high"
+    },
+    "aestura-atobarrier365-cream": {
+      "official_name": "ATOBARRIER365 Cream",
+      "taiwan_official_name": "ATOBARRIER 365 保濕柔護乳霜",
+      "original_name": "에스트라 아토베리어365 크림",
+      "common_names": [
+        "AESTURA 365霜",
+        "Atobarrier 365霜",
+        "365修護霜",
+        "愛茉莉365霜"
+      ],
+      "verification_status": "verified",
+      "confidence": "high",
+      "sources": [
+        "https://int.aestura.com/products/atobarrier365-cream",
+        "https://www.aestura.com/web/product/view.do?prdSeq=1021",
+        "https://prd-zh-tw.apgroup.com/tw/zh/brands/aestura.html",
+        "https://www.tw.coupang.com/np/products/brand-shop?brandName=AESTURA&page=1"
+      ],
+      "ingredients_inci": [
+        "WATER / AQUA / EAU",
+        "BUTYLENE GLYCOL",
+        "GLYCERIN",
+        "BUTYLENE GLYCOL DICAPRYLATE/DICAPRATE",
+        "CETYL ETHYLHEXANOATE",
+        "SQUALANE",
+        "PENTAERYTHRITYL TETRAISOSTEARATE",
+        "DICAPRYLYL CARBONATE",
+        "BEHENYL ALCOHOL",
+        "DIMETHICONE",
+        "HYDROXYPROPYL BISPALMITAMIDE MEA",
+        "STEARIC ACID",
+        "BETAINE",
+        "MANNITOL",
+        "C14-22 ALCOHOLS",
+        "PALMITIC ACID",
+        "HYDROXYPROPYL BISLAURAMIDE MEA",
+        "ARACHIDYL ALCOHOL",
+        "CHOLESTEROL",
+        "POLYACRYLATE-13",
+        "C12-20 ALKYL GLUCOSIDE",
+        "ALLANTOIN",
+        "ARACHIDYL GLUCOSIDE",
+        "NIACINAMIDE",
+        "CERAMIDE NP",
+        "GLYCERYL CAPRYLATE",
+        "ETHYLHEXYLGLYCERIN",
+        "HYDROGENATED POLYISOBUTENE",
+        "CARBOMER",
+        "TROMETHAMINE",
+        "DIMETHICONOL",
+        "POLYGLYCERYL-10 LAURATE",
+        "HYDROGENATED LECITHIN",
+        "ETHYLHEXYL PALMITATE",
+        "ACRYLATES / AMMONIUM METHACRYLATE COPOLYMER",
+        "SORBITAN ISOSTEARATE",
+        "SILICA",
+        "PHYTOSPHINGOSINE",
+        "SPHINGOLIPIDS",
+        "ARACHIDIC ACID",
+        "TOCOPHEROL",
+        "OLEIC ACID"
+      ],
+      "formula_market": "AESTURA international / Korea current official listing",
+      "verified_at": "2026-09-27"
+    },
+    "bioheal-boh-panthecell-cica-cream-mist": {
+      "official_name": "BIOHEAL BOH Panthecell Repair Cica Cream Mist",
+      "taiwan_official_name": "積雪草修護乳霜噴霧",
+      "original_name": "BIOHEAL BOH Panthecell Repair Cica Cream Mist",
+      "common_names": [],
+      "search_aliases": [
+        "BOH 積雪草噴霧",
+        "BOH Cica 噴霧",
+        "Panthecell 修護噴霧",
+        "BOH 乳霜噴霧"
+      ],
+      "ingredients_inci": [
+        "Water",
+        "Glycerin",
+        "Triethylhexanoin",
+        "Hydrogenated Poly(C6-14 Olefin)",
+        "Butylene Glycol",
+        "Pentylene Glycol",
+        "Methylpropanediol",
+        "Panthenol",
+        "Centella Asiatica Extract",
+        "Beta-Sitosterol",
+        "Centella Asiatica Leaf Extract",
+        "Acetyl Hexapeptide-8",
+        "Ascorbic Acid Polypeptide",
+        "Acetyl Octapeptide-3",
+        "Acetyl Tetrapeptide-2",
+        "Acetyl Tetrapeptide-3",
+        "Acetyl Tetrapeptide-5",
+        "Acetyl Tetrapeptide-9",
+        "Carnosine",
+        "Copper Tripeptide-1",
+        "Nonapeptide-1",
+        "Palmitoyl Pentapeptide-4",
+        "Palmitoyl Tripeptide-1",
+        "Palmitoyl Tripeptide-5",
+        "Streptococcus Thermophilus Ferment",
+        "Chondrus Crispus Extract",
+        "Saccharum Officinarum (Sugarcane) Extract",
+        "Pyrus Malus (Apple) Juice",
+        "Candida Bombicola/Glucose/Methyl Rapeseedate Ferment",
+        "Helianthus Annuus (Sunflower) Seed Oil",
+        "1,2-Hexanediol",
+        "Betaine",
+        "Trilaureth-4 Phosphate",
+        "Ethylhexylglycerin",
+        "Polyquaternium-51",
+        "Sodium Phytate",
+        "Citric Acid",
+        "Tocopherol",
+        "Lecithin",
+        "Escin",
+        "Dipropylene Glycol"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "sources": [
+        "https://us.oliveyoung.com/products/UA36023249",
+        "https://global.oliveyoung.com/product/detail?accParam=20&prdtNo=GA230920378"
+      ]
+    },
+    "biodance-bio-collagen-real-deep-mask": {
+      "official_name": "Biodance Bio-Collagen Real Deep Mask",
+      "taiwan_official_name": "超分子膠原蛋白深層面膜",
+      "original_name": "Biodance Bio-Collagen Real Deep Mask",
+      "search_aliases": [
+        "Biodance 膠原面膜",
+        "Biodance 粉紅面膜"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "crawl-301a1367287d04b84bf5": {
+      "official_name": "Biodance Bio Collagen Real Deep Mask",
+      "taiwan_official_name": "Biodance 膠原蛋白深層全效面膜",
+      "original_name": "Biodance Bio Collagen Real Deep Mask",
+      "common_names": [
+        "Biodance 膠原蛋白實感深層全效面膜",
+        "Biodance 膠原蛋白面膜",
+        "Biodance 面膜"
+      ],
+      "search_aliases": [
+        "Bio Collagen Real Deep Mask",
+        "Biodance 膠原蛋白深層面膜",
+        "Biodance 膠原蛋白實感深層全效面膜 2入",
+        "Biodance 膠原蛋白深層全效面膜 24入"
+      ],
+      "ingredients_inci": [],
+      "verification_status": "verified",
+      "confidence": "medium",
+      "sources": [
+        "https://www.costco.com.tw/Health-Beauty/Beauty-Skin-Care/Skin-Care/Biodance-Bio-Collagen-Real-Deep-Mask-24-Sheets/p/1863703",
+        "https://www.cosmed.com.tw/upload/eBook/122/pdf/2025_13.pdf"
+      ]
+    },
+    "vt-pdrn-essence-100": {
+      "official_name": "VT PDRN Essence 100",
+      "taiwan_official_name": "PDRN 100 修護精華液",
+      "original_name": "VT PDRN Essence 100",
+      "search_aliases": [
+        "VT PDRN 精華",
+        "VT PDRN 100"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "rhode-glazing-milk": {
+      "official_name": "Glazing Milk Hydrating Ceramide Facial Essence",
+      "taiwan_official_name": "Glazing Milk 神經醯胺保濕精華水",
+      "original_name": "Glazing Milk Hydrating Ceramide Facial Essence",
+      "search_aliases": [
+        "rhode Glazing Milk",
+        "rhode 保濕精華水"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "manyo-pure-cleansing-oil": {
+      "official_name": "manyo Pure Cleansing Oil",
+      "taiwan_official_name": "純淨卸妝油",
+      "original_name": "manyo Pure Cleansing Oil",
+      "search_aliases": [
+        "manyo 卸妝油",
+        "魔女工廠卸妝油"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "the-ordinary-glycolic-acid-7-toner": {
+      "official_name": "Glycolic Acid 7% Exfoliating Toner",
+      "taiwan_official_name": "7% 果酸煥膚化妝水",
+      "original_name": "Glycolic Acid 7% Exfoliating Toner",
+      "search_aliases": [
+        "The Ordinary 7% 果酸",
+        "The Ordinary 果酸化妝水"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "beauty-of-joseon-day-dew-sunscreen-spf50": {
+      "official_name": "Day Dew Sunscreen Lightweight SPF 50",
+      "taiwan_official_name": "Day Dew 輕盈防曬乳 SPF50",
+      "original_name": "Day Dew Sunscreen Lightweight SPF 50",
+      "search_aliases": [
+        "Beauty of Joseon Day Dew 防曬",
+        "朝鮮美女 Day Dew 防曬"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "dr-jart-every-sun-day-stick-spf40": {
+      "official_name": "Every Sun Day Invisible Korean Sunscreen Stick SPF 40",
+      "taiwan_official_name": "Every Sun Day 隱形防曬棒 SPF40",
+      "original_name": "Every Sun Day Invisible Korean Sunscreen Stick SPF 40",
+      "search_aliases": [
+        "Dr. Jart+ 防曬棒",
+        "Every Sun Day 防曬棒"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "eadem-sunsuede-spf50-stick": {
+      "official_name": "Sunsuede SPF 50+ Lightweight Sunscreen & Blurring Primer Stick",
+      "taiwan_official_name": "Sunsuede 輕盈柔焦防曬棒 SPF50+",
+      "original_name": "Sunsuede SPF 50+ Lightweight Sunscreen & Blurring Primer Stick",
+      "search_aliases": [
+        "EADEM Sunsuede 防曬棒",
+        "Sunsuede 柔焦防曬棒"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "kiehls-better-screen-uv-serum-spf50": {
+      "official_name": "Better Screen UV Serum SPF 50+",
+      "taiwan_official_name": "Better Screen UV 防曬精華 SPF50+",
+      "original_name": "Better Screen UV Serum SPF 50+",
+      "search_aliases": [
+        "Kiehl's Better Screen",
+        "契爾氏 UV 防曬精華"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "kosas-dreambeam-spf40": {
+      "official_name": "DreamBeam Mineral Sunscreen SPF 40",
+      "taiwan_official_name": "DreamBeam 礦物防曬乳 SPF40",
+      "original_name": "DreamBeam Mineral Sunscreen SPF 40",
+      "search_aliases": [
+        "Kosas DreamBeam",
+        "DreamBeam 礦物防曬"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "supergoop-unseen-sunscreen-spf50": {
+      "official_name": "Unseen Sunscreen Invisible Broad Spectrum SPF 50",
+      "taiwan_official_name": "Unseen Sunscreen 隱形防曬乳 SPF50",
+      "original_name": "Unseen Sunscreen Invisible Broad Spectrum SPF 50",
+      "search_aliases": [
+        "Supergoop Unseen 防曬",
+        "Supergoop 隱形防曬"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "ultra-violette-supreme-screen-spf50": {
+      "official_name": "Supreme Screen SPF 50 Facial Sunscreen Moisturizer and Primer",
+      "taiwan_official_name": "Supreme Screen 臉部防曬保濕乳 SPF50",
+      "original_name": "Supreme Screen SPF 50 Facial Sunscreen Moisturizer and Primer",
+      "search_aliases": [
+        "Ultra Violette Supreme Screen",
+        "Supreme Screen 防曬保濕乳"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "innisfree-daily-uv-invisible-spf50": {
+      "official_name": "Daily UV Invisible Korean Sunscreen Lotion SPF 50+ PA++++",
+      "taiwan_official_name": "Daily UV 隱形防曬乳 SPF50+ PA++++",
+      "original_name": "Daily UV Invisible Korean Sunscreen Lotion SPF 50+ PA++++",
+      "search_aliases": [
+        "innisfree Daily UV 防曬",
+        "innisfree 隱形防曬乳"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    },
+    "innisfree-invisible-barrier-sunscreen-serum-spf47": {
+      "official_name": "Invisible Barrier Korean Sunscreen Serum SPF 47",
+      "taiwan_official_name": "Invisible Barrier 隱形屏障防曬精華 SPF47",
+      "original_name": "Invisible Barrier Korean Sunscreen Serum SPF 47",
+      "search_aliases": [
+        "innisfree Invisible Barrier",
+        "innisfree 屏障防曬精華"
+      ],
+      "verification_status": "source_listing",
+      "confidence": "medium",
+      "common_names": [],
+      "ingredients_inci": []
+    }
+  }
+}

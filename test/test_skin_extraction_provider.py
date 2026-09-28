@@ -59,7 +59,7 @@ def test_terra_request_uses_structured_outputs():
 
     result = extractor.extract("下巴長痘痘，大概 3 分", today=date(2026, 8, 16))
 
-    assert result == parsed
+    assert result.model_dump() == parsed.model_copy(update={"records": [parsed.records[0].model_copy(update={"tag_slugs": [], "detail_zones": ["chin"]})]}).model_dump()
     assert len(responses.calls) == 1
     request = responses.calls[0]
     assert request["model"] == "gpt-5.6-terra"

@@ -39,6 +39,7 @@ thread_id
 """
 
 import hashlib
+import json
 import os
 
 from copy import deepcopy
@@ -49,7 +50,12 @@ from tools.getzep.zep_connection import (
     get_zep_client,
 )
 
-from zep_cloud.types import Message
+def _new_message(**kwargs):
+    try:
+        from zep_cloud.types import Message
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("Zep memory requires the optional zep-cloud package") from exc
+    return Message(**kwargs)
 
 
 # =========================================================
@@ -193,6 +199,67 @@ class ZepMemoryAdapter:
         return datetime.now(
             timezone.utc
         ).isoformat()
+
+
+    @staticmethod
+    def _message_metadata_json_default(value):
+        model_dump = getattr(value, "model_dump", None)
+        if callable(model_dump):
+            try:
+                return model_dump(mode="json")
+            except TypeError:
+                return model_dump()
+
+        legacy_dict = getattr(value, "dict", None)
+        if callable(legacy_dict):
+            return legacy_dict()
+
+        return str(value)
+
+
+    @classmethod
+    def _prepare_message_metadata(
+        cls,
+        metadata: Optional[dict] = None,
+    ) -> dict:
+        """Convert nested UI payloads into GetZep-supported scalar values."""
+
+        prepared: dict = {}
+
+        for key, value in (metadata or {}).items():
+            if value is None:
+                continue
+
+            normalized_key = str(key)
+            if isinstance(value, (str, int, float, bool)):
+                prepared[normalized_key] = value
+                continue
+
+            prepared[normalized_key] = json.dumps(
+                value,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                default=cls._message_metadata_json_default,
+            )
+
+        prepared["created_at"] = cls._utc_now()
+        return prepared
+
+
+    @staticmethod
+    def _read_list_metadata(
+        metadata: dict,
+        key: str,
+    ) -> list:
+        value = metadata.get(key, [])
+
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except (TypeError, ValueError):
+                return []
+
+        return value if isinstance(value, list) else []
 
 
     # =====================================================
@@ -1255,7 +1322,7 @@ class ZepMemoryAdapter:
                 "user message 不可為空"
             )
 
-        message = Message(role="user", name=self.user_id, content=normalized,
+        message = _new_message(role="user", name=self.user_id, content=normalized,
                           metadata={"created_at": self._utc_now()})
         if not self._is_user_submission(normalized) and not self._committed:
             # Re-entering an unsent draft must not accumulate duplicate greetings.
@@ -1294,8 +1361,12 @@ class ZepMemoryAdapter:
                 "assistant message 不可為空"
             )
 
-        message = Message(role="assistant", name="Assistant", content=normalized,
-                          metadata={**(metadata or {}), "created_at": self._utc_now()})
+        message = _new_message(
+            role="assistant",
+            name="Assistant",
+            content=normalized,
+            metadata=self._prepare_message_metadata(metadata),
+        )
         if not self._committed:
             self._pending_messages.append(message)
             return
@@ -1491,6 +1562,15 @@ class ZepMemoryAdapter:
             if not isinstance(metadata, dict):
                 metadata = {}
 
+            quick_replies = self._read_list_metadata(
+                metadata,
+                "quick_replies",
+            )
+            cards = self._read_list_metadata(
+                metadata,
+                "cards",
+            )
+
             history.append(
                 {
                     "id": str(message_id),
@@ -1500,8 +1580,8 @@ class ZepMemoryAdapter:
                     "created_at": metadata.get("created_at") or (
                         str(getattr(message, "created_at", "") or "") or None
                     ),
-                    "quick_replies": metadata.get("quick_replies", []),
-                    "cards": metadata.get("cards", []),
+                    "quick_replies": quick_replies,
+                    "cards": cards,
                 }
             )
 

@@ -1,0 +1,17 @@
+===CRONTAB===
+bash: crontab: command not found
+===CRON_REFERENCES===
+===SCRIPT_MTIME===
+2026-09-21 07:52:15.539290532 +0000 scripts/firecrawl_daily_content.py
+===DB_STATUS===
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/opt/conda/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/var/lib/jenkins/tomod/cosmetic-agent/database/postgres/connection.py", line 36, in postgres_connection
+    _database_url(),
+    ^^^^^^^^^^^^^^^
+  File "/var/lib/jenkins/tomod/cosmetic-agent/database/postgres/connection.py", line 25, in _database_url
+    raise PostgresConfigurationError("DATABASE_URL 尚未設定")
+database.postgres.connection.PostgresConfigurationError: DATABASE_URL 尚未設定

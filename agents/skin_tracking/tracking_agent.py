@@ -13,10 +13,12 @@ root 呼叫方式：
 from __future__ import annotations
 
 import re
+import time
 from datetime import date as Date, timedelta
 from typing import Protocol
 
 from agents.skin_tracking.extraction import SkinExtractionProvider
+from core.observability import observe_pipeline_stage
 from agents.skin_tracking.prompts import (
     CONFIRM_QUICK_REPLIES,
     OTHER_ISSUE_QUESTION,
@@ -26,6 +28,19 @@ from agents.skin_tracking.prompts import (
     STABILITY_CONFIRM_QUICK_REPLIES,
 )
 from agents.skin_tracking.state import SkinSession
+from agents.skin_tracking.location_semantics import (
+    LocationParse,
+    detail_location_labels,
+    extract_face_locations,
+    merge_detail_zones,
+    resolve_pending_location,
+    zones_from_action,
+)
+from agents.skin_tracking.issue_semantics import infer_explicit_issues
+from agents.skin_tracking.observation_taxonomy import (
+    extract_observation_metadata,
+    tag_label,
+)
 from schemas.tracking_schema import (
     ISSUE_LABELS,
     Issue,
@@ -56,6 +71,19 @@ EDIT_WORDS = {
 }
 STABILITY_CONFIRM_WORDS = CONFIRM_WORDS | {"confirm_stable", "是，維持穩定", "維持穩定"}
 OTHER_ISSUE_WORDS = {"其他", "其他狀況", "其他狀況…", "other"}
+def _observe_skin_stage(stage: str, callback):
+    # Time one external boundary without logging user content.
+    started_at = time.perf_counter()
+    status = 'success'
+    try:
+        return callback()
+    except Exception:
+        status = 'error'
+        raise
+    finally:
+        observe_pipeline_stage('skin_tracking', stage, started_at, status=status)
+
+
 STABILITY_DECLINE_WORDS = {
     "record_only",
     "先只記錄",
@@ -103,6 +131,7 @@ class SkinTrackingAgent:
         user_id: str,
         session: dict | None = None,
         initial_draft: dict | None = None,
+        action: str | None = None,
     ) -> dict:
         ss = SkinSession.from_dict(session)
         msg = (user_message or "").strip()
@@ -125,6 +154,46 @@ class SkinTrackingAgent:
 
         if msg.lower() in CANCEL_WORDS:
             return self._out(ss, "已取消這次膚況操作。", done=True)
+
+        # Fixed issue chips are already structured user choices. They must never
+        # pay the LLM/extractor latency or be reinterpreted by a stale session.
+        if action == "record_other_issue":
+            ss.phase = "describe_issue"
+            ss.draft = {}
+            ss.drafts = []
+            ss.pending_location = None
+            ss.pending_action = None
+            ss.pending_record_id = None
+            ss.pending_fields = {}
+            ss.pending_stability_draft_indexes = []
+            ss.concern_assessments = {}
+            return self._out(ss, OTHER_ISSUE_QUESTION)
+
+        if action == "record_issue":
+            explicit_issues = [
+                issue for issue in infer_explicit_issues(msg)
+                if issue != Issue.other
+            ]
+            if not explicit_issues:
+                ss.phase = "describe_issue"
+                return self._out(ss, OTHER_ISSUE_QUESTION)
+
+            tag_slugs, detail_zones = extract_observation_metadata(msg)
+            ss.phase = "collect"
+            ss.draft = RecordDraft(
+                intent=TrackIntent.create,
+                issue=explicit_issues[0],
+                tag_slugs=tag_slugs,
+                detail_zones=detail_zones,
+            ).model_dump(mode="json")
+            ss.drafts = [ss.draft]
+            ss.pending_location = None
+            ss.pending_action = None
+            ss.pending_record_id = None
+            ss.pending_fields = {}
+            ss.pending_stability_draft_indexes = []
+            ss.concern_assessments = {}
+            return self._continue_create_flow(ss)
 
         # 最終確認畫面選擇「我想改一下」時，清除未儲存草稿並重新填寫。
         if ss.phase == "confirm" and msg.lower() in EDIT_WORDS:
@@ -166,14 +235,69 @@ class SkinTrackingAgent:
         # fullmatch 嚴格限定純數字——「3天前開始」這類含數字的 onset 回答不會誤觸。
         if ss.phase == "collect":
             _drafts = ss.drafts or ([ss.draft] if ss.draft else [])
-            # 找「當前追問中」的草稿：第一個 sev 缺 或 (sev有但時間缺) 的
-            _cur = next((d for d in _drafts
-                         if d.get("severity") is None
-                         or (d.get("onset_date") is None and d.get("duration_days") is None)), None)
+            # Always finish required severity values across every draft before
+            # considering optional time data from an already-complete draft.
+            _cur = next(
+                (d for d in _drafts if d.get("severity") is None),
+                None,
+            )
+            if _cur is None:
+                _cur = next(
+                    (
+                        d for d in _drafts
+                        if d.get("onset_date") is None
+                        and d.get("duration_days") is None
+                    ),
+                    None,
+                )
+            if action == "record_location" and _cur is None:
+                _action_zones = zones_from_action(msg)
+                if _action_zones:
+                    _cur = {}
+                    _drafts = [_cur]
+                    ss.drafts = _drafts
+                    ss.draft = _cur
             if _cur is not None:
                 _CN = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10}
 
                 # 固定部位按鈕不需要依賴 LLM 猜測；複選時將同一問題拆成多筆草稿。
+                # Structured button actions are trusted values and bypass semantic
+                # inference. Free text may ask one focused left/right/both question.
+                if action == "record_location":
+                    _action_zones = zones_from_action(msg)
+                    if _cur.get("zone") is None and _action_zones:
+                        return self._apply_zone_selection(ss, _drafts, _cur, _action_zones)
+                    return self._out(
+                        ss,
+                        "這個部位選項已失效，請重新選擇一次。",
+                        quick_replies=SLOT_QUICK_REPLIES.get("zone", []),
+                    )
+
+                _location = LocationParse()
+                if ss.pending_location:
+                    _location = resolve_pending_location(ss.pending_location, msg)
+                if not _location.recognized:
+                    _location = extract_face_locations(msg)
+
+                if _cur.get("issue") is not None and _cur.get("zone") is None and _location.recognized:
+                    if _location.needs_laterality:
+                        ss.pending_location = _location.pending
+                        return self._out(
+                            ss,
+                            _location.clarification,
+                            quick_replies=self._location_side_choices(),
+                        )
+                    return self._apply_location_parse(ss, _drafts, _cur, _location)
+
+                if (
+                    _cur.get("zone") is not None
+                    and _location.recognized
+                    and not _location.needs_laterality
+                    and self._looks_like_concern_correction(msg)
+                ):
+                    return self._apply_location_parse(
+                        ss, _drafts, _cur, _location, replace_existing=True
+                    )
                 _selected_zones = [
                     zone
                     for zone, label in ZONE_LABELS.items()
@@ -188,7 +312,20 @@ class SkinTrackingAgent:
                     _drafts[_current_index:_current_index + 1] = _expanded
                     ss.drafts = _drafts
                     ss.draft = _drafts[0]
+                    ss.concern_assessments.pop(f"{_current_index}:default", None)
                     return self._continue_create_flow(ss)
+
+                if (
+                    _cur.get("zone") is None
+                    and _cur.get("issue") is not None
+                    and not _selected_zones
+                    and not self._looks_like_concern_correction(msg)
+                ):
+                    return self._out(
+                        ss,
+                        "部位請直接使用下方固定按鈕選擇，可以複選。",
+                        quick_replies=SLOT_QUICK_REPLIES.get("zone", []),
+                    )
 
                 if _cur.get("severity") is None and re.fullmatch(r"[1-5]\s*分?", msg):
                     # 同一句描述出的左右對稱部位共用一次程度回答，但仍各存一筆。
@@ -201,6 +338,119 @@ class SkinTrackingAgent:
                     ss.drafts = _drafts
                     ss.draft = _drafts[0]
                     return self._continue_create_flow(ss)
+                if (
+                    _cur.get("severity") is None
+                    and _cur.get("issue") is not None
+                    and _cur.get("zone") is not None
+                ):
+                    current_index = _drafts.index(_cur)
+                    current_draft = RecordDraft(**_cur)
+                    peer_index = self._bilateral_peer_index(_drafts, current_index)
+                    shared_bilateral_severity = (
+                        peer_index is not None
+                        and _drafts[peer_index].get("severity") is None
+                    )
+                    zone_label = (
+                        "雙側臉頰區（含左右眼周）"
+                        if shared_bilateral_severity
+                        else ZONE_LABELS.get(current_draft.zone, "")
+                    )
+                    assessment = self._get_concern_assessment(
+                        ss,
+                        current_index,
+                        current_draft,
+                        zone_label_override=zone_label or None,
+                    )
+                    # 程度改由使用者自然描述後交給模型判斷，不再顯示 1～5 按鈕。
+                    severity_replies = [{"label": "{}｜{}".format(item["level"], item["description"]), "value": str(item["level"])} for item in assessment["severity_levels"]]
+                    if msg.strip("。.!！ ") in {"對", "是", "沒錯"}:
+                        return self._out(ss, "請選下方最接近的 1～5 描述，也可以直接用自己的話補充。", quick_replies=severity_replies)
+                    interpreter = getattr(self.extractor, "interpret_severity", None)
+                    if callable(interpreter):
+                        try:
+                            interpreted = _observe_skin_stage(
+                                'severity_interpretation',
+                                lambda: interpreter(
+                                    concern_summary=assessment["concern_summary"],
+                                    zone_label=zone_label,
+                                    user_description=msg,
+                                    severity_levels=assessment["severity_levels"],
+                                ),
+                            )
+                            decision = interpreted.model_dump(mode="json")
+                        except Exception:
+                            return self._out(
+                                ss,
+                                "我還需要多了解一點，請直接用自己的話補充範圍、疼痛、持續時間或對日常的影響。",
+                                quick_replies=severity_replies,
+                            )
+
+                    else:
+                        # Backward-compatible fallback for extractors that predate
+                        # natural-language severity interpretation.
+                        extracted_list = _observe_skin_stage(
+                            'fallback_message_extract',
+                            lambda: extract_skin_drafts_from_message(self.extractor, [], msg),
+                        )
+                        extracted = extracted_list[0] if extracted_list else {}
+                        fallback_severity = extracted.get("severity")
+                        if fallback_severity is None:
+                            return self._out(
+                                ss,
+                                SLOT_QUESTIONS["severity"],
+                                quick_replies=severity_replies,
+                            )
+                        for timing_field in ("onset_date", "duration_days"):
+                            if extracted.get(timing_field) is not None:
+                                _cur[timing_field] = extracted[timing_field]
+                        decision = {
+                            "severity": fallback_severity,
+                            "understood_description": msg,
+                            "needs_clarification": False,
+                            "clarifying_question": None,
+                        }
+
+                    if decision["needs_clarification"]:
+                        return self._out(
+                            ss,
+                            decision["clarifying_question"],
+                            quick_replies=severity_replies,
+                        )
+
+                    severity = int(decision["severity"])
+                    affected_indexes = {current_index}
+                    if peer_index is not None and _drafts[peer_index].get("severity") is None:
+                        affected_indexes.add(peer_index)
+                    for index in affected_indexes:
+                        draft = _drafts[index]
+                        draft["severity"] = severity
+                        existing_note = (draft.get("note") or "").strip()
+                        if msg not in existing_note:
+                            draft["note"] = f"{existing_note}；{msg}".strip("；")
+                    ss.drafts = _drafts
+                    ss.draft = _drafts[0]
+
+                    next_step = self._continue_create_flow(ss)
+                    if next_step.get("stage") != "skin_tracking_confirm":
+                        return next_step
+
+                    issue_label = (
+                        assessment["concern_summary"]
+                        if current_draft.issue == Issue.other
+                        else ISSUE_LABELS.get(current_draft.issue, assessment["concern_summary"])
+                    )
+                    severity_label = {1: "輕微", 2: "輕微", 3: "中度", 4: "嚴重", 5: "嚴重"}[severity]
+                    understood = decision["understood_description"] or msg
+                    return self._out(
+                        ss,
+                        (
+                            f"依照你的補充，我理解為「{understood}」。\n\n"
+                            f"我會將這次狀況記為「{issue_label}，程度{severity_label}」，"
+                            f"並補充「{msg}」。這樣記可以嗎？"
+                        ),
+                        quick_replies=CONFIRM_QUICK_REPLIES,
+                    )
+
                 if _cur.get("severity") is not None:
                     # 固定時間按鈕直接填值，避免模型漏抽取後重複同一題。
                     _quick_time_days = {
@@ -215,8 +465,8 @@ class SkinTrackingAgent:
                         ss.draft = _drafts[0]
                         return self._continue_create_flow(ss)
 
-                    # 正在問 onset：純數字/中文數字（含「天」可有可無）→ duration_days
-                    _m = re.fullmatch(r"([一二三四五六七八九十\d]+)\s*天?", msg)
+                    # 正在問 onset：只有明確包含「天」才視為 duration_days。
+                    _m = re.fullmatch(r"([一二三四五六七八九十\d]+)\s*天", msg)
                     if _m:
                         _tok = _m.group(1)
                         _days = int(_tok) if _tok.isdigit() else _CN.get(_tok)
@@ -241,8 +491,60 @@ class SkinTrackingAgent:
 
         # The extractor reads only this message; the merge tool preserves prior slots.
         current_drafts = getattr(ss, "drafts", None) or ([ss.draft] if ss.draft else [])
-        extraction = extract_skin_drafts_with_metadata(self.extractor, current_drafts, msg)
+        extraction = _observe_skin_stage(
+            'message_extract',
+            lambda: extract_skin_drafts_with_metadata(self.extractor, current_drafts, msg),
+        )
         extracted_drafts = extraction.drafts
+        explicit_issues = infer_explicit_issues(msg)
+        if explicit_issues:
+            # Explicit symptom words are trusted. Preserve any structured fields
+            # returned for the same issue, but never allow an empty model result
+            # to restart the opening prompt.
+            drafts_by_issue = {
+                str(draft.get("issue")): draft
+                for draft in extracted_drafts
+                if draft.get("issue") is not None
+            }
+            extracted_drafts = [
+                drafts_by_issue.get(
+                    issue.value,
+                    RecordDraft(
+                        intent=TrackIntent.create,
+                        issue=issue,
+                    ).model_dump(mode="json"),
+                )
+                for issue in explicit_issues
+            ]
+        # The provider may suggest one of the formal observation tags. Validate
+        # it against the curated 100-item catalogue, add deterministic aliases,
+        # and never promote an appearance word to a diagnosis. For multi-concern
+        # messages we keep the provider's per-draft attribution unchanged rather
+        # than copying one detected label onto every concern.
+        if len(extracted_drafts) == 1:
+            draft = extracted_drafts[0]
+            tag_slugs, detail_zones = extract_observation_metadata(
+                msg,
+                suggested_tag_slugs=draft.get("tag_slugs"),
+                suggested_detail_zones=draft.get("detail_zones"),
+            )
+            draft["tag_slugs"] = tag_slugs
+            draft["detail_zones"] = detail_zones
+        location_parse = extract_face_locations(msg)
+        if location_parse.needs_laterality:
+            ss.drafts = extracted_drafts
+            ss.draft = extracted_drafts[0] if extracted_drafts else {}
+            ss.pending_location = location_parse.pending
+            return self._out(
+                ss,
+                location_parse.clarification,
+                quick_replies=self._location_side_choices(),
+            )
+        if location_parse.recognized:
+            extracted_drafts = self._enrich_drafts_with_locations(
+                extracted_drafts, location_parse
+            )
+        ss.pending_location = None
 
         # 同時寫回 ss.draft (第一筆) 與 ss.drafts (完整列表)，維護雙向相容性
         ss.drafts = extracted_drafts
@@ -285,6 +587,96 @@ class SkinTrackingAgent:
 
         return self._continue_create_flow(ss)
 
+    @staticmethod
+    def _location_side_choices() -> list[dict]:
+        return [
+            {"label": "左邊", "value": "左邊"},
+            {"label": "右邊", "value": "右邊"},
+            {"label": "兩邊都有", "value": "兩邊都有"},
+        ]
+
+    def _apply_zone_selection(
+        self,
+        ss: SkinSession,
+        drafts: list[dict],
+        current: dict,
+        zones: list[Zone],
+    ) -> dict:
+        """Apply trusted quick-reply values without invoking the extractor."""
+
+        current_index = drafts.index(current)
+        expanded = [{**current, "zone": zone.value} for zone in zones]
+        drafts[current_index : current_index + 1] = expanded
+        ss.drafts = drafts
+        ss.draft = drafts[0]
+        ss.pending_location = None
+        ss.concern_assessments.pop(f"{current_index}:default", None)
+        return self._continue_create_flow(ss)
+
+    @staticmethod
+    def _enrich_drafts_with_locations(
+        drafts: list[dict],
+        location: LocationParse,
+    ) -> list[dict]:
+        """Map precise anatomy onto compatible four-zone record drafts."""
+
+        resolved = [item for item in location.locations if item.macro_zones]
+        if not drafts or not resolved:
+            return drafts
+
+        def expand(base: dict, items: list) -> list[dict]:
+            grouped: dict[Zone, list[str]] = {}
+            for item in items:
+                for zone in item.macro_zones:
+                    grouped[zone] = merge_detail_zones(
+                        grouped.get(zone, []), item.detail_zones
+                    )
+            return [
+                {
+                    **base,
+                    "zone": zone.value,
+                    "detail_zones": merge_detail_zones(
+                        base.get("detail_zones") or [], details
+                    ),
+                }
+                for zone, details in grouped.items()
+            ]
+
+        if len(drafts) == 1:
+            return expand(drafts[0], resolved)
+
+        enriched: list[dict] = []
+        for index, draft in enumerate(drafts):
+            if index < len(resolved):
+                enriched.extend(expand(draft, [resolved[index]]))
+            else:
+                enriched.append(draft)
+        return enriched
+
+    def _apply_location_parse(
+        self,
+        ss: SkinSession,
+        drafts: list[dict],
+        current: dict,
+        location: LocationParse,
+        *,
+        replace_existing: bool = False,
+    ) -> dict:
+        current_index = drafts.index(current)
+        source = dict(current)
+        if replace_existing:
+            source["zone"] = None
+            source["detail_zones"] = []
+        expanded = self._enrich_drafts_with_locations([source], location)
+        if not expanded:
+            return self._continue_create_flow(ss)
+        drafts[current_index : current_index + 1] = expanded
+        ss.drafts = drafts
+        ss.draft = drafts[0]
+        ss.pending_location = None
+        ss.concern_assessments.pop(f"{current_index}:default", None)
+        return self._continue_create_flow(ss)
+
     def _continue_create_flow(self, ss: SkinSession) -> dict:
         """Advance slot filling after extraction or stability resolution."""
         first_draft_obj = RecordDraft(**ss.draft)
@@ -321,7 +713,7 @@ class SkinTrackingAgent:
                     f"照你的描述，我先把這個膚況理解成「{assessment['concern_summary']}」。"
                     "這是依你提供的外觀與感受整理出的症狀描述，還不是確診。"
                     f"這樣理解對嗎？{assessment['clarifying_question']}"
-                    "如果不太準，也可以直接打字修正我。"
+                    "你可以直接描述詳細部位與左右側，也可以用下方按鈕複選。"
                 )
             elif slot == "severity":
                 assessment = self._get_concern_assessment(
@@ -335,10 +727,21 @@ class SkinTrackingAgent:
                     ),
                 )
                 described_problem = assessment["concern_summary"]
+                severity_zone_label = (
+                    "雙側臉頰"
+                    if shared_bilateral_severity
+                    else zone_name.split("（", 1)[0].removesuffix("區")
+                )
+                if (
+                    severity_zone_label
+                    and severity_zone_label.replace(" ", "")
+                    not in described_problem.replace(" ", "")
+                ):
+                    described_problem = f"{severity_zone_label}{described_problem}"
                 question = (
                     f"我確認一下，你描述的是「{described_problem}」，對嗎？"
                     "如果我理解得不太準，可以直接打字修正；如果沒問題，"
-                    "請選一個最接近現在狀況的描述。"
+                    "請選一個最接近現在狀況的描述，也可以直接用自己的話補充。"
                 )
                 if shared_bilateral_severity:
                     question += (
@@ -350,15 +753,8 @@ class SkinTrackingAgent:
 
             if len(ss.drafts) > 1 and target_idx > 0 and not shared_bilateral_severity:
                 question = f"再看另一個部位：{question}"
-
             if slot == "severity":
-                quick_replies = [
-                    {
-                        "label": f"{item['level']}｜{item['description']}",
-                        "value": str(item["level"]),
-                    }
-                    for item in assessment["severity_levels"]
-                ]
+                quick_replies = [{"label": "{}｜{}".format(item["level"], item["description"]), "value": str(item["level"])} for item in assessment["severity_levels"]]
             elif slot == "zone":
                 quick_replies = self._zone_quick_replies(target_draft)
             else:
@@ -385,6 +781,20 @@ class SkinTrackingAgent:
         if any(term in note for term in ("臉頰", "兩頰", "雙頰")):
             return [choice for choice in choices if "臉頰區" in choice["label"]]
         return choices
+
+    @staticmethod
+    def _looks_like_concern_correction(message: str) -> bool:
+        """Allow correcting the concern, while never accepting a typed location."""
+        text = (message or "").strip()
+        if any(term in text for term in ("不是", "不對", "改成", "其實", "應該是")):
+            return True
+        common_issues = (
+            "痘痘", "粉刺", "乾燥", "脫皮", "泛紅", "紅腫", "出油", "搔癢",
+            "斑點", "色斑", "痘疤", "痘印",
+        )
+        return any(term in text for term in common_issues) or any(
+            label in text for label in ISSUE_LABELS.values()
+        )
 
     @staticmethod
     def _bilateral_peer_index(drafts: list[dict], draft_index: int) -> int | None:
@@ -433,17 +843,35 @@ class SkinTrackingAgent:
         zone_label = zone_label_override or (
             ZONE_LABELS.get(draft.zone, "") if draft.zone else ""
         )
+        detail_labels = detail_location_labels(draft.zone, draft.detail_zones)
+        display_zone_label = (
+            f"{zone_label}（細部：{'、'.join(detail_labels)}）"
+            if zone_label and detail_labels
+            else ("、".join(detail_labels) if detail_labels else zone_label)
+        )
         description = draft.note.strip() or issue_label
         reasoner = getattr(self.extractor, "assess_concern", None)
+        # A known concern with an unresolved left/right location only needs the
+        # fixed zone selector. A second model call adds latency without changing
+        # the stored concern, severity, or location choices. Keep model reasoning
+        # for uncategorised concerns and for concern-specific severity scales.
+        should_reason = callable(reasoner) and (
+            draft.zone is not None or draft.issue == Issue.other
+        )
 
-        if callable(reasoner):
+        if should_reason:
             try:
-                reasoned = reasoner(
-                    issue_label=issue_label,
-                    user_description=description,
-                    zone_label=zone_label,
+                reasoned = _observe_skin_stage(
+                    'concern_assessment',
+                    lambda: reasoner(
+                        issue_label=issue_label,
+                        user_description=description,
+                        zone_label=zone_label,
+                    ),
                 )
                 assessment = reasoned.model_dump(mode="json")
+                if detail_labels:
+                    assessment["concern_summary"] = f"{display_zone_label}有{self._issue_phrase(draft)}"
                 ss.concern_assessments[cache_key] = assessment
                 return assessment
             except Exception:
@@ -452,8 +880,8 @@ class SkinTrackingAgent:
 
         summary = (
             self._issue_phrase(draft)
-            if not zone_label
-            else f"{zone_label}有{self._issue_phrase(draft)}"
+            if not display_zone_label
+            else f"{display_zone_label}有{self._issue_phrase(draft)}"
         )
         assessment = {
             "concern_summary": summary,
@@ -605,7 +1033,10 @@ class SkinTrackingAgent:
             )
 
         # Updates use the same structured extractor but only allow mutable record fields.
-        extracted_list = extract_skin_drafts_from_message(self.extractor, [], msg)
+        extracted_list = _observe_skin_stage(
+            'update_message_extract',
+            lambda: extract_skin_drafts_from_message(self.extractor, [], msg),
+        )
         extracted = extracted_list[0] if extracted_list else {}
 
         fields = {
@@ -615,6 +1046,8 @@ class SkinTrackingAgent:
                 "issue",
                 "severity",
                 "zone",
+                "tag_slugs",
+                "detail_zones",
                 "onset_date",
                 "duration_days",
                 "note",
@@ -660,7 +1093,14 @@ class SkinTrackingAgent:
                 zone_label = ZONE_LABELS.get(d.zone, "未指定部位")
 
             issue_label = self._issue_phrase(d)
-            summary = f"{zone_label}有「{issue_label}」的狀況，目前大約 {d.severity}/5"
+            severity_label = {1: "輕微", 2: "輕微", 3: "中度", 4: "嚴重", 5: "嚴重"}[d.severity]
+            summary = f"{zone_label}有「{issue_label}」的狀況，目前程度{severity_label}"
+            detail_labels = detail_location_labels(d.zone, d.detail_zones)
+            if detail_labels:
+                summary += f"，細部標籤：{'、'.join(detail_labels)}"
+            observation_labels = [tag_label(slug) for slug in d.tag_slugs]
+            if observation_labels:
+                summary += f"，膚況標籤：{'、'.join(observation_labels)}"
 
             if d.onset_date:
                 summary += f"，從 {d.onset_date} 左右開始"
@@ -753,10 +1193,11 @@ def run(
     user_id: str = "anonymous",
     session: dict | None = None,
     initial_draft: dict | None = None,
+    action: str | None = None,
 ) -> dict:
     if _agent is None:
         raise RuntimeError(
             "Skin Tracking 尚未設定。請由組裝層先呼叫 "
             "agents.skin_tracking.tracking_agent.configure(extractor, store)。"
         )
-    return _agent.handle(user_message, user_id, session, initial_draft)
+    return _agent.handle(user_message, user_id, session, initial_draft, action)

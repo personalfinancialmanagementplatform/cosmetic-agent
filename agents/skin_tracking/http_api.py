@@ -8,6 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agents.skin_tracking.extraction import SkinExtractionError
+from agents.skin_tracking.observation_taxonomy import (
+    validate_detail_zones,
+    validate_tag_slugs,
+)
 from agents.skin_tracking.service import SkinRecordService, SkinTrackingService
 from schemas.tracking_schema import Issue, Zone
 
@@ -31,10 +35,22 @@ class UpdateRecordRequest(BaseModel):
     issue: Optional[Issue] = None
     severity: Optional[int] = Field(None, ge=1, le=5)
     zone: Optional[Zone] = None
+    tag_slugs: Optional[list[str]] = None
+    detail_zones: Optional[list[str]] = None
     onset_date: Optional[Date] = None
     duration_days: Optional[int] = Field(None, ge=0)
     note: Optional[str] = None
     date: Optional[Date] = None
+
+    @field_validator("tag_slugs", mode="before")
+    @classmethod
+    def _validate_tag_slugs(cls, value):
+        return None if value is None else validate_tag_slugs(value)
+
+    @field_validator("detail_zones", mode="before")
+    @classmethod
+    def _validate_detail_zones(cls, value):
+        return None if value is None else validate_detail_zones(value)
 
 
 def create_router(
@@ -111,12 +127,23 @@ def create_router(
     def current_recommendations(
         period_days: int = Query(default=14, ge=5, le=90),
         limit: int = Query(default=3, ge=1, le=4),
+        date_from: Optional[Date] = None,
+        date_to: Optional[Date] = None,
         user_id: str = Depends(get_user_id),
     ):
+        if (date_from is None) != (date_to is None):
+            raise HTTPException(status_code=422, detail="date_from and date_to must be provided together")
+        if date_from is not None and date_to is not None:
+            if date_from > date_to:
+                raise HTTPException(status_code=422, detail="date_from must not exceed date_to")
+            if (date_to - date_from).days >= 90:
+                raise HTTPException(status_code=422, detail="date range must not exceed 90 days")
         return get_record_service().current_recommendations(
             user_id,
             period_days=period_days,
             limit=limit,
+            date_from=date_from,
+            date_to=date_to,
         )
 
     return router

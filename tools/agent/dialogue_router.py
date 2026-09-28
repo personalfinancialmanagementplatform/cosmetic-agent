@@ -8,15 +8,38 @@ other messages continue through the existing intent parser.
 from __future__ import annotations
 
 import re
-from typing import Optional, TypedDict
+from typing import Any, Optional, TypedDict
 
 
-class DialogueRoute(TypedDict):
+class DialogueRoute(TypedDict, total=False):
     route: str
     reason: str
+    action: str
 
 
 _INTERNAL_PREFIXES = ("__", "cycle_", "confirm_")
+_VALID_FLOWS = {"product_search", "skin_record", "skin_consult", "auto"}
+_SUPPORTED_ACTIONS = frozenset({
+    "more_products",
+    "replace_batch",
+    "record_correction",
+    "record_location",
+    "record_severity",
+    "record_confirm",
+    "cancel",
+})
+_ACTION_ALIASES = {
+    "cycle_more": "more_products",
+    "more": "more_products",
+    "more_products": "more_products",
+    "cycle_replace_batch": "replace_batch",
+    "replace_batch": "replace_batch",
+    "record_confirm": "record_confirm",
+    "record_correction": "record_correction",
+    "record_location": "record_location",
+    "record_severity": "record_severity",
+    "cancel": "cancel",
+}
 
 _SOCIAL_ONLY_TERMS = {
     "嗨",
@@ -89,14 +112,32 @@ _INCOMPLETE_ENDINGS = (
 
 _EMERGENCY_CUES = (
     "呼吸困難",
+    "呼吸不順",
+    "呼吸不太順",
+    "呼吸很不順",
+    "呼吸有點困難",
+    "呼吸急促",
     "喘不過氣",
+    "喘不動",
     "吸不到氣",
     "無法呼吸",
     "呼吸不了",
+    "喉嚨緊",
+    "喉頭緊",
     "喉嚨腫",
     "喉頭腫",
     "舌頭腫",
     "嘴唇腫",
+    "唇部腫",
+)
+
+_FACIAL_SWELLING_CUES = (
+    "眼皮腫",
+    "眼周腫",
+    "眼睛腫",
+    "嘴唇腫",
+    "唇部腫",
+    "舌頭腫",
 )
 
 _NEGATION_PATTERN = re.compile(
@@ -127,6 +168,9 @@ _SKIN_TERMS = (
     "發癢",
     "毛孔",
     "黑頭",
+    "黑眼圈",
+    "眼周",
+    "眼皮",
 )
 
 _PRODUCT_TERMS = (
@@ -199,6 +243,7 @@ _KNOWLEDGE_TERMS = (
 _CONSULT_TERMS = (
     "怎麼辦",
     "為什麼",
+    "原因",
     "怎麼處理",
     "如何改善",
     "能不能用",
@@ -257,6 +302,80 @@ def _normalize(text: str) -> str:
     return re.sub(r"[\s，,。.!！?？、；;：:～~…]+", "", text).lower()
 
 
+def _normalize_flow(value: str | None) -> str:
+    flow = str(value or "").strip().lower()
+    return flow if flow in _VALID_FLOWS else "auto"
+
+
+def normalize_dialogue_action(value: str | None) -> Optional[str]:
+    """Normalize API actions and legacy quick-reply values to one contract."""
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return None
+    action = _ACTION_ALIASES.get(raw, raw)
+    return action if action in _SUPPORTED_ACTIONS else None
+
+
+def _history_text(history: list[dict[str, Any]] | None) -> str:
+    recent = []
+    for turn in (history or [])[-6:]:
+        if not isinstance(turn, dict):
+            continue
+        content = turn.get("content")
+        if isinstance(content, str) and content.strip():
+            recent.append(content.strip())
+    return _normalize(" ".join(recent))
+
+
+def _structured_action_from_text(
+    text: str,
+    conversation_flow: str,
+    current_step: str,
+    structured_state: dict[str, Any] | None,
+) -> Optional[str]:
+    normalized = _normalize(text)
+    state = structured_state or {}
+    state_flow = _normalize_flow(state.get("active_flow"))
+    step = str(current_step or state.get("current_step") or "").lower()
+    intent_type = str(state.get("intent_type") or "")
+    intent_confirm_context = (
+        step in {"intent_confirmation", "pain_gain_confirm"}
+        or bool(state.get("is_waiting_confirm"))
+    )
+    product_context = (
+        conversation_flow == "product_search"
+        or state_flow == "product_search"
+        or step.startswith("product")
+        or intent_type in {"find_product", "recommendation", "price_comparison"}
+        or bool(state.get("has_products"))
+    )
+    record_context = (
+        conversation_flow == "skin_record"
+        or state_flow == "skin_record"
+        or step.startswith("skin_tracking")
+        or bool(state.get("skin_session_active"))
+    )
+
+    if normalized in {"取消", "取消生成", "停止", "停止處理", "算了", "不要了", "cancel"}:
+        return "cancel"
+
+    if product_context:
+        if any(term in normalized for term in ("換一批", "下一批", "不要重複", "重新換一批")):
+            return "replace_batch"
+        if any(term in normalized for term in ("看更多商品", "看更多", "再多給我幾個", "再多幾個", "還有其他商品")):
+            return "more_products"
+
+    if record_context and not intent_confirm_context:
+        if re.search(r"(?:嚴重度|程度).{0,4}(?:改成|改為|是)?[1-5](?:/5|分)?", normalized):
+            return "record_severity"
+        if any(term in normalized for term in ("不是", "改成", "改為", "應該是", "其實是")):
+            return "record_correction"
+        if normalized in {"confirm_yes", "對就記這些部位", "就記這些", "就記這些部位", "確認紀錄", "確認儲存", "儲存這筆", "確認", "沒錯", "是的"}:
+            return "record_confirm"
+
+    return None
+
+
 def _is_social_only(text: str) -> bool:
     """Match a complete social turn, never a greeting plus a real request."""
     return _normalize(text) in _SOCIAL_ONLY_TERMS
@@ -272,13 +391,24 @@ def _looks_incomplete(text: str) -> bool:
     return any(normalized.endswith(ending) for ending in _INCOMPLETE_ENDINGS)
 
 
-def _has_non_negated_emergency(text: str) -> bool:
-    for cue in _EMERGENCY_CUES:
+def _has_non_negated_cue(text: str, cues: tuple[str, ...]) -> bool:
+    for cue in cues:
         for match in re.finditer(re.escape(cue), text):
             prefix = text[max(0, match.start() - 10):match.start()]
             if not _NEGATION_PATTERN.search(prefix):
                 return True
     return False
+
+
+def _has_non_negated_emergency(text: str) -> bool:
+    if _has_non_negated_cue(text, _EMERGENCY_CUES):
+        return True
+    # Eye/facial swelling alone may have several causes.  Combined with an
+    # airway symptom it must be intercepted before any LLM call.
+    return (
+        _has_non_negated_cue(text, _FACIAL_SWELLING_CUES)
+        and _has_non_negated_cue(text, _EMERGENCY_CUES)
+    )
 
 
 def _is_explicit_conversation_recall(text: str) -> bool:
@@ -352,16 +482,48 @@ def conversation_recall_reply(
     return "本對話沒有提過。"
 
 
-def classify_dialogue_route(text: str) -> Optional[DialogueRoute]:
-    """Return a deterministic route only when the request is unambiguous."""
+def classify_dialogue_route(
+    text: str,
+    *,
+    conversation_flow: str | None = None,
+    current_step: str | None = None,
+    structured_state: dict[str, Any] | None = None,
+    history: list[dict[str, Any]] | None = None,
+    action: str | None = None,
+) -> Optional[DialogueRoute]:
+    """Return a deterministic route/action only when the request is unambiguous.
+
+    The optional keyword arguments are internal, structured context.  They are
+    deliberately separate from user text so a display label cannot masquerade
+    as an action and active card state can resolve short follow-up messages.
+    """
     raw = (text or "").strip()
-    if not raw or raw.lower().startswith(_INTERNAL_PREFIXES):
+    if not raw:
         return None
 
     normalized = _normalize(raw)
+    flow = _normalize_flow(conversation_flow)
+    state = structured_state or {}
+    step = str(current_step or state.get("current_step") or "idle")
 
     if _has_non_negated_emergency(normalized):
         return {"route": "emergency", "reason": "airway_or_angioedema"}
+
+    structured_action = (
+        normalize_dialogue_action(action)
+        or _structured_action_from_text(action or "", flow, step, state)
+        or normalize_dialogue_action(raw)
+        or _structured_action_from_text(raw, flow, step, state)
+    )
+    if structured_action:
+        return {
+            "route": "action",
+            "reason": "structured_dialogue_action",
+            "action": structured_action,
+        }
+
+    if raw.lower().startswith(_INTERNAL_PREFIXES):
+        return None
 
     if _is_social_only(raw):
         return {"route": "small_talk", "reason": "social_only"}
@@ -372,6 +534,16 @@ def classify_dialogue_route(text: str) -> Optional[DialogueRoute]:
     has_record = any(term in normalized for term in _RECORD_TERMS)
     has_skin = any(term in normalized for term in _SKIN_TERMS)
     has_product = any(term in normalized for term in _PRODUCT_TERMS)
+    has_symptom = any(term in normalized for term in _SYMPTOM_TERMS)
+    has_knowledge = any(term in normalized for term in _KNOWLEDGE_TERMS)
+    has_consult = any(term in normalized for term in _CONSULT_TERMS)
+    is_question = any(mark in raw for mark in ("?", "？")) or any(
+        term in normalized for term in ("嗎", "什麼", "哪", "如何", "怎麼", "為何", "原因")
+    )
+    shopping_request = any(
+        term in normalized
+        for term in ("推薦", "推建", "想買", "我要買", "想找", "幫我找", "選購", "哪款")
+    )
 
     if has_record and has_skin and has_product:
         return {"route": "multi_intent", "reason": "record_and_product"}
@@ -379,15 +551,53 @@ def classify_dialogue_route(text: str) -> Optional[DialogueRoute]:
     if has_record and has_skin:
         return {"route": "skin_record", "reason": "explicit_skin_record"}
 
-    has_symptom = any(term in normalized for term in _SYMPTOM_TERMS)
+    history_text = _history_text(history)
+
+    if flow == "skin_record":
+        if has_product and shopping_request and not has_record:
+            return None
+        if (has_consult or is_question or has_knowledge) and not has_record:
+            return {"route": "skin_consult", "reason": "record_flow_topic_switch"}
+        return {"route": "skin_record", "reason": "active_skin_record_flow"}
+
+    if flow == "skin_consult":
+        if has_product and shopping_request:
+            return None
+        if len(normalized) <= 6 and (has_skin or has_symptom) and not (has_consult or is_question):
+            return {"route": "clarify", "reason": "bare_consult_topic"}
+        return {"route": "skin_consult", "reason": "active_skin_consult_flow"}
+
+    if flow == "product_search":
+        price_question = any(
+            term in normalized
+            for term in ("價格", "便宜", "划算", "單價", "cp值", "價差")
+        )
+        if (has_knowledge or has_consult or is_question) and not shopping_request and not price_question:
+            return {"route": "skin_consult", "reason": "product_flow_topic_switch"}
+        return {"route": "product_search", "reason": "active_product_search_flow"}
+
+    if (
+        normalized in {"為什麼", "怎麼辦", "這樣正常嗎", "所以我這種膚質呢"}
+        and history_text
+        and any(term in history_text for term in (*_SKIN_TERMS, *_SYMPTOM_TERMS, *_KNOWLEDGE_TERMS))
+    ):
+        return {"route": "skin_consult", "reason": "contextual_consult_followup"}
+
+    profile_only = (
+        any(term in normalized for term in ("歲", "油肌", "乾肌", "混合肌", "敏感肌", "中性肌"))
+        and "預算" in normalized
+        and not shopping_request
+        and not any(term in normalized for term in ("洗面乳", "乳霜", "乳液", "精華", "防曬", "面膜", "化妝水"))
+    )
+    if profile_only:
+        return {"route": "clarify", "reason": "profile_without_goal"}
+
     if (
         any(phrase in normalized for phrase in _VAGUE_SKIN_PHRASES)
         and not has_symptom
     ):
         return {"route": "clarify", "reason": "vague_skin_request"}
 
-    has_knowledge = any(term in normalized for term in _KNOWLEDGE_TERMS)
-    has_consult = any(term in normalized for term in _CONSULT_TERMS)
     if not has_product and (has_symptom or (has_knowledge and has_consult)):
         return {"route": "skin_consult", "reason": "clear_skin_consult"}
 

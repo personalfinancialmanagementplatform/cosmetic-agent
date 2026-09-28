@@ -7,6 +7,11 @@ from typing import ClassVar, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from agents.skin_tracking.observation_taxonomy import (
+    validate_detail_zones,
+    validate_tag_slugs,
+)
+
 
 class Issue(str, Enum):
     acne = "acne"
@@ -14,6 +19,8 @@ class Issue(str, Enum):
     redness = "redness"
     oiliness = "oiliness"
     itching = "itching"
+    pigmentation = "pigmentation"
+    acne_scar = "acne_scar"
     dark_spot = "dark_spot"
     other = "other"
 
@@ -35,8 +42,20 @@ ZONE_LABELS = {
 ISSUE_LABELS = {
     Issue.acne: "痘痘", Issue.dryness: "乾燥", Issue.redness: "泛紅",
     Issue.oiliness: "出油", Issue.itching: "搔癢",
-    Issue.dark_spot: "斑點/痘疤", Issue.other: "其他",
+    Issue.pigmentation: "斑點", Issue.acne_scar: "痘疤",
+    Issue.dark_spot: "斑點/痘疤（舊紀錄）", Issue.other: "其他",
 }
+
+SELECTABLE_ISSUES = (
+    Issue.acne,
+    Issue.dryness,
+    Issue.redness,
+    Issue.oiliness,
+    Issue.itching,
+    Issue.pigmentation,
+    Issue.acne_scar,
+    Issue.other,
+)
 
 
 class TrackIntent(str, Enum):
@@ -70,6 +89,8 @@ class RecordDraft(BaseModel):
     issue: Optional[Issue] = None
     severity: Optional[int] = Field(None, ge=1, le=5)
     zone: Optional[Zone] = None
+    tag_slugs: list[str] = Field(default_factory=list)
+    detail_zones: list[str] = Field(default_factory=list)
     onset_date: Optional[Date] = None
     duration_days: Optional[int] = Field(None, ge=0)
     products: list[str] = Field(default_factory=list)
@@ -93,6 +114,16 @@ class RecordDraft(BaseModel):
             return int(v.strip())
         return v
 
+    @field_validator("tag_slugs", mode="before")
+    @classmethod
+    def _validate_tag_slugs(cls, value):
+        return validate_tag_slugs(value)
+
+    @field_validator("detail_zones", mode="before")
+    @classmethod
+    def _validate_detail_zones(cls, value):
+        return validate_detail_zones(value)
+
     @model_validator(mode="after")
     def _keep_stability_fields_consistent(self):
         """Stable records require provenance; ordinary records never retain it."""
@@ -113,6 +144,13 @@ class ZoneStats(BaseModel):
     products: list[str] = Field(default_factory=list)
 
 
+class TagStats(BaseModel):
+    slug: str
+    name_zh_tw: str
+    kind: str
+    count: int = 0
+
+
 class SkinReport(BaseModel):
     user_id: str
     date_from: Date
@@ -120,6 +158,7 @@ class SkinReport(BaseModel):
     consecutive_days: int
     zones: list[ZoneStats]
     worst_zone: Optional[Zone] = None
+    top_tags: list[TagStats] = Field(default_factory=list)
     summary_text: str = ""
 
 class ExportSkinContextInput(BaseModel):

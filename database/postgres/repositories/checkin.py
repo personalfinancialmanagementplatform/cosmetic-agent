@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from psycopg.types.json import Jsonb
+from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
 
@@ -79,7 +79,7 @@ class PostgresDailyCheckinCollection:
                 ) VALUES (%s, %s, %s, %s, %s)
                 ON CONFLICT (user_id, checkin_date) DO NOTHING
                 """,
-                (user_id, checkin_date, Jsonb(metadata), created_at, created_at),
+                (user_id, checkin_date, postgres_jsonb(metadata), created_at, created_at),
             )
 
 

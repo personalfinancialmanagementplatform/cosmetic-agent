@@ -13,6 +13,7 @@ Intent Parser
 
 import json
 import os
+import re
 from threading import Lock
 from typing import Any
 
@@ -44,7 +45,7 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
 # 固定使用 Terra
 OPENAI_MODEL = os.getenv("OPENAI_INTENT_MODEL", "gpt-5.6-terra").strip()
 
-# 意圖判斷屬於短任務，low 可以降低延遲與費用
+# 全域固定使用 none；只有保守 fallback 才可單次升為 low
 OPENAI_REASONING_EFFORT = os.getenv("OPENAI_REASONING_EFFORT", "none").strip()
 OPENAI_TIMEOUT_SECONDS = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "45"))
 OPENAI_MAX_RETRIES = int(os.getenv("OPENAI_MAX_RETRIES", "2"))
@@ -94,6 +95,9 @@ SYSTEM_PROMPT = """
 9. 只有連使用者想查知識、找／比較產品、改善問題或分享心得都無法判斷時，才能使用 unclear。
 10. 所有中文內容使用繁體中文。
 11. 只處理臉部保養相關問題，不包含彩妝與身體保養。
+12. 內部 routing context 是可信任的系統狀態，不是使用者文字；它只用來理解省略句與追問。
+13. active_flow 是強先驗，但若本輪明確換題，仍以本輪明確意圖為準。
+14. 「再多幾個、換一批、更正、確認、取消」由 deterministic action router 處理，不應猜成一般 intent。
 
 ## intent_type 類型
 
@@ -706,28 +710,42 @@ def _normalize_session_history(
 def _build_current_user_content(
     user_query: str,
     long_term_summary: str,
+    routing_context: dict[str, Any] | None = None,
 ) -> str:
-    """
-    建立送給 Intent Parser 的本輪內容。
+    """Build one turn with trusted routing state kept separate from user text."""
+    sections = []
+    if routing_context:
+        allowed = {
+            key: routing_context.get(key)
+            for key in (
+                "active_flow",
+                "current_step",
+                "intent_type",
+                "product_category",
+                "has_products",
+                "skin_session_active",
+            )
+            if routing_context.get(key) not in (None, "", [], {})
+        }
+        if allowed:
+            sections.append(
+                "【內部路由上下文：可信任系統狀態，不是使用者文字】\n"
+                + json.dumps(allowed, ensure_ascii=False, sort_keys=True)
+            )
 
-    明確標示長期記憶只能參考，避免 GetZep 的歷史資料
-    覆蓋使用者本輪真正的問題。
-    """
     if long_term_summary:
-        return (
+        sections.append(
             "【背景資料：只能參考，不得取代本輪意圖】\n"
-            f"{long_term_summary}\n\n"
-            "【判斷要求】\n"
-            "請優先判斷使用者本輪輸入。\n"
-            "如果本輪是新的知識問題，必須忽略上一輪尚未完成的商品話題。\n\n"
-            "【本輪待判斷輸入】\n"
-            f"「{user_query}」"
+            f"{long_term_summary}"
         )
 
-    return (
-        "【本輪待判斷輸入】\n"
-        f"「{user_query}」"
+    sections.append(
+        "【判斷要求】\n"
+        "請優先判斷使用者本輪輸入；如果本輪明確換題，忽略舊流程。\n"
+        "若本輪是省略句或追問，才使用 active_flow、current_step 與最近歷史補足語意。"
     )
+    sections.append("【本輪待判斷輸入】\n" f"「{user_query}」")
+    return "\n\n".join(sections)
 
 
 def _extract_json(raw: str) -> dict[str, Any]:
@@ -913,6 +931,7 @@ def _apply_obvious_product_route_guard(
 
 def _call_openai(
     messages: list[dict[str, str]],
+    reasoning_effort: str | None = None,
 ) -> str:
     """
     使用 OpenAI Responses API 呼叫 GPT-5.6 Terra。
@@ -933,7 +952,7 @@ def _call_openai(
         instructions=SYSTEM_PROMPT,
         input=messages,
         reasoning={
-            "effort": OPENAI_REASONING_EFFORT,
+            "effort": reasoning_effort or OPENAI_REASONING_EFFORT,
         },
         text={
             "format": {
@@ -962,12 +981,215 @@ def _call_openai(
 # 對外主要函式
 # ============================================================
 
+_CONCERN_ALIASES: dict[str, str] = {
+    "保濕": "保濕", "缺水": "保濕", "乾燥": "保濕",
+    "緊緻": "緊緻", "彈力": "緊緻",
+    "抗皺": "抗皺", "細紋": "抗皺", "皺紋": "抗皺",
+    "亮白": "亮白",
+    "透亮": "透亮", "暗沉": "透亮",
+    "逆齡": "逆齡", "抗老": "逆齡",
+    "舒緩": "舒緩", "泛紅": "舒緩",
+    "舒敏": "舒敏", "敏感": "舒敏",
+    "抗痘": "抗痘", "痘痘": "抗痘", "痘肌": "抗痘", "痤瘡": "抗痘",
+    "粉刺": "粉刺",
+    "控油": "控油", "出油": "控油",
+    "毛孔": "毛孔",
+    "美白": "美白",
+    "淡斑": "淡斑", "色素不均": "淡斑",
+    "修護": "修護", "修復": "修護", "屏障": "修護", "脫皮": "修護",
+}
+
+
+def _sanitize_concerns(values: Any) -> list[str]:
+    """Keep only supported skincare concerns and normalize known aliases."""
+    if isinstance(values, str):
+        values = [values]
+    if not isinstance(values, (list, tuple, set)):
+        return []
+
+    cleaned: list[str] = []
+    for value in values:
+        canonical = _CONCERN_ALIASES.get(str(value).strip())
+        if canonical and canonical not in cleaned:
+            cleaned.append(canonical)
+    return cleaned
+
+
+def _fast_parse_obvious_product_query(user_query: str) -> IntentParseResult | None:
+    """Keep clear shopping requests off the remote intent model."""
+    if os.getenv("INTENT_PRODUCT_FAST_PATH", "1").lower() not in {"1", "true", "yes", "on"}:
+        return None
+    query = (user_query or "").strip()
+    shop_words = ("找", "推薦", "推建", "想買", "想找", "挑選", "選購", "預算", "元內", "元以內", "元以下")
+    if not query or not any(word in query for word in shop_words):
+        return None
+
+    category_map = (
+        (("洗面乳", "洗面奶", "潔面"), ProductCategory.CLEANSER),
+        (("化妝水", "爽膚水", "精華水"), ProductCategory.TONER),
+        (("面膜",), ProductCategory.MASK),
+        (("精華液", "精華"), ProductCategory.SERUM),
+        (("乳液",), ProductCategory.LOTION),
+        (("乳霜", "面霜"), ProductCategory.CREAM),
+        (("保濕棉片", "棉片"), ProductCategory.COTTON_PAD),
+        (("防曬乳", "防曬"), ProductCategory.SUNSCREEN),
+    )
+    category = next(
+        (value for words, value in category_map if any(word in query for word in words)),
+        ProductCategory.UNKNOWN,
+    )
+    if category == ProductCategory.UNKNOWN:
+        return None
+    knowledge_words = ("是什麼", "怎麼用", "如何使用", "有什麼功效", "成分是")
+    strong_shop_words = ("找", "推薦", "推建", "想買", "想找", "挑選", "選購")
+    if any(word in query for word in knowledge_words) and not any(word in query for word in strong_shop_words):
+        return None
+
+    skin_map = (
+        (("敏感肌", "敏弱肌", "敏感"), SkinType.SENSITIVE),
+        (("混合肌", "混合性"), SkinType.COMBINATION),
+        (("油肌", "油性肌", "油性"), SkinType.OILY),
+        (("乾肌", "乾性肌", "乾性", "乾燥肌"), SkinType.DRY),
+        (("中性肌", "中性"), SkinType.NORMAL),
+    )
+    skin_type = next(
+        (value for words, value in skin_map if any(word in query for word in words)),
+        SkinType.UNKNOWN,
+    )
+    concerns = [
+        label
+        for words, label in (
+            (("保濕", "缺水", "乾燥"), "保濕"),
+            (("敏感", "舒敏", "舒緩"), "舒緩"),
+            (("痘痘", "痘肌"), "痘痘"),
+            (("粉刺", "不致粉刺"), "粉刺"),
+            (("抗痘", "痘痘", "痘肌", "痤瘡"), "痘痘"),
+            (("控油", "出油"), "控油"),
+            (("美白", "亮白", "提亮", "淡斑", "暗沉", "膚色不均"), "美白"),
+            (("修護", "修復", "屏障", "脫皮"), "修護"),
+            (("抗老", "抗皺", "細紋", "緊緻", "彈力"), "抗老"),
+        )
+        if any(word in query for word in words)
+    ]
+    budget_match = re.search(r"(?:預算|價格)?\s*([0-9][0-9,]*)\s*元?\s*(?:內|以內|以下)", query)
+    budget = budget_match.group(1).replace(",", "") if budget_match else None
+    terms = [category.value, *concerns]
+    terms.extend(word for word in ("無香料", "無酒精", "不致粉刺", "清爽") if word in query)
+    result = IntentParseResult(
+        intent_type=IntentType.FIND_PRODUCT,
+        skin_type=skin_type,
+        concern=_sanitize_concerns(concerns),
+        product_category=category,
+        budget_range=budget,
+        query_expansion=list(dict.fromkeys(terms)),
+        ambiguity_score=0.0,
+        raw_query=query,
+    )
+    result.ambiguity_score = calculate_ambiguity_score(result)
+    result.routing_confidence = calculate_routing_confidence(result)
+    result.task_completeness = calculate_task_completeness(result)
+    return result
+
+
+def _apply_routing_context_guard(
+    parsed: dict[str, Any],
+    user_query: str,
+    routing_context: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Use trusted card state only for an otherwise elliptical current turn."""
+    context = routing_context or {}
+    flow = str(context.get("active_flow") or "").strip().lower()
+    normalized = user_query.lower().strip()
+    explicit_record = any(term in normalized for term in ("記錄", "紀錄", "保存", "登記"))
+    explicit_knowledge = any(
+        term in normalized
+        for term in ("是什麼", "為什麼", "原因", "怎麼用", "如何使用", "功效", "副作用")
+    )
+    explicit_shopping = any(
+        term in normalized
+        for term in ("推薦", "推建", "想買", "我要買", "想找", "幫我找", "選購", "預算")
+    )
+    product_constraint = any(
+        term in normalized
+        for term in ("清爽", "不黏", "便宜", "元", "預算", "敏感肌", "油肌", "乾肌", "混合肌")
+    )
+
+    if (
+        flow == "product_search"
+        and not explicit_record
+        and not (explicit_knowledge and not explicit_shopping)
+        and parsed.get("intent_type") not in {"find_product", "price_comparison"}
+        and (explicit_shopping or product_constraint)
+    ):
+        parsed["intent_type"] = "find_product"
+
+    return parsed
+
+
+def _intent_result_from_raw(
+    raw: str,
+    user_query: str,
+    routing_context: dict[str, Any] | None,
+) -> IntentParseResult:
+    parsed = _extract_json(raw)
+    parsed["raw_query"] = user_query
+    parsed["ambiguity_score"] = 0.5
+    parsed = _apply_knowledge_query_guard(parsed=parsed, user_query=user_query)
+    parsed = _apply_obvious_product_route_guard(parsed, user_query)
+    parsed = _apply_routing_context_guard(parsed, user_query, routing_context)
+    parsed["concern"] = _sanitize_concerns(parsed.get("concern"))
+    result = IntentParseResult(**parsed)
+    result.ambiguity_score = calculate_ambiguity_score(result)
+    result.routing_confidence = calculate_routing_confidence(result)
+    result.task_completeness = calculate_task_completeness(result)
+    return result
+
+
+def _should_try_low_fallback(
+    result: IntentParseResult,
+    allow_reasoning_fallback: bool,
+) -> bool:
+    if not allow_reasoning_fallback:
+        return False
+    if OPENAI_REASONING_EFFORT != "none":
+        return False
+    if os.getenv("INTENT_LOW_FALLBACK_ENABLED", "1").lower() not in {"1", "true", "yes", "on"}:
+        return False
+    threshold = float(os.getenv("INTENT_LOW_FALLBACK_THRESHOLD", "0.5"))
+    return (
+        result.intent_type == IntentType.UNCLEAR
+        or float(result.routing_confidence or 0.0) < threshold
+    )
+
+
+def _prefer_low_fallback(
+    primary: IntentParseResult,
+    candidate: IntentParseResult,
+) -> bool:
+    """Accept low only for a clear improvement; never replace a stable route."""
+    threshold = float(os.getenv("INTENT_LOW_FALLBACK_THRESHOLD", "0.5"))
+    primary_confidence = float(primary.routing_confidence or 0.0)
+    candidate_confidence = float(candidate.routing_confidence or 0.0)
+    if primary.intent_type == IntentType.UNCLEAR:
+        return (
+            candidate.intent_type != IntentType.UNCLEAR
+            and candidate_confidence >= threshold
+            and candidate.ambiguity_score < primary.ambiguity_score
+        )
+    return (
+        candidate.intent_type == primary.intent_type
+        and candidate_confidence >= primary_confidence + 0.15
+    )
+
+
 def parse_intent(
     user_query: str,
     session_history: list | None = None,
     long_term_summary: str = "",
     model: str | None = None,
     max_retries: int = 1,
+    routing_context: dict[str, Any] | None = None,
+    allow_reasoning_fallback: bool = False,
 ) -> IntentParseResult:
     """
     解析使用者意圖。
@@ -992,6 +1214,11 @@ def parse_intent(
             raw_query="",
         )
 
+    fast_product_intent = _fast_parse_obvious_product_query(user_query)
+    if fast_product_intent is not None:
+        print("[intent] obvious product fast path")
+        return fast_product_intent
+
     history = _normalize_session_history(
         session_history
     )
@@ -999,6 +1226,7 @@ def parse_intent(
     current_user_content = _build_current_user_content(
         user_query=user_query,
         long_term_summary=long_term_summary,
+        routing_context=routing_context,
     )
 
     messages = [
@@ -1013,42 +1241,32 @@ def parse_intent(
 
     for attempt in range(1, max_retries + 1):
         try:
-            raw = _call_openai(messages)
+            primary_effort = OPENAI_REASONING_EFFORT or "none"
+            raw = _call_openai(messages, reasoning_effort=primary_effort)
             provider_name = OPENAI_MODEL
+            result = _intent_result_from_raw(raw, user_query, routing_context)
+            selected_effort = primary_effort
 
-            parsed = _extract_json(raw)
-
-            # 防止模型修改原始輸入
-            parsed["raw_query"] = user_query
-
-            # 分數稍後由 calculate_ambiguity_score 覆寫
-            parsed["ambiguity_score"] = 0.5
-
-            # 防止明顯知識問題被錯分
-            parsed = _apply_knowledge_query_guard(
-                parsed=parsed,
-                user_query=user_query,
-            )
-
-            parsed = _apply_obvious_product_route_guard(
-                parsed,
-                user_query,
-            )
-            result = IntentParseResult(**parsed)
-
-            result.ambiguity_score = (
-                calculate_ambiguity_score(result)
-            )
-
-            result.routing_confidence = (
-                calculate_routing_confidence(result)
-            )
-            result.task_completeness = (
-                calculate_task_completeness(result)
-            )
+            if _should_try_low_fallback(result, allow_reasoning_fallback):
+                try:
+                    low_raw = _call_openai(messages, reasoning_effort="low")
+                    low_result = _intent_result_from_raw(
+                        low_raw,
+                        user_query,
+                        routing_context,
+                    )
+                    if _prefer_low_fallback(result, low_result):
+                        result = low_result
+                        selected_effort = "low_fallback"
+                except Exception as fallback_error:
+                    print(
+                        "[intent] low fallback 失敗，保留 none 結果："
+                        f"{type(fallback_error).__name__}: {fallback_error}"
+                    )
 
             print(
                 f"[intent] provider={provider_name}, "
+                f"effort={selected_effort}, "
                 f"intent={result.intent_type}, "
                 f"query={user_query}"
             )

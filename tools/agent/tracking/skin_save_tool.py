@@ -53,6 +53,8 @@ def save_skin_record(
         "issue": _to_str(d.issue),
         "severity": d.severity,
         "zone": _to_str(d.zone),
+        "tag_slugs": d.tag_slugs,
+        "detail_zones": d.detail_zones,
         "onset_date": onset,
         "duration_days": d.duration_days,
         "products": d.products or [],
@@ -65,19 +67,9 @@ def save_skin_record(
     minimum_days = 1 if testing_unlock_all else MIN_REPORT_DAYS
     elig = store.check_eligibility(user_id, Date.today(), min_days=minimum_days)
 
-    if testing_unlock_all:
-        extra_msg = "想看整理後的變化，可以前往膚況分析報告。"
-        quick_replies = [{"label": "前往膚況分析報告", "value": "open_skin_report"}]
-    elif elig["eligible"]:
-        extra_msg = "你已經連續記滿 5 天，現在可以到膚況分析報告看看這段時間的變化囉！"
-        quick_replies = [{"label": "查看膚況分析報告", "value": "open_skin_report"}]
-    else:
-        extra_msg = f"這是連續第 {elig['consecutive_days']} 天；累積滿 {MIN_REPORT_DAYS} 天後，我就能幫你整理膚況變化。"
-        quick_replies = []
-
     return {
         "record_id": record_id,
-        "message": f"好，今天的膚況我幫你收好了 ♡ {extra_msg}",
-        "quick_replies": quick_replies,
+        "message": "好，今天的膚況我幫你收好了",
+        "quick_replies": [{"label": "查看膚況分析報告", "value": "open_skin_report"}],
         "eligibility": elig,
     }

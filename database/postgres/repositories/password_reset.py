@@ -12,7 +12,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
-import psycopg
 from argon2 import PasswordHasher
 
 from database.postgres.connection import postgres_connection
@@ -26,7 +25,7 @@ from database.repositories.password_reset import (
 )
 
 ConnectionContextFactory = Callable[
-    [], AbstractContextManager[psycopg.Connection[dict[str, Any]]]
+    [], AbstractContextManager[Any]
 ]
 CodeFactory = Callable[[], str]
 
@@ -85,7 +84,7 @@ class PostgresPasswordResetRepository:
         ).hexdigest()
 
     @staticmethod
-    def _lock(connection: psycopg.Connection[dict[str, Any]], key: str) -> None:
+    def _lock(connection: Any, key: str) -> None:
         connection.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
             (key,),

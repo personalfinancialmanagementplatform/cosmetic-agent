@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+
+
 from schemas.intent import IntentParseResult, IntentType, ProductCategory, SkinType
 from tools.agent import experience_parser, input_guard, intent_parser
 from tools.agent.response_composer import ResponseComposer
@@ -189,13 +191,13 @@ def test_root_default_semantic_model_is_terra():
     assert 'model: str = "gpt-5.6-terra"' in source
 
 
-def test_knowledge_final_generation_uses_local_taide():
+def test_knowledge_final_generation_uses_response_client():
     source = Path("agents/knowledge/knowledge_sub_agent.py").read_text()
 
-    assert '"KNOWLEDGE_RESPONSE_MODEL"' in source
-    assert '"taide-12b"' in source
-    assert "base_url=taide_api_base" in source
-    assert "max_tokens=800" in source
+    assert "KnowledgeResponseClient" in source
+    assert "self.response_client.generate(" in source
+    assert "base_url=taide_api_base" not in source
+    assert "max_tokens=800" not in source
     assert "max_completion_tokens=800" not in source
 
 
@@ -238,7 +240,7 @@ def test_terra_skin_report_model_caches_identical_reports():
 
 def test_parser_prompts_are_unchanged():
     assert hashlib.sha256(intent_parser.SYSTEM_PROMPT.encode()).hexdigest() == (
-        "52f572becbee74cd5023f6f4329228b25b22d11038025900c228ef93c246e40e"
+        "ec39db5aeea8dee0962ae42216f1df4a521ef1ed5ac00fc6ce4b34cd68f9a30c"
     )
     assert hashlib.sha256(experience_parser.SYSTEM_PROMPT.encode()).hexdigest() == (
         "9441653f2df246afa9dd746fedd6bdb4a6417145bd65ba9b890eb2aec7b1a934"

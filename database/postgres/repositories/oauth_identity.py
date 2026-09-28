@@ -9,8 +9,6 @@ from contextlib import AbstractContextManager
 from typing import Any
 from uuid import UUID
 
-import psycopg
-
 from database.postgres.connection import postgres_connection
 from database.repositories.oauth_identity import (
     OAuthIdentityConflictError,
@@ -20,7 +18,7 @@ from database.repositories.oauth_identity import (
 )
 
 ConnectionContextFactory = Callable[
-    [], AbstractContextManager[psycopg.Connection[dict[str, Any]]]
+    [], AbstractContextManager[Any]
 ]
 
 _ALLOWED_PROVIDERS = {"google", "line"}
@@ -81,7 +79,7 @@ class PostgresOAuthIdentityRepository:
 
     @staticmethod
     def _lock_identity_keys(
-        connection: psycopg.Connection[dict[str, Any]],
+        connection: Any,
         *,
         provider: str,
         subject: str,
@@ -98,7 +96,7 @@ class PostgresOAuthIdentityRepository:
 
     @staticmethod
     def _username_for_new_user(
-        connection: psycopg.Connection[dict[str, Any]],
+        connection: Any,
         *,
         user_id: UUID,
         identity: OAuthIdentityInput,
@@ -118,7 +116,7 @@ class PostgresOAuthIdentityRepository:
 
     @staticmethod
     def _upsert_verified_email(
-        connection: psycopg.Connection[dict[str, Any]],
+        connection: Any,
         *,
         user_id: UUID,
         email: str,
@@ -177,11 +175,22 @@ class PostgresOAuthIdentityRepository:
                 user_id = existing_identity["user_id"]
                 status = existing_identity["status"]
                 if verified_email:
-                    self._upsert_verified_email(
-                        connection,
-                        user_id=user_id,
-                        email=verified_email,
-                    )
+                    email_owner = connection.execute(
+                        "SELECT user_id FROM user_emails "
+                        "WHERE lower(email) = %s FOR UPDATE",
+                        (verified_email,),
+                    ).fetchone()
+
+                    # The provider subject is the authoritative identity for an
+                    # existing OAuth login.  A conflicting provider email must
+                    # never move or merge accounts, but it must not lock the
+                    # legitimate LINE/Google identity out of its own account.
+                    if not email_owner or email_owner["user_id"] == user_id:
+                        self._upsert_verified_email(
+                            connection,
+                            user_id=user_id,
+                            email=verified_email,
+                        )
                 if status == "pending":
                     connection.execute(
                         "UPDATE users SET status = 'active', updated_at = now() "

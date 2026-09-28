@@ -7,13 +7,12 @@ from contextlib import AbstractContextManager
 from typing import Any
 from uuid import UUID
 
-import psycopg
 
 from database.postgres.connection import postgres_connection
 from database.repositories.identity import AccountIdentity
 
 ConnectionContextFactory = Callable[
-    [], AbstractContextManager[psycopg.Connection[dict[str, Any]]]
+    [], AbstractContextManager[Any]
 ]
 
 _ACCOUNT_SELECT = """

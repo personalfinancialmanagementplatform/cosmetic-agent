@@ -1,12 +1,5 @@
 from datetime import datetime, timezone
-import os
 from uuid import uuid4
-
-from database.cosmetic_db_router import db_router as db
-
-from tools.user.behavior_event_tool import (
-    normalize_behavior_event
-)
 
 
 # =========================================================
@@ -753,216 +746,30 @@ def record_quiz_result(
     user_id,
     selected_answers,
     session_id=None,
-    message_id=None
+    message_id=None,
 ):
-    """
-    儲存 Quiz 結果及 quiz_completed 行為事件。
-
-    寫入：
-
-    1. user_behavior_events
-    2. user_quiz_results
-    """
-
+    """Analyze and persist a completed quiz in PostgreSQL."""
     if not user_id:
-        raise ValueError(
-            "user_id 不可為空"
-        )
+        raise ValueError("user_id is required")
 
-    quiz_result = analyze_quiz_result(
-        selected_answers
+    quiz_result = analyze_quiz_result(selected_answers=selected_answers)
+    from database.postgres.repositories.quiz import postgres_quiz_repository
+
+    return postgres_quiz_repository.record(
+        user_id=user_id,
+        quiz_version=QUIZ_VERSION,
+        selected_answers=selected_answers,
+        quiz_result=quiz_result,
+        session_id=session_id,
+        message_id=message_id,
     )
 
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
-        from database.postgres.repositories.quiz import postgres_quiz_repository
 
-        return postgres_quiz_repository.record(
-            user_id=user_id,
-            quiz_version=QUIZ_VERSION,
-            selected_answers=selected_answers,
-            quiz_result=quiz_result,
-            session_id=session_id,
-            message_id=message_id,
-        )
-
-    behavior_event = (
-        build_quiz_behavior_event(
-            user_id=user_id,
-            selected_answers=selected_answers,
-            quiz_result=quiz_result,
-            session_id=session_id,
-            message_id=message_id
-        )
-    )
-
-    event_result = db[
-        "user_behavior_events"
-    ].insert_one(
-        behavior_event
-    )
-
-    quiz_document = (
-        build_quiz_result_document(
-            user_id=user_id,
-            selected_answers=selected_answers,
-            quiz_result=quiz_result,
-            behavior_event_id=(
-                behavior_event["event_id"]
-            ),
-            session_id=session_id
-        )
-    )
-
-    quiz_result_insert = db[
-        "user_quiz_results"
-    ].insert_one(
-        quiz_document
-    )
-
-    return {
-        "ok": True,
-
-        "event_id": (
-            behavior_event[
-                "event_id"
-            ]
-        ),
-
-        "event_mongo_id": str(
-            event_result.inserted_id
-        ),
-
-        "quiz_result_id": (
-            quiz_document[
-                "quiz_result_id"
-            ]
-        ),
-
-        "quiz_result_mongo_id": str(
-            quiz_result_insert.inserted_id
-        ),
-
-        "quiz_version": (
-            QUIZ_VERSION
-        ),
-
-        "primary_type": (
-            quiz_result[
-                "primary_type"
-            ]
-        ),
-
-        "secondary_type": (
-            quiz_result[
-                "secondary_type"
-            ]
-        ),
-
-        "scores": (
-            quiz_result[
-                "scores"
-            ]
-        ),
-
-        "confidence": (
-            quiz_result[
-                "confidence"
-            ]
-        )
-    }# =========================================================
-# Get Latest Quiz Result
-# =========================================================
-
-def get_latest_quiz_result(
-    user_id
-):
-    """
-    取得使用者最新一次消費人格 Quiz 結果。
-
-    用途：
-    - Profile 判斷是否做過 Quiz
-    - 顯示目前最新消費人格
-    """
-
+def get_latest_quiz_result(user_id):
+    """Return the latest completed quiz for a user from PostgreSQL."""
     if not user_id:
-        raise ValueError(
-            "user_id 不可為空"
-        )
+        raise ValueError("user_id is required")
 
-    if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
-        from database.postgres.repositories.quiz import postgres_quiz_repository
+    from database.postgres.repositories.quiz import postgres_quiz_repository
 
-        return postgres_quiz_repository.latest(user_id=user_id)
-
-    document = db[
-        "user_quiz_results"
-    ].find_one(
-        {
-            "user_id": user_id
-        },
-        sort=[
-            (
-                "completed_at",
-                -1
-            )
-        ]
-    )
-
-    if not document:
-        return {
-            "ok": True,
-            "has_completed": False,
-            "result": None,
-        }
-
-    return {
-        "ok": True,
-
-        "has_completed":
-            True,
-
-        "result": {
-            "quiz_result_id":
-                document.get(
-                    "quiz_result_id"
-                ),
-
-            "quiz_version":
-                document.get(
-                    "quiz_version"
-                ),
-
-            "primary_type":
-                document.get(
-                    "primary_type"
-                ),
-
-            "secondary_type":
-                document.get(
-                    "secondary_type"
-                ),
-
-            "scores":
-                document.get(
-                    "scores",
-                    {}
-                ),
-
-            "confidence":
-                document.get(
-                    "confidence",
-                    0
-                ),
-
-            "completed_at":
-                (
-                    document.get(
-                        "completed_at"
-                    ).isoformat()
-                    if document.get(
-                        "completed_at"
-                    )
-                    else None
-                ),
-        },
-    }
+    return postgres_quiz_repository.latest(user_id=user_id)

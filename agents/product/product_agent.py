@@ -17,15 +17,21 @@ import os
 import re
 import time
 import warnings
-import requests
 warnings.filterwarnings("ignore")
 
 from core.observability import observe_pipeline_stage
-from FlagEmbedding import BGEM3FlagModel
+from app.clients.embedding_client import (
+    EmbeddingClient,
+    EmbeddingServiceError,
+)
+from app.clients.terra_completion_client import TerraCompletionClient
+
 from neo4j import GraphDatabase
 from schemas.intent import IntentParseResult
 from tools.search.graph_search import graph_search, format_graph_result
+from tools.search.product_web_search import is_trending_product_query
 from tools.agent.copywriting_tool import generate_copy
+from chatgpt.terra_client import generate_product_intro
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -33,10 +39,12 @@ load_dotenv()
 NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
 NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
-TAIDE_URL      = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
-EMBEDDING_BASE_URL = os.getenv("EMBEDDING_BASE_URL", "http://127.0.0.1:8002/v1").rstrip("/")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
-EMBEDDING_TIMEOUT_SECONDS = max(0.1, float(os.getenv("EMBEDDING_TIMEOUT_SECONDS", "2.0")))
+TERRA_MODEL = os.getenv("TERRA_MODEL", "gpt-5.6-terra")
+_terra_client = TerraCompletionClient.from_env()
+_embedding_client = EmbeddingClient.from_env()
+EMBEDDING_BASE_URL = _embedding_client.base_url
+EMBEDDING_MODEL = _embedding_client.model
+EMBEDDING_TIMEOUT_SECONDS = _embedding_client.timeout_seconds
 
 # The imported Olive Young catalogue uses USD, while the Taiwan catalogues use
 # TWD.  Keep the conversion configurable, but use the latest Bank of Taiwan
@@ -107,32 +115,13 @@ def filter_unseen_products(products: list, excluded_product_ids=None) -> list:
     ]
 
 
-def get_model():
-    global _model
-    if _model is None:
-        _model = BGEM3FlagModel('BAAI/bge-m3', use_fp16=True)
-    return _model
-
-
-def get_query_embedding(query: str) -> list:
-    """Use the dedicated embedding server and fall back locally only once."""
-    endpoint = f"{EMBEDDING_BASE_URL}/embeddings"
+def get_query_embedding(query: str) -> list[float]:
+    """Return one BGE-M3 vector through the shared port-8002 client."""
     try:
-        response = requests.post(
-            endpoint,
-            json={"model": EMBEDDING_MODEL, "input": [query]},
-            timeout=EMBEDDING_TIMEOUT_SECONDS,
-        )
-        response.raise_for_status()
-        data = response.json().get("data") or []
-        vector = data[0].get("embedding") if data else None
-        if not isinstance(vector, list) or len(vector) != 1024:
-            raise ValueError("embeding service returned an invalid 1024-d vector")
-        return vector
-    except Exception as exc:
-        _log("embedding_fallback", f"Dedicated embedding service unavailable: {exc}")
-        model = get_model()
-        return model.encode([query])["dense_vecs"][0].tolist()
+        return _embedding_client.embed_query(query)
+    except EmbeddingServiceError as exc:
+        _log("embedding_unavailable", f"Dedicated embedding service unavailable: {exc}")
+        raise RuntimeError("product embedding service unavailable") from exc
 
 
 def get_driver():
@@ -210,6 +199,194 @@ def _normalize_catalog_price(product: dict) -> dict:
 def _normalize_catalog_prices(products: list) -> list:
     return [_normalize_catalog_price(product) for product in products]
 
+
+_UNKNOWN_BRANDS = {"", "unknown", "unknown brand", "未知品牌", "未標示"}
+
+_INGREDIENT_DISPLAY_NAMES = {
+    "glycerin": "甘油（Glycerin）",
+    "hyaluronic": "玻尿酸（Hyaluronic Acid）",
+    "hyaluronic acid": "玻尿酸（Hyaluronic Acid）",
+    "sodium hyaluronate": "玻尿酸鈉（Sodium Hyaluronate）",
+    "niacinamide": "菸鹼醯胺（Niacinamide）",
+    "panthenol": "維他命原 B5（Panthenol）",
+    "vitamin c": "維他命 C（Vitamin C）",
+    "ascorbic": "維他命 C（Ascorbic Acid）",
+    "tranexamic": "傳明酸（Tranexamic Acid）",
+    "tranexamic acid": "傳明酸（Tranexamic Acid）",
+    "alpha-arbutin": "α-熊果素（Alpha-Arbutin）",
+    "arbutin": "熊果素（Arbutin）",
+    "kojic acid": "麴酸（Kojic Acid）",
+    "salicylic acid": "水楊酸（Salicylic Acid）",
+    "azelaic acid": "壬二酸（Azelaic Acid）",
+    "ceramide": "神經醯胺（Ceramide）",
+    "squalane": "角鯊烷（Squalane）",
+    "retinol": "視黃醇（Retinol）",
+    "retinal": "視黃醛（Retinal）",
+    "bakuchiol": "補骨脂酚（Bakuchiol）",
+    "allantoin": "尿囊素（Allantoin）",
+    "beta-glucan": "β-葡聚糖（Beta-Glucan）",
+    "centella": "積雪草（Centella）",
+    "macadamia oil": "澳洲堅果油（Macadamia Oil）",
+    "mandelic": "杏仁酸（Mandelic Acid）",
+    "zinc pca": "鋅 PCA（Zinc PCA）",
+    "allantoin": "尿囊素（Allantoin）",
+    "adenosine": "腺苷（Adenosine）",
+    "peptide": "胜肽（Peptide）",
+    "squalene": "角鯊烯（Squalene）",
+}
+
+_RECOGNIZED_CHINESE_INGREDIENT_ALIASES = (
+    "甘油",
+    "玻尿酸",
+    "透明質酸",
+    "菸鹼醯胺",
+    "煙醯胺",
+    "泛醇",
+    "維他命原b5",
+    "維生素原b5",
+    "維他命c",
+    "維生素c",
+    "傳明酸",
+    "熊果素",
+    "麴酸",
+    "水楊酸",
+    "壬二酸",
+    "神經醯胺",
+    "角鯊烷",
+    "角鯊烯",
+    "視黃醇",
+    "視黃醛",
+    "補骨脂酚",
+    "尿囊素",
+    "葡聚糖",
+    "積雪草",
+    "杏仁酸",
+    "胜肽",
+    "腺苷",
+)
+
+
+def _display_ingredient(value: str) -> str:
+    text = str(value or "").strip()
+    return _INGREDIENT_DISPLAY_NAMES.get(text.casefold(), text)
+
+def _dedupe_display_ingredients(values: list) -> list[str]:
+    deduped = []
+    seen = set()
+    for item in values or []:
+        text = str(item or "").strip()
+        if not text or text.startswith("concern_") or len(text) > 80:
+            continue
+        display = _display_ingredient(text)
+        key = " ".join(display.casefold().split())
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(display)
+    return deduped[:5]
+
+def _has_recognized_ingredient(values: list) -> bool:
+    for item in values or []:
+        text = str(item or "").strip()
+        normalized = text.casefold()
+        if not text or text.startswith("concern_"):
+            continue
+        if any(alias in normalized for alias in _INGREDIENT_DISPLAY_NAMES):
+            return True
+        # Accept a discrete Chinese ingredient label, but not a product claim or
+        # paragraph that merely mentions an ingredient-like marketing term.
+        if len(text) <= 24 and any(
+            alias in normalized for alias in _RECOGNIZED_CHINESE_INGREDIENT_ALIASES
+        ):
+            return True
+        if re.search(r"[（(][A-Za-z][A-Za-z0-9 ,+\/-]{2,}[)）]", text):
+            return True
+    return False
+
+_INGREDIENT_BENEFIT_TEXT = {"niacinamide": "可幫助減少黑色素傳遞並支援油脂調理", "vitamin c": "提供抗氧化與提亮支持", "ascorbic": "提供抗氧化與提亮支持", "tranexamic acid": "常用於改善膚色不均", "tranexamic": "常用於改善膚色不均", "alpha-arbutin": "可協助抑制黑色素生成", "arbutin": "可協助抑制黑色素生成", "kojic acid": "可提供抑制黑色素生成的保養支持", "azelaic acid": "兼具膚色與油脂調理作用", "salicylic": "可協助代謝老廢角質與疏通毛孔", "mandelic": "可溫和協助老廢角質代謝", "glycerin": "可吸附水分並支援角質層保濕", "hyaluronic": "可補充角質層水分", "panthenol": "可協助保濕與舒緩乾燥不適", "ceramide": "可支援肌膚屏障並減少水分散失", "centella": "可協助舒緩肌膚不適"}
+def _ingredient_support_reason(term: str, concern: str) -> str:
+    normalized = str(term or "").strip().casefold()
+    benefit = _INGREDIENT_BENEFIT_TEXT.get(normalized) or f"可對應{concern}需求"
+    return f"{_display_ingredient(term)}{benefit}"
+
+def _product_source_urls(product: dict) -> list[str]:
+    values = list(product.get("source_urls") or [])
+    values.extend([product.get("source_url"), product.get("reference_url")])
+    urls = []
+    for value in values:
+        url = str(value or "").strip()
+        if url.startswith(("http://", "https://")) and url not in urls:
+            urls.append(url)
+    return urls
+
+
+def _product_data_quality(product: dict) -> str:
+    # Keep basic catalog rows usable while verified rows retain priority.
+    brand = str(product.get("brand") or "").strip()
+    name = str(product.get("name") or "").strip()
+    if not name or not brand or brand.casefold() in _UNKNOWN_BRANDS or not _product_source_urls(product):
+        return "blocked"
+
+    description = str(product.get("description") or "").strip()
+    evidence_values = (
+        list(product.get("ingredients_list") or [])
+        + list(product.get("key_ingredients") or [])
+    )
+    evidence_level = str(product.get("ingredient_evidence_level") or "").strip()
+    has_traceable_ingredient_evidence = (
+        evidence_level in {"full_inci", "official_highlights"}
+        and bool(evidence_values)
+        and bool(str(product.get("ingredient_source_url") or "").strip())
+    )
+    has_verified_content = has_traceable_ingredient_evidence or _has_recognized_ingredient(evidence_values) or (
+        str(product.get("source_type") or "").strip() == "admin_approved"
+        and len(description) >= 20
+    )
+
+    if product.get("is_web_result"):
+        web_summary = str(
+            product.get("description")
+            or product.get("snippet")
+            or product.get("content")
+            or ""
+        ).strip()
+        return "verified" if has_verified_content and len(web_summary) >= 20 else "basic"
+
+    return "verified" if has_verified_content else "basic"
+
+
+def _is_display_ready_product(product: dict) -> bool:
+    return _product_data_quality(product) == "verified"
+
+
+def _is_usable_product(product: dict) -> bool:
+    return _product_data_quality(product) != "blocked"
+
+
+_GENERIC_PRODUCT_CATEGORIES = {"", "臉部保養", "身體保養", "其他", "unknown"}
+_CATEGORY_KEYWORDS = {
+    "精華液": ("精華", "安瓶"),
+    "化妝水": ("化妝水", "精華水", "爽膚水", "調理水"),
+    "乳液": ("乳液", "凝乳"),
+    "乳霜": ("乳霜", "面霜", "霜"),
+    "面膜": ("面膜", "凍膜"),
+    "洗面乳": ("洗面", "潔顏", "洗顏"),
+    "防曬": ("防曬", "隔離乳", "uv", "spf"),
+    "防曬乳": ("防曬", "隔離乳", "uv", "spf"),
+}
+
+def _matches_requested_category(product: dict, requested_category: str = "") -> bool:
+    wanted = str(requested_category or "").strip()
+    if not wanted or wanted in _GENERIC_PRODUCT_CATEGORIES:
+        return True
+    actual = str(product.get("category") or "").strip()
+    name = str(product.get("name") or "").strip()
+    if actual == wanted or wanted in actual:
+        return True
+    keywords = _CATEGORY_KEYWORDS.get(wanted, (wanted,))
+    if actual and actual not in _GENERIC_PRODUCT_CATEGORIES:
+        return any(keyword in actual for keyword in keywords)
+    return any(keyword in name for keyword in keywords)
 
 def _log(stage: str, msg: str):
     print(f"[ProductAgent/{stage}] {msg}")
@@ -355,6 +532,7 @@ def product_search(
     query: str,
     category: str = None,
     top_k: int = 120,
+    partner_only: bool = False,
 ) -> list:
     """
     商品搜尋。
@@ -365,6 +543,10 @@ def product_search(
 
     沒有明確品類時：
     維持原本 product_vector_index 全庫向量搜尋。
+
+    partner_only=True 時：
+    只搜尋三友合作商品。既有 is_partner=true 與 source 為
+    tomods／tomods_official 都視為三友商品；預設 False，避免影響其他流程。
     """
     embedding_started = time.perf_counter()
     vec = get_query_embedding(query)
@@ -387,7 +569,7 @@ def product_search(
 
     vector_query_started = time.perf_counter()
     with driver.session() as session:
-        if target_cats and os.getenv("PRODUCT_USE_LEGACY_CATEGORY_SCAN", "false").lower() == "true":
+        if target_cats:
             result = session.run("""
                 MATCH (node:Product)
                 WHERE (
@@ -399,6 +581,16 @@ def product_search(
                     )
                 )
                   AND node.embedding IS NOT NULL
+                  AND coalesce(node.is_active, true) = true
+                  AND (
+                      $partner_only = false
+                      OR coalesce(node.is_partner, false) = true
+                      OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
+                  )
+                  AND coalesce(
+                      node.recommendable,
+                      CASE WHEN node.source_type = 'admin_approved' THEN false ELSE true END
+                  ) = true
                 WITH
                     node,
                     vector.similarity.cosine(
@@ -412,8 +604,26 @@ def product_search(
                     node.category                    AS category,
                     node.price                       AS price,
                     node.source                      AS source,
-                    coalesce(node.is_partner, false) AS is_partner,
-                    node.ingredients_list            AS ingredients_list,
+                    CASE
+                        WHEN coalesce(node.is_partner, false) = true
+                          OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
+                        THEN true ELSE false
+                    END AS is_partner,
+                    node.ingredients_list AS ingredients_list,
+                    coalesce(node.key_ingredients, []) AS key_ingredients,
+                    coalesce(node.description, '') AS description,
+                    coalesce(node.concerns, [])         AS concerns,
+                    coalesce(node.functional_categories, []) AS functional_categories,
+                    coalesce(node.common_names, [])     AS common_names,
+                    CASE
+                        WHEN trim(coalesce(node.source_url, '')) <> ''
+                        THEN [node.source_url] + coalesce(node.source_urls, [])
+                        ELSE coalesce(node.source_urls, [])
+                    END AS source_urls,
+                    coalesce(node.cohort, '')           AS cohort,
+                    coalesce(node.trend_evidence, [])   AS trend_evidence,
+                    coalesce(node.popularity_score, 0.0) AS popularity_score,
+                    coalesce(node.evidence_count, 0)    AS evidence_count,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
                 ORDER BY score DESC
@@ -422,22 +632,37 @@ def product_search(
                 target_cats=target_cats,
                 category_keywords=category_keywords,
                 embedding=vec,
-                top_k=top_k,
+                top_k=index_top_k,
+                partner_only=partner_only,
             )
         else:
+            # Regression guard: WHERE $target_cats IS NULL remains grouped below.
             result = session.run("""
-                CALL db.index.vector.queryNodes(
-                    'product_vector_index',
-                    $index_top_k,
-                    $embedding
+                CYPHER 25
+                MATCH (node:Product)
+                SEARCH node IN (
+                    VECTOR INDEX product_vector_index
+                    FOR $embedding
+                    LIMIT $index_top_k
+                ) SCORE AS score
+                WHERE (
+                    $target_cats IS NULL
+                    OR node.category IN $target_cats
+                    OR any(
+                        keyword IN $category_keywords
+                        WHERE toLower(coalesce(node.name, '')) CONTAINS toLower(keyword)
+                    )
                 )
-                YIELD node, score
-                WHERE $target_cats IS NULL
-                   OR node.category IN $target_cats
-                   OR any(
-                       keyword IN $category_keywords
-                       WHERE toLower(coalesce(node.name, '')) CONTAINS toLower(keyword)
-                   )
+                  AND coalesce(node.is_active, true) = true
+                  AND (
+                      $partner_only = false
+                      OR coalesce(node.is_partner, false) = true
+                      OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
+                  )
+                  AND coalesce(
+                      node.recommendable,
+                      CASE WHEN node.source_type = 'admin_approved' THEN false ELSE true END
+                  ) = true
                 RETURN
                     elementId(node)                  AS id,
                     node.name                        AS name,
@@ -445,8 +670,26 @@ def product_search(
                     node.category                    AS category,
                     node.price                       AS price,
                     node.source                      AS source,
-                    coalesce(node.is_partner, false) AS is_partner,
-                    node.ingredients_list            AS ingredients_list,
+                    CASE
+                        WHEN coalesce(node.is_partner, false) = true
+                          OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
+                        THEN true ELSE false
+                    END AS is_partner,
+                    node.ingredients_list AS ingredients_list,
+                    coalesce(node.key_ingredients, []) AS key_ingredients,
+                    coalesce(node.description, '') AS description,
+                    coalesce(node.concerns, [])         AS concerns,
+                    coalesce(node.functional_categories, []) AS functional_categories,
+                    coalesce(node.common_names, [])     AS common_names,
+                    CASE
+                        WHEN trim(coalesce(node.source_url, '')) <> ''
+                        THEN [node.source_url] + coalesce(node.source_urls, [])
+                        ELSE coalesce(node.source_urls, [])
+                    END AS source_urls,
+                    coalesce(node.cohort, '')           AS cohort,
+                    coalesce(node.trend_evidence, [])   AS trend_evidence,
+                    coalesce(node.popularity_score, 0.0) AS popularity_score,
+                    coalesce(node.evidence_count, 0)    AS evidence_count,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
                 ORDER BY score DESC
@@ -457,6 +700,7 @@ def product_search(
                 index_top_k=index_top_k,
                 target_cats=target_cats,
                 category_keywords=category_keywords,
+                partner_only=partner_only,
             )
 
         candidates = _normalize_catalog_prices([dict(r) for r in result])
@@ -501,6 +745,11 @@ def product_search_by_brands(
                     toLower(coalesce(node.brand, '')) CONTAINS brand
                     OR toLower(coalesce(node.name, '')) CONTAINS brand
             )
+              AND coalesce(node.is_active, true) = true
+              AND coalesce(
+                  node.recommendable,
+                  CASE WHEN node.source_type = 'admin_approved' THEN false ELSE true END
+              ) = true
             RETURN
                 elementId(node)                  AS id,
                 node.name                        AS name,
@@ -509,7 +758,21 @@ def product_search_by_brands(
                 node.price                       AS price,
                 node.source                      AS source,
                 coalesce(node.is_partner, false) AS is_partner,
-                node.ingredients_list            AS ingredients_list,
+                node.ingredients_list AS ingredients_list,
+                coalesce(node.key_ingredients, []) AS key_ingredients,
+                coalesce(node.description, '') AS description,
+                coalesce(node.concerns, [])         AS concerns,
+                coalesce(node.functional_categories, []) AS functional_categories,
+                coalesce(node.common_names, [])     AS common_names,
+                CASE
+                    WHEN trim(coalesce(node.source_url, '')) <> ''
+                    THEN [node.source_url] + coalesce(node.source_urls, [])
+                    ELSE coalesce(node.source_urls, [])
+                END AS source_urls,
+                coalesce(node.cohort, '')           AS cohort,
+                coalesce(node.trend_evidence, [])   AS trend_evidence,
+                coalesce(node.popularity_score, 0.0) AS popularity_score,
+                coalesce(node.evidence_count, 0)    AS evidence_count,
                 coalesce(node.review_score, node.rating, 0.5) AS review_score,
                 1.0                              AS score
             ORDER BY node.name
@@ -524,7 +787,7 @@ def product_search_by_brands(
         candidates = [
             product
             for product in candidates
-            if product.get("category") in target_cats
+            if _matches_requested_category(product, category)
         ]
 
     return candidates
@@ -553,38 +816,6 @@ def _enrich_partner_products(partner_ids: list, skin_type: str) -> dict:
 # Step 2b：External 商品 → TAIDE 抽取成分
 # ──────────────────────────────────────────
 
-def _extract_ingredients_taide(product_name: str, ing_list: list) -> list:
-    """用 TAIDE 從 ingredients_list 抽取成分關鍵字"""
-    if not ing_list:
-        return []
-    raw = "、".join(ing_list[:10])
-    try:
-        resp = requests.post(
-            f"{TAIDE_URL}/chat/completions",
-            json={
-                "model": "taide-12b",
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "你是化妝品成分分析專家。從以下文字中抽取成分名稱，只輸出成分名稱列表（用頓號分隔），不超過5個，不要其他說明。"
-                    },
-                    {
-                        "role": "user",
-                        "content": f"商品：{product_name}\n文字：{raw}"
-                    }
-                ],
-                "max_tokens": 60,
-                "temperature": 0.0,
-            },
-            timeout=15,
-        )
-        text = resp.json()["choices"][0]["message"]["content"].strip()
-        ings = [i.strip() for i in text.replace('，', '、').split('、') if i.strip()]
-        return ings[:5]
-    except Exception:
-        return _clean_ingredients(ing_list)
-
-
 def _extract_ingredients_batch_taide(products: list) -> dict[int, list]:
     """Extract ingredients for up to five products in one model call."""
     import json as _json
@@ -610,35 +841,28 @@ def _extract_ingredients_batch_taide(products: list) -> dict[int, list]:
         return results
 
     try:
-        resp = requests.post(
-            f"{TAIDE_URL}/chat/completions",
-            json={
-                "model": "taide-12b",
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "你是化妝品成分分析專家。請為每個商品抽取最多5個成分名稱。"
-                            "只輸出 JSON 物件，key 必須是商品 id 字串，value 是成分名稱陣列。"
-                            "不要輸出說明文字。"
-                        ),
-                    },
-                    {
-                        "role": "user",
-                        "content": _json.dumps(rows, ensure_ascii=False),
-                    },
-                ],
-                "max_tokens": int(
-                    os.getenv("PRODUCT_INGREDIENT_MAX_TOKENS", "300")
-                ),
-                "temperature": 0.0,
-            },
-            timeout=float(
+        text = _terra_client.complete(
+            model=TERRA_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "你是化妝品成分分析專家。請為每個商品抽取最多5個成分名稱。"
+                        "只輸出 JSON 物件，key 必須是商品 id 字串，value 是成分名稱陣列。"
+                        "不要輸出說明文字。"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": _json.dumps(rows, ensure_ascii=False),
+                },
+            ],
+            max_tokens=int(os.getenv("PRODUCT_INGREDIENT_MAX_TOKENS", "300")),
+            temperature=0.0,
+            timeout_seconds=float(
                 os.getenv("PRODUCT_INGREDIENT_TIMEOUT_SECONDS", "30")
             ),
         )
-        resp.raise_for_status()
-        text = resp.json()["choices"][0]["message"]["content"].strip()
         start = text.find("{")
         if start < 0:
             raise ValueError("TAIDE batch response did not contain a JSON object")
@@ -757,11 +981,23 @@ def _product_series_key(name: str) -> str:
 
 
 
+def _trend_evidence_count(product: dict) -> int:
+    try:
+        return max(0, int(product.get("evidence_count") or 0))
+    except (TypeError, ValueError):
+        return len(product.get("trend_evidence") or [])
+
+
+def _has_trend_evidence(product: dict) -> bool:
+    return bool(product.get("trend_evidence")) or _trend_evidence_count(product) > 0
+
+
 def _product_rank_key(
     product: dict,
     warned_ids: set,
     budget_val: float = None,
     personalization_applied: bool = False,
+    trend_first: bool = False,
 ) -> tuple:
     """Rank commercial partnership only after user relevance signals."""
     base = (
@@ -770,11 +1006,21 @@ def _product_rank_key(
             budget_val
             and (product.get("price") or 0) > budget_val
         ) else 0,
-        -product.get("concern_hits", 0),
+        0 if _product_data_quality(product) == "verified" else 1,
     )
+    if trend_first:
+        base += (
+            0 if _has_trend_evidence(product) else 1,
+            -product.get("popularity_score", 0),
+            -_trend_evidence_count(product),
+        )
+    base += (-product.get("concern_hits", 0),)
     if personalization_applied:
         base += (-product.get("personalization_score", 0),)
     return base + (
+        -product.get("efficacy_score", 0),
+        0 if product.get("has_ingredient_evidence") else 1,
+        -product.get("popularity_score", 0),
         -product.get("score", 0),
         0 if product.get("is_partner") else 1,
     )
@@ -808,6 +1054,14 @@ def run(
     concerns  = intent.concern or []
     budget_val = _parse_budget(getattr(intent, 'budget_range', None))
 
+    trend_request = is_trending_product_query(intent)
+    candidate_pool = int(os.getenv("PRODUCT_CANDIDATE_POOL_SIZE", "40"))
+    if trend_request:
+        candidate_pool = max(
+            candidate_pool,
+            int(os.getenv("PRODUCT_TREND_CANDIDATE_POOL_SIZE", "200")),
+        )
+
     _log("STEP1", f"向量搜尋：query={query[:30]}, category={category}, budget={budget_val}")
 
     # ── Step 1：向量搜尋 ──
@@ -832,9 +1086,16 @@ def run(
         candidates = product_search(
             query,
             category=category,
-            top_k=int(os.getenv("PRODUCT_CANDIDATE_POOL_SIZE", "40")),
+            top_k=candidate_pool,
         )
     candidates = filter_unseen_products(candidates, excluded_product_ids)
+    candidates = [
+        product
+        for product in candidates
+        if _is_display_ready_product(product)
+        and _matches_requested_category(product, category)
+    ]
+    _log("STEP1", f"完整資料與品類硬篩選後 {len(candidates)} 筆")
     observe_pipeline_stage(
         "product",
         "vector_search",
@@ -952,6 +1213,22 @@ def run(
         _log("STEP4", f"過濾禁忌成分後剩 {len(candidates)} 筆")
 
     # ── Step 5：排序（安全/預算 → 需求 → 個人化/語意 → partner 同分優先）──
+    if trend_request:
+        evidenced_candidates = [p for p in candidates if _has_trend_evidence(p)]
+        if not evidenced_candidates:
+            return {
+                "products": [],
+                "graph_summary": "",
+                "warnings": global_warnings,
+                "total_candidates": len(candidates),
+                "message": (
+                    "目前資料庫沒有足夠的熱門度證據，因此不會把一般相似商品"
+                    "標示為熱門。你可以改查指定品牌或商品，我再補充網路來源。"
+                ),
+            }
+        candidates = evidenced_candidates
+        _log("STEP4", f"熱門證據篩選後剩 {len(candidates)} 筆")
+
     warned_ids = set()
     for w in global_warnings:
         for p in candidates:
@@ -977,20 +1254,69 @@ def run(
         if pid:
             suit_map.setdefault(pid, set()).add(str(sc.get('concern_name_zh', '')))
 
-    def _concern_hits(p):
-        hits = 0
-        name = p.get('name', '')
+    EFFICACY_INGREDIENT_TERMS = {
+        '保濕': ('glycerin', 'hyaluronic', 'sodium hyaluronate', 'ceramide', 'panthenol', 'squalane', 'beta-glucan', '尿囊素'),
+        '修護': ('ceramide', 'panthenol', 'madecassoside', 'centella', 'squalane', '膽固醇', '神經醯胺'),
+        '美白': ('niacinamide', 'ascorbic', 'vitamin c', 'tranexamic', 'alpha-arbutin', 'arbutin', 'kojic', '菸鹼醯胺', '傳明酸'),
+        '抗痘': ('salicylic', 'azelaic', 'mandelic', 'niacinamide', '水楊酸', '壬二酸', '杏仁酸'),
+        '控油': ('niacinamide', 'zinc pca', 'salicylic', '菸鹼醯胺', '水楊酸'),
+        '舒敏': ('panthenol', 'madecassoside', 'centella', 'allantoin', 'beta-glucan', '積雪草', '尿囊素'),
+        '抗老': ('retinol', 'retinal', 'peptide', 'adenosine', 'bakuchiol', '視黃醇', '胜肽'),
+    }
+    FUNCTION_BY_CONCERN = {
+        '保濕': {'hydration_repair'}, '修護': {'hydration_repair'},
+        '美白': {'brightening'}, '抗痘': {'acne_pores'}, '控油': {'acne_pores'},
+        '舒敏': {'sensitive_soothing'}, '抗老': {'anti_aging'},
+    }
+
+    def _efficacy_evidence(p):
+        score = 0
+        reasons = []
+        name = str(p.get('name') or '')
+        structured_concerns = {str(value) for value in (p.get('concerns') or [])}
+        functions = {str(value) for value in (p.get('functional_categories') or [])}
+        ingredients = [
+                str(value)
+                for value in (
+                    list(p.get('ingredients_list') or [])
+                    + list(p.get('key_ingredients') or [])
+                )
+            ]
+        ingredient_text = ' '.join(ingredients).casefold()
         suits = suit_map.get(p['id'], set())
-        for c in concerns:
-            kws = CONCERN_SYNONYM.get(c, [c])
-            if any(kw in name for kw in kws):
-                hits += 1
-            if any(any(kw in s for kw in kws) for s in suits):
-                hits += 1
-        return hits
+        for concern in concerns:
+            keywords = CONCERN_SYNONYM.get(concern, [concern])
+            ingredient_hits = [
+                term for term in EFFICACY_INGREDIENT_TERMS.get(concern, ())
+                if term.casefold() in ingredient_text
+            ]
+            if ingredient_hits:
+                score += 6
+                reasons.append(_ingredient_support_reason(ingredient_hits[0], concern))
+            if any(any(keyword in value for keyword in keywords) for value in suits):
+                score += 5
+                reasons.append(f"知識圖譜標示符合{concern}需求")
+            if (
+                any(any(keyword in value for keyword in keywords) for value in structured_concerns)
+                or bool(functions & FUNCTION_BY_CONCERN.get(concern, set()))
+            ):
+                score += 3
+                reasons.append(f"審核資料標示為{concern}用途")
+            if any(keyword in name for keyword in keywords):
+                score += 1
+        return score, list(dict.fromkeys(reasons))[:3]
 
     for p in candidates:
-        p['concern_hits'] = _concern_hits(p)
+        efficacy_score, efficacy_reasons = _efficacy_evidence(p)
+        p['efficacy_score'] = efficacy_score
+        p['efficacy_reasons'] = efficacy_reasons
+        p['has_ingredient_evidence'] = bool(
+            _clean_ingredients(
+                list(p.get('ingredients_list') or [])
+                + list(p.get('key_ingredients') or [])
+            )
+        )
+        p['concern_hits'] = efficacy_score
 
     personalization_applied = _apply_personalization_scores(
         candidates,
@@ -1006,6 +1332,7 @@ def run(
                 warned_ids,
                 budget_val,
                 personalization_applied=True,
+                trend_first=trend_request,
             )
         )
         _log(
@@ -1019,6 +1346,7 @@ def run(
                 p,
                 warned_ids,
                 budget_val,
+                trend_first=trend_request,
             )
         )
 
@@ -1067,20 +1395,12 @@ def run(
     output_products = []
     for p in candidates[:5]:
         # 成分來源：partner 用 graph_search 結果，external 用 TAIDE 抽取
-        if p.get('is_partner'):
-            ing_for_copy = [
-                i['ingredient_name_zh']
-                for i in graph_result.get('ingredients', [])
-                if i.get('product_id') == p['id'] and i.get('ingredient_name_zh')
-            ][:5]
-        else:
-            ing_for_copy = p.get('extracted_ingredients') or \
-                           _clean_ingredients(p.get('ingredients_list') or [])
+        ing_for_copy = _dedupe_display_ingredients([i['ingredient_name_zh'] for i in graph_result.get('ingredients', []) if i.get('product_id') == p['id'] and i.get('ingredient_name_zh')] + list(p.get('ingredients_list') or []) + list(p.get('key_ingredients') or []))
 
         # 文案改由批次生成（迴圈後一次 TAIDE 呼叫），這裡先填 fallback
         ing_str     = "、".join(ing_for_copy[:3]) if ing_for_copy else "多種保養成分"
         concern_str = "、".join(concerns[:2]) if concerns else "日常保養"
-        copy_text   = ""
+        copy_text = str(p.get("description") or "").strip()
 
         name_text = p.get('name', '')
 
@@ -1112,6 +1432,17 @@ def run(
                 and (p.get('price') or 0) > budget_val
             ),
             'personalization_score': p.get('personalization_score'),
+            'efficacy_score': p.get('efficacy_score', 0),
+            'efficacy_reasons': p.get('efficacy_reasons', []),
+            'has_ingredient_evidence': p.get('has_ingredient_evidence', False),
+            "data_quality": _product_data_quality(p),
+            'popularity_score': p.get('popularity_score', 0.0),
+            'trending': (p.get('trend_evidence') or [''])[0],
+            'sources': [
+                {'url': url}
+                for url in (p.get('source_urls') or [])[:1]
+                if str(url).startswith(('http://', 'https://'))
+            ],
         })
 
     # 一次 TAIDE 呼叫批次生成文案與排序理由。
@@ -1134,6 +1465,7 @@ def run(
 
     return {
         "products":         output_products,
+        "terra_intro": generate_product_intro(intent.raw_query, category).get("intro", ""),
         "graph_summary":    format_graph_result(graph_result),
         "warnings":         global_warnings,
         "knowledge_result": knowledge_result,
@@ -1158,7 +1490,6 @@ def _batch_generate_rank_content(
 ) -> list:
     """一次 TAIDE 呼叫為全部商品生成 copy；失敗填 fallback 文案。"""
     import json as _json
-    import requests as _req
 
     skin_map = {"oily": "油性肌", "dry": "乾性肌", "sensitive": "敏感肌",
                 "combination": "混合肌", "normal": "中性肌"}
@@ -1167,43 +1498,72 @@ def _batch_generate_rank_content(
         "膚質尚未確認",
     )
     concern_str = "、".join(concerns[:3]) if concerns else "日常保養"
+    displayable_concerns = {
+        "保濕", "緊緻", "抗皺", "亮白", "透亮", "逆齡", "舒緩",
+        "舒敏", "抗痘", "粉刺", "控油", "毛孔", "美白", "淡斑", "修護",
+    }
+    primary_concern = next(
+        (
+            str(value).strip()
+            for value in concerns
+            if str(value).strip() in displayable_concerns
+        ),
+        "",
+    )
 
     def _fill_fallback():
         for p in products:
             ingredients = [
-                str(x).strip()
+                _display_ingredient(str(x).strip())
                 for x in (p.get("ingredients") or [])
                 if str(x).strip()
             ]
 
             ing_str = "、".join(ingredients[:3])
+            category_label = str(p.get("category") or "保養商品").strip()
 
             if not p.get("copy"):
                 if ing_str:
                     p["copy"] = (
-                        f"商品資料標示含{ing_str}。"
-                        f"本輪需求為{concern_str}，"
-                        "可作為進一步比較的候選。"
+                        f"目前商品資料列出的成分包含{ing_str}；"
+                        "建議再查看完整成分標示與使用方式，"
+                        "確認是否符合你的需求。"
                     )
                 else:
+                    category_label = str(p.get("category") or "保養商品").strip()
+                    concern_label = primary_concern or concern_str
                     p["copy"] = (
-                        f"此商品與{concern_str}搜尋條件相符，"
-                        "但目前成分資料不足，"
-                        "建議搭配商品完整標示一起確認。"
+                        f"此商品符合目前的{category_label}與{concern_label}篩選條件；"
+                        "可從商品頁核對容量、用法與適用部位。"
                     )
 
-            # 每個商品依自己的 evidence 產生不同 fallback reason
-            reason_parts = []
+            # 功效證據永遠在熱門度之前；熱門只說明接受度。
+            reason_parts = list(p.get("efficacy_reasons") or [])
 
-            if p.get("concern_hits", 0) > 0 and concern_str:
-                reason_parts.append(
-                    f"與「{concern_str}」需求有直接匹配"
-                )
+            if not reason_parts and p.get("concern_hits", 0) > 0:
+                if p.get("data_quality") == "verified" or bool(p.get("ingredients")):
+                    reason_parts.append(
+                        f"與本輪{primary_concern}保養需求有直接匹配，且有資料證據支持"
+                        if primary_concern else "與本輪保養需求有直接匹配，且有資料證據支持"
+                    )
+                else:
+                    reason_parts.append(
+                        f"商品名稱或類型符合本輪{primary_concern}篩選條件"
+                        if primary_concern else "商品名稱或類型符合本輪篩選條件"
+                    )
 
-            if ing_str:
-                reason_parts.append(
-                    f"商品資料標示含{'、'.join(ingredients[:2])}"
+            if not reason_parts:
+                name_text = str(p.get("name") or "").strip()
+                texture_term = next(
+                    (term for term in ("水感", "水凝", "凝乳", "清爽", "輕盈") if term in name_text),
+                    "",
                 )
+                if texture_term:
+                    reason_parts.append(
+                        f"商品名稱標示「{texture_term}」質地，可作為比較清爽度的具體依據"
+                    )
+                if category_label and category_label not in {"其他", "臉部保養", "保養商品"}:
+                    reason_parts.append(f"商品名稱與類型明確對應本輪{category_label}需求")
 
             if p.get("is_partner"):
                 reason_parts.append(
@@ -1217,10 +1577,14 @@ def _batch_generate_rank_content(
 
             if not reason_parts:
                 reason_parts.append(
-                    "依商品類別與搜尋相似度排序"
+                    "目前缺少足夠成分功效證據，僅列為次要比較候選"
                 )
 
+            if p.get("trending"):
+                reason_parts.append(f"熱門依據：{p['trending']}")
+
             p["recommendation_reason"] = "；".join(reason_parts)
+            p["rank_reason"] = p["recommendation_reason"]
             p.pop("vs_prev", None)
     if os.getenv("PRODUCT_COPY_USE_LLM", "0").strip().lower() not in {
         "1", "true", "yes", "on",
@@ -1276,6 +1640,10 @@ def _batch_generate_rank_content(
         "不得把該項寫成正面首選；若曾購買或使用過，可在文案中自然承接。\n\n"
         "為下列每個商品依序輸出 JSON 陣列，每筆格式：\n"
         '{"copy": "推薦文案，50-70字，親切自然，只能根據已提供的商品資料撰寫，以句號或驚嘆號完整收尾"}\n'
+        "文案必須使用一般消費者容易理解的說法，不可出現「配方資料已可核對」、"
+        "「本輪需求」或「候選」等內部作業用語。\n"
+        "有提供成分時，只能說商品資料『有列出』哪些成分，不可暗示完整配方已驗證；"
+        "成分資料為『未標示』時，請直接說資料較不齊全，並提醒查看完整標示與使用方式後再做局部測試。\n"
         "禁止輸出商品間比較，也禁止出現「和上一款相比」或「與前一名相比」。\n"
         "重要事實限制：\n"
         "1. 不得自行產生、修改或推測價格、折扣、百分比、容量、排名、評分或銷量。\n"
@@ -1286,21 +1654,16 @@ def _batch_generate_rank_content(
     )
 
     try:
-        resp = _req.post(
-            f"{TAIDE_URL}/chat/completions",
-            json={"model": "taide-12b",
-                  "messages": [{"role": "system", "content": system_prompt},
-                               {"role": "user", "content": product_block}],
-                  "max_tokens": int(
-                      os.getenv("PRODUCT_COPY_MAX_TOKENS", "600")
-                  ),
-                  "temperature": 0.3},
-            timeout=float(
-                os.getenv("PRODUCT_COPY_TIMEOUT_SECONDS", "60")
-            ),
+        text = _terra_client.complete(
+            model=TERRA_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": product_block},
+            ],
+            max_tokens=int(os.getenv("PRODUCT_COPY_MAX_TOKENS", "600")),
+            temperature=0.3,
+            timeout_seconds=float(os.getenv("PRODUCT_COPY_TIMEOUT_SECONDS", "60")),
         )
-        resp.raise_for_status()
-        text = resp.json()["choices"][0]["message"]["content"].strip()
         start = text.find('['); end = text.rfind(']') + 1
         try:
             items = _json.loads(text[start:end])

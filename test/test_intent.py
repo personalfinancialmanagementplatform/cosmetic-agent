@@ -1,4 +1,4 @@
-from tools.knowledge_intent import intent_parser
+from tools.search.knowledge_intent import knowledge_intent_parser as intent_parser
 
 def test_router():
     test_cases = [

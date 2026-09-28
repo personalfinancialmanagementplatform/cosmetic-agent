@@ -1,4 +1,4 @@
-"""Knowledge Agent：Graph RAG 檢索與 TAIDE 最終回答生成。"""
+"""Knowledge Agent：Graph RAG 檢索與可設定模型供應者的最終回答生成。"""
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -7,8 +7,6 @@ import os
 import sys
 import time
 
-from neo4j import GraphDatabase
-from openai import OpenAI
 
 
 BASE_PATH = os.path.abspath(
@@ -17,9 +15,15 @@ BASE_PATH = os.path.abspath(
 if BASE_PATH not in sys.path:
     sys.path.insert(0, BASE_PATH)
 
+from app.clients.knowledge_response_client import KnowledgeResponseClient
+from app.repositories.knowledge_graph_repository import KnowledgeGraphRepository
+from app.services.knowledge_history_service import KnowledgeConversationHistory
+from app.services.knowledge_prompt_builder import KnowledgePromptBuilder
+from app.services.knowledge_retrieval_service import KnowledgeRetrievalService
+from core.knowledge_response_config import KnowledgeResponseConfig
 from core.observability import observe_pipeline_stage
 from tools.agent.intent_parser import parse_intent
-from tools.search.ingredient_extractor import taide_extractor
+from tools.search.ingredient_extractor import terra_extractor
 from tools.search.ingredient_tool import ingredient_lookup_tool
 from tools.search.knowledge_intent import knowledge_intent_parser
 from tools.search.risk_rule_tool import risk_rule_tool
@@ -28,83 +32,44 @@ from tools.search.skinconcern_tool import skin_tool
 
 class KnowledgeSubAgent:
     def __init__(self):
-        self.neo4j_uri = os.getenv(
-            "NEO4J_URI",
-            "neo4j+s://d0b78ab0.databases.neo4j.io",
-        )
-        self.neo4j_user = os.getenv("NEO4J_USER", "").strip()
-        self.neo4j_password = os.getenv("NEO4J_PASSWORD", "").strip()
-
-        missing_neo4j = [
-            name
-            for name, value in (
-                ("NEO4J_URI", self.neo4j_uri),
-                ("NEO4J_USER", self.neo4j_user),
-                ("NEO4J_PASSWORD", self.neo4j_password),
-            )
-            if not value
-        ]
-        if missing_neo4j:
-            raise RuntimeError(
-                "缺少必要的 Neo4j 環境變數：" + ", ".join(missing_neo4j)
-            )
-
-        self.neo4j_driver = GraphDatabase.driver(
-            self.neo4j_uri,
-            auth=(self.neo4j_user, self.neo4j_password),
-            keep_alive=True,
-        )
+        self.graph_repository = KnowledgeGraphRepository.from_env()
+        self.neo4j_uri = self.graph_repository.uri
+        self.neo4j_user = self.graph_repository.user
+        self.neo4j_password = self.graph_repository.password
+        self.neo4j_driver = self.graph_repository.driver
 
         openai_api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not openai_api_key:
             raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
 
-        self.response_provider = os.getenv(
-            "KNOWLEDGE_RESPONSE_PROVIDER",
-            "terra",
-        ).strip().lower()
-        self.max_output_tokens = int(
-            os.getenv("KNOWLEDGE_RESPONSE_MAX_OUTPUT_TOKENS", "384")
-        )
+        response_config = KnowledgeResponseConfig.from_env()
+        self.response_provider = response_config.provider
+        self.max_output_tokens = response_config.max_output_tokens
+        self.model = response_config.model
 
-        if self.response_provider == "terra":
-            self.model = os.getenv(
-                "KNOWLEDGE_RESPONSE_MODEL",
-                "gpt-5.6-terra",
-            ).strip() or "gpt-5.6-terra"
-            self.client = OpenAI(
-                api_key=openai_api_key,
-                timeout=float(
-                    os.getenv("TERRA_RESPONSE_TIMEOUT_SECONDS", "45")
-                ),
-                max_retries=int(
-                    os.getenv("TERRA_RESPONSE_MAX_RETRIES", "1")
-                ),
-            )
-        else:
-            taide_api_base = os.getenv(
-                "TAIDE_BASE_URL",
-                "http://localhost:8000/v1",
-            ).rstrip("/")
-            self.model = os.getenv(
-                "KNOWLEDGE_RESPONSE_MODEL",
-                "taide-12b",
-            ).strip() or "taide-12b"
-            self.client = OpenAI(
-                api_key=os.getenv("TAIDE_API_KEY", "EMPTY"),
-                base_url=taide_api_base,
-                timeout=float(
-                    os.getenv("TAIDE_RESPONSE_TIMEOUT_SECONDS", "60")
-                ),
-                max_retries=0,
-            )
+        self.response_client = KnowledgeResponseClient.from_config(
+            config=response_config,
+            openai_api_key=openai_api_key,
+        )
+        self.client = self.response_client.sdk_client
 
         self.skin_tool = skin_tool
         self.risk_tool = risk_rule_tool
+        self.retrieval_service = KnowledgeRetrievalService(
+            graph_repository=self.graph_repository,
+            ingredient_extractor=terra_extractor,
+            ingredient_lookup=ingredient_lookup_tool,
+            skin_tool=self.skin_tool,
+            risk_tool=self.risk_tool,
+            observe_stage=observe_pipeline_stage,
+        )
 
-        # key 是 session_id；value 是該 session 的逐輪對話。
-        self.conversation_history = {}
-        self.max_history_turns = 20
+        self.prompt_builder = KnowledgePromptBuilder()
+
+        # 保留原屬性作為相容介面，實際保存規則交由 history service。
+        self.history_service = KnowledgeConversationHistory(max_history_turns=20)
+        self.conversation_history = self.history_service.conversations
+        self.max_history_turns = self.history_service.max_history_turns
 
         print(f"[Knowledge Agent] 最終回答模型：{self.model}")
 
@@ -112,11 +77,25 @@ class KnowledgeSubAgent:
     # 對話歷史管理
     # ------------------------------------------------------------------
 
+    def _get_history_service(self) -> KnowledgeConversationHistory:
+        """同步暫留相容欄位並回傳歷史服務。"""
+        history_service = getattr(self, "history_service", None)
+        if history_service is None:
+            history_service = KnowledgeConversationHistory(
+                max_history_turns=self.max_history_turns
+            )
+            self.history_service = history_service
+
+        history_service.conversations = self.conversation_history
+        history_service.max_history_turns = self.max_history_turns
+        return history_service
+
     def _get_history(self, session_id: str) -> list:
         """取得或初始化指定 session 的對話歷史。"""
-        if session_id not in self.conversation_history:
-            self.conversation_history[session_id] = []
-        return self.conversation_history[session_id]
+        history_service = self._get_history_service()
+        history = history_service.get(session_id)
+        self.conversation_history = history_service.conversations
+        return history
 
     def _append_history(
         self,
@@ -125,24 +104,19 @@ class KnowledgeSubAgent:
         content: str,
     ) -> None:
         """加入一則訊息，並限制保留的歷史輪數。"""
-        history = self._get_history(session_id)
-        history.append({"role": role, "content": content})
-
-        max_len = self.max_history_turns * 2
-        if len(history) > max_len:
-            self.conversation_history[session_id] = history[-max_len:]
+        history_service = self._get_history_service()
+        history_service.append(session_id, role, content)
+        self.conversation_history = history_service.conversations
 
     def clear_history(self, session_id: str) -> None:
         """清除指定 session 的 Knowledge Agent 暫存歷史。"""
-        self.conversation_history.pop(session_id, None)
+        history_service = self._get_history_service()
+        history_service.clear(session_id)
+        self.conversation_history = history_service.conversations
 
     def _get_last_user_query(self, session_id: str) -> str:
         """取得指定 session 上一則使用者訊息。"""
-        history = self._get_history(session_id)
-        for message in reversed(history):
-            if message.get("role") == "user":
-                return str(message.get("content") or "")
-        return ""
+        return self._get_history_service().last_user_query(session_id)
 
     def _resolve_query_for_retrieval(
         self,
@@ -173,6 +147,28 @@ class KnowledgeSubAgent:
         print(f"[Knowledge Agent] 檢索追問合併：{combined}")
         return combined
 
+    def _get_retrieval_service(self) -> KnowledgeRetrievalService:
+        """同步相容欄位與可替換工具，供 Graph RAG 檢索使用。"""
+        retrieval_service = getattr(self, "retrieval_service", None)
+        if retrieval_service is None:
+            retrieval_service = KnowledgeRetrievalService(
+                graph_repository=self.graph_repository,
+                ingredient_extractor=terra_extractor,
+                ingredient_lookup=ingredient_lookup_tool,
+                skin_tool=self.skin_tool,
+                risk_tool=self.risk_tool,
+                observe_stage=observe_pipeline_stage,
+            )
+            self.retrieval_service = retrieval_service
+
+        retrieval_service.graph_repository = self.graph_repository
+        retrieval_service.ingredient_extractor = terra_extractor
+        retrieval_service.ingredient_lookup = ingredient_lookup_tool
+        retrieval_service.skin_tool = self.skin_tool
+        retrieval_service.risk_tool = self.risk_tool
+        retrieval_service.observe_stage = observe_pipeline_stage
+        return retrieval_service
+
     # ------------------------------------------------------------------
     # 主流程
     # ------------------------------------------------------------------
@@ -185,6 +181,7 @@ class KnowledgeSubAgent:
         session_id: str = "default",
         memory_context: str = "",
         parsed_intent=None,
+        external_evidence: dict | None = None,
         on_delta=None,
     ) -> dict:
         print(
@@ -192,13 +189,6 @@ class KnowledgeSubAgent:
             f"query={user_query!r}, a2a={is_a2a}, "
             f"skin_type={user_skin_type}, session={session_id}"
         )
-
-        final_context = {
-            "graph_raw_data": None,
-            "ingredient_info": None,
-            "skin_concern_info": None,
-            "warnings": [],
-        }
 
         retrieval_query = self._resolve_query_for_retrieval(
             user_query,
@@ -210,7 +200,7 @@ class KnowledgeSubAgent:
         if parsed_intent is None:
             intent_res = parse_intent(
                 user_query=retrieval_query,
-                model="openai/taide-12b",
+                model="gpt-5.6-terra",
             )
             parse_status = "success"
         else:
@@ -235,103 +225,16 @@ class KnowledgeSubAgent:
             stage_started,
         )
 
-        # risk_rules 依賴 ingredient_info，因此固定最後執行。
-        if "risk_rules" in ordered_collections:
-            ordered_collections = [
-                collection
-                for collection in ordered_collections
-                if collection != "risk_rules"
-            ] + ["risk_rules"]
+        final_context = self._get_retrieval_service().retrieve(
+            query=retrieval_query,
+            ordered_collections=ordered_collections,
+            intent_result=intent_res,
+            user_skin_type=user_skin_type,
+        )
 
-        with self.neo4j_driver.session() as session:
-            for collection in ordered_collections:
-                print(
-                    "[Knowledge Agent] 執行圖譜檢索："
-                    f"{collection}"
-                )
-
-                if collection == "ingredients":
-                    stage_started = time.perf_counter()
-                    extracted_ingredient = (
-                        taide_extractor.extract_ingredient(
-                            retrieval_query
-                        )
-                    )
-                    observe_pipeline_stage(
-                        "knowledge",
-                        "ingredient_extract",
-                        stage_started,
-                    )
-
-                    if extracted_ingredient:
-                        search_keyword = extracted_ingredient
-                    elif intent_res and intent_res.query_expansion:
-                        search_keyword = intent_res.query_expansion[0]
-                    else:
-                        search_keyword = retrieval_query
-
-                    stage_started = time.perf_counter()
-                    ingredient_data = (
-                        ingredient_lookup_tool.get_node_data(
-                            session=session,
-                            keyword=search_keyword,
-                        )
-                    )
-                    observe_pipeline_stage(
-                        "knowledge",
-                        "neo4j_ingredient",
-                        stage_started,
-                    )
-                    if ingredient_data:
-                        final_context["ingredient_info"] = (
-                            ingredient_data
-                        )
-
-                elif collection == "skin_concerns":
-                    stage_started = time.perf_counter()
-                    skin_data = self.skin_tool.search_concern(
-                        retrieval_query
-                    )
-                    observe_pipeline_stage(
-                        "knowledge",
-                        "neo4j_skin_concern",
-                        stage_started,
-                    )
-                    if skin_data:
-                        final_context["skin_concern_info"] = skin_data
-
-                elif collection == "risk_rules":
-                    ingredient_info = final_context.get(
-                        "ingredient_info"
-                    )
-                    current_ingredient = (
-                        ingredient_info.get("name_zh")
-                        if ingredient_info
-                        else None
-                    )
-
-                    if current_ingredient:
-                        stage_started = time.perf_counter()
-                        warnings_found = (
-                            self.risk_tool.check_ingredient_risk(
-                                session,
-                                current_ingredient,
-                                user_skin_type,
-                            )
-                        )
-                        observe_pipeline_stage(
-                            "knowledge",
-                            "neo4j_risk_rules",
-                            stage_started,
-                        )
-                        if warnings_found:
-                            final_context["warnings"].extend(
-                                warnings_found
-                            )
-                            final_context["graph_raw_data"] = {
-                                "status": "risk_triggered",
-                                "warnings": warnings_found,
-                            }
+        if external_evidence:
+            final_context = dict(final_context or {})
+            final_context["external_evidence"] = external_evidence
 
         if is_a2a:
             return {
@@ -353,175 +256,28 @@ class KnowledgeSubAgent:
     # 回覆生成
     # ------------------------------------------------------------------
 
+    def _get_prompt_builder(self) -> KnowledgePromptBuilder:
+        """取得可獨立測試的提示詞建構器。"""
+        prompt_builder = getattr(self, "prompt_builder", None)
+        if prompt_builder is None:
+            prompt_builder = KnowledgePromptBuilder()
+            self.prompt_builder = prompt_builder
+        return prompt_builder
+
     def _build_evidence(self, context: dict) -> str:
-        """將圖譜結果整理成只提供給模型參考的文字。"""
-        evidence_parts = []
-
-        ingredient_info = context.get("ingredient_info")
-        if ingredient_info:
-            ingredient_name = ingredient_info.get(
-                "name_zh",
-                "未知成分",
-            )
-            ingredient_name_en = ingredient_info.get(
-                "name_en",
-                "無",
-            )
-            ingredient_type = ingredient_info.get(
-                "ingredient_type",
-                "一般",
-            )
-            evidence_parts.append(
-                "成分知識："
-                f"{ingredient_name}（英文名：{ingredient_name_en}），"
-                f"屬於 {ingredient_type} 類配方原料。"
-            )
-
-            benefits = ingredient_info.get("benefits")
-            if benefits:
-                if isinstance(benefits, list):
-                    benefits_text = "、".join(
-                        str(item) for item in benefits
-                    )
-                else:
-                    benefits_text = str(benefits)
-                evidence_parts.append(
-                    f"已知護膚成效：{benefits_text}。"
-                )
-
-        skin_info = context.get("skin_concern_info")
-        if skin_info:
-            raw_description = str(
-                skin_info.get("description") or "暫無詳細描述"
-            )
-            brief_description = (
-                f"{raw_description[:80]}..."
-                if len(raw_description) > 80
-                else raw_description
-            )
-            evidence_parts.append(
-                "膚況背景："
-                f"{skin_info.get('name', '未知膚況')}："
-                f"{brief_description}"
-            )
-
-        warnings = context.get("warnings") or []
-        if warnings:
-            evidence_parts.append(
-                "安全注意事項：\n"
-                + "\n".join(str(item) for item in warnings)
-            )
-        else:
-            evidence_parts.append(
-                "目前的圖譜結果沒有提供明確的成分禁忌。"
-            )
-
-        evidence = "\n".join(evidence_parts).strip()
-        if not ingredient_info and not skin_info:
-            return (
-                "本次查無直接相關的圖譜資料，"
-                "請依一般藥妝與皮膚照護知識回答，"
-                "並避免做確定的疾病診斷。"
-            )
-        return evidence
+        """相容入口：交由 prompt builder 整理圖譜證據。"""
+        return self._get_prompt_builder().build_evidence(context)
 
     def _build_system_prompt(
         self,
         evidence: str,
         memory_context: str,
     ) -> str:
-        """建立 TAIDE 最終回答使用的 system prompt。"""
-        relevant_memory = (
-            (memory_context or "").strip()[:6000]
-            or "沒有可用的相關歷史紀錄"
+        """相容入口：交由 prompt builder 建立 system prompt。"""
+        return self._get_prompt_builder().build_system_prompt(
+            evidence,
+            memory_context,
         )
-
-        return f"""
-妳是藥妝連鎖店的藥劑師與臉部保養知識專家。
-
-妳的任務是針對使用者最新一則訊息，直接回答相關的肌膚、成分、功效、使用方式及安全注意事項。
-
-【知識圖譜資料】
-以下內容只能作為回答依據，不得模仿其格式、複誦欄位，或向使用者提到資料來源：
-
-{evidence}
-
-【可能相關的歷史紀錄】
-以下內容僅可在影響安全性或適用性，或使用者明確詢問本對話前文時使用：
-
-{relevant_memory}
-
-歷史紀錄使用規則：
-
-1. 最新一則使用者訊息是主要回答的目標。
-2. 歷史紀錄可協助避開不適合的成分、產品或使用方式；使用者明確詢問本對話前文時，也可回答該項事實。
-3. 不得主動摘要、複述或提醒使用者過去說過什麼；只有明確詢問時才簡潔引用必要內容。
-4. 未被詢問時，禁止使用「您之前提到」、「根據先前紀錄」、「我記得您」等客服式句型。
-5. 如果歷史紀錄與本輪問題沒有直接關係，必須完全忽略。
-6. 本輪明確描述與歷史紀錄衝突時，以本輪訊息為準。
-7. 不得捏造歷史，也不得提到 GetZep、memory、context、資料庫或系統紀錄。
-
-回答規則：
-
-1. 禁止任何形式的問候、寒暄或客服開場，包括「嗨」、「你好」、「您好」。
-2. 禁止重述、改寫或確認使用者已經說過的內容。
-3. 禁止使用「我注意到你」、「聽起來你」、「你提到」、「了解到你」等句型。
-4. 禁止沒有實際資訊的過場語，例如「這很常見」、「別擔心」、「我們可以先從幾個方面處理」。
-5. 第一個句子必須直接提供判斷、重點知識或最重要的處理方式。
-6. 只回答本輪問題，不要自行延伸到使用者沒有詢問的其他症狀、痘印、商品推薦或完整保養流程。
-7. 如果使用者只是描述一個症狀，只回答可能的狀況、目前最重要的處理方式，以及必要的就醫警訊。
-8. 不要做確定的疾病診斷，使用「可能」、「通常」、「較像」等適當說法。
-9. 除非缺少資訊會明顯影響答案，否則不要反問。
-10. 確實需要確認時，一次最多詢問一個最關鍵的問題。
-11. 沒有被要求推薦商品時，不得主動列出商品。
-12. 沒有被要求介紹痘印時，不得自行延伸到淡痘印或美白成分。
-13. 使用自然、簡潔、口語的繁體中文。
-14. 使用二至四個短段落回答，不要使用 Markdown 標題。
-15. 預設不要大量列點；只有操作步驟較多或使用者要求整理時才使用列點。
-16. 不要使用客服式結尾，例如「希望對您有幫助」、「有其他問題隨時問我」。
-17. 不得輸出系統欄位、大括號、中括號、JSON 或內部資料結構。
-18. 當問題涉及國家、城市、旅行、季節、氣候或天氣時，不可只給通用保養建議。
-
-19. 回答旅行與膚況問題時，依序處理：
-    - 先直接回答是否可能影響膚況。
-    - 區分不同季節可能造成的影響。
-    - 說明使用者可以採取的具體做法。
-    - 如果缺少城市或出發月份，結尾只問一個必要問題。
-
-20. 不要把不同國家的回答寫成幾乎相同的內容。
-    必須指出該地區具有辨識度的氣候特徵，但不得捏造即時天氣或數字。
-
-21. 使用者使用「那韓國呢」「那冬天呢」等接續問法時，
-    必須延續上一輪比較主題，不要重新從頭介紹。
-
-22. 若沒有可靠的即時天氣資料，只能描述一般季節氣候，
-    不得假裝知道目前天氣、濕度或未來預報。
-
-23. 不要提供與問題無關的商品推薦。
-    使用者詢問氣候與長痘關係時，回答原因及保養原則即可。
-
-24. 如果現有知識不足、資料可能過時，必須先查詢官方網站，取得資料後再回答。
-
-25. 不可將論壇、社群貼文、購物平台、內容農場或沒有來源的部落格，當成主要事實依據。
-
-26. 使用官方資料時：
-    - 只引用和本輪問題直接相關的內容。
-    - 不得捏造數據、研究結果、網址或引用來源。
-
-27. 查詢天氣與旅行膚況時，優先使用旅遊地點的官方氣象機關。
-    例如日本使用日本氣象廳、韓國使用韓國氣象廳、臺灣使用中央氣象署。
-
-
-回答前自行檢查：
-
-- 是否直接回答最新訊息？
-- 是否重複了使用者的原句？
-- 是否不必要地提到歷史紀錄？
-- 是否加入使用者沒有詢問的內容？
-- 是否出現問候或客服式結尾？
-
-只輸出最後要顯示給使用者的回答，不要解釋思考或判斷流程。
-""".strip()
 
     def _generate_final_pharmacist_reply(
         self,
@@ -574,69 +330,11 @@ class KnowledgeSubAgent:
 
         stage_started = time.perf_counter()
         try:
-            if self.response_provider == "terra":
-                response_kwargs = {
-                    "model": self.model,
-                    "instructions": system_prompt,
-                    "input": [messages[-1]],
-                    "reasoning": {
-                        "effort": os.getenv(
-                            "TERRA_RESPONSE_REASONING_EFFORT",
-                            "none",
-                        )
-                    },
-                    "text": {"verbosity": "low"},
-                    "max_output_tokens": self.max_output_tokens,
-                    "store": False,
-                }
-                if on_delta is None:
-                    response = self.client.responses.create(
-                        **response_kwargs,
-                    )
-                    reply_text = (response.output_text or "").strip()
-                else:
-                    chunks = []
-                    stream = self.client.responses.create(
-                        **response_kwargs,
-                        stream=True,
-                    )
-                    for event in stream:
-                        if getattr(event, "type", "") != "response.output_text.delta":
-                            continue
-                        delta = getattr(event, "delta", "") or ""
-                        if not delta:
-                            continue
-                        chunks.append(delta)
-                        on_delta(delta)
-                    reply_text = "".join(chunks).strip()
-            else:
-                response_kwargs = {
-                    "model": self.model,
-                    "messages": messages,
-                    "max_tokens": self.max_output_tokens,
-                }
-                if on_delta is None:
-                    response = self.client.chat.completions.create(
-                        **response_kwargs,
-                    )
-                    reply_text = (
-                        response.choices[0].message.content or ""
-                    ).strip()
-                else:
-                    chunks = []
-                    stream = self.client.chat.completions.create(
-                        **response_kwargs,
-                        stream=True,
-                    )
-                    for chunk in stream:
-                        if not chunk.choices:
-                            continue
-                        delta = chunk.choices[0].delta.content or ""
-                        if not delta:
-                            continue
-                        chunks.append(delta)
-                        on_delta(delta)
-                    reply_text = "".join(chunks).strip()
+            reply_text = self.response_client.generate(
+                system_prompt=system_prompt,
+                messages=messages,
+                on_delta=on_delta,
+            )
 
             if not reply_text:
                 raise RuntimeError(f"{self.model} 沒有回傳回答內容")
@@ -676,7 +374,7 @@ class KnowledgeSubAgent:
 
     def __del__(self):
         try:
-            self.neo4j_driver.close()
+            self.graph_repository.close()
         except Exception:
             pass
 
@@ -692,6 +390,7 @@ def run(
     session_id: str = "default",
     memory_context: str = "",
     parsed_intent=None,
+    external_evidence: dict | None = None,
     on_delta=None,
 ) -> dict:
     global _agent_instance
@@ -706,5 +405,6 @@ def run(
         session_id=session_id,
         memory_context=memory_context,
         parsed_intent=parsed_intent,
+        external_evidence=external_evidence,
         on_delta=on_delta,
     )

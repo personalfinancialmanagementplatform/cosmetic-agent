@@ -21,6 +21,7 @@ class SkinSession:
     pending_fields: Optional[dict] = None
     pending_stability_draft_indexes: list[int] = field(default_factory=list)
     concern_assessments: dict[str, dict] = field(default_factory=dict)
+    pending_location: Optional[dict] = None
 
     @classmethod
     def from_dict(cls, session: Optional[dict]) -> "SkinSession":
@@ -37,6 +38,7 @@ class SkinSession:
             "pending_fields",
             "pending_stability_draft_indexes",
             "concern_assessments",
+            "pending_location",
         ):
             if k in session and session[k] is not None:
                 setattr(ss, k, session[k])

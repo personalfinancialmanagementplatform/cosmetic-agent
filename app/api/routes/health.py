@@ -9,7 +9,8 @@ def create_health_router(session_count: Callable[[], int]) -> APIRouter:
     router = APIRouter(tags=["health"])
 
     @router.get("/api/v1/health")
-    def health() -> dict[str, int | str]:
-        return {"status": "ok", "sessions": session_count()}
+    def health() -> dict[str, str]:
+        # Public liveness checks intentionally expose no operational metrics.
+        return {"status": "ok"}
 
     return router

@@ -1,13 +1,13 @@
 """
 合規文案生成工具
-TAIDE 藥妝腦 + Neo4j Regulation RAG
+Terra 生成 + Neo4j Regulation RAG
 產出符合衛福部化妝品法規的推薦文案
 """
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
 import os
-import requests
+from app.clients.terra_completion_client import TerraCompletionClient
 from neo4j import GraphDatabase
 from dotenv import load_dotenv
 
@@ -16,7 +16,8 @@ load_dotenv()
 NEO4J_URI = os.getenv("NEO4J_URI", "").strip()
 NEO4J_USER = os.getenv("NEO4J_USER", "").strip()
 NEO4J_PASSWORD = os.getenv("NEO4J_PASSWORD", "").strip()
-TAIDE_URL      = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
+TERRA_MODEL = os.getenv("TERRA_MODEL", "gpt-5.6-terra")
+_terra_client = TerraCompletionClient.from_env()
 
 _driver = None
 
@@ -67,7 +68,7 @@ def generate_copy(
     warnings: list = None,
 ) -> str:
     """
-    用 TAIDE 藥妝腦生成合規推薦文案
+    用 Terra 生成合規推薦文案
 
     參數：
         product_name: 商品名稱
@@ -126,21 +127,16 @@ def generate_copy(
 改善訴求：{concern_str}{warning_note}"""
 
     try:
-        resp = requests.post(
-            f"{TAIDE_URL}/chat/completions",
-            json={
-                "model": "taide-12b",
-                "messages": [
+        return _terra_client.complete(
+            model=TERRA_MODEL,
+            messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user",   "content": user_prompt},
                 ],
-                "max_tokens": 220,
-                "temperature": 0.4,
-            },
-            timeout=180,
+                max_tokens=220,
+                temperature=0.4,
+            timeout_seconds=180,
         )
-        resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
         print(f"[copywriting_tool] TAIDE 生成失敗：{e}")
         # fallback：用 allowed_claims 組簡單文案

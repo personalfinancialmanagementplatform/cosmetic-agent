@@ -78,8 +78,13 @@ class SkinConcernTool:
         # ============================================================
         # 註：這裡的 "skin_concern_vector_index" 必須與妳在 Neo4j 上建立的索引名稱完全一致
         cypher_vector_search = """
-        CALL db.index.vector.queryNodes($index_name, $top_k, $query_vector)
-        YIELD node, score
+        CYPHER 25
+        MATCH (node:SkinConcern)
+        SEARCH node IN (
+            VECTOR INDEX skin_concern_vector_index
+            FOR $query_vector
+            LIMIT $top_k
+        ) SCORE AS score
         RETURN node {.*} AS data, score
         LIMIT 1
         """
@@ -88,7 +93,6 @@ class SkinConcernTool:
             try:
                 res = session.run(
                     cypher_vector_search,
-                    index_name="skin_concern_vector_index", 
                     top_k=10,
                     query_vector=query_vector
                 ).single()

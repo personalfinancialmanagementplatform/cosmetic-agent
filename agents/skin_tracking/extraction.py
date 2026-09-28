@@ -8,8 +8,14 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Literal, Optional, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from agents.skin_tracking.observation_taxonomy import (
+    extract_observation_metadata,
+    tag_label,
+    validate_detail_zones,
+    validate_tag_slugs,
+)
 from schemas.tracking_schema import Issue, Zone
 
 
@@ -36,7 +42,11 @@ EXTRACTION_INSTRUCTIONS = """你是膚況紀錄的語意抽取器。今日日期
 
 映射規則：
 - intent：新增紀錄 create、查詢紀錄 query、修改紀錄 update、刪除紀錄 delete、分析報告 report。只有意圖明確時才填。
-- issue：痘痘/粉刺 acne、乾燥/脫皮 dryness、泛紅/紅腫 redness、出油 oiliness、搔癢 itching、斑點/痘疤/暗沉 dark_spot。刺痛、灼熱、緊繃、粗糙、不明小顆粒或不屬於前述分類的狀況填 other，並把使用者的原始描述保留在 note。
+- issue：痘痘/粉刺 acne、乾燥/脫皮 dryness、泛紅/紅腫 redness、出油 oiliness、搔癢 itching。
+- 斑點、色斑、曬斑、雀斑、暗沉填 pigmentation；痘疤、痘印、痘痕、凹疤填 acne_scar。dark_spot 僅供舊紀錄相容，新紀錄不可填入。
+- 刺痛、灼熱、緊繃、粗糙、不明小顆粒或不屬於前述分類的狀況填 other，並把使用者的原始描述保留在 note。
+- tag_slugs 只能填受控觀察標籤 slug；detail_zones 只能填受控臉部細分區代碼，不確定時保持空陣列。
+- 疾病或病名類 tag 只有使用者明確自述該名稱時才可填；只有泛紅、凸起、腫塊等外觀詞時，不可推論疾病 tag。
 """ + ZONE_EXTRACTION_RULES + """
 - severity：只填明確分數或可直接對應的 1 到 5 程度。
 - onset_date：依今日日期換算昨天、前天等相對日期，格式 YYYY-MM-DD。
@@ -67,11 +77,23 @@ class ExtractedSkinRecord(BaseModel):
     issue: Optional[Issue] = None
     severity: Optional[int] = Field(default=None, ge=1, le=5)
     zone: Optional[Zone] = None
+    tag_slugs: Optional[list[str]] = None
+    detail_zones: Optional[list[str]] = None
     onset_date: Optional[Date] = None
     duration_days: Optional[int] = Field(default=None, ge=0)
     products: Optional[list[str]] = None
     note: Optional[str] = None
     stability_signal: Optional[StabilitySignal] = None
+
+    @field_validator("tag_slugs", mode="before")
+    @classmethod
+    def _validate_tag_slugs(cls, value):
+        return None if value is None else validate_tag_slugs(value)
+
+    @field_validator("detail_zones", mode="before")
+    @classmethod
+    def _validate_detail_zones(cls, value):
+        return None if value is None else validate_detail_zones(value)
 
 
 class SkinExtractionResult(BaseModel):
@@ -80,6 +102,20 @@ class SkinExtractionResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     records: list[ExtractedSkinRecord] = Field(min_length=1)
+
+
+def _promote_tag_only_record(record: ExtractedSkinRecord) -> ExtractedSkinRecord:
+    """Let a validated observation tag satisfy the tracking concern slot.
+
+    The legacy state machine still requires issue before it can ask for a zone
+    and Terra-generated severity scale. Keep the precise observation tags,
+    while using other only as the backwards-compatible issue bucket.
+    """
+    if record.issue is not None or not record.tag_slugs:
+        return record
+
+    note = (record.note or "").strip() or tag_label(record.tag_slugs[0])
+    return record.model_copy(update={"issue": Issue.other, "note": note})
 
 
 CONCERN_ASSESSMENT_INSTRUCTIONS = """你是膚況紀錄中的理解與分級助手。你會收到使用者原話、已抽取的膚況分類與部位。
@@ -100,6 +136,17 @@ CONCERN_ASSESSMENT_INSTRUCTIONS = """你是膚況紀錄中的理解與分級助�
 - 只輸出結構化結果，不輸出思考過程。
 """
 
+
+SEVERITY_INTERPRETATION_INSTRUCTIONS = """你是膚況紀錄中的程度判斷助手。使用者會用自然語言補充目前的狀況，不需要選數字或回答固定量表。請依照描述直接判斷程度，並用文字整理使用者的狀況。
+
+規則：
+- 自然描述足以判斷時，直接輸出內部 severity 值與 needs_clarification=false；這個值只供系統保存與趨勢計算，絕對不要在 understood_description 或 clarifying_question 顯示數字、百分比或「幾分／幾級」。
+- 「長很多、超級痛、非常痛、劇痛、大片、密集、反覆且影響日常」等明確強烈描述，直接判斷為嚴重，不要再追問顆數、分布或碰觸是否不適。
+- understood_description 要以繁體中文說明症狀與程度（輕微、中度或嚴重），不得回寫內部數字，不得做醫療診斷。
+- 只有資訊真的不足才 needs_clarification=true；追問時請使用者用自己的話補充範圍、疼痛、持續時間或日常影響，不得要求選 1～5。
+- 不可重新判斷成別的膚況，也不可重啟膚況收集流程。
+- 只輸出結構化結果，不輸出思考過程。
+"""
 
 class ConcernSeverityLevel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -123,10 +170,44 @@ class SkinConcernAssessment(BaseModel):
         return value
 
 
+class SeverityInterpretation(BaseModel):
+    """Structured decision for a free-text reply; severity is internal only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    severity: Optional[Literal[1, 2, 3, 4, 5]] = None
+    understood_description: Optional[str] = Field(default=None, max_length=120)
+    needs_clarification: bool
+    clarifying_question: Optional[str] = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def _decision_must_be_complete(self):
+        if self.needs_clarification:
+            if self.severity is not None:
+                raise ValueError("clarification result cannot include severity")
+            if not (self.clarifying_question or "").strip():
+                raise ValueError("clarification result requires a question")
+        else:
+            if self.severity is None:
+                raise ValueError("resolved result requires severity")
+            if not (self.understood_description or "").strip():
+                raise ValueError("resolved result requires an understood description")
+        return self
+
+
 class SkinExtractionProvider(Protocol):
     """Provider-neutral contract consumed by the tracking state machine."""
 
     def extract(self, message: str, *, today: Date) -> SkinExtractionResult: ...
+
+    def interpret_severity(
+        self,
+        *,
+        concern_summary: str,
+        zone_label: str,
+        user_description: str,
+        severity_levels: list[dict[str, Any]],
+    ) -> SeverityInterpretation: ...
 
 
 class SkinExtractionError(RuntimeError):
@@ -211,11 +292,53 @@ class OpenAISkinExtractor:
                 f"{self.model} returned no structured output for Skin Tracking."
             )
         try:
-            return SkinExtractionResult.model_validate(parsed)
+            result = SkinExtractionResult.model_validate(parsed)
         except Exception as exc:
             raise SkinExtractionProviderError(
                 f"{self.model} returned invalid structured output for Skin Tracking."
             ) from exc
+
+        try:
+            enriched_records = []
+            for record in result.records:
+                tag_slugs, detail_zones = extract_observation_metadata(
+                    clean_message,
+                    suggested_tag_slugs=record.tag_slugs,
+                    suggested_detail_zones=record.detail_zones,
+                )
+                enriched_records.append(record.model_copy(update={
+                    "tag_slugs": tag_slugs,
+                    "detail_zones": detail_zones,
+                }))
+            result = result.model_copy(update={"records": enriched_records})
+        except ValueError as exc:
+            raise SkinExtractionProviderError(
+                f"{self.model} returned unknown Skin Tracking taxonomy values."
+            ) from exc
+
+        # dark_spot remains readable for historical records, but new, unambiguous
+        # user input is always upgraded to the separated categories.
+        pigmentation_terms = ("斑點", "色斑", "曬斑", "雀斑", "黑斑", "暗沉", "色素沉澱")
+        acne_scar_terms = ("痘疤", "痘印", "痘痕", "凹疤")
+        has_pigmentation = any(term in clean_message for term in pigmentation_terms)
+        has_acne_scar = any(term in clean_message for term in acne_scar_terms)
+        normalized_records = []
+        for record in result.records:
+            record = _promote_tag_only_record(record)
+            if record.issue != Issue.dark_spot:
+                normalized_records.append(record)
+                continue
+            if has_pigmentation:
+                normalized_records.append(
+                    record.model_copy(update={"issue": Issue.pigmentation})
+                )
+            if has_acne_scar:
+                normalized_records.append(
+                    record.model_copy(update={"issue": Issue.acne_scar})
+                )
+            if not has_pigmentation and not has_acne_scar:
+                normalized_records.append(record)
+        return result.model_copy(update={"records": normalized_records})
 
     def assess_concern(
         self,
@@ -253,4 +376,44 @@ class OpenAISkinExtractor:
         except Exception as exc:
             raise SkinExtractionProviderError(
                 f"{self.model} returned an invalid concern assessment."
+            ) from exc
+
+    def interpret_severity(
+        self,
+        *,
+        concern_summary: str,
+        zone_label: str,
+        user_description: str,
+        severity_levels: list[dict[str, Any]],
+    ) -> SeverityInterpretation:
+        """Map a user's own wording onto the already displayed severity scale."""
+        payload = {
+            "concern_summary": concern_summary,
+            "zone": zone_label,
+            "user_description": user_description,
+            "severity_levels": severity_levels,
+        }
+        try:
+            response = self._client.responses.parse(
+                model=self.model,
+                instructions=SEVERITY_INTERPRETATION_INSTRUCTIONS,
+                input=json.dumps(payload, ensure_ascii=False),
+                text_format=SeverityInterpretation,
+                store=False,
+            )
+        except Exception as exc:
+            raise SkinExtractionProviderError(
+                f"Skin severity interpretation request to {self.model} failed."
+            ) from exc
+
+        parsed = getattr(response, "output_parsed", None)
+        if parsed is None:
+            raise SkinExtractionProviderError(
+                f"{self.model} returned no structured severity interpretation."
+            )
+        try:
+            return SeverityInterpretation.model_validate(parsed)
+        except Exception as exc:
+            raise SkinExtractionProviderError(
+                f"{self.model} returned an invalid severity interpretation."
             ) from exc

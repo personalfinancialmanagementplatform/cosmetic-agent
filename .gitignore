@@ -47,3 +47,10 @@ cosmetic-agent-backup.tar.gz
 **/.ipynb_checkpoints/
 *.pem
 *.key
+# BLINK architecture hygiene (managed 2026-09-25)
+*.bak*
+*.old
+*.orig
+*.save
+codex_*.patch
+gpucore.*

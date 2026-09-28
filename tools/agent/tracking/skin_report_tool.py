@@ -9,11 +9,14 @@ from datetime import date as Date
 import json
 from typing import List, Dict, Any, Optional
 
+from agents.skin_tracking.location_semantics import detail_location_labels
+from agents.skin_tracking.observation_taxonomy import catalog_by_slug, tag_label
 from schemas.tracking_schema import (
     ISSUE_LABELS,
     ZONE_LABELS,
     Issue,
     SkinReport,
+    TagStats,
     Zone,
     ZoneStats,
 )
@@ -38,6 +41,7 @@ SYSTEM_PROMPT = """你是 BLINK AI 的專業美妝助理，像一位細心、懂
 6. 使用自然、親切、好懂的台灣用語。避免「紀錄集中於、全期未見、需釐清、無法判斷」等病歷或公文口吻，也不要用過多專有名詞。
 7. 每一點先講結論，再補一個最重要的理由或做法；不要在同一點塞入太多部位與細節。
 8. 不同問題的程度不能互相比較；「出油 2 級」後出現「其他狀況 4 級」不等於出油惡化。也不可只因不同部位出現出油與乾燥，就推定為混合肌、外油內乾或固定膚質。
+9. 「觀察標籤」只能寫成「本次紀錄顯示／使用者自述／觀察到」，不可把 condition 類標籤改寫成已確診或患有某疾病。
 
 【輸出格式】
 只輸出台灣繁體中文，總長 120～200 字。固定輸出以下四個短重點，並以「｜」分隔：
@@ -58,6 +62,19 @@ def _issue_label(value: Any) -> str:
         return ISSUE_LABELS[Issue(value)]
     except (KeyError, TypeError, ValueError):
         return str(value or "未指定")
+
+
+def _severity_label(value: Any) -> str:
+    """Convert an internal severity value to user-facing wording."""
+    try:
+        severity = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if severity <= 2:
+        return "輕微"
+    if severity <= 3:
+        return "中度"
+    return "嚴重"
 
 
 def _fallback_professional_summary(report: SkinReport) -> str:
@@ -99,8 +116,8 @@ def generate_professional_summary(
                     "部位": z_label,
                     "有效紀錄數": z.record_count,
                     "主要問題": i_label,
-                    "平均程度_僅供比較": z.avg_severity,
-                    "最高程度_僅供比較": z.max_severity,
+                "平均程度": _severity_label(z.avg_severity) if z.avg_severity is not None else "未指定",
+                "最高程度": _severity_label(z.max_severity) or "未指定",
                     "趨勢": t_label,
                     "曾記錄產品": products_str,
                 }
@@ -111,10 +128,18 @@ def generate_professional_summary(
             "日期": str(record.get("date") or ""),
             "部位": _zone_label(record.get("zone")),
             "問題": _issue_label(record.get("issue")),
-            "程度": record.get("severity"),
+                "程度": _severity_label(record.get("severity")) or "未指定",
             "產品": list(record.get("products") or []),
             "補充描述": str(record.get("note") or "")[:160],
             "狀態": str(record.get("record_status") or "recorded"),
+            "觀察標籤": [
+                {
+                    "名稱": tag_label(slug),
+                    "語氣": "使用者自述的名稱" if catalog_by_slug()[slug].condition_flag else "外觀或感受觀察",
+                }
+                for slug in record.get("tag_slugs", []) if slug in catalog_by_slug()
+            ],
+            "細分部位": detail_location_labels(record.get("zone"), record.get("detail_zones") or []),
         }
         for record in sorted(records, key=lambda item: str(item.get("date") or ""))
     ]
@@ -202,6 +227,17 @@ def build_report(
     # 計算最需要注意的區域 (依嚴重度較高者判斷)
     scored_zones = [z for z in zones if z.avg_severity is not None]
     worst_zone = max(scored_zones, key=lambda z: z.avg_severity).zone if scored_zones else None
+    tag_counts = Counter(
+        slug for record in records for slug in record.get("tag_slugs", [])
+        if slug in catalog_by_slug()
+    )
+    top_tags = [
+        TagStats(
+            slug=slug, name_zh_tw=tag_label(slug),
+            kind=catalog_by_slug()[slug].kind, count=count,
+        )
+        for slug, count in tag_counts.most_common(5)
+    ]
 
     # 建立 SkinReport 物件
     report = SkinReport(
@@ -211,6 +247,7 @@ def build_report(
         consecutive_days=consecutive_days,
         zones=zones,
         worst_zone=worst_zone,
+        top_tags=top_tags,
     )
 
     # The model receives the timeline plus computed statistics so it can synthesize
@@ -250,6 +287,13 @@ def render_report_text(report: SkinReport) -> str:
     if report.worst_zone:
         lines.append("")
         lines.append(f"⚠️ 最需要注意：{ZONE_LABELS.get(report.worst_zone, str(report.worst_zone))}")
+
+    if report.top_tags:
+        rendered_tags = [
+            f"{tag.name_zh_tw}{'（使用者自述）' if tag.kind == 'condition' else ''}"
+            for tag in report.top_tags
+        ]
+        lines.append(f"🔎 本次紀錄的觀察標籤：{'、'.join(rendered_tags)}")
 
     if report.summary_text:
         lines.append("")

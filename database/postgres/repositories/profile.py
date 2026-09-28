@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from psycopg.types.json import Jsonb
+from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
 
@@ -98,7 +98,7 @@ class PostgresProfileRepository:
                     str(profile.get("name", "")).strip(),
                     str(profile.get("gender", "")),
                     birthday,
-                    Jsonb(profile_data),
+                    postgres_jsonb(profile_data),
                 ),
             )
         return self.get_profile(user_id) or {}
@@ -188,7 +188,7 @@ class PostgresProfileRepository:
                         || EXCLUDED.profile_data,
                     updated_at = now()
                 """,
-                (canonical_user_id, Jsonb(patch)),
+                (canonical_user_id, postgres_jsonb(patch)),
             )
 
         return self.get_profile(user_id) or {}
@@ -223,7 +223,7 @@ class PostgresProfileRepository:
                 """,
                 (
                     canonical_user_id,
-                    Jsonb({"customerType": str(customer_type or "").strip()}),
+                    postgres_jsonb({"customerType": str(customer_type or "").strip()}),
                 ),
             )
         return self.get_profile(user_id) or {}

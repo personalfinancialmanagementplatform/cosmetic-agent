@@ -1,4 +1,4 @@
-from tools.ingredient_tool import ingredient_tool
+from tools.search.ingredient_tool import ingredient_tool
 
 def run_qa_test():
     ingredient = "水楊酸"

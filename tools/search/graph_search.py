@@ -73,6 +73,7 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
         r1 = s.run("""
             MATCH (p:Product)-[:CONTAINS]->(i:Ingredient)
             WHERE elementId(p) IN $ids
+          AND coalesce(p.recommendable, true) = true
             RETURN
                 elementId(p)                        AS product_id,
                 p.name                              AS product_name,
@@ -207,6 +208,7 @@ def graph_search(product_ids: list, user_skin_type: str = None) -> dict:
         # ── 邊6：Regulation → Category ──
         r6 = s.run("""
             MATCH (p:Product) WHERE elementId(p) IN $ids
+          AND coalesce(p.recommendable, true) = true
             WITH collect(DISTINCT p.category) AS cats
             MATCH (reg:Regulation)-[:REGULATES_CATEGORY]->(cat:Category)
             WHERE cat.name IN cats

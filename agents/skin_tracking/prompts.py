@@ -1,25 +1,33 @@
 """User-facing questions and confirmations for Skin Tracking."""
 from __future__ import annotations
 
-from schemas.tracking_schema import ISSUE_LABELS, ZONE_LABELS, Issue
+from schemas.tracking_schema import (
+    ISSUE_LABELS,
+    SELECTABLE_ISSUES,
+    ZONE_LABELS,
+    Issue,
+)
 
 SLOT_QUESTIONS = {
     "issue": "嗨～一起看看今天的肌膚在說什麼吧 ♡ 最近有哪個變化讓你特別在意？你可以直接說完整一點，例如「這兩天下巴冒了幾顆痘，摸起來有點痛」。",
-    "zone": "它主要出現在哪裡呢？可以選不只一個部位，也可以直接照自己的方式描述。",
-    "severity": "如果把現在的明顯程度當成 1～5 分，你會給幾分？1 是不太明顯，5 是非常明顯。",
+    "zone": "它主要出現在哪裡呢？你可以直接描述，例如「左眼下」、「兩頰」或「鼻翼」；也可以用下方按鈕複選。",
+    "severity": "請直接用自己的話描述目前的狀況，例如範圍、數量、疼痛、持續時間，或是否影響日常；我會依你的描述判斷程度。",
     "time": "你大概從什麼時候開始注意到的？不記得確切時間也沒關係。",
 }
 
 SLOT_QUICK_REPLIES = {
     "issue": [
         {
-            "label": "其他狀況…" if issue == Issue.other else label,
-            "value": label,
+            "label": "其他狀況…" if issue == Issue.other else ISSUE_LABELS[issue],
+            "value": ISSUE_LABELS[issue],
         }
-        for issue, label in ISSUE_LABELS.items()
+        for issue in SELECTABLE_ISSUES
     ],
-    "zone": [{"label": label, "value": label} for label in ZONE_LABELS.values()],
-    "severity": [{"label": str(i), "value": str(i)} for i in range(1, 6)],
+    "zone": [
+        {"label": label, "value": zone.value, "action": "record_location"}
+        for zone, label in ZONE_LABELS.items()
+    ],
+    "severity": [],
     "time": [
         {"label": "今天才注意到", "value": "今天開始"},
         {"label": "大約 3 天", "value": "3天前開始"},

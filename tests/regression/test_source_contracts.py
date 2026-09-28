@@ -17,6 +17,9 @@ ORCHESTRATOR_FILE = PROJECT_ROOT / "agents" / "root" / "orchestrator.py"
 OBSERVABILITY_FILE = PROJECT_ROOT / "core" / "observability.py"
 CHAT_GUARD_FILE = PROJECT_ROOT / "app" / "security" / "chat_guard.py"
 MEMORY_SERVICE_FILE = PROJECT_ROOT / "tools" / "getzep" / "conversation_memory_service.py"
+GUEST_SESSION_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "guest_session.py"
+CONVERSATION_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "conversations.py"
+CHAT_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "chat.py"
 
 
 def read_source(path: Path) -> str:
@@ -33,6 +36,9 @@ class PythonSyntaxContracts(unittest.TestCase):
             OBSERVABILITY_FILE,
             CHAT_GUARD_FILE,
             MEMORY_SERVICE_FILE,
+            GUEST_SESSION_ROUTE_FILE,
+            CONVERSATION_ROUTE_FILE,
+            CHAT_ROUTE_FILE,
         ):
             with self.subTest(file=str(path.relative_to(PROJECT_ROOT))):
                 source = read_source(path)
@@ -43,18 +49,23 @@ class ApiContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = read_source(API_FILE)
+        cls.guest_session_source = read_source(GUEST_SESSION_ROUTE_FILE)
+        cls.conversation_route_source = read_source(CONVERSATION_ROUTE_FILE)
+        cls.chat_route_source = read_source(CHAT_ROUTE_FILE)
 
     def test_existing_critical_routes_still_exist(self) -> None:
-        expected_route_contracts = (
+        expected_main_contracts = (
             ("health", ("/api/v1/health", "create_health_router")),
             ("identity", ("/api/auth/identity", "app.include_router(auth_router)")),
-            ("history", ("/api/chat/history",)),
-            ("message", ("/api/chat/message",)),
-            ("clear", ("/api/v1/session/clear",)),
         )
-        for route_name, markers in expected_route_contracts:
+        for route_name, markers in expected_main_contracts:
             with self.subTest(route=route_name):
                 self.assertTrue(any(marker in self.source for marker in markers))
+        self.assertIn("create_conversation_router(", self.source)
+        self.assertIn('@router.get("/api/chat/history")', self.conversation_route_source)
+        self.assertIn('@router.post("/api/chat/message")', self.chat_route_source)
+        self.assertIn('@router.post("/api/v1/session/clear")', self.chat_route_source)
+        self.assertIn("create_chat_router(", self.source)
 
     def test_observability_is_installed(self) -> None:
         self.assertIn(
@@ -64,18 +75,27 @@ class ApiContracts(unittest.TestCase):
         self.assertIn("install_observability(", self.source)
 
     def test_chat_response_keeps_frontend_contract(self) -> None:
-        self.assertIn('result["route"]', self.source)
-        self.assertIn('result["sessionId"]', self.source)
+        self.assertIn('result["route"]', self.chat_route_source)
+        self.assertIn('result["sessionId"]', self.chat_route_source)
 
     def test_chat_security_is_applied_to_every_paid_route(self) -> None:
-        self.assertEqual(self.source.count("await _begin_chat_security(request, req, user_id)"), 3)
+        self.assertEqual(self.chat_route_source.count("await deps.begin_chat_security(request, req, user_id)"), 3)
+        self.assertEqual(
+            self.chat_route_source.count("await deps.guard_conversation_creation(request, user_id)"),
+            3,
+        )
         self.assertIn('request.headers.get("idempotency-key"', self.source)
-        self.assertIn("await _CHAT_GUARD.finish(guard_ticket)", self.source)
+        self.assertIn("await deps.finish_chat_security(guard_ticket)", self.chat_route_source)
+        self.assertIn("finish_chat_security=_CHAT_GUARD.finish", self.source)
+        self.assertIn("CHAT_SECURITY_LOG_HMAC_SECRET", self.source)
+        self.assertIn("hmac.new(", self.source)
 
     def test_guest_identity_comes_from_signed_cookie(self) -> None:
-        self.assertIn('@app.post("/api/auth/guest-session")', self.source)
-        self.assertIn("_guest_signer().verify(", self.source)
-        self.assertIn("The signed,", self.source)
+        self.assertIn("create_guest_session_router(", self.source)
+        self.assertIn('@router.post("/api/auth/guest-session")', self.guest_session_source)
+        self.assertIn("signer.verify(cookie)", self.guest_session_source)
+        self.assertIn("httponly=True", self.guest_session_source)
+        self.assertIn('samesite="lax"', self.guest_session_source)
 
 
 class OrchestratorContracts(unittest.TestCase):
@@ -139,6 +159,17 @@ class OrchestratorContracts(unittest.TestCase):
             self.source,
         )
         self.assertIn("@monitor_agent_turn\n    def process", self.source)
+
+
+class ProductEmbeddingContracts(unittest.TestCase):
+    def test_product_worker_never_loads_embedding_model_in_process(self) -> None:
+        product_agent = PROJECT_ROOT / "agents" / "product" / "product_agent.py"
+        source = read_source(product_agent)
+        self.assertNotIn("from FlagEmbedding import BGEM3FlagModel", source)
+        self.assertNotIn("BGEM3FlagModel(", source)
+        self.assertIn("product embedding service unavailable", source)
+
+
 
 
 if __name__ == "__main__":

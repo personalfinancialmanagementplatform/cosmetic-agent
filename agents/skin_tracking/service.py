@@ -4,8 +4,13 @@ import os
 from collections import Counter
 from datetime import date as Date, timedelta
 
+from agents.skin_tracking.observation_taxonomy import (
+    catalog_by_slug,
+    extract_observation_metadata,
+)
 from agents.skin_tracking.session_store import SkinSessionStore
 from agents.skin_tracking.tracking_agent import SkinTrackingAgent
+from tools.agent.tracking.report_note_display import build_report_display_notes
 from tools.agent.tracking.skin_report_tool import build_report
 
 
@@ -98,9 +103,17 @@ class SkinRecordService:
             }
         if not records:
             return {"eligibility": eligibility, "report": None, "records": []}
+        display_notes = build_report_display_notes(self.llm, records)
+        report_records = []
+        for record in records:
+            report_record = dict(record)
+            display_note = display_notes.get(str(record.get("record_id") or ""))
+            if display_note:
+                report_record["display_note"] = display_note
+            report_records.append(report_record)
         if not eligibility["eligible"]:
             # Records remain visible, but analysis stays locked until five consecutive days.
-            return {"eligibility": eligibility, "report": None, "records": records}
+            return {"eligibility": eligibility, "report": None, "records": report_records}
         report = build_report(
             user_id=user_id,
             records=records,
@@ -112,7 +125,7 @@ class SkinRecordService:
         return {
             "eligibility": eligibility,
             "report": report.model_dump(mode="json"),
-            "records": records,
+            "records": report_records,
         }
 
     def current_recommendations(
@@ -120,10 +133,20 @@ class SkinRecordService:
         user_id: str,
         period_days: int = 14,
         limit: int = 3,
+        date_from: Date | None = None,
+        date_to: Date | None = None,
     ) -> dict:
+        if (date_from is None) != (date_to is None):
+            raise ValueError("date_from and date_to must be provided together")
         today = Date.today()
-        date_from = today - timedelta(days=period_days - 1)
-        records = self.list_records(user_id, str(date_from), str(today))
+        range_from = date_from or today - timedelta(days=period_days - 1)
+        range_to = date_to or today
+        basis_prefix = (
+            f"依 {range_from:%Y/%m/%d}～{range_to:%Y/%m/%d} 的"
+            if date_from is not None
+            else f"依近 {period_days} 天的"
+        )
+        records = self.list_records(user_id, str(range_from), str(range_to))
         issue_options = {
             "acne": {
                 "label": "痘痘／粉刺",
@@ -150,16 +173,53 @@ class SkinRecordService:
                 "query": "臉部 搔癢 不適 舒緩 修護 低刺激",
                 "concerns": ["舒敏", "修護"],
             },
+            "pigmentation": {
+                "label": "斑點",
+                "query": "臉部 斑點 色斑 曬斑 雀斑 暗沉 防曬 淡斑 保濕",
+                "concerns": ["淡斑", "防曬", "保濕"],
+            },
+            "acne_scar": {
+                "label": "痘疤",
+                "query": "臉部 痘疤 痘印 痘痕 修護 防曬 膚色不均",
+                "concerns": ["修護", "防曬", "保濕"],
+            },
             "dark_spot": {
-                "label": "斑點／痘疤",
+                "label": "斑點／痘疤（舊紀錄）",
                 "query": "臉部 痘疤 斑點 防曬 淡斑 保濕",
                 "concerns": ["淡斑", "防曬", "保濕"],
             },
         }
+        catalog = None
+        other_options = {}
         issue_scores = Counter()
         for record in records:
             issue = str(record.get("issue") or "")
-            if issue not in issue_options:
+            if issue == "other":
+                if catalog is None:
+                    catalog = catalog_by_slug()
+                note_slugs, _ = extract_observation_metadata(str(record.get("note") or ""))
+                slugs = dict.fromkeys([*(record.get("tag_slugs") or []), *note_slugs])
+                tags = [catalog.get(str(slug)) for slug in slugs]
+                if any(tag is not None and tag.condition_flag for tag in tags):
+                    continue
+                tag = next((tag for tag in tags if tag is not None), None)
+                if tag is None:
+                    continue
+                issue = f"other:{tag.slug}"
+                region = "臉部"
+                if any("eye" in zone or zone == "periorbital" for zone in tag.face_regions):
+                    region = "眼周"
+                elif any("lip" in zone or zone in {"mouth_corner", "perioral"} for zone in tag.face_regions):
+                    region = "唇部"
+                query = f"{region} {tag.name_zh_tw} 日常保養"
+                if tag.slug == "periorbital_darkening":
+                    query = "眼周 黑眼圈 暗沉 眼部保養 眼霜 保濕"
+                other_options[issue] = {
+                    "label": tag.name_zh_tw,
+                    "query": query,
+                    "concerns": ["日常"],
+                }
+            if issue not in issue_options and issue not in other_options:
                 continue
             try:
                 weight = max(1, int(record.get("severity") or 1))
@@ -169,14 +229,14 @@ class SkinRecordService:
 
         if not issue_scores:
             return {
-                "basis": "目前還沒有足夠明確的膚況類型可安全篩選商品。",
+                "basis": f"{basis_prefix}紀錄目前沒有足夠明確的膚況類型可安全篩選商品。",
                 "products": [],
                 "excluded_ingredients": [],
                 "message": "再補充症狀與部位後，商品候選會更準確。",
             }
 
         primary_issue = issue_scores.most_common(1)[0][0]
-        option = issue_options[primary_issue]
+        option = issue_options.get(primary_issue) or other_options[primary_issue]
         profile = {}
         try:
             if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
@@ -227,14 +287,19 @@ class SkinRecordService:
             from agents.product.product_agent import product_search
             from tools.search.graph_search import graph_search
 
-            candidates = product_search(option["query"], category=None, top_k=18)
+            candidates = product_search(
+                option["query"],
+                category=None,
+                top_k=18,
+                partner_only=True,
+            )
             graph = graph_search(
                 [product["id"] for product in candidates],
                 user_skin_type=skin_type,
             )
         except Exception:
             return {
-                "basis": f"近期紀錄以「{option['label']}」為主要關注。",
+                "basis": f"{basis_prefix}紀錄以「{option['label']}」為主要關注。",
                 "products": [],
                 "excluded_ingredients": excluded,
                 "message": "商品資料暫時無法讀取，稍後重新整理即可再試。",
@@ -276,10 +341,7 @@ class SkinRecordService:
             safe_candidates.append((product, names))
 
         safe_candidates.sort(
-            key=lambda pair: (
-                0 if pair[0].get("is_partner") else 1,
-                -float(pair[0].get("score") or 0),
-            )
+            key=lambda pair: -float(pair[0].get("score") or 0)
         )
 
         products = []
@@ -310,13 +372,17 @@ class SkinRecordService:
 
         return {
             "basis": (
-                f"依近 {period_days} 天的「{option['label']}」紀錄"
+                f"{basis_prefix}「{option['label']}」紀錄"
                 + (f"與{profile.get('skinType')}設定" if profile.get("skinType") else "")
                 + "篩選；商品排序不代表療效高低。"
             ),
             "products": products,
             "excluded_ingredients": excluded,
-            "message": "" if products else "目前沒有通過個人條件篩選的商品候選。",
+            "message": (
+                ""
+                if products
+                else "目前三友商品庫沒有通過個人條件篩選的商品候選。"
+            ),
         }
 
     @staticmethod
@@ -325,4 +391,6 @@ class SkinRecordService:
         normalized = dict(record)
         normalized["record_status"] = normalized.get("record_status") or "recorded"
         normalized["stability_source"] = normalized.get("stability_source")
+        normalized["tag_slugs"] = list(normalized.get("tag_slugs") or [])
+        normalized["detail_zones"] = list(normalized.get("detail_zones") or [])
         return normalized

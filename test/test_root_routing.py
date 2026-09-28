@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from agents.root.orchestrator import RootAgentOrchestrator
+from agents.root.orchestrator import RootAgentOrchestrator, _explicit_skin_consult_intent
 from schemas.intent import (
     IntentParseResult,
     IntentType,
@@ -23,6 +23,16 @@ def _result(
         product_category=product_category,
         raw_query="測試問題",
     )
+
+
+def test_explicit_skin_consult_reuses_known_intent_without_model_parse():
+    parsed = _explicit_skin_consult_intent("臉頰乾燥泛紅怎麼辦？")
+
+    assert parsed.intent_type == IntentType.SYMPTOM_SOLVING
+    assert parsed.raw_query == "臉頰乾燥泛紅怎麼辦？"
+    assert parsed.routing_confidence == 1.0
+    assert parsed.task_completeness == 1.0
+    assert parsed.ambiguity_score == 0.0
 
 
 def test_routing_confidence_is_separate_from_task_completeness():
@@ -132,3 +142,26 @@ def test_natural_skin_type_sentence_is_understood():
     root = _clarification_root()
 
     assert root._normalize_clarification_answer("skin_type", "我是乾性肌，而且最近會脫皮") == "dry"
+
+
+def test_confirm_yes_dispatches_the_pending_product_intent():
+    root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
+    root._log = lambda *args: None
+    pending_intent = _result(
+        IntentType.FIND_PRODUCT,
+        product_category=ProductCategory.CREAM,
+    )
+    root.state = SimpleNamespace(
+        is_waiting_confirm=True,
+        intent=pending_intent,
+    )
+    root._do_dispatch = lambda intent: {
+        "stage": "dispatch",
+        "intent": intent,
+    }
+
+    result = root._handle_confirm_reply("confirm_yes")
+
+    assert root.state.is_waiting_confirm is False
+    assert result["stage"] == "dispatch"
+    assert result["intent"] is pending_intent

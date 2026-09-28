@@ -1,13 +1,12 @@
 # agents/knowledge/knowledge_agent.py
 import sys
 import os
-import requests
+from app.clients.terra_completion_client import TerraCompletionClient
 
 base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 
-from database.cosmetic_db_router import db_router as db
 from tools.search.graph_search import graph_search, format_graph_result
 from tools.search.ingredient_tool import ingredient_tool
 from tools.search.skinconcern_tool import skin_tool
@@ -19,7 +18,8 @@ class KnowledgeSubAgent:
     def __init__(self):
         self.ingredient_tool = ingredient_tool
         self.skin_tool = skin_tool
-        self.api_url = "http://localhost:8000/v1/chat/completions"
+        self.model = os.getenv("TERRA_MODEL", "gpt-5.6-terra")
+        self.client = TerraCompletionClient.from_env()
 
     def handle_request(self, user_query: str, is_a2a: bool = False, user_skin_type: str = "normal") -> dict:
         print(f"\n🤖 [Knowledge Agent] 收到請求: '{user_query}' | A2A模式={is_a2a} | 膚質={user_skin_type}")
@@ -31,7 +31,7 @@ class KnowledgeSubAgent:
             "warnings": []
         }
 
-        intent_res = parse_intent(user_query=user_query, model="openai/taide-12b")
+        intent_res = parse_intent(user_query=user_query, model=self.model)
         ordered_collections = knowledge_intent_parser.get_ordered_collections(user_query)
 
         for col in ordered_collections:
@@ -94,18 +94,18 @@ class KnowledgeSubAgent:
 1.以列點形式來呈現
 """
 
-        payload = {
-            "model": "taide-12b",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": query}
-            ],
-            "temperature": 0.4
-        }
 
         try:
-            res = requests.post(self.api_url, json=payload, timeout=20)
-            reply_text = res.json()["choices"][0]["message"]["content"].strip()
+            reply_text = self.client.complete(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": query},
+                ],
+                max_tokens=600,
+                temperature=0.4,
+                timeout_seconds=20,
+            )
             return {
                 "status": "success",
                 "reply": reply_text,

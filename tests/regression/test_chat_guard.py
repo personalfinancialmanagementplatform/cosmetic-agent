@@ -61,6 +61,47 @@ class MemoryChatGuardTests(unittest.IsolatedAsyncioTestCase):
         values.update(overrides)
         return await self.guard.begin(**values)
 
+    async def test_conversation_creation_limits_account_and_ip(self):
+        account_guard = ChatGuard(
+            require_redis=False,
+            key_prefix=f"test:{uuid4().hex}",
+            conversation_create_account_limits=((2, 60),),
+            conversation_create_ip_limits=((10, 60),),
+            clock=self.clock,
+        )
+        await account_guard.check_conversation_create(
+            user_id="account-a", ip="203.0.113.10"
+        )
+        await account_guard.check_conversation_create(
+            user_id="account-a", ip="203.0.113.10"
+        )
+        with self.assertRaises(ChatRateLimitExceeded) as account_block:
+            await account_guard.check_conversation_create(
+                user_id="account-a", ip="203.0.113.10"
+            )
+        self.assertEqual(
+            account_block.exception.scope, "conversation_create_account"
+        )
+
+        ip_guard = ChatGuard(
+            require_redis=False,
+            key_prefix=f"test:{uuid4().hex}",
+            conversation_create_account_limits=((10, 60),),
+            conversation_create_ip_limits=((2, 60),),
+            clock=self.clock,
+        )
+        await ip_guard.check_conversation_create(
+            user_id="account-a", ip="203.0.113.20"
+        )
+        await ip_guard.check_conversation_create(
+            user_id="account-b", ip="203.0.113.20"
+        )
+        with self.assertRaises(ChatRateLimitExceeded) as ip_block:
+            await ip_guard.check_conversation_create(
+                user_id="account-c", ip="203.0.113.20"
+            )
+        self.assertEqual(ip_block.exception.scope, "conversation_create_ip")
+
     async def test_account_limit_and_window_reset(self):
         first = await self.begin("request-number-0001")
         await self.guard.finish(first)

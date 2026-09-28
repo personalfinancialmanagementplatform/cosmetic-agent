@@ -1,15 +1,11 @@
-import requests
-import json
+"""Terra-backed ingredient entity extraction."""
 
-class TAIDEIngredientExtractor:
-    def __init__(self):
-        self.api_url = "http://localhost:8003/v1/chat/completions"
+from __future__ import annotations
 
-    def extract_ingredient(self, text: str) -> str:
-        """
-        利用 TAIDE-12B 進行 Few-Shot 實體提取 (Entity Extraction)
-        """
-        system_prompt = """你是一個專業的化妝品與化學成分標籤提取器。
+from app.clients.terra_completion_client import TerraCompletionClient
+
+
+_SYSTEM_PROMPT = """你是一個專業的化妝品與化學成分標籤提取器。
 請仔細閱讀使用者給你的句子，找出「其中客人想詢問或查詢的護膚成分名稱」（例如：積雪草、水楊酸、維他命C等）。
 
 🚨 執行規則：
@@ -25,28 +21,51 @@ class TAIDEIngredientExtractor:
 輸出：水楊酸
 =========================================
 """
-        
-        payload = {
-            "model": "taide-12b",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"請從以下句子中提取出最核心的保養成分名稱：\n「{text}」"}
-            ],
-            "temperature": 0.0, # 設為 0 最具備穩定度，強制模型照抄範例格式
-            "max_tokens": 20
-        }
+
+
+class TerraIngredientExtractor:
+    """Use Terra for few-shot ingredient entity extraction."""
+
+    MODEL = "gpt-5.6-terra"
+    TIMEOUT_SECONDS = 10.0
+    MAX_TOKENS = 20
+
+    def __init__(self, client: TerraCompletionClient | None = None) -> None:
+        self.client = client or TerraCompletionClient.from_env()
+        # Keep the legacy public attribute for callers that inspect it.
+        self.api_url = "https://api.openai.com/v1/responses"
+
+    def extract_ingredient(self, text: str) -> str | None:
+        """Extract only the ingredient name, preserving the legacy output rules."""
+        messages = [
+            {"role": "system", "content": _SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": f"請從以下句子中提取出最核心的保養成分名稱：\n「{text}」",
+            },
+        ]
 
         try:
-            res = requests.post(self.api_url, json=payload, timeout=10)
-            if res.status_code == 200:
-                result = res.json()["choices"][0]["message"]["content"].strip()
-                # 去除可能殘留的標點符號與前後換行
-                cleaned = result.replace("「", "").replace("」", "").replace("'", "").replace('"', "")
-                return None if cleaned.upper() == "NONE" else cleaned
-        except Exception as e:
-            print(f"[WARNING] TAIDE 成分提取器呼叫失敗: {e}")
-        
-        return None
+            result = self.client.complete(
+                messages=messages,
+                model=self.MODEL,
+                temperature=0.0,
+                max_tokens=self.MAX_TOKENS,
+                timeout_seconds=self.TIMEOUT_SECONDS,
+            )
+            cleaned = (
+                result.replace("「", "")
+                .replace("」", "")
+                .replace("'", "")
+                .replace('"', "")
+            )
+            return None if cleaned.upper() == "NONE" else cleaned
+        except Exception as exc:
+            print(f"[WARNING] Terra 成分提取器呼叫失敗: {exc}")
+            return None
+
 
 # 實例化供外部 import 呼叫
-taide_extractor = TAIDEIngredientExtractor()
+terra_extractor = TerraIngredientExtractor()
+TAIDEIngredientExtractor = TerraIngredientExtractor
+taide_extractor = terra_extractor

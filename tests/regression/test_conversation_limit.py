@@ -46,8 +46,14 @@ def test_token_limit_blocks_independently() -> None:
 
 def test_chat_api_wires_server_authoritative_limit() -> None:
     source = Path("api/api_server.py").read_text(encoding="utf-8")
+    route_source = Path("app/api/routes/conversations.py").read_text(encoding="utf-8")
+    chat_route_source = Path("app/api/routes/chat.py").read_text(encoding="utf-8")
+    service_source = Path("app/services/conversation_service.py").read_text(encoding="utf-8")
     assert "def _enforce_conversation_limit(" in source
     assert "def _completed_conversation_limit(" in source
     assert '"code": "conversation_limit_reached"' in source
-    assert '"conversation_limit": conversation_limit_status(' in source
-    assert source.count("await _enforce_conversation_limit(") == 3
+    assert "conversation_limit_status=conversation_limit_status" in source
+    assert "self._conversation_limit_status(" in service_source
+    assert '"conversation_limit": limit' in route_source
+    assert source.count("enforce_conversation_limit=_enforce_conversation_limit") == 1
+    assert chat_route_source.count("await deps.enforce_conversation_limit(") == 3

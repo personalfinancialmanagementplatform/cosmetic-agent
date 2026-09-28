@@ -333,6 +333,14 @@ class ConversationTitleService:
 
         if not self.is_real_user_message(message):
             return ""
+        if os.getenv("CONVERSATION_TITLE_USE_LLM", "0").strip().lower() not in {
+            "1", "true", "yes", "on",
+        }:
+            self._log(
+                "FAST_PATH",
+                "使用本機規則產生標題，避免阻塞主要回答流程",
+            )
+            return self._fallback_title(message)
 
         if self.client is None:
             self._log(

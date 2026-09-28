@@ -147,6 +147,8 @@ class ChatGuard:
         account_limits: Optional[Sequence[Limit]] = None,
         guest_limits: Optional[Sequence[Limit]] = None,
         ip_limits: Optional[Sequence[Limit]] = None,
+        conversation_create_account_limits: Optional[Sequence[Limit]] = None,
+        conversation_create_ip_limits: Optional[Sequence[Limit]] = None,
         account_daily_tokens: Optional[int] = None,
         guest_daily_tokens: Optional[int] = None,
         global_daily_requests: Optional[int] = None,
@@ -183,6 +185,22 @@ class ChatGuard:
             (_env_int("CHAT_IP_PER_HOUR", 300, 1), 3600),
             (_env_int("CHAT_IP_PER_DAY", 1000, 1), 86400),
         ))
+        self.conversation_create_account_limits = tuple(
+            conversation_create_account_limits
+            or (
+                (_env_int("CHAT_CONVERSATION_CREATE_ACCOUNT_PER_MINUTE", 5, 1), 60),
+                (_env_int("CHAT_CONVERSATION_CREATE_ACCOUNT_PER_HOUR", 20, 1), 3600),
+                (_env_int("CHAT_CONVERSATION_CREATE_ACCOUNT_PER_DAY", 50, 1), 86400),
+            )
+        )
+        self.conversation_create_ip_limits = tuple(
+            conversation_create_ip_limits
+            or (
+                (_env_int("CHAT_CONVERSATION_CREATE_IP_PER_MINUTE", 20, 1), 60),
+                (_env_int("CHAT_CONVERSATION_CREATE_IP_PER_HOUR", 60, 1), 3600),
+                (_env_int("CHAT_CONVERSATION_CREATE_IP_PER_DAY", 200, 1), 86400),
+            )
+        )
         self.account_daily_tokens = account_daily_tokens if account_daily_tokens is not None else _env_int("CHAT_ACCOUNT_DAILY_TOKENS", 300_000, 1)
         self.guest_daily_tokens = guest_daily_tokens if guest_daily_tokens is not None else _env_int("CHAT_GUEST_DAILY_TOKENS", 60_000, 1)
         self.global_daily_requests = global_daily_requests if global_daily_requests is not None else _env_int("CHAT_GLOBAL_DAILY_REQUESTS", 5_000, 1)
@@ -357,6 +375,71 @@ class ChatGuard:
         ticket = ChatGuardTicket(lock_key=lock_key, lock_nonce=nonce, backend=backend)
         ticket.renew_task = asyncio.create_task(self._renew(ticket))
         return ticket
+
+    async def check_conversation_create(self, *, user_id: str, ip: str) -> None:
+        """Atomically reserve one new-conversation action for an account and IP."""
+        backend, client = await self._backend()
+        user_hash = self._hash(user_id)
+        ip_hash = self._hash(ip)
+        counters: list[_Counter] = []
+        for limit, seconds in self.conversation_create_account_limits:
+            counters.append(
+                self._window_counter(
+                    "conversation_create_account", user_hash, seconds, 1, limit
+                )
+            )
+        for limit, seconds in self.conversation_create_ip_limits:
+            counters.append(
+                self._window_counter(
+                    "conversation_create_ip", ip_hash, seconds, 1, limit
+                )
+            )
+
+        if backend == "redis":
+            assert client is not None
+            argv: list[int] = []
+            for item in counters:
+                argv.extend((item.amount, item.limit, item.ttl))
+            try:
+                result = await client.eval(
+                    _COUNTER_SCRIPT,
+                    len(counters),
+                    *(item.key for item in counters),
+                    *argv,
+                )
+                if int(result[0]) != 1:
+                    failed_index = max(0, int(result[1]) - 1)
+                    raise ChatRateLimitExceeded(
+                        counters[failed_index].scope, int(result[2])
+                    )
+            except ChatGuardError:
+                raise
+            except Exception as error:
+                raise ChatGuardUnavailable(
+                    "conversation creation guard could not safely reserve this request"
+                ) from error
+            return
+
+        async with self._memory_lock:
+            self._prune_memory_locked()
+            now = self.clock()
+            for item in counters:
+                current, expires = self._memory_counters.get(
+                    item.key, (0, now + item.ttl)
+                )
+                if expires <= now:
+                    current, expires = 0, now + item.ttl
+                if current + item.amount > item.limit:
+                    raise ChatRateLimitExceeded(
+                        item.scope, max(1, math.ceil(expires - now))
+                    )
+            for item in counters:
+                current, expires = self._memory_counters.get(
+                    item.key, (0, now + item.ttl)
+                )
+                if expires <= now:
+                    current, expires = 0, now + item.ttl
+                self._memory_counters[item.key] = (current + item.amount, expires)
 
     async def finish(self, ticket: Optional[ChatGuardTicket]) -> None:
         if ticket is None:

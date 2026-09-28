@@ -1,0 +1,1288 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-09-27T00:00:00+08:00",
+  "status": "staging_only",
+  "purpose": "跨市場臉部保養候選清單；新增商品均需管理員審核後才可匯入正式推薦庫",
+  "products": [
+    {
+      "canonical_key": "senka-perfect-whip-amino-acid-gentle",
+      "brand": "SENKA",
+      "name_zh": "超微米胺基酸溫和潔顏乳",
+      "category": "洗面乳",
+      "cohort": "annual",
+      "concerns": [
+        "清潔",
+        "溫和"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年洗面乳新秀賞，5.4"
+        }
+      ]
+    },
+    {
+      "canonical_key": "drcink-honey-yeast-firming-cleanser",
+      "brand": "DR.CINK",
+      "name_zh": "花蜜酵母賦活緊緻潔顏蜜",
+      "category": "洗面乳",
+      "cohort": "annual",
+      "concerns": [
+        "清潔",
+        "緊緻"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年其它洗顏新秀賞，5.6"
+        }
+      ]
+    },
+    {
+      "canonical_key": "shu-uemura-black-rice-cleansing-oil",
+      "brand": "shu uemura",
+      "name_zh": "黑米精萃潔顏油",
+      "category": "卸妝油",
+      "cohort": "annual",
+      "concerns": [
+        "卸妝",
+        "清潔"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年卸妝新秀賞，5.7"
+        }
+      ]
+    },
+    {
+      "canonical_key": "swissvita-extreme-vitamin-c-plus-light-lotion",
+      "brand": "Swissvita",
+      "name_zh": "超級維他命 C 水凝乳",
+      "name_en": "Extreme Vitamin C Plus Light Lotion",
+      "category": "乳液",
+      "cohort": "annual",
+      "concerns": [
+        "明亮",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年乳液新秀賞，4.8"
+        }
+      ]
+    },
+    {
+      "canonical_key": "loreal-age-perfect-honey-rich-cream",
+      "brand": "L’OREAL PARIS",
+      "name_zh": "金致臻顏花蜜奢養滋潤面霜",
+      "category": "乳霜",
+      "cohort": "annual",
+      "concerns": [
+        "滋潤",
+        "抗老"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年乳霜新秀賞，5.7"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kiehls-triple-acid-renewal-serum",
+      "brand": "KIEHL’S",
+      "name_zh": "激光三酸煥膚精華液",
+      "category": "酸類調理",
+      "cohort": "annual",
+      "concerns": [
+        "角質調理",
+        "膚理",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年前導新秀賞，5.6"
+        }
+      ]
+    },
+    {
+      "canonical_key": "drwu-hyaluronic-acid-hydrating-serum",
+      "brand": "DR.WU",
+      "name_zh": "玻尿酸保濕精華液",
+      "category": "精華液",
+      "cohort": "annual",
+      "concerns": [
+        "保濕",
+        "玻尿酸",
+        "屏障"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年精華液新秀賞，5.7"
+        }
+      ]
+    },
+    {
+      "canonical_key": "lancome-clarifique-dual-essence",
+      "brand": "LANCÔME",
+      "name_zh": "超極光活粹晶露",
+      "category": "精華露",
+      "cohort": "annual",
+      "concerns": [
+        "明亮",
+        "膚理"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年綜合大賞，6.1"
+        }
+      ]
+    },
+    {
+      "canonical_key": "morita-retinol-anti-wrinkle-mask",
+      "brand": "森田藥粧",
+      "name_zh": "超 A 醇逆齡抗皺修復面膜",
+      "category": "面膜",
+      "cohort": "annual",
+      "concerns": [
+        "A醇",
+        "抗老",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年面膜新秀賞，5.4"
+        }
+      ]
+    },
+    {
+      "canonical_key": "drwu-hyaluronic-acid-hydrating-gel",
+      "brand": "DR.WU",
+      "name_zh": "玻尿酸保濕水凝露",
+      "category": "保濕凝露",
+      "cohort": "annual",
+      "concerns": [
+        "保濕",
+        "玻尿酸"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年凝露新秀賞，5.5"
+        }
+      ]
+    },
+    {
+      "canonical_key": "dior-capture-totale-wrinkle-corrector",
+      "brand": "Dior",
+      "name_zh": "逆時能量超擊抗皺筆",
+      "category": "局部調理",
+      "cohort": "annual",
+      "concerns": [
+        "抗老",
+        "細紋"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年重點保養新秀賞，5.3"
+        }
+      ]
+    },
+    {
+      "canonical_key": "anessa-perfect-uv-sunscreen-skincare-milk-na",
+      "brand": "ANESSA",
+      "name_zh": "金鑽高效防曬露 NA 5X 版",
+      "category": "臉部防曬",
+      "cohort": "annual",
+      "concerns": [
+        "防曬",
+        "戶外",
+        "抗汗水"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2024_h1_newstar",
+          "rank": 1,
+          "context": "2024 上半年防曬新秀賞，5.9"
+        }
+      ]
+    },
+    {
+      "canonical_key": "origins-mega-mushroom-relief-resilience-lotion",
+      "brand": "ORIGINS",
+      "name_zh": "DR.WEIL 青春無敵靈芝光潤機能水",
+      "category": "化妝水",
+      "cohort": "classic",
+      "concerns": [
+        "舒緩",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 4,
+          "context": "化妝水／舒緩"
+        }
+      ]
+    },
+    {
+      "canonical_key": "shiseido-eudermine-activating-essence",
+      "brand": "SHISEIDO",
+      "name_zh": "紅色活酵超導奇蹟露",
+      "category": "化妝水",
+      "cohort": "classic",
+      "concerns": [
+        "保濕",
+        "光澤"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 1,
+          "context": "化妝水／保濕"
+        }
+      ]
+    },
+    {
+      "canonical_key": "estee-lauder-revitalizing-supreme-collagen-cream",
+      "brand": "Estée Lauder",
+      "name_zh": "年輕無敵膠原霜",
+      "category": "乳霜",
+      "cohort": "classic",
+      "concerns": [
+        "抗老",
+        "彈力",
+        "滋潤"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 1,
+          "context": "乳霜／修護、滋潤"
+        }
+      ]
+    },
+    {
+      "canonical_key": "lancome-absolue-soft-cream",
+      "brand": "LANCÔME",
+      "name_zh": "絕對完美黃金玫瑰修護乳霜",
+      "category": "乳霜",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "滋潤",
+        "抗老"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 2,
+          "context": "乳霜／修護、滋潤"
+        }
+      ]
+    },
+    {
+      "canonical_key": "shiseido-bio-performance-advanced-super-revitalizing-cream",
+      "brand": "SHISEIDO",
+      "name_zh": "百優精純乳霜",
+      "category": "乳霜",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "保濕",
+        "抗老"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 5,
+          "context": "乳霜／修護"
+        }
+      ]
+    },
+    {
+      "canonical_key": "takami-cushion-foam-cleanser",
+      "brand": "TAKAMI",
+      "name_zh": "角質道氣墊泡沫潔顏乳",
+      "category": "洗面乳",
+      "cohort": "classic",
+      "concerns": [
+        "溫和",
+        "清潔"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 1,
+          "context": "洗面乳／溫和、易沖淨"
+        }
+      ]
+    },
+    {
+      "canonical_key": "orbis-u-dot-foaming-wash",
+      "brand": "ORBIS",
+      "name_zh": "芯生悠淨透潔面乳",
+      "category": "洗面乳",
+      "cohort": "classic",
+      "concerns": [
+        "溫和",
+        "清潔"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 2,
+          "context": "洗面乳／溫和、易沖淨"
+        }
+      ]
+    },
+    {
+      "canonical_key": "decorte-sun-shelter-tone-up-cc",
+      "brand": "DECORTÉ",
+      "name_zh": "多重防禦素顏霜 N",
+      "category": "臉部防曬",
+      "cohort": "classic",
+      "concerns": [
+        "防曬",
+        "潤色"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 3,
+          "context": "臉部防曬／潤色"
+        }
+      ]
+    },
+    {
+      "canonical_key": "biore-uv-color-control-milk",
+      "brand": "Bioré",
+      "name_zh": "高防曬無瑕潤色隔離乳",
+      "category": "臉部防曬",
+      "cohort": "classic",
+      "concerns": [
+        "防曬",
+        "潤色"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 4,
+          "context": "臉部防曬／潤色"
+        }
+      ]
+    },
+    {
+      "canonical_key": "reborn-brightening-mask",
+      "brand": "Reborn",
+      "name_zh": "不讓你黑－淨透美白面膜",
+      "category": "面膜",
+      "cohort": "classic",
+      "concerns": [
+        "明亮",
+        "溫和"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 1,
+          "context": "保養面膜／溫和、明亮"
+        }
+      ]
+    },
+    {
+      "canonical_key": "ttm-gold-foil-moisturizing-black-mask",
+      "brand": "Timeless Truth Mask",
+      "name_zh": "保濕金箔黑面膜",
+      "category": "面膜",
+      "cohort": "classic",
+      "concerns": [
+        "保濕",
+        "明亮",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 2,
+          "context": "保養面膜／溫和、明亮"
+        }
+      ]
+    },
+    {
+      "canonical_key": "my-beauty-diary-blue-hydrating-mask",
+      "brand": "My Beauty Diary",
+      "name_zh": "蜜若藍超能補水面膜",
+      "category": "面膜",
+      "cohort": "classic",
+      "concerns": [
+        "保濕",
+        "溫和"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 3,
+          "context": "保養面膜／溫和、明亮"
+        }
+      ]
+    },
+    {
+      "canonical_key": "medipeel-rose-hyaluronic-collagen-mask",
+      "brand": "MEDIPEEL",
+      "name_zh": "玫瑰玻尿酸膠原蛋白面膜",
+      "category": "面膜",
+      "cohort": "classic",
+      "concerns": [
+        "保濕",
+        "彈力"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_effect",
+          "rank": 5,
+          "context": "保養面膜／溫和"
+        }
+      ]
+    },
+    {
+      "canonical_key": "decorte-liposome-advanced-repair-serum",
+      "brand": "DECORTÉ",
+      "name_zh": "超微導全能修護精粹",
+      "category": "前導精華",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_generation",
+          "rank": 1,
+          "context": "30、40 世代前導精華"
+        }
+      ]
+    },
+    {
+      "canonical_key": "sulwhasoo-first-care-activating-serum",
+      "brand": "Sulwhasoo",
+      "name_zh": "潤燥養膚精華",
+      "category": "前導精華",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_generation",
+          "rank": 2,
+          "context": "30 世代前導精華"
+        }
+      ]
+    },
+    {
+      "canonical_key": "shiseido-ultimune-power-infusing-concentrate",
+      "brand": "SHISEIDO",
+      "name_zh": "紅妍超導循環肌活露",
+      "category": "精華液",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "抗老"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_generation",
+          "rank": 2,
+          "context": "20 世代精華液"
+        }
+      ]
+    },
+    {
+      "canonical_key": "lancome-advanced-genifique-serum",
+      "brand": "LANCÔME",
+      "name_zh": "超未來肌因賦活露",
+      "category": "精華液",
+      "cohort": "classic",
+      "concerns": [
+        "修護",
+        "保濕",
+        "膚理"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_generation",
+          "rank": 3,
+          "context": "20 世代精華液"
+        }
+      ]
+    },
+    {
+      "canonical_key": "clarins-double-serum-light-texture",
+      "brand": "CLARINS",
+      "name_zh": "黃金雙激萃－清爽版",
+      "category": "精華液",
+      "cohort": "classic",
+      "concerns": [
+        "抗老",
+        "彈力",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "atcosme_tw_2025_generation",
+          "rank": 4,
+          "context": "20 世代精華液"
+        }
+      ]
+    },
+    {
+      "canonical_key": "cellina-mineral-gentle-sunscreen",
+      "brand": "Cellina",
+      "name_zh": "純物理溫和防曬乳",
+      "category": "臉部防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "敏弱",
+        "溫和"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2025_05",
+          "rank": 1,
+          "context": "2025 年 5 月臉部保養新品瀏覽占比 12.4%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "hada-labo-shirojyun-sleeping-mask",
+      "brand": "Hada-Labo",
+      "name_zh": "白潤晚安凍膜",
+      "category": "晚安面膜",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "明亮"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2025_05",
+          "rank": 2,
+          "context": "2025 年 5 月新品瀏覽占比 8.0%、升火率 3.4%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "my-beauty-diary-anti-aging-hydrating-mask",
+      "brand": "My Beauty Diary",
+      "name_zh": "活能抗老保濕面膜",
+      "category": "面膜",
+      "cohort": "recent",
+      "concerns": [
+        "抗老",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2025_05",
+          "rank": null,
+          "context": "2025 年 5 月新品升火率 4.5%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "neogence-2pct-six-acid-oil-control-cleanser",
+      "brand": "Neogence",
+      "name_zh": "2% 6酸抗菌控油潔顏露",
+      "category": "洗面乳",
+      "cohort": "new_release",
+      "concerns": [
+        "控油",
+        "痘肌",
+        "角質調理"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "2026 年 5 月新品瀏覽占比 7.3%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "neogence-20pct-six-acid-serum",
+      "brand": "Neogence",
+      "name_zh": "20% 6酸高光零油精華",
+      "category": "酸類調理",
+      "cohort": "new_release",
+      "concerns": [
+        "控油",
+        "角質調理",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "2026 年 5 月新品瀏覽占比 6.3%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "mirae-nad-collagen-anti-aging-serum",
+      "brand": "MIRAE",
+      "name_zh": "NAD+ 膠原逆齡精華",
+      "category": "精華液",
+      "cohort": "new_release",
+      "concerns": [
+        "抗老",
+        "彈力"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "@cosme 指數 5.6、瀏覽占比 5.6%、升火率 3.3%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "drmay-exosome-c-microneedle-brightening-serum",
+      "brand": "Dr.May",
+      "name_zh": "外泌 C 微晶美白精華",
+      "category": "精華液",
+      "cohort": "new_release",
+      "concerns": [
+        "明亮",
+        "暗沉"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "@cosme 指數 5.3、瀏覽占比 5.5%、升火率 6.8%"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kanebo-suisai-beauty-clear-powder-wash-n",
+      "brand": "Kanebo",
+      "name_zh": "酵素潔膚粉 N",
+      "category": "洗顏粉",
+      "cohort": "recent",
+      "concerns": [
+        "清潔",
+        "毛孔",
+        "角質調理"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "Kanebo 2026 年 5 月品牌關注成長主力"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kanebo-skin-harmonizer",
+      "brand": "Kanebo",
+      "name_zh": "平衡煥妍肌能水",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "油水平衡"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "Kanebo 2026 年 5 月品牌關注成長主力"
+        }
+      ]
+    },
+    {
+      "canonical_key": "sk2-genoptics-aura-essence",
+      "brand": "SK-II",
+      "name_zh": "超肌因鑽光淨白精華",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "明亮",
+        "暗沉",
+        "膚色不均"
+      ],
+      "evidence": [
+        {
+          "source_id": "cmri_tw_2026_05",
+          "rank": null,
+          "context": "SK-II 2026 年 5 月品牌新進榜主力"
+        }
+      ]
+    },
+    {
+      "canonical_key": "biodance-bio-collagen-real-deep-mask",
+      "brand": "Biodance",
+      "name_zh": "Bio Collagen Real Deep Mask",
+      "category": "面膜",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "緊緻",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_bestselling",
+          "rank": 1,
+          "context": "Sephora 保養暢銷排序；需核對台灣正式品名與成分"
+        }
+      ]
+    },
+    {
+      "canonical_key": "rhode-glazing-milk",
+      "brand": "rhode",
+      "name_zh": "Glazing Milk Hydrating Ceramide Facial Essence",
+      "category": "精華水",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_bestselling",
+          "rank": 2,
+          "context": "Sephora 保養暢銷排序；需核對台灣販售狀態"
+        }
+      ]
+    },
+    {
+      "canonical_key": "the-ordinary-glycolic-acid-7-toner",
+      "brand": "The Ordinary",
+      "name_zh": "Glycolic Acid 7% Exfoliating Toner",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "角質調理",
+        "明亮"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_bestselling",
+          "rank": 4,
+          "context": "Sephora 保養暢銷排序；酸類需安全標示"
+        }
+      ]
+    },
+    {
+      "canonical_key": "beauty-of-joseon-day-dew-sunscreen-spf50",
+      "brand": "Beauty of Joseon",
+      "name_zh": "Day Dew Sunscreen Lightweight SPF 50",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 1,
+          "context": "Sephora 臉部防曬暢銷清單"
+        }
+      ]
+    },
+    {
+      "canonical_key": "innisfree-daily-uv-invisible-spf50",
+      "brand": "innisfree",
+      "name_zh": "Daily UV Invisible Korean Sunscreen Lotion SPF 50+ PA++++",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "清爽"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 2,
+          "context": "Sephora 臉部防曬暢銷清單"
+        }
+      ]
+    },
+    {
+      "canonical_key": "innisfree-invisible-barrier-sunscreen-serum-spf47",
+      "brand": "innisfree",
+      "name_zh": "Invisible Barrier Korean Sunscreen Serum SPF 47",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "保濕",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 3,
+          "context": "Sephora 臉部防曬暢銷清單"
+        }
+      ]
+    },
+    {
+      "canonical_key": "supergoop-unseen-sunscreen-spf50",
+      "brand": "Supergoop!",
+      "name_zh": "Unseen Sunscreen Invisible Broad Spectrum SPF 50",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "清爽"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 4,
+          "context": "Sephora 臉部防曬暢銷清單"
+        }
+      ]
+    },
+    {
+      "canonical_key": "eadem-sunsuede-spf50-stick",
+      "brand": "EADEM",
+      "name_zh": "Sunsuede SPF 50+ Lightweight Sunscreen & Blurring Primer Stick",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 5,
+          "context": "Sephora 臉部防曬暢銷清單"
+        }
+      ]
+    },
+    {
+      "canonical_key": "ultra-violette-supreme-screen-spf50",
+      "brand": "Ultra Violette",
+      "name_zh": "Supreme Screen SPF 50 Facial Sunscreen Moisturizer and Primer",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 6,
+          "context": "Sephora 2026 臉部防曬指南"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kosas-dreambeam-spf40",
+      "brand": "Kosas",
+      "name_zh": "DreamBeam Mineral Sunscreen SPF 40",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 7,
+          "context": "Sephora 2026 臉部防曬指南"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kiehls-better-screen-uv-serum-spf50",
+      "brand": "Kiehl’s",
+      "name_zh": "Better Screen UV Serum SPF 50+",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "抗老"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 8,
+          "context": "Sephora 2026 臉部防曬指南"
+        }
+      ]
+    },
+    {
+      "canonical_key": "dr-jart-every-sun-day-stick-spf40",
+      "brand": "Dr. Jart+",
+      "name_zh": "Every Sun Day Invisible Korean Sunscreen Stick SPF 40",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "清爽"
+      ],
+      "evidence": [
+        {
+          "source_id": "sephora_us_2026_face_sunscreen",
+          "rank": 9,
+          "context": "Sephora 2026 臉部防曬指南"
+        }
+      ]
+    },
+    {
+      "canonical_key": "nivea-luminous630-anti-spot-serum",
+      "brand": "NIVEA",
+      "name_zh": "LUMINOUS630 淡斑煥白精華 30ml",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "美白",
+        "淡斑"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 1,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "hada-labo-gokujyun-multi-gel-180",
+      "brand": "肌研",
+      "name_zh": "極潤多效精華水感凝露 180ml",
+      "category": "凝露",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 2,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "cellina-centella-hydrating-gel-130",
+      "brand": "雪芙蘭",
+      "name_zh": "積雪草水潤凝霜 130g",
+      "category": "凝霜",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "舒緩"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 3,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "olay-luminous-brightening-serum-50",
+      "brand": "OLAY",
+      "name_zh": "水感透白光曜精華 50ml",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "美白",
+        "明亮"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 4,
+          "context": "台灣通路在售；常見稱呼水光小白瓶待核對"
+        }
+      ]
+    },
+    {
+      "canonical_key": "olay-fragrance-free-moisturizing-cream-100",
+      "brand": "OLAY",
+      "name_zh": "滋潤保濕霜（無添加色素香料）100g",
+      "category": "乳霜",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "溫和"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 5,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "naruko-tea-tree-post-acne-brightening-10",
+      "brand": "NARUKO",
+      "name_zh": "茶樹痘印美白寶 10ml",
+      "category": "局部精華",
+      "cohort": "recent",
+      "concerns": [
+        "痘印",
+        "美白"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 6,
+          "context": "台灣通路在售；需核對酸類與刺激資訊"
+        }
+      ]
+    },
+    {
+      "canonical_key": "ahc-retinol-microneedle-serum-30",
+      "brand": "AHC",
+      "name_zh": "醫美科研超光微晶新一代 A 醇微導針精華 30ml",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "抗老",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 7,
+          "context": "台灣通路在售；A 醇使用警語待審核"
+        }
+      ]
+    },
+    {
+      "canonical_key": "cetaphil-b5-repair-serum-30",
+      "brand": "Cetaphil",
+      "name_zh": "舒新雪潤 B5 修護精華 30ml",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "修護",
+        "舒緩"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 8,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "neutrogena-niacinamide-hydrating-serum-30",
+      "brand": "Neutrogena",
+      "name_zh": "水活保濕菸鹼醯胺精華 30ml",
+      "category": "精華液",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "控油",
+        "明亮"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_serum",
+          "rank": 9,
+          "context": "台灣通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "dr-wu-hyaluronic-toner-light-150",
+      "brand": "DR.WU",
+      "name_zh": "玻尿酸保濕精華化妝水（清爽型）150ml",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "清爽"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_medical_toner",
+          "rank": 1,
+          "context": "台灣醫美通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "dr-wu-mandelic-pore-toner-150",
+      "brand": "DR.WU",
+      "name_zh": "杏仁酸毛孔緊緻化妝水 150ml",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "角質調理",
+        "毛孔"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_medical_toner",
+          "rank": 2,
+          "context": "台灣醫美通路在售；酸類需安全標示"
+        }
+      ]
+    },
+    {
+      "canonical_key": "cerave-hydrating-repair-essence-toner-200",
+      "brand": "CeraVe",
+      "name_zh": "全效極潤修護精華水 200ml",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "保濕",
+        "修護"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_medical_toner",
+          "rank": 3,
+          "context": "台灣醫美通路在售"
+        }
+      ]
+    },
+    {
+      "canonical_key": "cetaphil-bhr-bright-renew-toner-150",
+      "brand": "Cetaphil",
+      "name_zh": "BHR 淨白煥新化妝水 150ml",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "美白",
+        "角質調理"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_medical_toner",
+          "rank": 4,
+          "context": "台灣醫美通路在售；成分待審核"
+        }
+      ]
+    },
+    {
+      "canonical_key": "la-roche-posay-brightening-sunscreen-fluid",
+      "brand": "La Roche-Posay",
+      "name_zh": "淡斑淨亮防曬液",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "淡斑"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_sunscreen_guide",
+          "rank": 1,
+          "context": "屈臣氏 2026 人氣臉部防曬整理"
+        }
+      ]
+    },
+    {
+      "canonical_key": "neutrogena-hydro-boost-sunscreen-day-cream",
+      "brand": "Neutrogena",
+      "name_zh": "水活保濕防曬日霜",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_sunscreen_guide",
+          "rank": 2,
+          "context": "屈臣氏 2026 人氣臉部防曬整理"
+        }
+      ]
+    },
+    {
+      "canonical_key": "mistine-face-aqua-sunscreen-gel",
+      "brand": "MISTINE",
+      "name_zh": "臉部水凝乳防曬",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "清爽"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_sunscreen_guide",
+          "rank": 3,
+          "context": "屈臣氏 2026 人氣臉部防曬整理；正式品名待核對"
+        }
+      ]
+    },
+    {
+      "canonical_key": "kiehls-calendula-herbal-toner-500",
+      "brand": "Kiehl’s",
+      "name_zh": "金盞花植物精華化妝水 500ml",
+      "category": "化妝水",
+      "cohort": "recent",
+      "concerns": [
+        "舒緩",
+        "控油"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_premium_skincare",
+          "rank": 1,
+          "context": "台灣專櫃通路在售與評論訊號"
+        }
+      ]
+    },
+    {
+      "canonical_key": "shiseido-anessa-collagen-uv-gel-90",
+      "brand": "ANESSA",
+      "name_zh": "膠原保濕防曬水凝乳 90g",
+      "category": "防曬",
+      "cohort": "recent",
+      "concerns": [
+        "防曬",
+        "保濕"
+      ],
+      "evidence": [
+        {
+          "source_id": "watsons_tw_2026_premium_skincare",
+          "rank": 2,
+          "context": "台灣專櫃通路在售；版本與正式品名待核對"
+        }
+      ]
+    }
+  ]
+}

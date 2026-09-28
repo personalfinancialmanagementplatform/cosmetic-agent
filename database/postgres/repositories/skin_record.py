@@ -6,7 +6,7 @@ from datetime import date as Date
 from typing import Any, Optional
 from uuid import UUID
 
-from psycopg.types.json import Jsonb
+from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
 from tools.agent.tracking.skin_record_tool import longest_recent_streak
@@ -51,7 +51,7 @@ class PostgresSkinRecordStore:
                     rec["issue"],
                     rec["severity"],
                     rec.get("onset_date"),
-                    Jsonb(record_data),
+                    postgres_jsonb(record_data),
                 ),
             ).fetchone()["id"]
             connection.execute(
@@ -136,7 +136,7 @@ class PostgresSkinRecordStore:
                 "started_on = %s, record_data = %s, updated_at = now() "
                 "WHERE id = %s AND user_id = %s",
                 (
-                    concern, severity, started_on, Jsonb(data),
+                    concern, severity, started_on, postgres_jsonb(data),
                     record_uuid, canonical_user_id,
                 ),
             )

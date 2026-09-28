@@ -9,7 +9,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-import psycopg
+try:
+    from psycopg.errors import UniqueViolation
+except ModuleNotFoundError:
+    class UniqueViolation(Exception):
+        """Fallback used only without the optional PostgreSQL driver."""
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
@@ -27,7 +32,7 @@ from database.repositories.password_auth import (
 )
 
 ConnectionContextFactory = Callable[
-    [], AbstractContextManager[psycopg.Connection[dict[str, Any]]]
+    [], AbstractContextManager[Any]
 ]
 
 _USERNAME_PATTERN = re.compile(r"^[a-z0-9._]{4,20}$")
@@ -92,7 +97,7 @@ class PostgresPasswordAuthRepository:
         self._dummy_hash = self._hasher.hash("blink-dummy-password-7391")
 
     @staticmethod
-    def _lock(connection: psycopg.Connection[dict[str, Any]], key: str) -> None:
+    def _lock(connection: Any, key: str) -> None:
         connection.execute(
             "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
             (key,),
@@ -160,7 +165,7 @@ class PostgresPasswordAuthRepository:
                 account_status="active",
                 password_enabled=True,
             )
-        except psycopg.errors.UniqueViolation as error:
+        except UniqueViolation as error:
             constraint = error.diag.constraint_name or ""
             if "username" in constraint:
                 raise UsernameUnavailableError("此會員帳號已被使用") from error

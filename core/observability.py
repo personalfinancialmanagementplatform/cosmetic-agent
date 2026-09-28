@@ -355,6 +355,7 @@ class JsonFormatter(logging.Formatter):
             "user_id_hash",
             "conversation_id",
             "agent",
+            "pipeline",
             "stage",
             "duration_ms",
             "status",
@@ -607,6 +608,17 @@ def observe_pipeline_stage(
         status=safe_status,
         duration_ms=round(duration * 1000, 2),
     )
+    try:
+        from core.tracing import record_completed_stage
+
+        record_completed_stage(
+            pipeline=safe_pipeline,
+            stage=safe_stage,
+            status=safe_status,
+            duration=duration,
+        )
+    except Exception:
+        pass
     return duration
 
 
@@ -857,6 +869,7 @@ def install_observability(
         "/api/v1/ready",
         include_in_schema=False,
     )
+    @app.get("/readyz", include_in_schema=False)
     def readiness_endpoint() -> JSONResponse:
         checks: dict[str, str] = {"application": "ok"}
 

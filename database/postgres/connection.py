@@ -11,8 +11,6 @@ from contextlib import contextmanager
 import os
 from typing import Any
 
-import psycopg
-from psycopg.rows import dict_row
 
 
 class PostgresConfigurationError(RuntimeError):
@@ -31,6 +29,12 @@ def _database_url() -> str:
 @contextmanager
 def postgres_connection(*, autocommit: bool = False) -> Iterator[Any]:
     """Yield one transaction-scoped connection and always close it."""
+
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("PostgreSQL access requires the optional psycopg package") from exc
 
     with psycopg.connect(
         _database_url(),
@@ -60,3 +64,12 @@ def check_postgres_connection() -> dict[str, Any]:
             )
             result = cursor.fetchone()
     return dict(result)
+
+
+def postgres_jsonb(value: Any) -> Any:
+    """Wrap a value for PostgreSQL JSONB only when database access is used."""
+    try:
+        from psycopg.types.json import Jsonb
+    except ModuleNotFoundError as exc:
+        raise RuntimeError("PostgreSQL access requires the optional psycopg package") from exc
+    return Jsonb(value)

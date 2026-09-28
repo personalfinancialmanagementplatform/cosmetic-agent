@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID, uuid4
 
-from psycopg.types.json import Jsonb
+from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
 
@@ -38,13 +38,13 @@ class PostgresQuizRepository:
                 ) VALUES (%s, 'customer_type', %s, 'completed', %s, now())
                 RETURNING id
                 """,
-                (canonical_user_id, quiz_version, Jsonb(result_data)),
+                (canonical_user_id, quiz_version, postgres_jsonb(result_data)),
             ).fetchone()["id"]
             for question_key, answer in selected_answers.items():
                 connection.execute(
                     "INSERT INTO quiz_answers "
                     "(attempt_id, question_key, answer_data) VALUES (%s, %s, %s)",
-                    (attempt_id, question_key, Jsonb({"answer_id": answer})),
+                    (attempt_id, question_key, postgres_jsonb({"answer_id": answer})),
                 )
             connection.execute(
                 "INSERT INTO audit_events "

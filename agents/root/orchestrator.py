@@ -13,12 +13,12 @@ sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
 import os
 import json
-import requests
 import time
 from core.observability import observe_pipeline_stage
 from typing import Optional
 from dotenv import load_dotenv
 from openai import OpenAI
+from app.clients.terra_completion_client import TerraCompletionClient
 from tools.agent.intent_parser import OPENAI_API_KEY, OPENAI_MODEL, parse_intent
 from tools.agent.response_composer import ResponseComposer
 from tools.agent.experience_parser import (
@@ -54,7 +54,6 @@ from schemas.intent import (
     calculate_routing_confidence,
     calculate_task_completeness,
 )
-from agents.root.global_memory import GlobalMemory
 try:
     from tools.a2a.productknowledge_orchestrator import run as product_agent_run
     print("[INIT] 使用 A2A 包裝層（Gate + 知識庫補強）")
@@ -64,7 +63,8 @@ except Exception as _e:
 from agents.product.product_agent import product_stable_key
 from tools.agent.input_guard import guard_input
 from tools.search.product_web_search import (
-    search_named_product,
+    build_product_evidence_packet,
+    infer_product_detail_fields,
     should_search_named_product,
 )
 from tools.agent.dialogue_router import (
@@ -101,12 +101,24 @@ except Exception as _e:
 load_dotenv()
 
 
+def _explicit_skin_consult_intent(query: str) -> IntentParseResult:
+    # The API already chose skin consultation, so a second model classification is redundant.
+    return IntentParseResult(
+        intent_type=IntentType.SYMPTOM_SOLVING,
+        raw_query=query,
+        ambiguity_score=0.0,
+        routing_confidence=1.0,
+        task_completeness=1.0,
+    )
+
+
 OPENAI_CLIENT = OpenAI(
     api_key=OPENAI_API_KEY,
     timeout=max(10.0, float(os.getenv("OPENAI_REQUEST_TIMEOUT_SECONDS", "60"))),
     max_retries=max(0, min(2, int(os.getenv("OPENAI_MAX_RETRIES", "1")))),
 )
-TAIDE_URL = os.getenv("TAIDE_BASE_URL", "http://localhost:8000/v1")
+TERRA_MODEL = os.getenv("TERRA_MODEL", "gpt-5.6-terra")
+_terra_client = TerraCompletionClient.from_env()
 
 
 AMBIGUITY_THRESHOLD = 0.7
@@ -189,6 +201,8 @@ class ConversationState:
         self.pain_gain: dict = {}       # Pain & Gain 分析結果
         self.last_products: list = []
         self.seen_product_ids: set[str] = set()   # 上次推薦的商品列表
+        self.active_flow: str = "auto"
+        self.last_action: str = ""
 
 
     def add_turn(self, role: str, content: str):
@@ -411,6 +425,10 @@ def _format_ranked_products(
     )
 
     reply = ""
+    terra_intro = str(result.get("terra_intro") or "").strip()
+    if terra_intro:
+        reply += terra_intro + "\n\n"
+
 
     if pain and gain:
         reply += (
@@ -461,11 +479,24 @@ def _format_ranked_products(
             product.get("brand")
             or ""
         ).strip()
+        title = (
+            f"{brand}｜{name}"
+            if brand and brand.casefold() not in name.casefold()
+            else name
+        )
 
         category = str(
             product.get("category")
             or ""
         ).strip()
+        requested_category = str(
+            getattr(getattr(intent, "product_category", None), "value", "") or ""
+        ).strip()
+        if (
+            category in {"", "臉部保養", "身體保養", "其他", "unknown"}
+            and requested_category not in {"", "不明"}
+        ):
+            category = requested_category
 
         price = product.get(
             "price"
@@ -473,13 +504,25 @@ def _format_ranked_products(
 
         rank_reason = str(
             product.get("rank_reason")
+            or product.get("recommendation_reason")
             or ""
         ).strip()
 
-        copy_text = str(
-            product.get("copy")
-            or ""
-        ).strip()
+        copy_text = str(product.get("copy") or "").strip()
+        copy_text = (
+            copy_text
+
+            .replace("建議再查看完整成分標示與使用方式，確認是否符合你的需求。", "")
+            .strip("；。 " )
+        )
+        copy_text = copy_text.lstrip("•˙*- " )
+        if copy_text.startswith("目前商品資料列出") and "包含" in copy_text:
+            copy_text = copy_text.split("包含", 1)[1].strip()
+        if (
+            copy_text.startswith("此商品符合目前")
+            and "可從商品頁核對容量、用法與適用部位" in copy_text
+        ):
+            copy_text = ""
 
         trending = str(
             product.get("trending")
@@ -496,15 +539,8 @@ def _format_ranked_products(
             else ""
         )
 
-        # 例如：1. 三友獨家
-        reply += (
-            f"{label}{partner_tag}\n"
-        )
-
-        # 商品名稱
-        reply += (
-            f"**{name}**\n"
-        )
+        # 使用標題層級，讓商品名稱比內文明顯。
+        reply += f"### {label} {title}{partner_tag}\n"
 
         # 商品資料只顯示有內容的欄位，
         # 避免出現「品牌： | 面膜」。
@@ -518,7 +554,7 @@ def _format_ranked_products(
             }
         ):
             product_information.append(
-                f"品牌：{brand}"
+                f"**品牌：** {brand}"
             )
 
         if (
@@ -528,7 +564,7 @@ def _format_ranked_products(
             }
         ):
             product_information.append(
-                category
+                f"**類型：** {category}"
             )
 
         if price not in {
@@ -536,12 +572,12 @@ def _format_ranked_products(
             "",
         }:
             product_information.append(
-                f"NT${price}{budget_tag}"
+                f"**價格：** NT${price}{budget_tag}"
             )
 
         if product_information:
             reply += (
-                "，".join(
+                " ｜ ".join(
                     product_information
                 )
                 + "\n"
@@ -562,31 +598,49 @@ def _format_ranked_products(
             )
 
             reply += (
-                f"適合你的原因：{natural_reason}\n"
+                f"**適合你的原因：** {natural_reason}" + chr(10)
+        )
+
+        ingredients = (
+            product.get("key_ingredients")
+
+            or []
+        )
+        ingredient_text = "、".join(
+            str(value).strip()
+            for value in ingredients[:4]
+            if str(value).strip()
+            and len(str(value).strip()) <= 45
+            and not any(
+                marker in str(value)
+                for marker in ("適合", "有效", "使用後", "肌膚", "質地", "主打", "解決", "呈現")
+            )
+        )
+        if ingredient_text:
+            reply += (
+                f"**重點成分：** {_trim_to_sentence(ingredient_text, 100)}"
+                + chr(10)
             )
 
-        # 商品介紹
+    # 商品介紹
         if copy_text:
             reply += (
-                "商品介紹："
-                f"{_trim_to_sentence(copy_text, 120)}\n"
+                "**商品特色：** "
+                + _trim_to_sentence(copy_text, 180)
+                + chr(10)
             )
 
         sources = product.get("sources") or []
-        source_links = []
         for source in sources[:1]:
             if not isinstance(source, dict):
                 continue
             source_url = str(source.get("url") or "").strip()
             if source_url.startswith(("https://", "http://")):
-                source_links.append(f"[查看來源]({source_url})")
-        if source_links:
-            reply += "參考資料：" + source_links[0] + "\n"
+                reply += f"查看商品資料：{source_url}" + chr(10)
 
-        # 熱門資訊
         if trending:
             reply += (
-                f"熱門資訊：{trending}\n"
+                    f"**熱門資訊：** {trending}" + chr(10)
             )
 
         reply += "\n"
@@ -692,20 +746,16 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 
 
     try:
-        resp = requests.post(
-            f"{TAIDE_URL}/chat/completions",
-            json={
-                "model": "taide-12b",
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user",   "content": user_prompt},
-                ],
-                "max_tokens": 200,
-                "temperature": 0.5,
-            },
-            timeout=20,
+        reply = _terra_client.complete(
+            model=TERRA_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_tokens=200,
+            temperature=0.5,
+            timeout_seconds=20,
         )
-        reply = resp.json()["choices"][0]["message"]["content"].strip()
         reply += "\n\n請問您希望優先考慮哪個方向？\n"
         reply += "（例如：更注重價格 / 更在意某個成分 / 偏好某個品牌）"
         return reply
@@ -840,6 +890,67 @@ class RootAgentOrchestrator:
         if self._turn_memory.zep_context:
             parts.append(self._turn_memory.zep_context)
         return "\n\n".join(parts)
+
+
+    def _current_dialogue_step(self) -> str:
+        if self.state.is_waiting_skin_tracking:
+            phase = str((self.state.skin_session or {}).get("phase") or "collect")
+            return f"skin_tracking:{phase}"
+        if self.state.is_waiting_clarification:
+            return f"clarification:{self.state.clarify_dimension or 'routing'}"
+        if self.state.is_waiting_confirm:
+            return "intent_confirmation"
+        if self.state.is_waiting_rank_feedback:
+            return "product_rank_feedback"
+        if self.state.last_products:
+            return "product_results"
+        return "idle"
+
+
+    def _routing_context(self) -> dict:
+        intent = self.state.intent
+        return {
+            "active_flow": self.state.active_flow or "auto",
+            "current_step": self._current_dialogue_step(),
+            "intent_type": (
+                intent.intent_type.value
+                if intent is not None
+                else None
+            ),
+            "product_category": (
+                intent.product_category.value
+                if intent is not None
+                else None
+            ),
+            "has_products": bool(self.state.last_products),
+            "seen_product_count": len(self.state.seen_product_ids),
+            "is_waiting_confirm": bool(self.state.is_waiting_confirm),
+            "skin_session_active": bool(
+                self.state.is_waiting_skin_tracking
+                or self.state.skin_session
+            ),
+        }
+
+
+    @staticmethod
+    def _annotate_skin_quick_replies(replies: list | None) -> list:
+        annotated = []
+        for item in replies or []:
+            if not isinstance(item, dict):
+                annotated.append(item)
+                continue
+            entry = dict(item)
+            value = str(entry.get("value") or "").strip().lower()
+            if value in {"confirm_yes", "確認", "確定", "是", "對", "好", "ok", "yes"}:
+                entry["action"] = "record_confirm"
+            elif value in {"edit_skin_record", "修改", "我想改一下", "重新修改", "重新填寫"}:
+                entry["action"] = "record_correction"
+            elif value in {"取消", "算了", "停止", "離開", "cancel"}:
+                entry["action"] = "cancel"
+            elif value in {"1", "2", "3", "4", "5"}:
+                entry["action"] = "record_severity"
+            annotated.append(entry)
+        return annotated
 
 
     def refresh_profile_context(self) -> dict:
@@ -1044,15 +1155,18 @@ class RootAgentOrchestrator:
     def _clear_skin_tracking_state(self):
         self.state.is_waiting_skin_tracking = False
         self.state.skin_session = None
+        if self.state.active_flow == "skin_record":
+            self.state.active_flow = "auto"
 
 
-    def _handle_skin_tracking_input(self, user_input: str) -> dict:
+    def _handle_skin_tracking_input(self, user_input: str, action: str | None = None) -> dict:
         """續接 Skin Tracking 多輪對話，並保存 Agent 回傳的 session。"""
         try:
             result = skin_tracking_run(
                 user_message=user_input,
                 user_id=self.memory.user_id,
                 session=self.state.skin_session,
+                action=action,
             )
         except Exception as e:
             self._clear_skin_tracking_state()
@@ -1114,12 +1228,15 @@ class RootAgentOrchestrator:
 
         return {
             "reply": reply,
-            "quick_replies": result.get("quick_replies", []),
+            "quick_replies": self._annotate_skin_quick_replies(
+                result.get("quick_replies", [])
+            ),
             "intent": self.state.intent.model_dump() if self.state.intent else {},
             "stage": result.get(
                 "stage",
                 "skin_tracking_done" if done else "skin_tracking_collect",
             ),
+            "route": "skin_record",
         }
 
 
@@ -1402,31 +1519,33 @@ class RootAgentOrchestrator:
         intent: IntentParseResult,
         include_more: bool = True,
     ) -> list:
-        replies = [
-            {"label": "看更多商品", "value": "cycle_more", "action": "more"},
-            {"label": "更換商品類型", "value": "cycle_change_category", "action": "change_category"},
-            {"label": "換搜尋條件", "value": "cycle_change_condition", "action": "change_condition"},
+        return [
+            {"label": "調整推薦條件", "value": "cycle_change_condition", "action": "change_condition"},
             {"label": "我要記錄膚況", "value": "cycle_skin_tracking", "action": "skin_tracking"},
-            {"label": "排序不對，幫我調整", "value": "cycle_rank_feedback", "action": "rank_feedback"},
         ]
-        if include_more:
-            return replies
-        return [reply for reply in replies if reply["value"] != "cycle_more"]
 
     def _normalize_cycle_action(self, user_input: str) -> Optional[str]:
         value = (user_input or "").strip()
+        if value == "cycle_rank_feedback":
+            return "cycle_change_condition"
         if value.startswith("cycle_"):
             return value
 
         aliases = {
             "看更多": "cycle_more",
             "看更多商品": "cycle_more",
-            "換一批": "cycle_more",
-            "下一批": "cycle_more",
+            "換一批": "cycle_replace_batch",
+            "下一批": "cycle_replace_batch",
+            "不要重複": "cycle_replace_batch",
+            "再多給我幾個": "cycle_more",
+            "再多幾個": "cycle_more",
             "更換商品類型": "cycle_change_category",
             "換品類": "cycle_change_category",
             "換個品類": "cycle_change_category",
             "換商品類別": "cycle_change_category",
+            "調整推薦條件": "cycle_change_condition",
+            "調整條件": "cycle_change_condition",
+            "排序不對，幫我調整": "cycle_change_condition",
             "換搜尋條件": "cycle_change_condition",
             "重新搜尋": "cycle_change_condition",
         }
@@ -1520,17 +1639,89 @@ class RootAgentOrchestrator:
         return intent
 
 
+    def _handle_structured_action(self, action: str, user_input: str) -> dict:
+        """Dispatch a trusted action without forcing it through generic intents."""
+        self.state.last_action = action
+        self._log("ACTION", f"action={action}, step={self._current_dialogue_step()}")
+
+        if action in {"more_products", "replace_batch"}:
+            cycle_action = (
+                "cycle_more"
+                if action == "more_products"
+                else "cycle_replace_batch"
+            )
+            result = self._handle_cycle_action(cycle_action)
+            result["action"] = action
+            result["replace_products"] = action == "replace_batch"
+            return result
+
+        if action in {"record_location", "record_issue", "record_other_issue"}:
+            self.state.active_flow = "skin_record"
+            result = self._handle_skin_tracking_input(user_input, action=action)
+            result["action"] = action
+            return result
+        if action in {"record_correction", "record_severity", "record_confirm"}:
+
+            if action == "record_confirm" and not (
+                self.state.is_waiting_skin_tracking
+                or self.state.skin_session
+            ):
+                return {
+                    "reply": "目前沒有待確認的膚況紀錄，請先描述今天的膚況。",
+                    "quick_replies": [],
+                    "intent": {},
+                    "stage": "record_action_missing_session",
+                    "action": action,
+                }
+            self.state.active_flow = "skin_record"
+            tracking_input = "confirm_yes" if action == "record_confirm" else user_input
+            result = self._handle_skin_tracking_input(tracking_input)
+            result["action"] = action
+            return result
+
+        if action == "cancel":
+            self._clear_experience_state()
+            self._clear_skin_tracking_state()
+            self.state.is_waiting_clarification = False
+            self.state.clarify_dimension = ""
+            self.state.is_waiting_confirm = False
+            self.state.is_waiting_rank_feedback = False
+            self.state.intent = None
+            self.state.last_products = []
+            self.state.seen_product_ids.clear()
+            return {
+                "reply": "已取消目前的操作。你可以重新描述需求，或選擇其他功能。",
+                "quick_replies": [],
+                "intent": {},
+                "stage": "action_cancelled",
+                "action": "cancel",
+            }
+
+        return {
+            "reply": "這個操作目前無法執行，請重新選擇。",
+            "quick_replies": [],
+            "intent": {},
+            "stage": "unknown_action",
+            "action": action,
+        }
+
+
     def _handle_cycle_action(self, action: str) -> dict:
         self._log("CYCLE", f"action={action}")
 
 
-        if action == "cycle_more":
+        if action in {"cycle_more", "cycle_replace_batch"}:
+            is_replace_batch = action == "cycle_replace_batch"
             if not self.state.intent:
                 return {
                     "reply": "目前沒有可延續的商品搜尋，請先告訴我想找的商品。",
                     "quick_replies": [],
                     "intent": {},
-                    "stage": "cycle_more_missing_intent",
+                    "stage": (
+                        "cycle_replace_batch_missing_intent"
+                        if is_replace_batch
+                        else "cycle_more_missing_intent"
+                    ),
                 }
 
             product_result = self._run_product_agent(
@@ -1546,13 +1737,17 @@ class RootAgentOrchestrator:
             )
             if not products:
                 return {
-                    "reply": "已經沒有更多符合目前條件的商品了。您可以更換商品類型或搜尋條件。",
+                    "reply": "目前這組條件暫時找不到下一批商品。請點「調整推薦條件」縮放品類、需求或預算。",
                     "quick_replies": self._get_cycle_replies(
                         self.state.intent,
                         include_more=False,
                     ),
                     "intent": self.state.intent.model_dump(),
-                    "stage": "cycle_more_exhausted",
+                    "stage": (
+                        "cycle_replace_batch_exhausted"
+                        if is_replace_batch
+                        else "cycle_more_exhausted"
+                    ),
                 }
 
             return {
@@ -1564,7 +1759,11 @@ class RootAgentOrchestrator:
                 "quick_replies": self._get_cycle_replies(self.state.intent),
                 "intent": self.state.intent.model_dump(),
                 "products": products,
-                "stage": "cycle_more",
+                "stage": (
+                    "cycle_replace_batch"
+                    if is_replace_batch
+                    else "cycle_more"
+                ),
             }
         elif action == "cycle_change_category":
             current = self.state.intent.model_dump()
@@ -1578,7 +1777,7 @@ class RootAgentOrchestrator:
         elif action == "cycle_change_condition":
             self.state.reset()
             return {
-                "reply": "沒問題！重新幫您搜尋，請告訴我您的需求（請詳細說明您的膚況和商品期待）",
+                "reply": "沒問題！請告訴我想調整的地方，並詳細說明您的膚況與商品期待（例如：價格太高、想要某個成分、偏好某個品牌、質地或更換商品種類），我會重新搜尋並調整推薦順序。",
                 "quick_replies": [],
                 "intent": {},
                 "stage": "cycle_reset",
@@ -1635,20 +1834,35 @@ class RootAgentOrchestrator:
             return self._handle_price_comparison(intent)
         elif intent.intent_type == IntentType.KNOWLEDGE_QUERY:
             if should_search_named_product(intent):
-                web_result = search_named_product(
-                    intent.raw_query,
-                    skin_type=intent.skin_type.value,
-                    concerns=intent.concern,
-                    category=intent.product_category.value,
-                    brand_hint="、".join(intent.brand_preference or []),
-                    max_results=1,
+                # Product Agent is the local-first gate. Tavily is reached only when
+                # the named product is absent from the reviewed local catalogue.
+                product_result = self._run_product_agent(intent)
+                products = product_result.get("products") or []
+                is_web = product_result.get("source") == "tavily" or any(
+                    product.get("is_web_result") for product in products
                 )
-                if web_result.get("products"):
-                    return _format_ranked_products(
-                        web_result,
-                        self.state.pain_gain,
-                        intent,
-                    )
+                provider = "tavily" if is_web else "neo4j"
+                evidence_packet = product_result.get("evidence_packet") or build_product_evidence_packet(
+                    query=intent.raw_query,
+                    products=products,
+                    provider=provider,
+                    requested_fields=infer_product_detail_fields(intent.raw_query),
+                    fallback_reason=(
+                        "local_catalogue_miss" if is_web or not products else "local_catalogue_hit"
+                    ),
+                )
+                result = knowledge_agent_run(
+                    user_query=intent.raw_query,
+                    user_skin_type=intent.skin_type.value,
+                    session_id=f"{self.user_id}:{self.conversation_id}",
+                    memory_context=self._memory_prompt(),
+                    parsed_intent=intent,
+                    external_evidence=evidence_packet,
+                )
+                return result.get(
+                    "reply",
+                    "目前找到商品資料，但暫時無法整理回答，請稍後再試。",
+                )
             result = knowledge_agent_run(
                 user_query=intent.raw_query,
                 user_skin_type=intent.skin_type.value,
@@ -1800,17 +2014,30 @@ class RootAgentOrchestrator:
         self,
         user_input: str,
         conversation_flow: str | None = None,
+        action: str | None = None,
         on_delta=None,
     ) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
+        requested_flow = str(conversation_flow or "").strip().lower()
+        if requested_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
+            self.state.active_flow = requested_flow
+        effective_flow = self.state.active_flow or "auto"
         # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
         # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
+        profile_started = time.perf_counter()
         self._prepare_profile_context(user_input)
+        observe_pipeline_stage("root", "profile_context", profile_started)
 
         # 先讀取既有分析，讓本輪 intent parser 與其他 Agent 都能看到
         # 消費人格背景。此步驟不會觸發重新分析，也不改變 Root 路由。
+        user_analysis_started = time.perf_counter()
         self.user_analysis_context = self.user_analysis_bridge.refresh(
             basic_profile=self.basic_profile,
+        )
+        observe_pipeline_stage(
+            "root",
+            "user_analysis_preload",
+            user_analysis_started,
         )
 
         # 必須在 begin_turn 寫入本輪 user message 前執行，
@@ -1824,7 +2051,7 @@ class RootAgentOrchestrator:
                 self.title_service.maybe_title_conversation(
                     adapter=self.memory,
                     first_message=_clean_internal_user_message(user_input),
-                    flow=conversation_flow,
+                    flow=effective_flow,
                 )
             )
         except Exception as e:
@@ -1846,20 +2073,26 @@ class RootAgentOrchestrator:
                 )
 
         memory_started = time.perf_counter()
-        try:
-            self._turn_memory = self.memory_service.begin_turn(
-                user_message=_clean_internal_user_message(user_input),
-                profile_summary=self._profile_summary_for_prompt(),
-            )
-        except Exception as e:
+        if str(self.user_id).startswith("guest-"):
             self._turn_memory = None
-            self._log("WARNING", f"ConversationMemoryService.begin_turn 失敗：{e}")
+            self._log("MEMORY", "訪客工作階段略過遠端長期記憶")
+        else:
+            try:
+                self._turn_memory = self.memory_service.begin_turn(
+                    user_message=_clean_internal_user_message(user_input),
+                    profile_summary=self._profile_summary_for_prompt(),
+                )
+            except Exception as e:
+                self._turn_memory = None
+                self._log("WARNING", f"ConversationMemoryService.begin_turn 失敗：{e}")
         observe_pipeline_stage("root", "memory_begin_turn", memory_started)
 
 
         try:
             result = self._process_current_turn(
                 user_input,
+                conversation_flow=effective_flow,
+                explicit_action=action,
                 on_delta=on_delta,
             )
         except Exception:
@@ -1892,12 +2125,19 @@ class RootAgentOrchestrator:
             "route": result.get("route"),
 
 
+            "action": result.get("action"),
+
+
+            "replace_products": result.get("replace_products", False),
+
+
             "stage": result.get("stage"),
 
 
         }
 
 
+        memory_finish_started = time.perf_counter()
         self.memory_service.finish_turn(
 
 
@@ -1908,6 +2148,11 @@ class RootAgentOrchestrator:
 
 
         )
+        observe_pipeline_stage(
+            "root",
+            "memory_finish_turn",
+            memory_finish_started,
+        )
         self._pending_profile_sync = None
         return result
 
@@ -1915,8 +2160,19 @@ class RootAgentOrchestrator:
     def _process_current_turn(
         self,
         user_input: str,
+        conversation_flow: str | None = None,
+        explicit_action: str | None = None,
         on_delta=None,
     ) -> dict:
+        if conversation_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
+            self.state.active_flow = conversation_flow
+        elif (
+            self.state.active_flow == "skin_record"
+            and not self.state.is_waiting_skin_tracking
+            and self.state.skin_session is None
+        ):
+            # Recover conversations completed before skin-record flow release existed.
+            self.state.active_flow = "auto"
         self.state.add_turn("user", _clean_internal_user_message(user_input))
         self._log("INPUT", f"turn={self.state.turn_count}, input={user_input!r}")
 
@@ -1926,7 +2182,15 @@ class RootAgentOrchestrator:
         if profile_result is not None:
             return profile_result
 
-        dialogue_route = classify_dialogue_route(user_input)
+        routing_context = self._routing_context()
+        dialogue_route = classify_dialogue_route(
+            user_input,
+            conversation_flow=self.state.active_flow,
+            current_step=routing_context["current_step"],
+            structured_state=routing_context,
+            history=self.state.history[:-1],
+            action=explicit_action,
+        )
         if dialogue_route and dialogue_route["route"] == "emergency":
             self._log("SAFETY", f"緊急症狀攔截：{dialogue_route['reason']}")
             return {
@@ -1938,7 +2202,14 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": {},
                 "stage": "emergency",
+                "route": "emergency",
             }
+
+        if dialogue_route and dialogue_route["route"] == "action":
+            return self._handle_structured_action(
+                dialogue_route.get("action", ""),
+                _clean_internal_user_message(user_input),
+            )
 
         recall_reply = None
         if (
@@ -2156,6 +2427,7 @@ class RootAgentOrchestrator:
                     user_skin_type="unknown",
                     session_id=f"{self.user_id}:{self.conversation_id}",
                     memory_context=self._memory_prompt(),
+                    parsed_intent=_explicit_skin_consult_intent(knowledge_query),
                     on_delta=on_delta,
                 )
                 knowledge_reply = knowledge_result.get(
@@ -2283,6 +2555,13 @@ class RootAgentOrchestrator:
                     "route": "clarify",
                 }
 
+            if route == "product_search":
+                return self._handle_new_input(
+                    user_input,
+                    routing_context=routing_context,
+                    allow_reasoning_fallback=False,
+                )
+
             if route == "skin_record":
                 self._clear_experience_state()
                 self.state.is_waiting_clarification = False
@@ -2327,13 +2606,18 @@ class RootAgentOrchestrator:
                 }
 
         # ── ⑧ 新輸入 ──
-        return self._handle_new_input(user_input)
+        return self._handle_new_input(
+            user_input,
+            routing_context=routing_context,
+        )
 
 
     def _handle_new_input(
         self,
         user_input: str,
         ignore_history: bool = False,
+        routing_context: dict | None = None,
+        allow_reasoning_fallback: bool = True,
     ) -> dict:
         self._log("STEP", "先解析 intent；只有需要時才補做 Pain & Gain 分析")
 
@@ -2354,6 +2638,8 @@ class RootAgentOrchestrator:
             session_history=([] if ignore_history else self.state.history[:-1]),
             long_term_summary=long_term,
             model=self.model,
+            routing_context=routing_context or self._routing_context(),
+            allow_reasoning_fallback=allow_reasoning_fallback,
         )
         observe_pipeline_stage("root", "intent_parse", intent_started)
         if intent is None:
@@ -2386,7 +2672,7 @@ class RootAgentOrchestrator:
             budget = getattr(intent, "budget_range", None)
             self.state.pain_gain = {
                 "pain": "、".join(concerns),
-                "gain": f"找到符合條件的{category}",
+                "gain": f"找到符合條件的{category if category and category != '不明' else '商品'}",
                 "skin_summary": skin_type,
                 "key_concerns": concerns,
                 "budget_hint": str(budget) if budget else "",
@@ -2465,6 +2751,8 @@ class RootAgentOrchestrator:
             session_history=self.state.history[:-1],
             long_term_summary=self._intent_memory_context(),
             model=self.model,
+            routing_context=self._routing_context(),
+            allow_reasoning_fallback=True,
         )
         if intent:
             self.state.intent = self._enrich_intent_from_memory(intent)
@@ -2555,7 +2843,13 @@ class RootAgentOrchestrator:
     def _do_dispatch(self, intent: IntentParseResult) -> dict:
         """分派並回傳"""
         # A2A：膚況追蹤 context 併入訴求（有紀錄才生效）
+        skin_context_started = time.perf_counter()
         skin_ctx = get_skin_context(self.memory.user_id)
+        observe_pipeline_stage(
+            "root",
+            "skin_context",
+            skin_context_started,
+        )
         if skin_ctx and skin_ctx.get('concern_hints'):
             current = intent.model_dump()
             added = [c for c in skin_ctx['concern_hints'] if c not in current.get('concern', [])]
@@ -2572,6 +2866,7 @@ class RootAgentOrchestrator:
         # Root 已完成原本的意圖判斷後，才把本輪選購訊號交給
         # UserAnalysisAgent。分析結果只作為推理背景與排序加權；
         # 不會反向改寫 intent，也不會改變要分派到哪個 Agent。
+        user_analysis_dispatch_started = time.perf_counter()
         self.user_analysis_bridge.record_intent(
             intent,
             source_text=intent.raw_query,
@@ -2580,12 +2875,38 @@ class RootAgentOrchestrator:
             basic_profile=self.basic_profile,
             analyze_if_needed=True,
         )
+        observe_pipeline_stage(
+            "root",
+            "user_analysis_dispatch",
+            user_analysis_dispatch_started,
+        )
 
+        agent_dispatch_started = time.perf_counter()
         raw_reply = self._dispatch(intent)
+        observe_pipeline_stage(
+            "root",
+            "agent_dispatch",
+            agent_dispatch_started,
+        )
+
+        response_compose_started = time.perf_counter()
         reply = self._compose_agent_reply(intent, raw_reply)
+        observe_pipeline_stage(
+            "root",
+            "response_compose",
+            response_compose_started,
+        )
+
         self.state.add_turn("assistant", reply)
+
+        memory_save_started = time.perf_counter()
         self.memory.update_from_intent(intent)
         self.memory.save()
+        observe_pipeline_stage(
+            "root",
+            "memory_update_save",
+            memory_save_started,
+        )
         self._log("MEMORY", f"已更新：{self.memory.to_summary()}")
         route = (
             "skin_consult"
