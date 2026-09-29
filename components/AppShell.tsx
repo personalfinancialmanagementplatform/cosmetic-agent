@@ -292,7 +292,11 @@ const [currentUserId, setCurrentUserId] = useState("");
   ] = useState(false);
 
   const conversationLoadInFlight = useRef(false);
+  const conversationReloadRequested = useRef(false);
   const conversationCreateInFlight = useRef(false);
+  const draftConversationsRef = useRef<Map<string, ConversationSummary>>(
+    new Map(),
+  );
 
   const [
     activeConversationId,
@@ -561,7 +565,7 @@ unsubscribeFromLogout();
   Logout
   ======================================================= */
 
-async function handleLogout() {    try {      await logoutCurrentSession();    } catch {      console.error("Logout request failed");      return;    }    setCurrentUserId("");    setIsLoggedIn(false);    setDisplayName("");    setAuthProvider("");    setConversationOpen(false);    setConversations([]);    setConversationContextMenu(null);    setMobileSidebarOpen(false);    router.push("/");  }
+async function handleLogout() {    try {      await logoutCurrentSession();    } catch {      console.error("Logout request failed");      return;    }    draftConversationsRef.current.clear();    setCurrentUserId("");    setIsLoggedIn(false);    setDisplayName("");    setAuthProvider("");    setConversationOpen(false);    setConversations([]);    setConversationContextMenu(null);    setMobileSidebarOpen(false);    router.push("/");  }
 
   /* =======================================================
   Current User ID
@@ -583,6 +587,7 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
 
   async function loadConversations() {
     if (conversationLoadInFlight.current) {
+      conversationReloadRequested.current = true;
       return;
     }
 
@@ -630,7 +635,19 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
           }
         }),
       );
-      setConversations(hydrated);
+      const serverConversationIds = new Set(
+        hydrated.map((conversation) => conversation.conversation_id),
+      );
+      serverConversationIds.forEach((conversationId) => {
+        draftConversationsRef.current.delete(conversationId);
+      });
+      const localDrafts = Array.from(
+        draftConversationsRef.current.values(),
+      ).filter(
+        (conversation) =>
+          !serverConversationIds.has(conversation.conversation_id),
+      );
+      setConversations([...localDrafts, ...hydrated]);
     } catch (
       error
     ) {
@@ -647,6 +664,10 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
         false,
       );
       conversationLoadInFlight.current = false;
+      if (conversationReloadRequested.current) {
+        conversationReloadRequested.current = false;
+        void loadConversations();
+      }
     }
   }
 
@@ -706,12 +727,24 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
     }, 10000);
 
     try {
-      const conversation = await createConversation(userId);
+      const createdAt = new Date().toISOString();
+      const conversation = {
+        ...(await createConversation(userId)),
+        created_at: createdAt,
+        updated_at: createdAt,
+      };
 
       setConversationError("");
-      window.dispatchEvent(
-        new Event("blink-conversations-updated"),
+      draftConversationsRef.current.set(
+        conversation.conversation_id,
+        conversation,
       );
+      setConversations((current) => [
+        conversation,
+        ...current.filter(
+          (item) => item.conversation_id !== conversation.conversation_id,
+        ),
+      ]);
       openConversation(conversation.conversation_id, true);
     } catch (error) {
       console.error("Create conversation failed:", error);
@@ -1102,11 +1135,37 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
   }, []);
 
   useEffect(() => {
-    function handleUpdated() {
-      if (
-        conversationOpen
-      ) {
-        void loadConversations();
+    function handleUpdated(event: Event) {
+      const detail = (event as CustomEvent<{
+        conversationId?: string;
+        title?: string;
+      }>).detail;
+      const conversationId = detail?.conversationId?.trim();
+
+      if (conversationId) {
+        setActiveConversationId(conversationId);
+        setConversations((current) => {
+          const existing = current.find(
+            (item) => item.conversation_id === conversationId,
+          );
+          const optimistic = {
+            ...(existing ?? {}),
+            conversation_id: conversationId,
+            title: detail.title?.trim() || existing?.title || "新對話",
+            updated_at: new Date().toISOString(),
+          } as ConversationSummary;
+          draftConversationsRef.current.set(conversationId, optimistic);
+          return [
+            optimistic,
+            ...current.filter(
+              (item) => item.conversation_id !== conversationId,
+            ),
+          ];
+        });
+      }
+
+      if (conversationOpen) {
+        window.setTimeout(() => void loadConversations(), 150);
       }
     }
 

@@ -4335,6 +4335,12 @@ body::after {
 
   overflow-y: auto;
 
+  scrollbar-gutter: stable;
+
+  overflow-anchor: none;
+
+  overscroll-behavior: contain;
+
   background: transparent !important;
 
   background-image: none !important;
@@ -9490,4 +9496,92 @@ SKIN REPORT — Primary warning icon
 
 .product-recommendation-response .product-recommendation-card .chat-message-link:hover {
   color: #526a6a !important;
+}
+
+
+/* MOBILE VIEWPORT NORMALIZATION — 2026-09-29
+ * Keep desktop's 90% visual scale, but use the real dynamic viewport on phones.
+ * This prevents Safari toolbar changes from leaving blank space below the drawer.
+ */
+@media (max-width: 790px) {
+  html {
+    zoom: 100%;
+  }
+
+  body,
+  .app-shell {
+    width: 100%;
+    min-height: 100dvh;
+  }
+
+  body::before,
+  body::after {
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .mobile-app-bar {
+    right: 0;
+    width: 100%;
+  }
+
+  .mobile-sidebar-backdrop {
+    width: 100%;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    top: 0 !important;
+    bottom: auto !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden;
+  }
+
+  .sidebar-chat-section,
+  .conversation-inline-panel {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .conversation-inline-panel .conversation-list {
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sidebar .sidebar-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  .main-content {
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      );
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+  }
 }

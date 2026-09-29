@@ -6,9 +6,17 @@ const LOCAL_API_ORIGIN = "";
 export const isLoopbackHostname = (hostname: string): boolean =>
   hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
 
-const isLoopbackOrigin = (value: string): boolean => {
+const isUsablePublicOrigin = (value: string): boolean => {
+  if (!value || /\[(?:sensitive|redacted)\]/i.test(value)) {
+    return false;
+  }
+
   try {
-    return isLoopbackHostname(new URL(value).hostname);
+    const url = new URL(value);
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      !isLoopbackHostname(url.hostname)
+    );
   } catch {
     return false;
   }
@@ -28,7 +36,7 @@ const configuredLocalOrigin = trimTrailingSlash(
 export const API_ORIGIN = trimTrailingSlash(
   browserIsLocal
     ? configuredLocalOrigin
-    : configuredPublicOrigin && !isLoopbackOrigin(configuredPublicOrigin)
+    : isUsablePublicOrigin(configuredPublicOrigin)
       ? configuredPublicOrigin
       : PUBLIC_API_ORIGIN,
 );

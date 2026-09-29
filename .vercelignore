@@ -1,0 +1,8 @@
+.next*
+.codex-security-backups/
+node_modules/
+npm-debug.log*
+**/.ipynb_checkpoints/
+**/*.orig
+tsconfig.tsbuildinfo
+test/

@@ -56,6 +56,23 @@ const CHAT_PENDING_KEY_PREFIX =
 const CHAT_PENDING_TTL_MS =
   5 * 60 * 1000;
 
+function previewConversationTitle(
+  message: string,
+  flow: ChatFlow | null,
+): string {
+  const core = message.trim().replace(/\s+/g, " ").slice(0, 12) || "新對話";
+  const prefix = flow === "skin_record"
+    ? "膚況紀錄"
+    : flow === "skin_consult"
+      ? "膚況諮詢"
+      : flow === "product_search"
+        ? "找產品"
+        : flow === "customer_quiz"
+          ? "消費測驗"
+          : "";
+  return prefix ? prefix + "｜" + core : core;
+}
+
 function getChatFailureMessage(error: unknown): string {
   if (
     error instanceof ChatRequestRejectedError &&
@@ -1640,6 +1657,47 @@ const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = fals
   const draftCommittedRef = useRef(false);
   const messageAreaRef = useRef<HTMLDivElement | null>(null);
   const activeGenerationControllerRef = useRef<AbortController | null>(null);
+  const streamUpdateFrameRef = useRef<number | null>(null);
+  const pendingStreamContentRef = useRef("");
+
+  function cancelScheduledStreamUpdate(): void {
+    if (streamUpdateFrameRef.current !== null) {
+      window.cancelAnimationFrame(streamUpdateFrameRef.current);
+      streamUpdateFrameRef.current = null;
+    }
+    pendingStreamContentRef.current = "";
+  }
+
+  function scheduleStreamingReply(content: string): void {
+    pendingStreamContentRef.current = content;
+    if (streamUpdateFrameRef.current !== null) {
+      return;
+    }
+
+    streamUpdateFrameRef.current = window.requestAnimationFrame(() => {
+      streamUpdateFrameRef.current = null;
+      const nextContent = pendingStreamContentRef.current;
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === "loading-indicator"
+            ? {
+                ...message,
+                content: nextContent,
+                created_at: message.created_at ?? new Date().toISOString(),
+              }
+            : message,
+        ),
+      );
+      window.requestAnimationFrame(() => {
+        const area = messageAreaRef.current;
+        if (area) {
+          area.scrollTop = area.scrollHeight;
+        }
+      });
+    });
+  }
+
+  useEffect(() => () => cancelScheduledStreamUpdate(), []);
 
   function beginGenerationControl(): AbortController {
     const controller = new AbortController();
@@ -2293,18 +2351,10 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
           signal: generationController.signal,
       }, (delta) => {
           streamedReply += delta;
-          setMessages(
-            (current) => current.map(
-              (message) => message.id === "loading-indicator"
-                ? {
-                    ...message,
-                    content: streamedReply,
-                    created_at: message.created_at ?? new Date().toISOString(),
-                  }
-                : message,
-            ),
-          );
+          scheduleStreamingReply(streamedReply);
         });
+
+      cancelScheduledStreamUpdate();
 
       setConversationLimit(res.conversation_limit ?? null);
 
@@ -2314,7 +2364,9 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
         params.delete("draft");
         params.delete("new");
         window.history.replaceState(null, "", "/chat?" + params.toString());
-        window.dispatchEvent(new Event("blink-conversations-updated"));
+        window.dispatchEvent(new CustomEvent("blink-conversations-updated", {
+          detail: { conversationId, title: previewConversationTitle(text, requestedFlow) },
+        }));
       }
 
 
@@ -2416,6 +2468,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
         ],
       );
     } finally {
+      cancelScheduledStreamUpdate();
       finishGenerationControl(generationController);
       finishChatRequest();
     }
@@ -2481,18 +2534,10 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
           signal: generationController.signal,
       }, (delta) => {
           streamedReply += delta;
-          setMessages(
-            (current) => current.map(
-              (message) => message.id === "loading-indicator"
-                ? {
-                    ...message,
-                    content: streamedReply,
-                    created_at: message.created_at ?? new Date().toISOString(),
-                  }
-                : message,
-            ),
-          );
+          scheduleStreamingReply(streamedReply);
         });
+
+      cancelScheduledStreamUpdate();
 
       setConversationLimit(res.conversation_limit ?? null);
 
@@ -2502,7 +2547,9 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
         params.delete("draft");
         params.delete("new");
         window.history.replaceState(null, "", "/chat?" + params.toString());
-        window.dispatchEvent(new Event("blink-conversations-updated"));
+        window.dispatchEvent(new CustomEvent("blink-conversations-updated", {
+          detail: { conversationId, title: previewConversationTitle(displayMessage, requestedFlow) },
+        }));
       }
 
 
@@ -2604,6 +2651,7 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
         ],
       );
     } finally {
+      cancelScheduledStreamUpdate();
       finishGenerationControl(generationController);
       finishChatRequest();
     }
