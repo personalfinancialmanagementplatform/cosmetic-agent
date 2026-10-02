@@ -11,6 +11,8 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, normalize_conversation_id
+from app.services.chat_job_store import chat_job_store
+from app.services.weather_context_service import prepare_freshness_context
 from core.observability import observe_pipeline_stage
 
 
@@ -29,26 +31,133 @@ class ChatRouteDependencies:
     get_agent: Any
 
 
+async def _release_stream_resources_when_done(
+    producer,
+    ticket,
+    guard_ticket,
+    finish_chat_security,
+    *,
+    release_started_at: float,
+) -> None:
+    """Keep limits held while a disconnected client's sync model call finishes."""
+    try:
+        await producer
+    except BaseException:
+        pass
+    finally:
+        await ticket.release()
+        await finish_chat_security(guard_ticket)
+        observe_pipeline_stage("chat", "cancel_release", release_started_at)
+
 def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
     router = APIRouter()
 
-    def _encode_sse(event: str, payload: dict) -> str:
+    async def _load_freshness_context(message: str):
+        started = time.perf_counter()
+        try:
+            return await prepare_freshness_context(message)
+        finally:
+            observe_pipeline_stage("chat", "freshness_context", started)
+
+    def _encode_sse(
+        event: str, payload: dict, *, event_id: int | None = None
+    ) -> str:
+        id_line = f"id: {event_id}\n" if event_id is not None else ""
         return (
-            f"event: {event}\n"
+            f"{id_line}event: {event}\n"
             f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
         )
 
 
-    async def _release_stream_resources_when_done(producer, ticket, guard_ticket) -> None:
-        """Keep limits held while a disconnected client's sync model call finishes."""
-        try:
-            await producer
-        except BaseException:
-            pass
-        finally:
-            await ticket.release()
-            await deps.finish_chat_security(guard_ticket)
+    def _request_id(request: Request) -> str | None:
+        value = request.headers.get("Idempotency-Key", "").strip()
+        if not value:
+            return None
+        if len(value) > 128:
+            raise HTTPException(status_code=400, detail="Invalid request id")
+        return value
 
+    def _last_event_id(request: Request) -> int:
+        raw = request.headers.get("Last-Event-ID", "").strip()
+        if not raw:
+            return 0
+        try:
+            return max(0, int(raw))
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail="Invalid Last-Event-ID") from error
+
+    def _streaming_response(generator) -> StreamingResponse:
+        return StreamingResponse(
+            generator,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache, no-transform",
+                "X-Accel-Buffering": "no",
+                "Connection": "keep-alive",
+            },
+        )
+
+    async def _replay_event_stream(
+        request_id: str,
+        *,
+        user_id: str,
+        last_event_id: int,
+    ):
+        cursor = last_event_id
+        deadline = asyncio.get_running_loop().time() + 180.0
+        while True:
+            replay = await chat_job_store.events_after(
+                request_id,
+                user_id=user_id,
+                last_event_id=cursor,
+            )
+            for item in replay:
+                cursor = max(cursor, int(item["id"]))
+                yield _encode_sse(
+                    str(item["event"]),
+                    dict(item["payload"]),
+                    event_id=int(item["id"]),
+                )
+                if item["event"] in {"done", "error"}:
+                    return
+
+            job = await chat_job_store.get(request_id, user_id=user_id)
+            if job is None:
+                yield _encode_sse("error", {"message": "Chat request not found"})
+                return
+            status = job.get("status")
+            if status in {"completed", "failed"}:
+                event = "done" if status == "completed" else "error"
+                payload = job.get("result") or {
+                    "message": job.get("error") or "Chat failed"
+                }
+                event_id = await chat_job_store.append_event(
+                    request_id,
+                    user_id=user_id,
+                    event=event,
+                    payload=payload,
+                )
+                yield _encode_sse(event, payload, event_id=event_id)
+                return
+            if asyncio.get_running_loop().time() >= deadline:
+                yield _encode_sse(
+                    "error",
+                    {"message": "Chat is still running", "retry_after": 5},
+                )
+                return
+            await asyncio.sleep(0.5)
+
+    @router.get("/api/chat/jobs/{request_id}")
+    async def chat_job_status(
+        request_id: str,
+        request: Request,
+        user_id: str | None = None,
+    ):
+        resolved_user_id = deps.chat_user_id(request, user_id)
+        job = await chat_job_store.get(request_id, user_id=resolved_user_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Chat request not found")
+        return job
 
     @router.post("/api/v1/chat")
     async def chat(
@@ -59,7 +168,10 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
         guard_ticket = await deps.begin_chat_security(request, req, user_id)
         ticket = None
         try:
-            agent = deps.get_agent_with_profile(
+            ticket = await deps.reserve_chat_ticket()
+            await deps.wait_for_chat_ticket(ticket)
+            agent = await run_in_threadpool(
+                deps.get_agent_with_profile,
                 user_id=user_id,
                 conversation_id=req.cid,
             )
@@ -71,13 +183,13 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
             )
             if not history_for_limit:
                 await deps.guard_conversation_creation(request, user_id)
-            ticket = await deps.reserve_chat_ticket()
-            await deps.wait_for_chat_ticket(ticket)
+            freshness_context = await _load_freshness_context(req.message)
             result = await run_in_threadpool(
                 agent.process,
                 req.message,
                 conversation_flow=req.flow,
                 action=req.action,
+                freshness_context=freshness_context,
             )
             if isinstance(result, dict):
                 result["conversation_limit"] = deps.completed_conversation_limit(
@@ -118,8 +230,17 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
 
         ticket = None
         try:
+            admission_started = time.perf_counter()
+            ticket = await deps.reserve_chat_ticket()
+            observe_pipeline_stage(
+                "chat",
+                "admission_reserve",
+                admission_started,
+            )
+            await deps.wait_for_chat_ticket(ticket)
             agent_session_started = time.perf_counter()
-            agent = deps.get_agent_with_profile(
+            agent = await run_in_threadpool(
+                deps.get_agent_with_profile,
                 user_id=user_id,
                 conversation_id=conversation_id,
             )
@@ -143,21 +264,14 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 "conversation_limit",
                 conversation_limit_started,
             )
-
-            admission_started = time.perf_counter()
-            ticket = await deps.reserve_chat_ticket()
-            observe_pipeline_stage(
-                "chat",
-                "admission_reserve",
-                admission_started,
-            )
-            await deps.wait_for_chat_ticket(ticket)
+            freshness_context = await _load_freshness_context(req.message)
             if req.flow == "skin_consult":
                 result = await run_in_threadpool(
                     agent.process,
                     f"__knowledge_consult__:{req.message}",
                     conversation_flow=req.flow,
                     action=req.action,
+                    freshness_context=freshness_context,
                 )
             else:
                 result = await run_in_threadpool(
@@ -165,6 +279,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     req.message,
                     conversation_flow=req.flow,
                     action=req.action,
+                    freshness_context=freshness_context,
                 )
         finally:
             if ticket is not None:
@@ -217,11 +332,32 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
         request: Request,
     ):
         """SSE 聊天入口；知識諮詢會直接轉送模型文字增量。"""
+        stream_started_at = time.perf_counter()
         user_id = deps.chat_user_id(request, req.uid)
         conversation_id = normalize_conversation_id(req.cid)
         guard_ticket = await deps.begin_chat_security(request, req, user_id)
+        request_id = _request_id(request)
+        if request_id is not None:
+            created = await chat_job_store.start(
+                request_id,
+                user_id=user_id,
+                conversation_id=conversation_id,
+            )
+            if not created:
+                await deps.finish_chat_security(guard_ticket)
+                return _streaming_response(
+                    _replay_event_stream(
+                        request_id,
+                        user_id=user_id,
+                        last_event_id=_last_event_id(request),
+                    )
+                )
         try:
-            agent = deps.get_agent_with_profile(
+            queue_started_at = time.perf_counter()
+            ticket = await deps.reserve_chat_ticket()
+            queue_wait_ms = (time.perf_counter() - queue_started_at) * 1000
+            agent = await run_in_threadpool(
+                deps.get_agent_with_profile,
                 user_id=user_id,
                 conversation_id=conversation_id,
             )
@@ -233,7 +369,6 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
             )
             if not history_for_limit:
                 await deps.guard_conversation_creation(request, user_id)
-            ticket = await deps.reserve_chat_ticket()
         except BaseException:
             await deps.finish_chat_security(guard_ticket)
             raise
@@ -242,26 +377,33 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
             loop = asyncio.get_running_loop()
             producer = None
             events = asyncio.Queue()
-            state = {"has_delta": False}
+            state = {"has_delta": False, "first_token_observed": False}
 
-            def _reply_chunks(reply: str):
-                """Stream complete deterministic replies by natural blocks, not characters."""
-                blocks = [block.strip() for block in reply.split("\n\n") if block.strip()]
-                if len(blocks) <= 1:
-                    step = 180
-                    return [reply[index:index + step] for index in range(0, len(reply), step)]
-                return [block + ("\n\n" if index < len(blocks) - 1 else "") for index, block in enumerate(blocks)]
+
+            async def queue_event(event: str, payload: dict[str, Any]) -> None:
+                if event == "delta" and not state["first_token_observed"]:
+                    state["first_token_observed"] = True
+                    observe_pipeline_stage("chat", "first_token", stream_started_at)
+                event_id = None
+                if request_id is not None:
+                    event_id = await chat_job_store.append_event(
+                        request_id,
+                        user_id=user_id,
+                        event=event,
+                        payload=payload,
+                    )
+                await events.put((event, payload, event_id))
 
             def on_delta(delta: str) -> None:
                 if not delta:
                     return
                 state["has_delta"] = True
                 loop.call_soon_threadsafe(
-                    events.put_nowait,
-                    ("delta", {"text": delta}),
+                    asyncio.create_task,
+                    queue_event("delta", {"text": delta}),
                 )
 
-            def run_agent() -> dict:
+            def run_agent(freshness_context=None) -> dict:
                 process_input = (
                     f"__knowledge_consult__:{req.message}"
                     if req.flow == "skin_consult"
@@ -272,11 +414,13 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     conversation_flow=req.flow,
                     action=req.action,
                     on_delta=on_delta if req.flow == "skin_consult" else None,
+                    freshness_context=freshness_context,
                 )
 
             async def produce() -> None:
                 try:
-                    result = await run_in_threadpool(run_agent)
+                    freshness_context = await _load_freshness_context(req.message)
+                    result = await run_in_threadpool(run_agent, freshness_context)
                     if isinstance(result, dict):
                         result["conversation_limit"] = deps.completed_conversation_limit(
                             history_for_limit, req.message, result
@@ -295,14 +439,22 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                         )
                         result["sessionId"] = conversation_id
                         result["conversationId"] = conversation_id
-                        await events.put(("done", result))
+                        await queue_event("done", result)
+                        if request_id is not None:
+                            await chat_job_store.complete(
+                                request_id,
+                                user_id=user_id,
+                                result=result,
+                            )
                 except Exception:
-                    await events.put(
-                        (
-                            "error",
-                            {"message": "目前暫時無法完成回覆，請稍後再試。"},
+                    payload = {"message": "目前暫時無法完成回覆，請稍後再試。"}
+                    await queue_event("error", payload)
+                    if request_id is not None:
+                        await chat_job_store.fail(
+                            request_id,
+                            user_id=user_id,
+                            message=payload["message"],
                         )
-                    )
 
             try:
                 try:
@@ -328,49 +480,43 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     },
                 )
                 producer = asyncio.create_task(produce())
-                status_index = 0
-                progress_messages = (
-                    "正在比對商品功效與成分…",
-                    "正在依膚況、預算與安全性排序…",
-                    "正在整理每項商品的推薦依據…",
-                )
                 while True:
                     try:
-                        event, payload = await asyncio.wait_for(events.get(), timeout=4.0)
+                        event, payload, event_id = await asyncio.wait_for(events.get(), timeout=15.0)
                     except asyncio.TimeoutError:
                         yield _encode_sse(
                             "status",
                             {
-                                "stage": "product_analysis",
-                                "message": progress_messages[status_index % len(progress_messages)],
+                                "stage": "processing",
+                                "message": "仍在處理中，完成後會自動顯示結果。",
                             },
                         )
-                        status_index += 1
                         continue
                     if event == "done" and not state["has_delta"]:
                         reply = str(payload.get("reply") or "")
-                        for chunk in _reply_chunks(reply):
+                        if reply:
                             state["has_delta"] = True
-                            yield _encode_sse("delta", {"text": chunk})
-                            await asyncio.sleep(0)
-                    yield _encode_sse(event, payload)
-                    if event in {"done", "error"}:
-                        break
+                            yield _encode_sse("delta", {"text": reply})
+                            yield _encode_sse(event, payload, event_id=event_id)
+                            if event in {"done", "error"}:
+                                break
             finally:
-                if producer is not None and not producer.done():
-                    # run_in_threadpool cannot reliably cancel an already-running
-                    # sync SDK call.  Keep both admission and account locks until
-                    # it really exits instead of allowing a cost-amplifying retry.
-                    asyncio.create_task(
-                        _release_stream_resources_when_done(
+                    if producer is not None and not producer.done():
+                        # run_in_threadpool cannot reliably cancel an already-running
+                        # sync SDK call.  Keep both admission and account locks until
+                        # it really exits instead of allowing a cost-amplifying retry.
+                        asyncio.create_task(
+                            _release_stream_resources_when_done(
                             producer,
                             ticket,
                             guard_ticket,
+                            deps.finish_chat_security,
+                            release_started_at=time.perf_counter(),
                         )
-                    )
-                else:
-                    await ticket.release()
-                    await deps.finish_chat_security(guard_ticket)
+                        )
+                    else:
+                        await ticket.release()
+                        await deps.finish_chat_security(guard_ticket)
 
         return StreamingResponse(
             event_stream(),
@@ -379,6 +525,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 "Cache-Control": "no-cache, no-transform",
                 "X-Accel-Buffering": "no",
                 "Connection": "keep-alive",
+                "Server-Timing": f"queue;dur={queue_wait_ms:.3f}",
             },
         )
 

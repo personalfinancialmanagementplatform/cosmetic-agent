@@ -533,6 +533,7 @@ def product_search(
     category: str = None,
     top_k: int = 120,
     partner_only: bool = False,
+    require_trend_evidence: bool = False,
 ) -> list:
     """
     商品搜尋。
@@ -583,6 +584,11 @@ def product_search(
                   AND node.embedding IS NOT NULL
                   AND coalesce(node.is_active, true) = true
                   AND (
+                      $require_trend_evidence = false
+                      OR size(coalesce(node.trend_evidence, [])) > 0
+                      OR coalesce(node.evidence_count, 0) > 0
+                  )
+                  AND (
                       $partner_only = false
                       OR coalesce(node.is_partner, false) = true
                       OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
@@ -600,6 +606,7 @@ def product_search(
                 RETURN
                     elementId(node)                  AS id,
                     node.name                        AS name,
+                    node.name_zh                    AS name_zh,
                     node.brand                       AS brand,
                     node.category                    AS category,
                     node.price                       AS price,
@@ -626,7 +633,12 @@ def product_search(
                     coalesce(node.evidence_count, 0)    AS evidence_count,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
-                ORDER BY score DESC
+                ORDER BY
+                    CASE WHEN $require_trend_evidence
+                         THEN coalesce(node.popularity_score, 0.0)
+                         ELSE score
+                    END DESC,
+                    score DESC
                 LIMIT $top_k
             """,
                 target_cats=target_cats,
@@ -634,6 +646,7 @@ def product_search(
                 embedding=vec,
                 top_k=index_top_k,
                 partner_only=partner_only,
+                require_trend_evidence=require_trend_evidence,
             )
         else:
             # Regression guard: WHERE $target_cats IS NULL remains grouped below.
@@ -655,6 +668,11 @@ def product_search(
                 )
                   AND coalesce(node.is_active, true) = true
                   AND (
+                      $require_trend_evidence = false
+                      OR size(coalesce(node.trend_evidence, [])) > 0
+                      OR coalesce(node.evidence_count, 0) > 0
+                  )
+                  AND (
                       $partner_only = false
                       OR coalesce(node.is_partner, false) = true
                       OR toLower(trim(coalesce(node.source, ''))) IN ['tomods', 'tomods_official']
@@ -666,6 +684,7 @@ def product_search(
                 RETURN
                     elementId(node)                  AS id,
                     node.name                        AS name,
+                    node.name_zh                    AS name_zh,
                     node.brand                       AS brand,
                     node.category                    AS category,
                     node.price                       AS price,
@@ -692,7 +711,12 @@ def product_search(
                     coalesce(node.evidence_count, 0)    AS evidence_count,
                     coalesce(node.review_score, node.rating, 0.5) AS review_score,
                     score
-                ORDER BY score DESC
+                ORDER BY
+                    CASE WHEN $require_trend_evidence
+                         THEN coalesce(node.popularity_score, 0.0)
+                         ELSE score
+                    END DESC,
+                    score DESC
                 LIMIT $top_k
             """,
                 embedding=vec,
@@ -701,6 +725,7 @@ def product_search(
                 target_cats=target_cats,
                 category_keywords=category_keywords,
                 partner_only=partner_only,
+                require_trend_evidence=require_trend_evidence,
             )
 
         candidates = _normalize_catalog_prices([dict(r) for r in result])
@@ -710,6 +735,52 @@ def product_search(
         vector_query_started,
     )
 
+    return candidates
+
+
+def partner_product_search(query: str, top_k: int = 60) -> list:
+    """Search the partner catalog itself, using the database is_partner flag.
+
+    This is separate from product_search: its legacy partner_only option also
+    accepts source labels, and the shared vector index limits before filtering.
+    """
+    embedding_started = time.perf_counter()
+    vec = get_query_embedding(query)
+    observe_pipeline_stage("product", "embedding_encode", embedding_started)
+
+    vector_query_started = time.perf_counter()
+    with get_driver().session() as session:
+        result = session.run("""
+            MATCH (node:Product)
+            WHERE coalesce(node.is_partner, false) = true
+              AND node.embedding IS NOT NULL
+              AND coalesce(node.is_active, true) = true
+              AND coalesce(
+                  node.recommendable,
+                  CASE WHEN node.source_type = 'admin_approved' THEN false ELSE true END
+              ) = true
+            WITH node, vector.similarity.cosine(node.embedding, $embedding) AS score
+            RETURN
+                elementId(node) AS id,
+                node.name AS name,
+                node.name_zh AS name_zh,
+                node.brand AS brand,
+                node.category AS category,
+                node.price AS price,
+                node.source AS source,
+                coalesce(node.is_partner, false) AS is_partner,
+                node.ingredients_list AS ingredients_list,
+                coalesce(node.description, '') AS description,
+                coalesce(node.concerns, []) AS concerns,
+                coalesce(node.functional_categories, []) AS functional_categories,
+                coalesce(node.common_names, []) AS common_names,
+                coalesce(node.cohort, '') AS cohort,
+                score
+            ORDER BY score DESC
+            LIMIT $top_k
+        """, embedding=vec, top_k=max(1, int(top_k)))
+        candidates = _normalize_catalog_prices([dict(row) for row in result])
+    observe_pipeline_stage("product", "vector_candidate_query", vector_query_started)
     return candidates
 
 
@@ -753,6 +824,7 @@ def product_search_by_brands(
             RETURN
                 elementId(node)                  AS id,
                 node.name                        AS name,
+                    node.name_zh                    AS name_zh,
                 node.brand                       AS brand,
                 node.category                    AS category,
                 node.price                       AS price,
@@ -791,6 +863,97 @@ def product_search_by_brands(
         ]
 
     return candidates
+
+
+def _normalize_product_identity(value: object) -> str:
+    """Normalize labels so punctuation and spacing do not change product identity."""
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", str(value or "").casefold())
+
+
+def find_product_by_identity(
+    query: str,
+    brand: str = "",
+    product_id: str | None = None,
+    limit: int = 5,
+) -> list[dict]:
+    """Find formal catalogue products whose exact identity occurs in the query."""
+    normalized_query = _normalize_product_identity(query)
+    normalized_brand = _normalize_product_identity(brand)
+    wanted_id = str(product_id or "").strip()
+    if not normalized_query and not wanted_id:
+        return []
+
+    driver = get_driver()
+    with driver.session() as session:
+        rows = session.run(
+            """
+            MATCH (node:Product)
+            WHERE coalesce(node.is_active, true) = true
+              AND coalesce(
+                    node.recommendable,
+                    CASE WHEN node.source_type = 'admin_approved' THEN false ELSE true END
+                  ) = true
+              AND (
+                    $brand = ''
+                    OR toLower(coalesce(node.brand, '')) CONTAINS $brand
+                    OR $brand CONTAINS toLower(coalesce(node.brand, ''))
+                  )
+            RETURN
+              elementId(node) AS id,
+              node.name AS name,
+                    node.name_zh                    AS name_zh,
+              node.brand AS brand,
+              node.category AS category,
+              node.price AS price,
+              node.currency AS currency,
+              node.source AS source,
+              coalesce(node.is_partner, false) AS is_partner,
+              node.ingredients_list AS ingredients_list,
+              coalesce(node.key_ingredients, []) AS key_ingredients,
+              coalesce(node.description, '') AS description,
+              coalesce(node.concerns, []) AS concerns,
+              coalesce(node.functional_categories, []) AS functional_categories,
+              coalesce(node.common_names, []) AS common_names,
+              coalesce(node.canonical_key, '') AS canonical_key,
+              coalesce(node.skin_types, node.suitable_skin_types, []) AS skin_types,
+              coalesce(node.usage, node.directions, '') AS usage,
+              coalesce(node.warnings, node.precautions, []) AS warnings,
+              CASE
+                WHEN trim(coalesce(node.source_url, '')) <> ''
+                THEN [node.source_url] + coalesce(node.source_urls, [])
+                ELSE coalesce(node.source_urls, [])
+              END AS source_urls,
+              1.0 AS score
+            LIMIT 1000
+            """,
+            brand=normalized_brand,
+        )
+        candidates = _normalize_catalog_prices([dict(row) for row in rows])
+
+    ranked: list[tuple[int, int, dict]] = []
+    for item in candidates:
+        if wanted_id and str(item.get("id") or "") == wanted_id:
+            ranked.append((3, 10_000, item))
+            continue
+        labels = [item.get("name"), item.get("canonical_key"), *(item.get("common_names") or [])]
+        labels = [
+            label
+            for label in (_normalize_product_identity(value) for value in labels)
+            if len(label) >= 4
+        ]
+        exact = [label for label in labels if label == normalized_query]
+        contained = [label for label in labels if label in normalized_query]
+        if exact:
+            ranked.append((2, max(map(len, exact)), item))
+        elif contained:
+            ranked.append((1, max(map(len, contained)), item))
+
+    if not ranked:
+        return []
+    best_rank = max(rank for rank, _, _ in ranked)
+    ranked = [item for item in ranked if item[0] == best_rank]
+    ranked.sort(key=lambda item: item[1], reverse=True)
+    return [item[2] for item in ranked[: max(1, int(limit or 1))]]
 
 
 # ──────────────────────────────────────────
@@ -1087,6 +1250,7 @@ def run(
             query,
             category=category,
             top_k=candidate_pool,
+            require_trend_evidence=trend_request,
         )
     candidates = filter_unseen_products(candidates, excluded_product_ids)
     candidates = [
@@ -1102,10 +1266,67 @@ def run(
         stage_started,
     )
 
+    # 知名／熱門品牌要求先使用本地已審核且有熱門度證據的商品；
+    # 本地沒有可信證據時才啟動 Web Search，避免把語意相似誤當成知名。
+    if trend_request:
+        local_trend_candidates = [
+            product for product in candidates if _has_trend_evidence(product)
+        ]
+        if not local_trend_candidates:
+            from tools.search.product_web_search import search_named_product
+
+            web_result = search_named_product(
+                intent.raw_query,
+                skin_type=skin_type or "unknown",
+                concerns=concerns,
+                category=category,
+                brand_hint="、".join(explicit_brands),
+                max_results=3,
+                requested_fields=[
+                    "brand", "name", "price", "category",
+                    "description", "source_url",
+                ],
+                fallback_reason="insufficient_local_trend_evidence",
+            )
+            web_products = list(web_result.get("products") or [])
+            # budget_range 只會在使用者明確提出預算（含上一輪沿用）時存在；
+            # Web 結果價格未知時不可冒充為符合預算。
+            hard_budget_request = bool(budget_val)
+            if hard_budget_request:
+                web_products = [
+                    product
+                    for product in web_products
+                    if 0 < float(product.get("price") or 0) <= budget_val
+                ]
+            if web_products:
+                web_result["products"] = web_products
+                web_result["fallback_reason"] = "insufficient_local_trend_evidence"
+                web_result["message"] = (
+                    "本地商品庫沒有足夠的知名度證據，以下改用可追溯的網路來源補充；"
+                    "結果不會自動寫入正式商品庫。"
+                )
+                _log(
+                    "WEB_FALLBACK",
+                    f"本地缺少熱門證據，Web Search 補入 {len(web_products)} 筆",
+                )
+                return web_result
+
     # 品類已在 retrieval 層使用 category hard constraint，
     # 不再以商品名稱做第二次猜測式過濾。
 
     if not candidates:
+        if trend_request:
+            return {
+                "products": [],
+                "graph_summary": "",
+                "warnings": [],
+                "total_candidates": 0,
+                "message": (
+                    "目前沒有同時通過資料完整性、品類／預算條件，且具可追溯"
+                    "熱門度證據的商品。我不會把搜尋排名當成熱門證明。"
+                    "你可以指定品牌讓我查正式商品頁，或改成依成分與膚況推薦。"
+                ),
+            }
         if explicit_brands:
             from tools.search.product_web_search import search_named_product
 
@@ -1235,8 +1456,32 @@ def run(
             warned_ids.add(p['id'])
 
     if budget_val:
-        over_budget = sum(1 for p in candidates if (p.get('price') or 0) > budget_val)
-        _log("STEP5", f"預算 {budget_val} 元，{over_budget} 筆超預算往後排")
+        hard_budget = bool(re.search(
+            r"(以下|以內|不超過|最多|低於|少於|under|below|up\s+to)",
+            getattr(intent, "raw_query", "") or "",
+            re.IGNORECASE,
+        ))
+        if hard_budget:
+            candidates = [
+                product
+                for product in candidates
+                if 0 < (product.get("price") or 0) <= budget_val
+            ]
+            _log("STEP5", f"預算硬條件 {budget_val} 元內，剩 {len(candidates)} 筆")
+            if not candidates:
+                return {
+                    "products": [],
+                    "graph_summary": "",
+                    "warnings": global_warnings,
+                    "total_candidates": 0,
+                    "message": {
+                        "main": f"目前找不到價格在 {budget_val:g} 元以內且符合條件的商品。",
+                        "sub": "你可以提高預算、放寬品類，或指定品牌再試一次。",
+                    },
+                }
+        else:
+            over_budget = sum(1 for p in candidates if (p.get('price') or 0) > budget_val)
+            _log("STEP5", f"預算 {budget_val} 元，{over_budget} 筆超預算往後排")
 
     # concern 匹配：商品名稱含訴求關鍵字 + graph suitable_concerns 命中
     CONCERN_SYNONYM = {
@@ -1417,7 +1662,7 @@ def run(
 
         output_products.append({
             'id':          p['id'],
-            'name':        name_text,
+            'name':        (str(p.get('name_zh') or '').strip() or name_text),
             'brand':       str(p.get('brand') or '').strip() or '未標示',
             'category':    p.get('category', ''),
             'price':       p.get('price', 0),

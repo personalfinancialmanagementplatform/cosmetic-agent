@@ -129,7 +129,7 @@ class OrchestratorContracts(unittest.TestCase):
             "self.state.is_waiting_rank_feedback",
             "self.state.is_waiting_confirm",
             "if self.state.is_waiting_clarification:\n            normalized",
-            "return self._handle_new_input(user_input)",
+            "return self._do_dispatch(self.state.intent)",
         )
 
     def test_skin_tracking_stays_a_priority_flow(self) -> None:

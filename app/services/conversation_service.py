@@ -19,14 +19,18 @@ class ConversationService:
         sessions: MutableMapping[tuple[str, str], Any],
         conversation_limit_status: Callable[..., dict[str, Any]],
         conversation_limit_policy: Any,
+        repository: Any | None = None,
     ) -> None:
         self._agent_provider = agent_provider
         self._normalize_conversation_id = normalize_conversation_id
         self._sessions = sessions
         self._conversation_limit_status = conversation_limit_status
         self._conversation_limit_policy = conversation_limit_policy
+        self._repository = repository
 
     def list(self, *, user_id: str) -> list[dict[str, Any]]:
+        if self._repository is not None:
+            return self._repository.list(user_id=user_id)
         agent = self._agent_provider(user_id=user_id, conversation_id="default")
         return agent.memory.list_conversations()
 
@@ -62,8 +66,18 @@ class ConversationService:
         conversation_id: str,
         lastn: int,
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        agent = self._agent_provider(user_id=user_id, conversation_id=conversation_id)
-        messages = agent.memory.get_history(lastn=lastn)
+        if self._repository is not None:
+            messages = self._repository.history(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                lastn=lastn,
+            )
+        else:
+            agent = self._agent_provider(
+                user_id=user_id,
+                conversation_id=conversation_id,
+            )
+            messages = agent.memory.get_history(lastn=lastn)
         limit = self._conversation_limit_status(
             messages,
             policy=self._conversation_limit_policy,

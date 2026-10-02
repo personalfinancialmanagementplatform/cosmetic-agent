@@ -41,7 +41,12 @@ from app.security.conversation_limit import (
     ConversationLimitPolicy,
     conversation_limit_status,
 )
-from core.admission import AdmissionFull, AdmissionTimeout, ChatAdmissionController
+from core.admission import (
+    AdmissionFull,
+    AdmissionTimeout,
+    RedisChatAdmissionController,
+    create_chat_admission_controller,
+)
 from core.observability import install_observability
 from core.tracing import configure_tracing
 from core.observability import (
@@ -120,7 +125,10 @@ _CHAT_SECURITY_LOG_HMAC_SECRET = (
     or os.getenv("CHAT_GUEST_SESSION_SECRET", "").strip().encode("utf-8")
     or secrets.token_bytes(32)
 )
-_GUEST_COOKIE_NAME = "blink_guest_session"
+_GUEST_COOKIE_NAME = (
+    os.getenv("CHAT_GUEST_COOKIE_NAME", "blink_guest_session").strip()
+    or "blink_guest_session"
+)
 _GUEST_COOKIE_TTL_SECONDS = max(
     3600,
     int(os.getenv("CHAT_GUEST_SESSION_TTL_SECONDS", str(30 * 24 * 3600))),
@@ -197,7 +205,34 @@ def _completed_conversation_limit(
         incoming_user_text=incoming_message,
         incoming_assistant_text=assistant_text,
     )
-SESSION_TRUSTED_ORIGINS = {"http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:13001", "http://127.0.0.1:13001", "https://blinkai.tw", "https://www.blinkai.tw"}
+_DEFAULT_FRONTEND_ORIGINS = {
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:13001",
+    "http://127.0.0.1:13001",
+    "https://blinkai.tw",
+    "https://www.blinkai.tw",
+}
+
+
+def _origins_from_env(name: str) -> set[str]:
+    configured = os.getenv(name, "").strip()
+    if not configured:
+        return set(_DEFAULT_FRONTEND_ORIGINS)
+    origins = {
+        origin.strip().rstrip("/")
+        for origin in configured.split(",")
+        if origin.strip()
+    }
+    if "*" in origins:
+        raise RuntimeError(f"{name} cannot contain wildcard when credentials are enabled")
+    if not origins:
+        raise RuntimeError(f"{name} must contain at least one explicit origin")
+    return origins
+
+
+SESSION_TRUSTED_ORIGINS = _origins_from_env("SESSION_TRUSTED_ORIGINS")
+CORS_ALLOW_ORIGINS = _origins_from_env("CORS_ALLOW_ORIGINS")
 @app.middleware("http")
 async def reject_cross_site_session_requests(request: Request, call_next):
     return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked"}) if (request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.cookies.get(SESSION_COOKIE_NAME) and (request.headers.get("sec-fetch-site", "").lower() == "cross-site" or ((origin := request.headers.get("origin", "").rstrip("/")) and origin not in SESSION_TRUSTED_ORIGINS))) else await call_next(request)
@@ -232,8 +267,10 @@ _SENSITIVE_API_PREFIXES = (
 
 def _request_limit_identity(request: Request) -> str:
     session_token = request.cookies.get(SESSION_COOKIE_NAME, "").strip()
-    if session_token:
-        digest = hashlib.sha256(session_token.encode("utf-8")).hexdigest()[:24]
+    guest_token = request.cookies.get("blink_guest_session", "").strip()
+    identity_token = session_token or guest_token
+    if identity_token:
+        digest = hashlib.sha256(identity_token.encode("utf-8")).hexdigest()[:24]
         return f"session:{digest}"
     return f"client:{request.client.host if request.client else 'unknown'}"
 
@@ -309,14 +346,7 @@ install_skin_tracking(app, get_user_id=_resolve_skin_tracking_user_id)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:13001",
-        "http://127.0.0.1:13001",
-        "https://blinkai.tw",
-        "https://www.blinkai.tw",
-    ],
+    allow_origins=sorted(CORS_ALLOW_ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -329,9 +359,9 @@ _CHAT_QUEUE_TIMEOUT_SECONDS = max(
     0.1,
     float(os.getenv("CHAT_QUEUE_TIMEOUT_SECONDS", "45")),
 )
-_CHAT_ADMISSION = ChatAdmissionController(
-    max_running=int(os.getenv("CHAT_MAX_RUNNING", "2")),
-    max_queued=int(os.getenv("CHAT_MAX_QUEUED", "8")),
+_CHAT_ADMISSION = create_chat_admission_controller(
+    max_running=int(os.getenv("CHAT_MAX_RUNNING", "8")),
+    max_queued=int(os.getenv("CHAT_MAX_QUEUED", "32")),
     on_state=set_chat_admission_state,
     on_overload=observe_chat_overload,
 )
@@ -361,6 +391,47 @@ def _redis_ready() -> bool:
         client.close()
 
 
+def _redis_async_state_ready() -> bool:
+    admission_required = os.getenv("CHAT_ADMISSION_REQUIRE_REDIS", "0") == "1"
+    job_store_required = os.getenv("CHAT_JOB_STORE_REQUIRE_REDIS", "0") == "1"
+    if not admission_required and not job_store_required:
+        return True
+
+    from redis.asyncio import Redis as AsyncRedis
+
+    del AsyncRedis
+    if admission_required and not isinstance(
+        _CHAT_ADMISSION, RedisChatAdmissionController
+    ):
+        return False
+    if job_store_required:
+        from app.services.chat_job_store import (
+            RedisChatJobStore,
+            chat_job_store,
+        )
+
+        if not isinstance(chat_job_store, RedisChatJobStore):
+            return False
+    return True
+
+
+def _tracing_ready() -> bool:
+    enabled = os.getenv("OTEL_TRACING_ENABLED", "0").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    return not enabled or bool(
+        getattr(app.state, "blink_tracing_enabled", False)
+    )
+
+
+def _release_ready() -> bool:
+    required = os.getenv("APP_RELEASE_REQUIRED", "0") == "1"
+    return not required or bool(os.getenv("APP_RELEASE", "").strip())
+
+
 def _internal_http_ready(url: str) -> bool:
     from urllib.request import urlopen
 
@@ -371,6 +442,9 @@ def _internal_http_ready(url: str) -> bool:
 _READINESS_CHECKS = {
     "postgres": _postgres_ready,
     "redis": _redis_ready,
+    "redis_async_state": _redis_async_state_ready,
+    "otel": _tracing_ready,
+    "release": _release_ready,
     "taide": lambda: _internal_http_ready(
         os.getenv("TAIDE_HEALTH_URL", "http://127.0.0.1:8000/healthz")
     ),
@@ -397,30 +471,30 @@ def get_agent(
     user_id: str,
     conversation_id: str = "default",
 ) -> RootAgentOrchestrator:
-    conversation_id = (
-        normalize_conversation_id(
-            conversation_id
-        )
-    )
-
-    session_key = (
-        user_id,
-        conversation_id,
-    )
+    """Return a cached agent without serializing slow constructors globally."""
+    conversation_id = normalize_conversation_id(conversation_id)
+    session_key = (user_id, conversation_id)
 
     with _sessions_lock:
         agent = _sessions.pop(session_key, None)
-        if agent is None:
-            agent = RootAgentOrchestrator(
-                user_id=user_id,
-                conversation_id=conversation_id,
-            )
-        _sessions[session_key] = agent
+        if agent is not None:
+            _sessions[session_key] = agent
+            return agent
 
+    # RootAgentOrchestrator may read profile/memory from remote services.
+    # Never hold the process-wide cache lock during those network calls.
+    candidate = RootAgentOrchestrator(
+        user_id=user_id,
+        conversation_id=conversation_id,
+    )
+
+    with _sessions_lock:
+        agent = _sessions.pop(session_key, None) or candidate
+        _sessions[session_key] = agent
         while len(_sessions) > _SESSION_CACHE_MAX:
             _sessions.pop(next(iter(_sessions)))
-
         return agent
+
 def get_agent_with_profile(
     user_id: str,
     conversation_id: str = "default",
@@ -791,6 +865,11 @@ from app.api.routes.admin import create_admin_router
 app.include_router(daily_content_router)
 app.include_router(create_admin_router(require_auth_session=_require_auth_session, session_count=lambda: len(_sessions)))
 
+# BEGIN knowledge-explorer-spike: disabled unless KNOWLEDGE_GRAPH_ENABLED=1.
+from app.api.routes.knowledge_explorer import create_knowledge_explorer_router
+app.include_router(create_knowledge_explorer_router())
+# END knowledge-explorer-spike
+
 from app.api.routes.welcome import create_welcome_router
 from app.services.welcome_service import WelcomeService
 
@@ -803,6 +882,7 @@ app.include_router(
 
 from app.api.routes.conversations import create_conversation_router
 from app.services.conversation_service import ConversationService
+from app.services.conversation_repository import ConversationRepository
 
 app.include_router(
     create_conversation_router(
@@ -813,6 +893,7 @@ app.include_router(
             sessions=_sessions,
             conversation_limit_status=conversation_limit_status,
             conversation_limit_policy=_CONVERSATION_LIMIT_POLICY,
+            repository=ConversationRepository(),
         ),
     )
 )

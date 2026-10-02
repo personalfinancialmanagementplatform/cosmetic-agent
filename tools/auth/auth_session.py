@@ -8,7 +8,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
-SESSION_COOKIE_NAME = "blink_session"
+SESSION_COOKIE_NAME = (
+    os.getenv("AUTH_SESSION_COOKIE_NAME", "blink_session").strip()
+    or "blink_session"
+)
 SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
 RECENT_AUTH_SECONDS = 10 * 60
 

@@ -146,4 +146,27 @@ def create_router(
             date_to=date_to,
         )
 
+    @router.get("/reports/partner-recommendations")
+    def partner_recommendations(
+        period_days: int = Query(default=14, ge=5, le=90),
+        limit: int = Query(default=3, ge=1, le=4),
+        date_from: Optional[Date] = None,
+        date_to: Optional[Date] = None,
+        user_id: str = Depends(get_user_id),
+    ):
+        if (date_from is None) != (date_to is None):
+            raise HTTPException(status_code=422, detail="date_from and date_to must be provided together")
+        if date_from is not None and date_to is not None:
+            if date_from > date_to:
+                raise HTTPException(status_code=422, detail="date_from must not exceed date_to")
+            if (date_to - date_from).days >= 90:
+                raise HTTPException(status_code=422, detail="date range must not exceed 90 days")
+        return get_record_service().partner_recommendations(
+            user_id,
+            period_days=period_days,
+            limit=limit,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
     return router

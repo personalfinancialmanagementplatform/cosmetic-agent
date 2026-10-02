@@ -9,7 +9,7 @@ def test_chat_request_normalizes_identity_fields():
     assert normalize_conversation_id(" abc ") == "abc"
 
 
-def test_chat_router_preserves_four_operations():
+def test_chat_router_preserves_operations():
     noop = lambda *args, **kwargs: None
     deps = ChatRouteDependencies(*([noop] * 11))
     router = create_chat_router(deps)
@@ -20,6 +20,7 @@ def test_chat_router_preserves_four_operations():
         if method not in {"HEAD", "OPTIONS"}
     )
     assert operations == [
+        ("GET", "/api/chat/jobs/{request_id}"),
         ("POST", "/api/chat/message"),
         ("POST", "/api/chat/message/stream"),
         ("POST", "/api/v1/chat"),

@@ -70,6 +70,6 @@ def save_skin_record(
     return {
         "record_id": record_id,
         "message": "好，今天的膚況我幫你收好了",
-        "quick_replies": [{"label": "查看膚況分析報告", "value": "open_skin_report"}],
+        "quick_replies": [{"label": "前往膚況分析報告", "value": "open_skin_report"}],
         "eligibility": elig,
     }

@@ -33,8 +33,7 @@ def test_query_embedding_failure_keeps_public_error_contract(monkeypatch):
 
 def test_default_product_path_uses_vector_index_not_legacy_scan():
     source = Path(product_agent.__file__).read_text(encoding="utf-8")
-    assert "PRODUCT_USE_LEGACY_CATEGORY_SCAN" in source
-    assert '"false").lower() == "true"' in source
+    assert "PRODUCT_USE_LEGACY_CATEGORY_SCAN" not in source
     assert "CYPHER 25" in source
     assert "SEARCH node IN (" in source
     assert "VECTOR INDEX product_vector_index" in source

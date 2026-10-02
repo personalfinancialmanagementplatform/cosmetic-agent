@@ -87,7 +87,7 @@ def test_a2a_orchestration_reuses_intent_and_runs_risk_rules_last(monkeypatch):
     )
     monkeypatch.setattr(
         knowledge_module,
-        "taide_extractor",
+        "terra_extractor",
         SimpleNamespace(
             extract_ingredient=lambda query: (
                 events.append(("extract", query)) or "玻尿酸"
@@ -226,7 +226,7 @@ def test_empty_graph_results_keep_the_existing_empty_payload(monkeypatch):
     )
     monkeypatch.setattr(
         knowledge_module,
-        "taide_extractor",
+        "terra_extractor",
         SimpleNamespace(extract_ingredient=lambda query: None),
     )
     monkeypatch.setattr(
@@ -276,7 +276,7 @@ def test_graph_tool_failure_still_propagates_and_closes_session(monkeypatch):
     )
     monkeypatch.setattr(
         knowledge_module,
-        "taide_extractor",
+        "terra_extractor",
         SimpleNamespace(extract_ingredient=lambda query: "玻尿酸"),
     )
 
@@ -301,7 +301,7 @@ def test_graph_tool_failure_still_propagates_and_closes_session(monkeypatch):
     assert events == ["session_requested", "session_enter", "session_exit"]
 
 
-def test_missing_parsed_intent_uses_existing_taide_parser_contract(monkeypatch):
+def test_missing_parsed_intent_uses_existing_terra_parser_contract(monkeypatch):
     events = []
     agent = make_agent(events)
     parse_calls = []
@@ -330,7 +330,7 @@ def test_missing_parsed_intent_uses_existing_taide_parser_contract(monkeypatch):
     result = agent.handle_request(user_query="玻尿酸", is_a2a=True)
 
     assert parse_calls == [
-        {"user_query": "玻尿酸", "model": "openai/taide-12b"}
+        {"user_query": "玻尿酸", "model": "gpt-5.6-terra"}
     ]
     assert routed_queries == ["玻尿酸"]
     assert result["status"] == "success"

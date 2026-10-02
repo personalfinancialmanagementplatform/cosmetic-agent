@@ -15,8 +15,11 @@ BLINK AI Observability
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import hashlib
+import hmac
+import ipaddress
 import json
 import logging
 import os
@@ -174,6 +177,16 @@ CHAT_OVERLOADS = Counter(
     ("reason",),
 )
 
+
+EVENT_LOOP_LAG = Histogram(
+    "blink_event_loop_lag_seconds",
+    "Observed asyncio event-loop scheduling lag in seconds",
+    buckets=(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0),
+)
+EVENT_LOOP_LAG_CURRENT = Gauge(
+    "blink_event_loop_lag_current_seconds",
+    "Most recently observed asyncio event-loop scheduling lag in seconds",
+)
 
 PIPELINE_STAGE_TOTAL = Counter(
     "blink_pipeline_stage_total",
@@ -738,6 +751,69 @@ def monitor_agent_turn(
     return wrapper
 
 
+async def _monitor_event_loop_lag(interval: float) -> None:
+    loop = asyncio.get_running_loop()
+    expected = loop.time() + interval
+    while True:
+        await asyncio.sleep(interval)
+        now = loop.time()
+        lag = max(0.0, now - expected)
+        EVENT_LOOP_LAG.observe(lag)
+        EVENT_LOOP_LAG_CURRENT.set(lag)
+        expected = now + interval
+
+
+def _install_event_loop_lag_monitor(app: Any) -> None:
+    async def start_monitor() -> None:
+        interval = max(0.05, float(os.getenv("EVENT_LOOP_LAG_INTERVAL_SECONDS", "0.5")))
+        app.state.blink_event_loop_lag_task = asyncio.create_task(
+            _monitor_event_loop_lag(interval),
+            name="blink-event-loop-lag",
+        )
+
+    async def stop_monitor() -> None:
+        task = getattr(app.state, "blink_event_loop_lag_task", None)
+        if task is None:
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+    app.add_event_handler("startup", start_monitor)
+    app.add_event_handler("shutdown", stop_monitor)
+
+
+def _metrics_authorized(request: Request) -> bool:
+    """Allow local scrapers or an explicitly authenticated remote scraper."""
+
+    expected_token = os.getenv("METRICS_BEARER_TOKEN", "").strip()
+    authorization = request.headers.get("authorization", "")
+    scheme, _, supplied_token = authorization.partition(" ")
+    if (
+        expected_token
+        and scheme.lower() == "bearer"
+        and hmac.compare_digest(supplied_token.strip(), expected_token)
+    ):
+        return True
+
+    if os.getenv("METRICS_ALLOW_LOOPBACK", "1").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return False
+
+    client = getattr(request, "client", None)
+    client_host = str(getattr(client, "host", "") or "").strip()
+    try:
+        return ipaddress.ip_address(client_host).is_loopback
+    except ValueError:
+        return client_host.lower() == "localhost"
+
+
 def install_observability(
     app: Any,
     session_count_provider: Optional[Callable[[], int]] = None,
@@ -755,6 +831,7 @@ def install_observability(
         return
 
     app.state.blink_observability_installed = True
+    _install_event_loop_lag_monitor(app)
 
     @app.middleware("http")
     async def observability_middleware(
@@ -772,6 +849,9 @@ def install_observability(
             response = await call_next(request)
             status_code = response.status_code
             response.headers["X-Request-ID"] = request_id
+            release = os.getenv("APP_RELEASE")
+            if release:
+                response.headers["X-App-Release"] = release
             return response
 
         except Exception as error:
@@ -845,10 +925,8 @@ def install_observability(
 
             REQUEST_ID.reset(token)
 
-    @app.get(
-        "/api/v1/live",
-        include_in_schema=False,
-    )
+    @app.get("/livez", include_in_schema=False)
+    @app.get("/api/v1/live", include_in_schema=False)
     def liveness_endpoint() -> JSONResponse:
         return JSONResponse(
             status_code=200,
@@ -859,7 +937,12 @@ def install_observability(
         "/metrics",
         include_in_schema=False,
     )
-    def metrics_endpoint() -> Response:
+    def metrics_endpoint(request: Request) -> Response:
+        if not _metrics_authorized(request):
+            return JSONResponse(
+                status_code=404,
+                content={"detail": "Not Found"},
+            )
         return Response(
             content=generate_latest(),
             media_type=CONTENT_TYPE_LATEST,
@@ -891,18 +974,14 @@ def install_observability(
             for value in checks.values()
         )
 
+        content: dict[str, Any] = {
+            "status": "ready" if is_ready else "not_ready",
+            "dependencies": checks,
+        }
+        release = os.getenv("APP_RELEASE", "").strip()
+        if release:
+            content["release"] = release
         return JSONResponse(
-            status_code=(
-                200
-                if is_ready
-                else 503
-            ),
-            content={
-                "status": (
-                    "ready"
-                    if is_ready
-                    else "not_ready"
-                ),
-                "dependencies": checks,
-            },
+            status_code=200 if is_ready else 503,
+            content=content,
         )

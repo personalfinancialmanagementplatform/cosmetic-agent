@@ -14,6 +14,27 @@ from tools.agent.tracking.report_note_display import build_report_display_notes
 from tools.agent.tracking.skin_report_tool import build_report
 
 
+_CONCERN_LABELS = {
+    "concern_acne": "痘痘／粉刺",
+    "concern_barrier_disruption": "皮膚屏障受損",
+    "concern_clogged_pores": "毛孔堵塞",
+    "concern_comedonal_acne": "粉刺型痘痘",
+    "concern_dehydrated_skin": "肌膚缺水",
+    "concern_dry_skin": "乾燥肌",
+    "concern_enlarged_pores": "毛孔粗大",
+    "concern_freckles": "雀斑",
+    "concern_inflammatory_acne": "發炎型痘痘",
+    "concern_melasma": "黃褐斑",
+    "concern_photosensitivity": "光敏感",
+    "concern_postinflammatory_hyperpigmentation": "發炎後色素沉澱",
+    "concern_rosacea": "酒糟肌",
+    "concern_sagging_skin": "皮膚鬆弛",
+    "concern_seborrhoea": "脂漏性膚況",
+    "concern_sensitive_skin": "敏感肌",
+    "concern_solar_lentigo": "曬斑",
+    "concern_wrinkles": "皺紋",
+}
+
 SKIN_TRIGGER = "cycle_skin_tracking"
 
 TESTING_UNLOCK_ALL = (
@@ -136,6 +157,35 @@ class SkinRecordService:
         date_from: Date | None = None,
         date_to: Date | None = None,
     ) -> dict:
+        return self._build_recommendations(
+            user_id, period_days, limit, date_from, date_to,
+            strict_partner=False,
+        )
+
+    def partner_recommendations(
+        self,
+        user_id: str,
+        period_days: int = 14,
+        limit: int = 3,
+        date_from: Date | None = None,
+        date_to: Date | None = None,
+    ) -> dict:
+        """Only recommend catalog products explicitly marked is_partner=true."""
+        return self._build_recommendations(
+            user_id, period_days, limit, date_from, date_to,
+            strict_partner=True,
+        )
+
+    def _build_recommendations(
+        self,
+        user_id: str,
+        period_days: int,
+        limit: int,
+        date_from: Date | None,
+        date_to: Date | None,
+        *,
+        strict_partner: bool,
+    ) -> dict:
         if (date_from is None) != (date_to is None):
             raise ValueError("date_from and date_to must be provided together")
         today = Date.today()
@@ -194,6 +244,13 @@ class SkinRecordService:
         issue_scores = Counter()
         for record in records:
             issue = str(record.get("issue") or "")
+            if issue != "other":
+                try:
+                    weight = max(1, int(record.get("severity") or 1))
+                except (TypeError, ValueError):
+                    weight = 1
+                issue_scores[issue] += weight
+                continue
             if issue == "other":
                 if catalog is None:
                     catalog = catalog_by_slug()
@@ -287,15 +344,31 @@ class SkinRecordService:
             from agents.product.product_agent import product_search
             from tools.search.graph_search import graph_search
 
-            candidates = product_search(
-                option["query"],
-                category=None,
-                top_k=18,
-                partner_only=True,
-            )
-            graph = graph_search(
-                [product["id"] for product in candidates],
-                user_skin_type=skin_type,
+            if strict_partner:
+                from agents.product.product_agent import partner_product_search
+                candidates = partner_product_search(option["query"], top_k=60)
+                # The database flag, not the source label or search adapter, is authoritative.
+                candidates = [item for item in candidates if item.get("is_partner") is True]
+            else:
+                try:
+                    candidates = product_search(
+                        option["query"],
+                        category=None,
+                        top_k=18,
+                        partner_only=True,
+                    )
+                except TypeError as error:
+                    if "partner_only" not in str(error):
+                        raise
+                    candidates = product_search(
+                        option["query"], category=None, top_k=18
+                    )
+            graph = (
+                graph_search(
+                    [product["id"] for product in candidates],
+                    user_skin_type=skin_type,
+                )
+                if candidates or not strict_partner else {"ingredients": []}
             )
         except Exception:
             return {
@@ -338,11 +411,74 @@ class SkinRecordService:
                 continue
             if any(term.casefold() in haystack for term in filter_terms):
                 continue
+            if strict_partner and skin_type:
+                skin_markers = {
+                    "oily": ("油性肌", "油肌", "oily skin"),
+                    "dry": ("乾性肌", "乾肌", "dry skin"),
+                    "combination": ("混合肌", "combination skin"),
+                    "sensitive": ("敏感肌", "sensitive skin"),
+                    "normal": ("中性肌", "normal skin"),
+                }
+                cohort = str(product.get("cohort") or "").casefold()
+                if any(
+                    marker in cohort
+                    for markers in skin_markers.values()
+                    for marker in markers
+                ) and not any(marker in cohort for marker in skin_markers[skin_type]):
+                    continue
+                if any(
+                    f"{name} 不建議{skin_type}膚質使用" in graph.get("warnings", [])
+                    for name in names
+                ):
+                    continue
             safe_candidates.append((product, names))
 
-        safe_candidates.sort(
-            key=lambda pair: -float(pair[0].get("score") or 0)
-        )
+        if strict_partner:
+            issue_terms = {
+                "acne": ("痘痘", "粉刺", "抗痘"),
+                "dryness": ("乾燥", "脫皮", "保濕", "修護"),
+                "redness": ("泛紅", "舒敏", "舒緩", "修護"),
+                "oiliness": ("出油", "控油", "油性"),
+                "itching": ("搔癢", "癢", "舒敏", "舒緩"),
+                "pigmentation": ("斑點", "淡斑", "色斑", "防曬"),
+                "acne_scar": ("痘疤", "痘印", "痘痕", "修護"),
+                "dark_spot": ("斑點", "痘疤", "淡斑", "防曬"),
+                "other:periorbital_darkening": ("黑眼圈", "眼周暗沉", "眼霜"),
+            }
+            terms = issue_terms.get(primary_issue, (option["label"],))
+
+            def product_text(product):
+                fields = ("name", "name_zh", "description", "category", "concerns", "functional_categories", "common_names", "cohort")
+                return " ".join(
+                    " ".join(map(str, product.get(field)))
+                    if isinstance(product.get(field), (list, tuple))
+                    else str(product.get(field) or "")
+                    for field in fields
+                ).casefold()
+
+            matched = [
+                pair for pair in safe_candidates
+                if any(term.casefold() in product_text(pair[0]) for term in terms)
+            ]
+            if matched:
+                safe_candidates = matched
+            elif skin_type:
+                skin_terms = {
+                    "oily": ("油性", "控油", "oily"),
+                    "dry": ("乾性", "保濕", "dry"),
+                    "combination": ("混合", "combination"),
+                    "sensitive": ("敏感", "舒敏", "sensitive"),
+                    "normal": ("中性", "normal"),
+                }[skin_type]
+                safe_candidates = [
+                    pair for pair in safe_candidates
+                    if any(term in product_text(pair[0]) for term in ("日常", "基礎保養"))
+                    and any(term.casefold() in product_text(pair[0]) for term in skin_terms)
+                ]
+            else:
+                safe_candidates = []
+
+        safe_candidates.sort(key=lambda pair: -float(pair[0].get("score") or 0))
 
         products = []
         for product, names in safe_candidates[:limit]:
@@ -355,16 +491,28 @@ class SkinRecordService:
                 f"近期紀錄以「{option['label']}」為主要關注，"
                 f"因此列為{option['concerns'][0]}保養的候選。"
             )
+            if strict_partner and not any(
+                term.casefold() in product_text(product) for term in terms
+            ):
+                reason = (
+                    f"目前沒有直接對應「{option['label']}」的三友商品，"
+                    "此商品依膚質列為日常保養候選；不代表能改善該膚況。"
+                )
             if names:
                 reason += f"商品資料標示含{'、'.join(names[:2])}，使用前仍請查看完整標示。"
             products.append(
                 {
                     "id": str(product.get("id") or ""),
-                    "name": str(product.get("name") or ""),
+                    "name": (
+                        str(product.get("name_zh") or "").strip()
+                        if strict_partner and str(product.get("name_zh") or "").strip()
+                        else str(product.get("name") or "")
+                    ),
                     "brand": str(product.get("brand") or ""),
                     "category": str(product.get("category") or ""),
                     "price": price,
                     "ingredients": names[:3],
+                    "concerns_zh": list(dict.fromkeys(_CONCERN_LABELS[code] for code in (product.get("concerns") or []) if code in _CONCERN_LABELS)),
                     "reason": reason,
                     "is_partner": bool(product.get("is_partner")),
                 }

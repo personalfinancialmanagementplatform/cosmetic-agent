@@ -6,7 +6,7 @@ from tools.search.ingredient_extractor import TAIDEIngredientExtractor
 
 
 class FakeChatCompletionClient:
-    endpoint = "http://localhost:8003/v1/chat/completions"
+    endpoint = "https://api.openai.com/v1/responses"
 
     def __init__(self, *, result: str = "水楊酸", error: Exception | None = None) -> None:
         self.result = result
@@ -25,11 +25,11 @@ def test_extract_ingredient_preserves_model_request_and_cleanup() -> None:
     extractor = TAIDEIngredientExtractor(client=client)
 
     assert extractor.extract_ingredient("請問這款乳液有包含水楊酸嗎？") == "水楊酸"
-    assert extractor.api_url == "http://localhost:8003/v1/chat/completions"
+    assert extractor.api_url == "https://api.openai.com/v1/responses"
     assert len(client.calls) == 1
 
     call = client.calls[0]
-    assert call["model"] == "taide-12b"
+    assert call["model"] == "gpt-5.6-terra"
     assert call["temperature"] == 0.0
     assert call["max_tokens"] == 20
     assert call["timeout_seconds"] == 10.0

@@ -122,12 +122,15 @@ class ZepMemoryAdapter:
         # Reading a page/history must not create a persistent conversation.
         self._pending_messages = []
         self._pending_title = ""
+        self._pending_has_user_submission = False
         self._committed = False
         self._legacy_visibility = {}
-        self._load_profile()
+        self._metadata_cache: Optional[dict] = None
+        metadata = self._get_user_metadata()
+        self._load_profile(metadata)
         self._committed = any(
             item.get("conversation_id") == self.conversation_id
-            for item in self._get_user_metadata().get("conversations", []) or []
+            for item in metadata.get("conversations", []) or []
         )
 
 
@@ -306,44 +309,23 @@ class ZepMemoryAdapter:
     def _get_user_metadata(
         self,
     ) -> dict:
-        """
-        取得完整 User metadata。
-
-        metadata 同時可能包含：
-
-        - profile
-        - conversations
-        - 其他未來欄位
-
-        更新時必須保留其他欄位，不能只寫 profile。
-        """
+        """Read user metadata once per adapter/request and reuse it."""
+        if self._metadata_cache is not None:
+            return deepcopy(self._metadata_cache)
 
         try:
-            user = self.client.user.get(
-                user_id=self.user_id
-            )
-
-            metadata = getattr(
-                user,
-                "metadata",
-                None,
-            ) or {}
-
-            if isinstance(
-                metadata,
-                dict,
-            ):
-                return deepcopy(
-                    metadata
-                )
-
+            user = self.client.user.get(user_id=self.user_id)
+            metadata = getattr(user, "metadata", None) or {}
+            if isinstance(metadata, dict):
+                self._metadata_cache = deepcopy(metadata)
+                return deepcopy(metadata)
         except Exception as error:
             print(
-                "[ZepMemoryAdapter] "
-                "讀取 User metadata 失敗："
-                f"{error}"
+                "[ZepMemoryAdapter] 讀取 User metadata 失敗："
+                f"{type(error).__name__}"
             )
 
+        self._metadata_cache = {}
         return {}
 
 
@@ -355,6 +337,7 @@ class ZepMemoryAdapter:
             user_id=self.user_id,
             metadata=metadata,
         )
+        self._metadata_cache = deepcopy(metadata)
 
 
     # =====================================================
@@ -363,6 +346,7 @@ class ZepMemoryAdapter:
 
     def _load_profile(
         self,
+        metadata: Optional[dict] = None,
     ) -> None:
         """
         從 GetZep User metadata 載入 Profile。
@@ -372,9 +356,8 @@ class ZepMemoryAdapter:
         """
 
         try:
-            metadata = (
-                self._get_user_metadata()
-            )
+            if metadata is None:
+                metadata = self._get_user_metadata()
 
             saved_profile = (
                 metadata.get(
@@ -1011,41 +994,27 @@ class ZepMemoryAdapter:
             reverse=True,
         )
 
-        visible = []
-        for item in conversations:
-            if item.get("has_user_message") is True:
-                visible.append(item)
-                continue
-            cid = item.get("conversation_id")
-            if cid in self._legacy_visibility:
-                if self._legacy_visibility[cid]:
-                    visible.append(item)
-                continue
-            # Legacy entries: inspect actual messages, never delete user data.
-            try:
-                response = self.client.thread.get(
-                    thread_id=self._build_thread_id(self.user_id, item["conversation_id"]),
-                    lastn=200,
-                )
-                messages = getattr(response, "messages", None) or []
-                has_user = any(
-                    getattr(getattr(m, "role", None), "value", getattr(m, "role", None)) == "user"
-                    and self._is_user_submission(getattr(m, "content", ""))
-                    for m in messages
-                )
-                self._legacy_visibility[cid] = has_user
-                if has_user:
-                    visible.append(item)
-            except Exception as error:
-                # Do not silently turn a storage outage into an empty history.
-                if getattr(error, "status_code", None) != 404:
-                    raise
-                self._legacy_visibility[cid] = False
-        return visible
+        # New records persist has_user_message=True. Legacy records predate that
+        # field; keep them visible instead of issuing one Zep history read per row.
+        # Explicit False remains the only hidden state for abandoned drafts.
+        return [
+            item
+            for item in conversations
+            if item.get("has_user_message") is not False
+        ]
 
     @staticmethod
     def _is_user_submission(content: str) -> bool:
-        return bool(str(content or "").strip()) and str(content).strip() != "cycle_skin_tracking"
+        normalized = str(content or "").strip()
+        return bool(normalized) and normalized not in {
+            "cycle_skin_tracking",
+            "我要記錄膚況",
+            "我要紀錄膚況",
+            "我要記錄今天的膚況",
+            "我要紀錄今天的膚況",
+            "開始記錄膚況",
+            "開始紀錄膚況",
+        }
 
     def rename_conversation(self, conversation_id: str, title: str) -> dict:
         title = " ".join(title.split())
@@ -1181,9 +1150,10 @@ class ZepMemoryAdapter:
                 self._pending_title = first_message
             return
 
-        metadata = (
-            self._get_user_metadata()
-        )
+        # Conversation agents can live for a long time. Always merge against the
+        # latest index so one tab cannot overwrite conversations created by another.
+        self._metadata_cache = None
+        metadata = self._get_user_metadata()
 
         conversations = list(
             metadata.get(
@@ -1305,61 +1275,43 @@ class ZepMemoryAdapter:
         self,
         content: str,
     ) -> None:
-        """
-        寫入單一使用者訊息。
-
-        同時更新對話標題及 updated_at。
-        寫入失敗時拋出例外，由 Service 處理降級。
-        """
-
-        normalized = (
-            content
-            or ""
-        ).strip()
-
+        """Queue the first user message; persist later turns immediately."""
+        normalized = (content or "").strip()
         if not normalized:
-            raise ValueError(
-                "user message 不可為空"
-            )
+            raise ValueError("user message 不可為空")
 
-        message = _new_message(role="user", name=self.user_id, content=normalized,
-                          metadata={"created_at": self._utc_now()})
-        if not self._is_user_submission(normalized) and not self._committed:
-            # Re-entering an unsent draft must not accumulate duplicate greetings.
-            self._pending_messages = [message]
+        message = _new_message(
+            role="user",
+            name=self.user_id,
+            content=normalized,
+            metadata={"created_at": self._utc_now()},
+        )
+        if not self._committed:
+            if not self._is_user_submission(normalized):
+                self._pending_messages = [message]
+                self._pending_has_user_submission = False
+                return
+            self._pending_messages.append(message)
+            self._pending_has_user_submission = True
+            if not self._pending_title:
+                self._pending_title = normalized
             return
-        self._ensure_user_and_thread()
+
         self.client.thread.add_messages(
             thread_id=self.thread_id,
-            messages=[*self._pending_messages, message],
+            messages=[message],
         )
-        self._pending_messages = []
-        self._committed = True
-        self.touch_conversation(first_message=self._pending_title or normalized)
-        self._pending_title = ""
-        if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
-            from database.postgres.repositories.conversation import postgres_conversation_repository
-            postgres_conversation_repository.ensure(user_id=self.user_id, conversation_id=self.conversation_id)
-
+        self.touch_conversation(first_message=normalized)
 
     def add_assistant_message(
         self,
         content: str,
         metadata: Optional[dict] = None,
     ) -> None:
-        """
-        寫入單一 AI 回答。
-        """
-
-        normalized = (
-            content
-            or ""
-        ).strip()
-
+        """Persist a new conversation atomically after its first complete reply."""
+        normalized = (content or "").strip()
         if not normalized:
-            raise ValueError(
-                "assistant message 不可為空"
-            )
+            raise ValueError("assistant message 不可為空")
 
         message = _new_message(
             role="assistant",
@@ -1368,10 +1320,31 @@ class ZepMemoryAdapter:
             metadata=self._prepare_message_metadata(metadata),
         )
         if not self._committed:
-            self._pending_messages.append(message)
+            if not self._pending_has_user_submission:
+                self._pending_messages.append(message)
+                return
+            self._ensure_user_and_thread()
+            self.client.thread.add_messages(
+                thread_id=self.thread_id,
+                messages=[*self._pending_messages, message],
+            )
+            self._pending_messages = []
+            self._pending_has_user_submission = False
+            self._committed = True
+            self.touch_conversation(first_message=self._pending_title)
+            self._pending_title = ""
+            if os.getenv("AUTH_STORAGE_BACKEND", "neo4j").strip().lower() == "postgres":
+                from database.postgres.repositories.conversation import postgres_conversation_repository
+                postgres_conversation_repository.ensure(
+                    user_id=self.user_id,
+                    conversation_id=self.conversation_id,
+                )
             return
-        self.client.thread.add_messages(thread_id=self.thread_id, messages=[message])
 
+        self.client.thread.add_messages(
+            thread_id=self.thread_id,
+            messages=[message],
+        )
         self.touch_conversation()
 
 

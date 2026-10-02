@@ -84,3 +84,35 @@ def test_concern_sanitizer_drops_memory_noise_and_normalizes_aliases():
     assert intent_parser._sanitize_concerns(
         ["保濕", "捧油", "拗狘", "抗老", "保濕"]
     ) == ["保濕", "逆齡"]
+
+
+def test_brand_only_product_request_uses_product_route_without_llm(monkeypatch):
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("LLM was called")
+
+    monkeypatch.setattr(intent_parser, "_call_openai", fail_if_called)
+    result = intent_parser.parse_intent("請推薦給我Dr.G的產品")
+    assert result.intent_type == IntentType.FIND_PRODUCT
+    assert result.product_category == ProductCategory.UNKNOWN
+    assert result.brand_preference == ["Dr.G"]
+
+
+def test_chinese_brand_only_product_request_is_preserved(monkeypatch):
+    monkeypatch.setattr(
+        intent_parser,
+        "_call_openai",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("LLM was called")),
+    )
+    result = intent_parser.parse_intent("請推薦給我理膚寶水的產品")
+    assert result.intent_type == IntentType.FIND_PRODUCT
+    assert result.brand_preference == ["理膚寶水"]
+
+
+def test_generic_product_request_does_not_invent_a_brand(monkeypatch):
+    monkeypatch.setattr(
+        intent_parser,
+        "_call_openai",
+        lambda *args, **kwargs: {"intent_type": "unclear"},
+    )
+    result = intent_parser.parse_intent("請推薦給我適合我的產品")
+    assert result.brand_preference == []

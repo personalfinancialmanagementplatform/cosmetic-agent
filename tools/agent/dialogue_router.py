@@ -572,6 +572,57 @@ def classify_dialogue_route(
             term in normalized
             for term in ("價格", "便宜", "划算", "單價", "cp值", "價差")
         )
+        product_detail_question = any(
+            term in normalized
+            for term in (
+                "功能", "功效", "作用", "成分", "怎麼用", "如何使用", "使用方法",
+                "適合什麼膚質", "適合哪種膚質", "適合何種膚質", "適合敏感肌嗎",
+                "適合乾肌嗎", "適合油肌嗎", "注意事項", "會刺激嗎", "安全嗎", "副作用",
+            )
+        )
+        product_reference = any(
+            term in normalized
+            for term in (
+                "這款", "這個商品", "這個產品", "這瓶", "這罐", "它", "剛剛那款", "上一款",
+            )
+        )
+        product_context = (
+            has_product
+            or bool(state.get("has_products"))
+            or step == "product_results"
+        )
+        brand_refinement = (
+            any(term in normalized for term in ("品牌", "牌子", "大牌"))
+            and any(
+                term in normalized
+                for term in (
+                    "比較有名", "比較知名", "更有名", "更知名",
+                    "知名一點", "大牌一點", "有名的品牌", "有名的牌子",
+                    "更多", "其他", "換", "再給我",
+                )
+            )
+        )
+        constraint_refinement = any(
+            term in normalized
+            for term in (
+                "再便宜", "便宜一點", "清爽一點", "不要太厚重",
+                "不要厚重", "不黏", "其他款", "更多款", "再給我",
+                "換一款", "換一批", "換成", "改成",
+            )
+        )
+        if product_context and (brand_refinement or constraint_refinement):
+            return {
+                "route": "product_search",
+                "reason": "product_refinement_followup",
+            }
+
+        if product_detail_question and (
+            has_product
+            or bool(state.get("has_products"))
+            or product_reference
+            or step == "product_results"
+        ):
+            return {"route": "product_search", "reason": "product_detail_followup"}
         if (has_knowledge or has_consult or is_question) and not shopping_request and not price_question:
             return {"route": "skin_consult", "reason": "product_flow_topic_switch"}
         return {"route": "product_search", "reason": "active_product_search_flow"}

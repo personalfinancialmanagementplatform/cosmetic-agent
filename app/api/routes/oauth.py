@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import secrets
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -35,7 +36,10 @@ from tools.auth.password_login import (
     create_password_auth_service,
 )
 
-OAUTH_LINK_COOKIE_NAME = "blink_oauth_link_provider"
+OAUTH_LINK_COOKIE_NAME = (
+    os.getenv("OAUTH_LINK_COOKIE_NAME", "blink_oauth_link_provider").strip()
+    or "blink_oauth_link_provider"
+)
 
 
 @dataclass(frozen=True)

@@ -50,6 +50,41 @@ def infer_product_detail_fields(query: str) -> list[str]:
     return fields or ["summary"]
 
 
+
+
+def _extract_explicit_skin_types(text: object) -> list[str]:
+    """Extract only skin types that the source explicitly marks as suitable."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return []
+    if any(term in raw for term in ("所有膚質", "全膚質", "任何膚質", "各種膚質")):
+        return ["所有膚質"]
+
+    mappings = (
+        ("敏感肌", ("敏感肌", "敏弱肌", "敏感性肌膚")),
+        ("乾性肌膚", ("乾肌", "乾性肌", "乾性肌膚")),
+        ("油性肌膚", ("油肌", "油性肌", "油性肌膚")),
+        ("混合性肌膚", ("混合肌", "混合性肌", "混合性肌膚")),
+        ("中性肌膚", ("中性肌", "中性肌膚")),
+    )
+    suitability_cues = ("適合", "適用", "推薦", "建議", "可使用", "皆可", "均可")
+    negative_cues = ("沒有適用", "未標示適用", "不代表適合", "無法判斷適合", "並非適合")
+    found: list[str] = []
+    for label, terms in mappings:
+        for term in terms:
+            for match in re.finditer(re.escape(term), raw):
+                window = raw[max(0, match.start() - 36): min(len(raw), match.end() + 36)]
+                if (
+                    any(cue in window for cue in suitability_cues)
+                    and not any(cue in window for cue in negative_cues)
+                ):
+                    found.append(label)
+                    break
+            if label in found:
+                break
+    return found
+
+
 def _source_kind(url: str, brand_hint: str = "") -> str:
     host = (urlparse(str(url or "")).hostname or "").casefold()
     brand_token = re.sub(r"[^a-z0-9]", "", str(brand_hint or "").casefold())
@@ -107,7 +142,10 @@ def build_product_evidence_packet(
             "name": str(product.get("name") or "").strip(),
             "brand": str(product.get("brand") or "").strip(),
             "category": str(product.get("category") or "").strip(),
-            "description": str(product.get("description") or "").strip(),
+            "skin_types": product.get("skin_types") or product.get("suitable_skin_types") or [],
+            "description": str(
+                product.get("description") or product.get("summary") or product.get("copy") or ""
+            ).strip(),
             "ingredients": product.get("ingredients_list") or product.get("ingredients") or [],
             "key_ingredients": product.get("key_ingredients") or [],
             "concerns": product.get("concerns") or [],
@@ -140,11 +178,14 @@ DETAIL_MARKERS = (
     "好用嗎", "評價", "心得", "成分", "功效", "作用", "怎麼用",
     "適合嗎", "安全嗎", "會刺激嗎", "會過敏嗎", "多少錢", "價格",
     "哪裡買", "通路", "新款",
+    "適合什麼膚質", "適合哪種膚質", "適合何種膚質",
+    "適合敏感肌嗎", "適合乾肌嗎", "適合油肌嗎", "適合混合肌嗎",
 )
 
 
 TREND_MARKERS = (
     "最新", "流行", "熱門", "趨勢", "人氣", "熱銷", "爆款", "口碑榜",
+    "有名", "知名", "大牌", "主流品牌",
 )
 
 
@@ -908,7 +949,7 @@ def _search_named_product_tavily(
                 "topic": "general",
                 "max_results": fetch_results,
                 "include_answer": False,
-                "include_raw_content": False,
+                "include_raw_content": True,
             },
             timeout=timeout_seconds,
         )
@@ -946,7 +987,9 @@ def _search_named_product_tavily(
         if normalized_url in seen_urls:
             continue
         title = str(item.get("title") or "").strip()
-        raw_content = re.sub(r"\s+", " ", str(item.get("content") or "")).strip()
+        raw_content = re.sub(
+            r"\s+", " ", str(item.get("raw_content") or item.get("content") or "")
+        ).strip()
         if _looks_like_article_title(title):
             continue
         if _looks_like_non_product_result(title, source_url, brand_hint):
@@ -959,7 +1002,7 @@ def _search_named_product_tavily(
         normalized_name = re.sub(r"\W+", "", name.casefold())
         if normalized_name in seen_names:
             continue
-        summary = raw_content[:360] or "請開啟來源頁查看商品詳情。"
+        summary = raw_content[:2400] or "請開啟來源頁查看商品詳情。"
         source = {"title": title or name, "url": source_url}
         products.append({
             "id": _stable_web_id(name),
@@ -969,6 +1012,8 @@ def _search_named_product_tavily(
             "price": None,
             "currency": "TWD",
             "summary": summary,
+            "description": summary,
+            "skin_types": _extract_explicit_skin_types(raw_content),
             "source_url": source_url,
             "copy": summary,
             "recommendation_reason": "本地資料庫缺少所問欄位，以公開來源補充",

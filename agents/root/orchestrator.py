@@ -71,6 +71,12 @@ from tools.agent.dialogue_router import (
     classify_dialogue_route,
     conversation_recall_reply,
 )
+from app.services.temporal_freshness import (
+    build_freshness_guard_reply,
+    classify_freshness_query,
+)
+from app.services.weather_context_service import build_weather_reply
+from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
 
 
@@ -359,6 +365,9 @@ def _format_ranked_products(
     )
 
     if not products:
+        detailed_message = str(result.get("message") or "").strip()
+        if detailed_message:
+            return detailed_message
         return (
             "目前沒有找到很符合的商品。"
             "你可以再告訴我預算、偏好的品牌，"
@@ -795,6 +804,81 @@ def _clean_internal_user_message(value: str) -> str:
     return message
 
 
+def _is_product_refinement_query(value: str) -> bool:
+    """Recognise a follow-up that refines an existing product result set."""
+    text = str(value or "").strip().lower()
+    brand_refinement = (
+        any(term in text for term in ("品牌", "牌子", "大牌"))
+        and any(
+            term in text
+            for term in (
+                "比較有名", "比較知名", "更有名", "更知名",
+                "知名一點", "大牌一點", "有名的品牌", "有名的牌子",
+                "更多", "其他", "換", "再給我",
+            )
+        )
+    )
+    constraint_refinement = any(
+        term in text
+        for term in (
+            "再便宜", "便宜一點", "清爽一點", "不要太厚重",
+            "不要厚重", "不黏", "其他款", "更多款", "再給我",
+            "換一款", "換一批", "換成", "改成",
+        )
+    )
+    return brand_refinement or constraint_refinement
+
+
+def _wants_new_product_batch(value: str) -> bool:
+    text = str(value or "").strip().lower()
+    return any(term in text for term in ("更多", "其他", "換", "再給我", "另一"))
+
+
+def _merge_product_refinement_intent(
+    previous: IntentParseResult,
+    current: IntentParseResult,
+    user_input: str,
+) -> IntentParseResult:
+    """Carry hard constraints forward without carrying an old brand restriction."""
+    previous_data = previous.model_dump()
+    current_data = current.model_dump()
+    raw_query = str(user_input or "")
+    unlimited_budget = any(
+        marker in raw_query
+        for marker in (
+            "價格不限", "價錢不限", "預算不限", "不限預算",
+            "沒有預算限制", "不設預算",
+        )
+    )
+
+    if current_data.get("skin_type") in {None, "", "unknown"}:
+        current_data["skin_type"] = previous_data.get("skin_type", "unknown")
+    if not current_data.get("concern"):
+        current_data["concern"] = list(previous_data.get("concern") or [])
+
+    current_category = current_data.get("product_category")
+    category_inherited = current_category in {None, "", "不明"}
+    if category_inherited:
+        current_data["product_category"] = previous_data.get("product_category", "不明")
+
+    if not unlimited_budget and not current_data.get("budget_range"):
+        current_data["budget_range"] = previous_data.get("budget_range")
+    for field in ("texture_preference",):
+        if field in current_data and current_data.get(field) in {None, "", "unknown", "不明"}:
+            current_data[field] = previous_data.get(field, current_data.get(field))
+
+    query_expansion = list(current_data.get("query_expansion") or [])
+    if category_inherited:
+        query_expansion = list(previous_data.get("query_expansion") or []) + query_expansion
+    query_expansion.append(raw_query)
+    current_data["query_expansion"] = list(
+        dict.fromkeys(str(item).strip() for item in query_expansion if str(item).strip())
+    )
+    current_data["intent_type"] = "find_product"
+    current_data["raw_query"] = raw_query
+    return IntentParseResult(**current_data)
+
+
 class RootAgentOrchestrator:
 
 
@@ -930,6 +1014,71 @@ class RootAgentOrchestrator:
                 or self.state.skin_session
             ),
         }
+    def _handle_resolved_product_turn(
+        self,
+        user_input: str,
+        resolution: dict,
+    ) -> dict:
+        """Dispatch a product turn that is already unambiguous without an LLM call."""
+        self._log(
+            "PRODUCT_ROUTE",
+            f"local reason={resolution.get('reason')} route={resolution.get('route')}",
+        )
+        action = resolution.get("action")
+        if action:
+            return self._handle_structured_action(
+                action,
+                _clean_internal_user_message(user_input),
+            )
+
+        if resolution.get("route") == "skin_consult":
+            intent = IntentParseResult(
+                intent_type=IntentType.KNOWLEDGE_QUERY,
+                raw_query=user_input,
+            )
+            self.state.intent = intent
+            self._refresh_intent_scores()
+            return self._do_dispatch(self.state.intent)
+
+        previous = self.state.intent
+        current = IntentParseResult(
+            intent_type=IntentType.FIND_PRODUCT,
+            raw_query=user_input,
+        )
+        if (
+            resolution.get("inherit_context")
+            and previous is not None
+            and previous.intent_type in {
+                IntentType.FIND_PRODUCT,
+                IntentType.RECOMMENDATION,
+                IntentType.PRICE_COMPARISON,
+            }
+        ):
+            current = _merge_product_refinement_intent(
+                previous,
+                current,
+                user_input,
+            )
+
+        current_data = current.model_dump()
+        patch = dict(resolution.get("intent_patch") or {})
+        if patch.get("concern") and current_data.get("concern"):
+            patch["concern"] = list(
+                dict.fromkeys(current_data["concern"] + patch["concern"])
+            )
+        current_data.update(patch)
+        current_data["intent_type"] = IntentType.FIND_PRODUCT.value
+        current_data["raw_query"] = user_input
+        query_expansion = list(current_data.get("query_expansion") or [])
+        query_expansion.append(user_input)
+        current_data["query_expansion"] = list(dict.fromkeys(query_expansion))
+        self.state.intent = IntentParseResult(**current_data)
+        self._refresh_intent_scores()
+
+        if resolution.get("needs_clarification"):
+            return self._ask_clarification("product_category")
+        return self._do_dispatch(self.state.intent)
+
 
 
     @staticmethod
@@ -1876,14 +2025,24 @@ class RootAgentOrchestrator:
 
 
     def _handle_find_product(self, intent: IntentParseResult) -> str:
-        result = self._run_product_agent(intent)
+        exclude_previous = bool(
+            self.state.last_products
+            and _is_product_refinement_query(intent.raw_query)
+            and _wants_new_product_batch(intent.raw_query)
+        )
+        result = self._run_product_agent(
+            intent,
+            excluded_product_ids=(
+                set(self.state.seen_product_ids) if exclude_previous else None
+            ),
+        )
         products = result.get("products") or []
         self.state.last_products = products
-        self.state.seen_product_ids = {
+        self.state.seen_product_ids.update(
             product_stable_key(product)
             for product in products
             if product_stable_key(product)
-        }
+        )
         return _format_ranked_products(result, self.state.pain_gain, intent)
 
 
@@ -2016,6 +2175,7 @@ class RootAgentOrchestrator:
         conversation_flow: str | None = None,
         action: str | None = None,
         on_delta=None,
+        freshness_context: dict | None = None,
     ) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
         requested_flow = str(conversation_flow or "").strip().lower()
@@ -2061,16 +2221,6 @@ class RootAgentOrchestrator:
             )
         observe_pipeline_stage("root", "conversation_title", title_started)
 
-        # touch_conversation 同時負責刷新對話列表的 updated_at。
-        # 第一輪已由 TitleService 呼叫；後續輪次只更新時間，不改標題。
-        if not title_updated:
-            try:
-                self.memory.touch_conversation()
-            except Exception as e:
-                self._log(
-                    "WARNING",
-                    f"更新 conversation 時間失敗：{e}",
-                )
 
         memory_started = time.perf_counter()
         if str(self.user_id).startswith("guest-"):
@@ -2094,6 +2244,7 @@ class RootAgentOrchestrator:
                 conversation_flow=effective_flow,
                 explicit_action=action,
                 on_delta=on_delta,
+                freshness_context=freshness_context,
             )
         except Exception:
             self._pending_profile_sync = None
@@ -2163,6 +2314,7 @@ class RootAgentOrchestrator:
         conversation_flow: str | None = None,
         explicit_action: str | None = None,
         on_delta=None,
+        freshness_context: dict | None = None,
     ) -> dict:
         if conversation_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
             self.state.active_flow = conversation_flow
@@ -2233,6 +2385,35 @@ class RootAgentOrchestrator:
                 },
                 "stage": "dispatch",
             }
+
+
+        # ── Fresh external-data gate (no model call) ──
+        # Weather is the first enabled domain.  Other volatile domains are
+        # classified by the service but remain outside this skincare agent.
+        if os.getenv("TEMPORAL_FRESHNESS_GUARD_ENABLED", "1").strip().lower() not in {
+            "0", "false", "off", "no"
+        }:
+            freshness_decision = (freshness_context or {}).get(
+                "decision"
+            ) or classify_freshness_query(user_input)
+            if (
+                freshness_decision
+                and freshness_decision["requires_external_data"]
+            ):
+                self._log(
+                    "FRESHNESS_GUARD",
+                    ",".join(freshness_decision["reason_codes"]),
+                )
+                grounded_reply = build_weather_reply(freshness_context or {})
+                return {
+                    "reply": grounded_reply or build_freshness_guard_reply(freshness_decision),
+                    "quick_replies": [],
+                    "intent": {"intent_type": IntentType.KNOWLEDGE_QUERY.value},
+                    "stage": "freshness_grounded" if grounded_reply else "freshness_guard",
+                    "route": "skin_consult" if grounded_reply else "clarify",
+                    "freshness": freshness_decision,
+                    "weather": (freshness_context or {}).get("observation"),
+                }
 
 
         # ── Default question deterministic routing ──
@@ -2519,6 +2700,20 @@ class RootAgentOrchestrator:
             self._log("CLARIFICATION", "偵測到插話，改按新輸入重新理解")
 
 
+        product_turn = resolve_product_turn(
+            user_input,
+            conversation_flow=self.state.active_flow,
+            current_step=routing_context["current_step"],
+            structured_state=routing_context,
+            action=explicit_action,
+        )
+        guarded_route = dialogue_route.get("route") if dialogue_route else None
+        if (
+            not product_turn["requires_intent_parser"]
+            and guarded_route not in {"small_talk", "skin_record", "multi_intent"}
+        ):
+            return self._handle_resolved_product_turn(user_input, product_turn)
+
         if dialogue_route:
             route = dialogue_route["route"]
             self._log("ROUTE_GUARD", f"{route}：{dialogue_route['reason']}")
@@ -2559,7 +2754,7 @@ class RootAgentOrchestrator:
                 return self._handle_new_input(
                     user_input,
                     routing_context=routing_context,
-                    allow_reasoning_fallback=False,
+                    allow_reasoning_fallback=True,
                 )
 
             if route == "skin_record":
@@ -2629,6 +2824,8 @@ class RootAgentOrchestrator:
 
         # 商品意圖已包含膚質、需求、類別與預算；不要先做第二次重複的 LLM 分析。
         self.state.pain_gain = {}
+        previous_product_intent = self.state.intent
+        had_product_results = bool(self.state.last_products)
 
 
         # Intent 解析
@@ -2652,6 +2849,28 @@ class RootAgentOrchestrator:
 
 
         intent = self._enrich_intent_from_memory(intent)
+        if (
+            had_product_results
+            and previous_product_intent is not None
+            and previous_product_intent.intent_type in {
+                IntentType.FIND_PRODUCT,
+                IntentType.RECOMMENDATION,
+                IntentType.PRICE_COMPARISON,
+            }
+            and _is_product_refinement_query(user_input)
+        ):
+            try:
+                intent = _merge_product_refinement_intent(
+                    previous_product_intent,
+                    intent,
+                    user_input,
+                )
+                self._log(
+                    "PRODUCT_REFINEMENT",
+                    "沿用上一輪膚質、需求、品類與預算；品牌限制依本輪重新判斷",
+                )
+            except Exception as error:
+                self._log("PRODUCT_REFINEMENT", f"條件繼承失敗：{error}")
         self.state.intent = intent
         self._refresh_intent_scores()
         intent = self.state.intent

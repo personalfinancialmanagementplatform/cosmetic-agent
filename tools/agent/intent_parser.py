@@ -47,8 +47,8 @@ OPENAI_MODEL = os.getenv("OPENAI_INTENT_MODEL", "gpt-5.6-terra").strip()
 
 # 全域固定使用 none；只有保守 fallback 才可單次升為 low
 OPENAI_REASONING_EFFORT = os.getenv("OPENAI_REASONING_EFFORT", "none").strip()
-OPENAI_TIMEOUT_SECONDS = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "45"))
-OPENAI_MAX_RETRIES = int(os.getenv("OPENAI_MAX_RETRIES", "2"))
+OPENAI_TIMEOUT_SECONDS = float(os.getenv("OPENAI_INTENT_TIMEOUT_SECONDS", "8"))
+OPENAI_MAX_RETRIES = int(os.getenv("OPENAI_INTENT_MAX_RETRIES", "0"))
 OPENAI_INTENT_MAX_OUTPUT_TOKENS = int(
     os.getenv("OPENAI_INTENT_MAX_OUTPUT_TOKENS", "400")
 )
@@ -1015,12 +1015,67 @@ def _sanitize_concerns(values: Any) -> list[str]:
     return cleaned
 
 
+def _parse_budget_limit(query: str) -> str | None:
+    """Parse Arabic or common Chinese price limits without an LLM call."""
+    match = re.search(
+        r"(?:預算|價格)?\s*([0-9][0-9,]*|[零〇一二兩三四五六七八九十百千萬]+)"
+        r"\s*(?:元|塊)?\s*(?:內|以內|以下|不到|不超過)",
+        query,
+    )
+    if not match:
+        return None
+
+    raw_value = match.group(1).replace(",", "")
+    if raw_value.isdigit():
+        return raw_value
+
+    digits = {
+        "零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3,
+        "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9,
+    }
+    units = {"十": 10, "百": 100, "千": 1000, "萬": 10000}
+    total = section = number = 0
+    for char in raw_value:
+        if char in digits:
+            number = digits[char]
+            continue
+        unit = units.get(char)
+        if unit is None:
+            return None
+        if unit == 10000:
+            total += (section + number) * unit
+            section = number = 0
+        else:
+            section += (number or 1) * unit
+            number = 0
+    value = total + section + number
+    return str(value) if value > 0 else None
+
+
+def _extract_explicit_brand_request(user_query: str) -> str:
+    """Extract only a brand explicitly placed before 商品／產品."""
+    match = re.search(
+        r"(?:推薦給我|推薦|幫我找|想找|想買)\s*"
+        r"([A-Za-z0-9][A-Za-z0-9 .&'_-]{0,39}|[一-鿿A-Za-z0-9 .&'_-]{2,30}?)"
+        r"\s*的?(?:商品|產品)",
+        (user_query or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return ""
+    brand = match.group(1).strip(" ，,。！？!?的")
+    return "" if brand in {"我", "適合我", "適合我的", "一些", "幾個"} else brand
+
+
 def _fast_parse_obvious_product_query(user_query: str) -> IntentParseResult | None:
-    """Keep clear shopping requests off the remote intent model."""
+    """Keep common shopping requests off the remote intent model."""
     if os.getenv("INTENT_PRODUCT_FAST_PATH", "1").lower() not in {"1", "true", "yes", "on"}:
         return None
     query = (user_query or "").strip()
-    shop_words = ("找", "推薦", "推建", "想買", "想找", "挑選", "選購", "預算", "元內", "元以內", "元以下")
+    shop_words = (
+        "找", "推薦", "推建", "想買", "想找", "挑選", "選購", "預算",
+        "元內", "元以內", "元以下", "塊以下", "便宜", "不超過",
+    )
     if not query or not any(word in query for word in shop_words):
         return None
 
@@ -1038,12 +1093,25 @@ def _fast_parse_obvious_product_query(user_query: str) -> IntentParseResult | No
         (value for words, value in category_map if any(word in query for word in words)),
         ProductCategory.UNKNOWN,
     )
-    if category == ProductCategory.UNKNOWN:
-        return None
     knowledge_words = ("是什麼", "怎麼用", "如何使用", "有什麼功效", "成分是")
     strong_shop_words = ("找", "推薦", "推建", "想買", "想找", "挑選", "選購")
     if any(word in query for word in knowledge_words) and not any(word in query for word in strong_shop_words):
         return None
+
+    budget = _parse_budget_limit(query)
+    explicit_brand = _extract_explicit_brand_request(query)
+    if category == ProductCategory.UNKNOWN and not explicit_brand:
+        # Shopping intent is clear, but the missing category must be clarified.
+        # Returning unclear here avoids a slow Terra call and prevents random
+        # cross-category products from being shown merely because a budget exists.
+        return IntentParseResult(
+            intent_type=IntentType.UNCLEAR,
+            skin_type=SkinType.UNKNOWN,
+            product_category=ProductCategory.UNKNOWN,
+            budget_range=budget,
+            ambiguity_score=1.0,
+            raw_query=query,
+        )
 
     skin_map = (
         (("敏感肌", "敏弱肌", "敏感"), SkinType.SENSITIVE),
@@ -1061,27 +1129,31 @@ def _fast_parse_obvious_product_query(user_query: str) -> IntentParseResult | No
         for words, label in (
             (("保濕", "缺水", "乾燥"), "保濕"),
             (("敏感", "舒敏", "舒緩"), "舒緩"),
-            (("痘痘", "痘肌"), "痘痘"),
             (("粉刺", "不致粉刺"), "粉刺"),
-            (("抗痘", "痘痘", "痘肌", "痤瘡"), "痘痘"),
+            (("抗痘", "痘痘", "痘肌", "痤瘡"), "抗痘"),
             (("控油", "出油"), "控油"),
             (("美白", "亮白", "提亮", "淡斑", "暗沉", "膚色不均"), "美白"),
             (("修護", "修復", "屏障", "脫皮"), "修護"),
-            (("抗老", "抗皺", "細紋", "緊緻", "彈力"), "抗老"),
+            (("抗老", "抗皺", "細紋", "緊緻", "彈力"), "逆齡"),
         )
         if any(word in query for word in words)
     ]
-    budget_match = re.search(r"(?:預算|價格)?\s*([0-9][0-9,]*)\s*元?\s*(?:內|以內|以下)", query)
-    budget = budget_match.group(1).replace(",", "") if budget_match else None
     terms = [category.value, *concerns]
-    terms.extend(word for word in ("無香料", "無酒精", "不致粉刺", "清爽") if word in query)
+    terms.extend(
+        word
+        for word in (
+            "無香料", "無酒精", "不致粉刺", "清爽", "孕婦", "孕期", "懷孕",
+        )
+        if word in query
+    )
     result = IntentParseResult(
         intent_type=IntentType.FIND_PRODUCT,
         skin_type=skin_type,
         concern=_sanitize_concerns(concerns),
         product_category=category,
         budget_range=budget,
-        query_expansion=list(dict.fromkeys(terms)),
+        brand_preference=[explicit_brand] if explicit_brand else [],
+        query_expansion=list(dict.fromkeys([*terms, *([explicit_brand] if explicit_brand else [])])),
         ambiguity_score=0.0,
         raw_query=query,
     )
@@ -1096,35 +1168,68 @@ def _apply_routing_context_guard(
     user_query: str,
     routing_context: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Use trusted card state only for an otherwise elliptical current turn."""
+    """Use trusted product-card state only for an otherwise elliptical turn."""
     context = routing_context or {}
     flow = str(context.get("active_flow") or "").strip().lower()
     normalized = user_query.lower().strip()
     explicit_record = any(term in normalized for term in ("記錄", "紀錄", "保存", "登記"))
     explicit_knowledge = any(
         term in normalized
-        for term in ("是什麼", "為什麼", "原因", "怎麼用", "如何使用", "功效", "副作用")
+        for term in (
+            "是什麼", "為什麼", "原因", "怎麼用", "如何使用",
+            "功效", "副作用", "成分",
+        )
     )
     explicit_shopping = any(
         term in normalized
-        for term in ("推薦", "推建", "想買", "我要買", "想找", "幫我找", "選購", "預算")
+        for term in (
+            "推薦", "推建", "想買", "我要買", "想找", "幫我找",
+            "選購", "預算", "大牌", "知名品牌", "有名的品牌",
+        )
     )
     product_constraint = any(
         term in normalized
-        for term in ("清爽", "不黏", "便宜", "元", "預算", "敏感肌", "油肌", "乾肌", "混合肌")
+        for term in (
+            "清爽", "不黏", "厚重", "便宜", "元", "預算",
+            "敏感肌", "油肌", "乾肌", "混合肌",
+        )
     )
+    product_context = bool(
+        context.get("has_products")
+        or str(context.get("current_step") or "") == "product_results"
+        or context.get("intent_type") in {"find_product", "recommendation", "price_comparison"}
+    )
+    brand_refinement = (
+        any(term in normalized for term in ("品牌", "牌子", "大牌"))
+        and any(
+            term in normalized
+            for term in (
+                "比較有名", "比較知名", "更有名", "更知名",
+                "知名一點", "大牌一點", "有名的品牌", "有名的牌子",
+                "更多", "其他", "換", "再給我",
+            )
+        )
+    )
+    constraint_refinement = any(
+        term in normalized
+        for term in (
+            "再便宜", "便宜一點", "清爽一點", "不要太厚重",
+            "不要厚重", "不黏", "其他款", "更多款", "再給我",
+            "換一款", "換一批", "換成", "改成",
+        )
+    )
+    explicit_refinement = product_context and (brand_refinement or constraint_refinement)
 
     if (
         flow == "product_search"
         and not explicit_record
-        and not (explicit_knowledge and not explicit_shopping)
+        and not (explicit_knowledge and not explicit_shopping and not explicit_refinement)
         and parsed.get("intent_type") not in {"find_product", "price_comparison"}
-        and (explicit_shopping or product_constraint)
+        and (explicit_shopping or product_constraint or explicit_refinement)
     ):
         parsed["intent_type"] = "find_product"
 
     return parsed
-
 
 def _intent_result_from_raw(
     raw: str,

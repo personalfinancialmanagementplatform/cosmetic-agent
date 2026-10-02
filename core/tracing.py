@@ -45,6 +45,18 @@ def _set_state(app: Any, *, enabled: bool, reason: str, sample_rate: float) -> N
         "export": "better_stack_otlp_http" if enabled else None,
     }
 
+def _server_request_hook(span: Any, scope: dict[str, Any]) -> None:
+    if span is None or not getattr(span, "is_recording", lambda: False)():
+        return
+    try:
+        headers = {key.lower(): value for key, value in scope.get("headers", ())}
+        request_id = headers.get(b"x-request-id", b"").decode("utf-8", errors="ignore").strip()
+        if request_id:
+            span.set_attribute("blink.request_id", request_id[:128])
+    except Exception:
+        return
+
+
 def configure_tracing(app: Any) -> bool:
     global _CONFIGURED, _TRACER
     if _CONFIGURED:
@@ -91,6 +103,7 @@ def configure_tracing(app: Any) -> bool:
             app,
             tracer_provider=provider,
             excluded_urls="healthz,api/v1/live,api/v1/ready,metrics,api/auth",
+        server_request_hook=_server_request_hook,
         )
         optional = (
             ("opentelemetry.instrumentation.httpx", "HTTPXClientInstrumentor"),

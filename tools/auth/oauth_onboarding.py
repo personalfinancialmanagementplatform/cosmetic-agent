@@ -11,7 +11,10 @@ from typing import Any
 from urllib.parse import urlencode
 
 
-ONBOARDING_COOKIE_NAME = "blink_oauth_onboarding"
+ONBOARDING_COOKIE_NAME = (
+    os.getenv("OAUTH_ONBOARDING_COOKIE_NAME", "blink_oauth_onboarding").strip()
+    or "blink_oauth_onboarding"
+)
 ONBOARDING_TOKEN_TTL_SECONDS = 10 * 60
 
 

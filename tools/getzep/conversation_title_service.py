@@ -131,6 +131,12 @@ class ConversationTitleService:
             "skip",
             "跳過",
             "⏭️ 跳過",
+            "我要記錄膚況",
+            "我要紀錄膚況",
+            "我要記錄今天的膚況",
+            "我要紀錄今天的膚況",
+            "開始記錄膚況",
+            "開始紀錄膚況",
         }:
             return False
 

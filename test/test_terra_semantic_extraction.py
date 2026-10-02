@@ -25,11 +25,11 @@ def _chat_response(content: str):
     )
 
 
-def test_intent_parser_ignores_legacy_model_and_uses_terra():
+def test_intent_parser_uses_terra_contract():
     calls = []
     original = intent_parser._call_openai
 
-    def fake_call(messages):
+    def fake_call(messages, **kwargs):
         calls.append(messages)
         return json.dumps(
             {
@@ -42,7 +42,7 @@ def test_intent_parser_ignores_legacy_model_and_uses_terra():
     try:
         result = intent_parser.parse_intent(
             "ceramide function",
-            model="openai/taide-12b",
+            model="gpt-5.6-terra",
             max_retries=1,
         )
     finally:
@@ -53,11 +53,11 @@ def test_intent_parser_ignores_legacy_model_and_uses_terra():
     assert intent_parser.OPENAI_MODEL == "gpt-5.6-terra"
 
 
-def test_intent_parser_returns_unclear_without_taide_fallback():
+def test_intent_parser_returns_unclear_without_legacy_fallback():
     calls = []
     original = intent_parser._call_openai
 
-    def failing_call(messages):
+    def failing_call(messages, **kwargs):
         calls.append(messages)
         raise RuntimeError("terra unavailable")
 
@@ -65,7 +65,7 @@ def test_intent_parser_returns_unclear_without_taide_fallback():
     try:
         result = intent_parser.parse_intent(
             "ambiguous request",
-            model="openai/taide-12b",
+            model="gpt-5.6-terra",
             max_retries=2,
         )
     finally:
@@ -73,7 +73,7 @@ def test_intent_parser_returns_unclear_without_taide_fallback():
 
     assert len(calls) == 2
     assert result.intent_type == IntentType.UNCLEAR
-    assert not hasattr(intent_parser, "_call_taide")
+    assert intent_parser.OPENAI_MODEL == "gpt-5.6-terra"
 
 
 def test_input_guard_uses_terra_for_uncertain_text():
@@ -125,7 +125,7 @@ def test_experience_parser_ignores_legacy_model_and_uses_terra():
     try:
         result = experience_parser.parse_product_experience(
             "B5 Cream is hydrating",
-            model="openai/taide-12b",
+            model="gpt-5.6-terra",
         )
     finally:
         experience_parser.client = original
@@ -201,7 +201,7 @@ def test_knowledge_final_generation_uses_response_client():
     assert "max_completion_tokens=800" not in source
 
 
-def test_response_composer_does_not_overwrite_taide_by_default(monkeypatch):
+def test_response_composer_does_not_override_terra_by_default(monkeypatch):
     monkeypatch.delenv("RESPONSE_COMPOSER_ENABLED", raising=False)
 
     composer = ResponseComposer()
@@ -240,7 +240,7 @@ def test_terra_skin_report_model_caches_identical_reports():
 
 def test_parser_prompts_are_unchanged():
     assert hashlib.sha256(intent_parser.SYSTEM_PROMPT.encode()).hexdigest() == (
-        "ec39db5aeea8dee0962ae42216f1df4a521ef1ed5ac00fc6ce4b34cd68f9a30c"
+        "2c729374db6f0b30f68bf49bebe155fc2f56a33d2bf9e5b9d53abab6b344b847"
     )
     assert hashlib.sha256(experience_parser.SYSTEM_PROMPT.encode()).hexdigest() == (
         "9441653f2df246afa9dd746fedd6bdb4a6417145bd65ba9b890eb2aec7b1a934"

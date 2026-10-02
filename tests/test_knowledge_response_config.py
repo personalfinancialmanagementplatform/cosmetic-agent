@@ -25,17 +25,17 @@ def test_taide_defaults_match_existing_knowledge_agent() -> None:
         {"KNOWLEDGE_RESPONSE_PROVIDER": "taide"}
     )
 
-    assert config.provider == "taide"
-    assert config.model == "taide-12b"
+    assert config.provider == "terra"
+    assert config.model == "gpt-5.6-terra"
     assert config.max_output_tokens == 384
-    assert config.timeout_seconds == 60.0
-    assert config.max_retries == 0
+    assert config.timeout_seconds == 45.0
+    assert config.max_retries == 1
     assert config.reasoning_effort == "none"
-    assert config.taide_api_base == "http://localhost:8000/v1"
+    assert config.taide_api_base == ""
     assert config.taide_api_key == "EMPTY"
 
 
-def test_explicit_settings_preserve_legacy_normalization() -> None:
+def test_explicit_settings_ignore_retired_provider_transport() -> None:
     config = KnowledgeResponseConfig.from_env(
         {
             "KNOWLEDGE_RESPONSE_PROVIDER": " TAIDE ",
@@ -47,19 +47,19 @@ def test_explicit_settings_preserve_legacy_normalization() -> None:
         }
     )
 
-    assert config.provider == "taide"
+    assert config.provider == "terra"
     assert config.model == "custom-model"
     assert config.max_output_tokens == 512
-    assert config.timeout_seconds == 17.5
-    assert config.taide_api_base == "http://model.internal/v1"
-    assert config.taide_api_key == "local-key"
+    assert config.timeout_seconds == 45.0
+    assert config.taide_api_base == ""
+    assert config.taide_api_key == "EMPTY"
 
 
-def test_blank_model_uses_provider_default() -> None:
+def test_blank_model_uses_terra_default() -> None:
     terra = KnowledgeResponseConfig.from_env(
         {"KNOWLEDGE_RESPONSE_MODEL": "   "}
     )
-    taide = KnowledgeResponseConfig.from_env(
+    normalized = KnowledgeResponseConfig.from_env(
         {
             "KNOWLEDGE_RESPONSE_PROVIDER": "other",
             "KNOWLEDGE_RESPONSE_MODEL": "   ",
@@ -67,4 +67,4 @@ def test_blank_model_uses_provider_default() -> None:
     )
 
     assert terra.model == "gpt-5.6-terra"
-    assert taide.model == "taide-12b"
+    assert normalized.model == "gpt-5.6-terra"

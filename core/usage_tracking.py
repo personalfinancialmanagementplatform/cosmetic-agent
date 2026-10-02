@@ -8,10 +8,13 @@ from __future__ import annotations
 import atexit
 import asyncio
 import contextvars
+import importlib.util
 import inspect
 import json
+import os
 import logging
 import queue
+import sys
 import threading
 import time
 from dataclasses import dataclass, asdict
@@ -66,11 +69,15 @@ def _operation_from_stack() -> str:
         ("conversation_title_service.py", "conversation_title"),
         ("skin_tracking", "skin_tracking"),
     )
-    for frame in inspect.stack()[2:15]:
-        filename = frame.filename.replace("\\", "/")
+    frame = sys._getframe(2)
+    for _ in range(13):
+        filename = frame.f_code.co_filename.replace("\\", "/")
         for needle, operation in routes:
             if needle in filename:
                 return operation
+        frame = frame.f_back
+        if frame is None:
+            break
     return "model_call"
 
 
@@ -125,6 +132,8 @@ def record_usage(
     error_type: str | None = None, metadata: dict[str, Any] | None = None,
 ) -> None:
     """Queue a sanitized event. Never blocks or breaks the user request."""
+    if not os.getenv("DATABASE_URL") or importlib.util.find_spec("psycopg") is None:
+        return
     _ensure_worker()
     safe_metadata = {str(k)[:64]: str(v)[:160] for k, v in (metadata or {}).items()}
     event = {
@@ -324,7 +333,11 @@ def _patch_zep() -> None:
 
 def install_usage_tracking() -> None:
     global _installed
-    if _installed: return
+    if _installed:
+        return
+    if not os.getenv("DATABASE_URL") or importlib.util.find_spec("psycopg") is None:
+        logger.warning("BLINK usage tracking disabled: psycopg is unavailable")
+        return
     _installed = True
     _ensure_worker()
     _patch_openai()

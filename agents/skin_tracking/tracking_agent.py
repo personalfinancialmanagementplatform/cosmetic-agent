@@ -281,6 +281,14 @@ class SkinTrackingAgent:
 
                 if _cur.get("issue") is not None and _cur.get("zone") is None and _location.recognized:
                     if _location.needs_laterality:
+                        if msg.strip() in {"眼周", "眼下"}:
+                            # Short labels are fixed-chip choices, not free-form laterality.
+                            ss.pending_location = None
+                            return self._out(
+                                ss,
+                                "部位請直接使用下方固定按鈕選擇，可以複選。",
+                                quick_replies=SLOT_QUICK_REPLIES.get("zone", []),
+                            )
                         ss.pending_location = _location.pending
                         return self._out(
                             ss,
@@ -498,24 +506,29 @@ class SkinTrackingAgent:
         extracted_drafts = extraction.drafts
         explicit_issues = infer_explicit_issues(msg)
         if explicit_issues:
-            # Explicit symptom words are trusted. Preserve any structured fields
-            # returned for the same issue, but never allow an empty model result
-            # to restart the opening prompt.
-            drafts_by_issue = {
-                str(draft.get("issue")): draft
-                for draft in extracted_drafts
-                if draft.get("issue") is not None
-            }
-            extracted_drafts = [
-                drafts_by_issue.get(
-                    issue.value,
-                    RecordDraft(
-                        intent=TrackIntent.create,
-                        issue=issue,
-                    ).model_dump(mode="json"),
+            # Preserve every provider draft for an explicit issue. The same concern
+            # can legitimately produce multiple structured zones (for example both
+            # cheeks), so collapsing by issue loses bilateral state.
+            normalized_drafts = []
+            for issue in explicit_issues:
+                matches = [
+                    draft
+                    for draft in extracted_drafts
+                    if draft.get("issue") == issue
+                ]
+                zoned_matches = [draft for draft in matches if draft.get("zone") is not None]
+                if zoned_matches:
+                    matches = zoned_matches
+                normalized_drafts.extend(
+                    matches
+                    or [
+                        RecordDraft(
+                            intent=TrackIntent.create,
+                            issue=issue,
+                        ).model_dump(mode="json")
+                    ]
                 )
-                for issue in explicit_issues
-            ]
+            extracted_drafts = normalized_drafts
         # The provider may suggest one of the formal observation tags. Validate
         # it against the curated 100-item catalogue, add deterministic aliases,
         # and never promote an appearance word to a diagnosis. For multi-concern
@@ -532,18 +545,29 @@ class SkinTrackingAgent:
             draft["detail_zones"] = detail_zones
         location_parse = extract_face_locations(msg)
         if location_parse.needs_laterality:
+            # Keep the extracted concern and resume the normal slot flow. Unknown
+            # symptoms are explained once; known concerns skip model assessment.
             ss.drafts = extracted_drafts
             ss.draft = extracted_drafts[0] if extracted_drafts else {}
-            ss.pending_location = location_parse.pending
-            return self._out(
-                ss,
-                location_parse.clarification,
-                quick_replies=self._location_side_choices(),
-            )
+            ss.pending_location = None
+            return self._continue_create_flow(ss)
         if location_parse.recognized:
             extracted_drafts = self._enrich_drafts_with_locations(
                 extracted_drafts, location_parse
             )
+        zoned_issues = {
+            draft.get("issue")
+            for draft in extracted_drafts
+            if draft.get("zone") is not None
+        }
+        if zoned_issues:
+            extracted_drafts = [
+                draft
+                for draft in extracted_drafts
+                if draft.get("zone") is not None
+                or draft.get("issue") not in zoned_issues
+            ]
+
         ss.pending_location = None
 
         # 同時寫回 ss.draft (第一筆) 與 ss.drafts (完整列表)，維護雙向相容性
@@ -713,7 +737,7 @@ class SkinTrackingAgent:
                     f"照你的描述，我先把這個膚況理解成「{assessment['concern_summary']}」。"
                     "這是依你提供的外觀與感受整理出的症狀描述，還不是確診。"
                     f"這樣理解對嗎？{assessment['clarifying_question']}"
-                    "你可以直接描述詳細部位與左右側，也可以用下方按鈕複選。"
+                "請直接使用下方固定部位按鈕選擇，可以複選。"
                 )
             elif slot == "severity":
                 assessment = self._get_concern_assessment(
@@ -870,7 +894,7 @@ class SkinTrackingAgent:
                     ),
                 )
                 assessment = reasoned.model_dump(mode="json")
-                if detail_labels:
+                if detail_labels and not assessment.get("concern_summary"):
                     assessment["concern_summary"] = f"{display_zone_label}有{self._issue_phrase(draft)}"
                 ss.concern_assessments[cache_key] = assessment
                 return assessment

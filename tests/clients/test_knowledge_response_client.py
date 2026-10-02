@@ -138,7 +138,7 @@ def test_taide_stream_skips_empty_chunks_and_forwards_deltas() -> None:
     assert completions.calls[0]["stream"] is True
 
 
-def test_factory_preserves_provider_specific_sdk_settings(monkeypatch) -> None:
+def test_factory_normalizes_retired_provider_to_terra_sdk_settings(monkeypatch) -> None:
     created = []
 
     def fake_openai(**kwargs):
@@ -148,7 +148,7 @@ def test_factory_preserves_provider_specific_sdk_settings(monkeypatch) -> None:
 
     monkeypatch.setattr(client_module, "OpenAI", fake_openai)
     terra = KnowledgeResponseConfig.from_env({})
-    taide = KnowledgeResponseConfig.from_env(
+    legacy_provider = KnowledgeResponseConfig.from_env(
         {"KNOWLEDGE_RESPONSE_PROVIDER": "taide"}
     )
 
@@ -156,8 +156,8 @@ def test_factory_preserves_provider_specific_sdk_settings(monkeypatch) -> None:
         config=terra,
         openai_api_key="openai-key",
     )
-    taide_client = KnowledgeResponseClient.from_config(
-        config=taide,
+    normalized_client = KnowledgeResponseClient.from_config(
+        config=legacy_provider,
         openai_api_key="ignored",
     )
 
@@ -167,10 +167,9 @@ def test_factory_preserves_provider_specific_sdk_settings(monkeypatch) -> None:
         "timeout": 45.0,
         "max_retries": 1,
     }
-    assert taide_client.sdk_client is created[1]
+    assert normalized_client.sdk_client is created[1]
     assert created[1].kwargs == {
-        "api_key": "EMPTY",
-        "base_url": "http://localhost:8000/v1",
-        "timeout": 60.0,
-        "max_retries": 0,
+        "api_key": "ignored",
+        "timeout": 45.0,
+        "max_retries": 1,
     }

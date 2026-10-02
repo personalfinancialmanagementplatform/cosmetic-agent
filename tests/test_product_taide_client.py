@@ -15,8 +15,8 @@ def test_batch_ingredient_extraction_delegates_to_shared_chat_client(monkeypatch
             ensure_ascii=False,
         )
 
-    monkeypatch.setenv("PRODUCT_INGREDIENT_EXTRACTOR", "taide")
-    monkeypatch.setattr(product_agent._taide_client, "complete", fake_complete)
+    monkeypatch.setenv("PRODUCT_INGREDIENT_EXTRACTOR", "terra")
+    monkeypatch.setattr(product_agent._terra_client, "complete", fake_complete)
 
     result = product_agent._extract_ingredients_batch_taide(
         [
@@ -27,7 +27,7 @@ def test_batch_ingredient_extraction_delegates_to_shared_chat_client(monkeypatch
 
     assert result == {0: ["玻尿酸"], 1: ["神經醯胺"]}
     assert len(calls) == 1
-    assert calls[0]["model"] == product_agent.TAIDE_MODEL
+    assert calls[0]["model"] == product_agent.TERRA_MODEL
     assert calls[0]["temperature"] == 0.0
     assert len(calls[0]["messages"]) == 2
 
@@ -39,8 +39,8 @@ def test_batch_ingredient_extraction_falls_back_without_retry(monkeypatch):
         calls.append(kwargs)
         raise product_agent.ChatCompletionError("busy")
 
-    monkeypatch.setenv("PRODUCT_INGREDIENT_EXTRACTOR", "taide")
-    monkeypatch.setattr(product_agent._taide_client, "complete", fail)
+    monkeypatch.setenv("PRODUCT_INGREDIENT_EXTRACTOR", "terra")
+    monkeypatch.setattr(product_agent._terra_client, "complete", fail)
     monkeypatch.setattr(product_agent, "_log", lambda *args, **kwargs: None)
 
     result = product_agent._extract_ingredients_batch_taide(
@@ -62,7 +62,7 @@ def test_batch_copy_generation_delegates_to_shared_chat_client(monkeypatch):
         )
 
     monkeypatch.setenv("PRODUCT_COPY_USE_LLM", "1")
-    monkeypatch.setattr(product_agent._taide_client, "complete", fake_complete)
+    monkeypatch.setattr(product_agent._terra_client, "complete", fake_complete)
     products = [
         {
             "name": "測試精華",
@@ -87,7 +87,7 @@ def test_batch_copy_generation_delegates_to_shared_chat_client(monkeypatch):
     assert result[0]["copy"] == "適合敏感肌的保濕選擇。"
     assert "保濕" in result[0]["recommendation_reason"]
     assert len(calls) == 1
-    assert calls[0]["model"] == product_agent.TAIDE_MODEL
+    assert calls[0]["model"] == product_agent.TERRA_MODEL
     prompt = calls[0]["messages"][0]["content"]
     assert "一般消費者容易理解" in prompt
     assert "配方資料已可核對" in prompt

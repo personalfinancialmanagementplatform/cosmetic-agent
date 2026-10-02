@@ -19,3 +19,12 @@ def test_title_uses_local_fast_path_by_default(monkeypatch):
     assert title
     assert len(title) <= service.max_title_chars
     assert "保濕" in title or "敏感肌" in title
+
+
+def test_skin_record_entry_command_is_not_a_real_title_message():
+    assert not ConversationTitleService.is_real_user_message("我要紀錄今天的膚況")
+
+
+def test_skin_record_answer_uses_existing_prefixed_format():
+    service = ConversationTitleService()
+    assert service._with_flow_prefix("乾燥", "skin_record", "乾燥") == "膚況紀錄｜乾燥"

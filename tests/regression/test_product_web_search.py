@@ -5,6 +5,7 @@ from tools.search.product_web_search import (
     _clean_product_title,
     _fallback_product_from_text,
     _extract_sources,
+    _extract_explicit_skin_types,
     _search_named_product_tavily,
     is_trending_product_query,
     should_search_named_product,
@@ -218,3 +219,15 @@ def test_product_evidence_packet_is_the_contract_terra_consumes():
     assert packet["request"]["cache_hit"] is False
     assert packet["items"][0]["name"] == "AKIMIA 藍銅胜肽微電流面膜"
     assert packet["items"][0]["sources"][0]["source_type"] == "official"
+
+
+def test_extract_explicit_skin_types_requires_suitability_language():
+    assert _extract_explicit_skin_types("含有適合敏感肌與乾性肌膚使用的配方") == [
+        "敏感肌",
+        "乾性肌膚",
+    ]
+    assert _extract_explicit_skin_types("成分介紹提到敏感肌，但沒有適用說明") == []
+
+
+def test_extract_explicit_skin_types_handles_all_skin_types():
+    assert _extract_explicit_skin_types("本產品適用所有膚質") == ["所有膚質"]
