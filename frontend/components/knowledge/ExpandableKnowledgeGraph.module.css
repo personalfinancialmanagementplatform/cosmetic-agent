@@ -1,0 +1,104 @@
+.toolbar { display: grid !important; gap: 2px; right: 15px !important; }
+.breadcrumb { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; min-height: 26px; font-size: 12px; }
+.breadcrumb button, .actions button { border: 0; background: none; color: #876b93; font: inherit; cursor: pointer; min-height: 30px; padding: 4px; }
+.actions { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: center; font-size: 12px; }
+.viewport { top: 82px !important; bottom: 28px !important; right: 6px !important; overflow: auto !important; touch-action: pan-x pan-y !important; overscroll-behavior: contain; scrollbar-width: thin; }
+.world { position: relative; isolation: isolate; }
+.world button { touch-action: none !important; user-select: none; -webkit-user-select: none; cursor: grab; }
+.world button[data-dragging="true"] { cursor: grabbing; z-index: 8; }
+.world button[data-context="true"] { opacity: .38; }
+.world button[data-dimmed="true"] { opacity: .25; filter: saturate(.65); }
+.world button[aria-pressed="true"] { opacity: 1; }
+.world button strong { max-width: 100%; }
+.world svg { pointer-events: none; overflow: visible; }
+.world svg g { pointer-events: auto; }
+.world svg g[data-dimmed="true"] { opacity: .2; }
+.world svg text { dominant-baseline: central; text-anchor: middle; font-size: 11px; font-weight: 400; paint-order: stroke; stroke: #fcfafc; stroke-width: 5px; stroke-linejoin: round; fill: #7b657e; }
+.contextEdge { opacity: .38; }
+.nodeLabel { font-size: 12px; line-height: 1.3 !important; }
+.focusNode { outline: 2px solid rgba(135,107,147,.35); outline-offset: 3px; }
+.hint { margin: 0; font-size: 11px; color: #8b718f; line-height: 1.6; }
+.plane { position: relative; transform-origin: top left; }
+.edgeHitArea { fill: none; stroke: transparent; stroke-width: 20px; pointer-events: stroke; }
+.footer { bottom: 6px; right: 12px !important; }
+:global([data-knowledge-interaction="spring"])::before { display: none !important; }
+.popupLayer { position: absolute; z-index: 12; top: 82px; right: 6px; bottom: 28px; left: 6px; pointer-events: none; }
+.bubble { position: absolute; box-sizing: border-box; pointer-events: auto; padding: 15px 16px 10px; max-height: calc(100% - 16px); overflow: auto; border: 1px solid rgba(135,107,147,.2); border-radius: 18px; background: rgba(255,253,255,.96); color: #64516b; box-shadow: 0 8px 26px rgba(98,74,110,.09); backdrop-filter: blur(16px); touch-action: pan-y; animation: appear .17s ease-out; }
+.bubble::before { content: ""; position: absolute; top: var(--pointer-y); width: 9px; height: 9px; background: #fffaff; border-top: 1px solid rgba(135,107,147,.2); border-left: 1px solid rgba(135,107,147,.2); }
+.bubble[data-side="right"]::before { left: -5px; transform: rotate(-45deg); }
+.bubble[data-side="left"]::before { right: -5px; transform: rotate(135deg); }
+.close { position: absolute; right: 7px; top: 6px; width: 30px; height: 30px; border: 0; background: transparent; color: #9a85a4; font: inherit; font-size: 21px; cursor: pointer; }
+.eyebrow { display: block; padding-right: 16px; margin-bottom: 5px; font-size: 10px; color: #9a80a7; letter-spacing: .05em; }
+.bubbleTitle { display: block; padding-right: 15px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.relation { display: block; margin-top: 5px; color: #7f8f84; font-size: 11px; line-height: 1.6; }
+.definition { margin: 9px 0 0; font-size: 12px; line-height: 1.85; color: #75657b; white-space: pre-line; }
+.sources { margin-top: 8px; color: #9a84a3; font-size: 10px; line-height: 1.7; }
+.sources summary { padding: 3px 0; cursor: pointer; }
+.sources ul { margin: 5px 0; padding-left: 16px; }
+.sources a { color: inherit; overflow-wrap: anywhere; }
+.bubbleFooter { display: flex; justify-content: flex-end; margin-top: 8px; }
+.expand { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 5px 0 3px 8px; border: 0; background: transparent; color: #876b93; font: inherit; font-size: 11px; cursor: pointer; }
+.expand span { font-size: 16px; }
+.endHint { padding: 5px 0; font-size: 10px; color: #a795ad; }
+.breadcrumb button:focus-visible, .actions button:focus-visible, .sources summary:focus-visible, .expand:focus-visible, .close:focus-visible { outline: 2px solid #876b93; outline-offset: 2px; }
+@keyframes appear { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 790px) {
+ .toolbar { gap: 0; }
+ .breadcrumb { font-size: 11px; max-height: 52px; overflow-y: auto; }
+ .actions { column-gap: 9px; font-size: 11px; }
+ .hint { font-size: 10px; }
+ .bubble { padding: 12px 13px 8px; border-radius: 15px; }
+ .definition { font-size: 11px; line-height: 1.8; }
+ .bubbleTitle { font-size: 14px; }
+ .footer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
+/* Zoom has limits; controls and explanation stay at their readable size. */
+.viewport { bottom: 70px !important; overflow: hidden !important; touch-action: none !important; cursor: grab; }
+.viewport[data-panning="true"] { cursor: grabbing; }
+.world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plane { position: absolute; inset: 0; transform-origin: 0 0; }
+.popupLayer { bottom: 70px; }
+.zoomControls { position: absolute; z-index: 14; right: 14px; bottom: 12px; display: flex; align-items: center; padding: 2px 4px; border: 1px solid rgba(135,107,147,.16); border-radius: 999px; color: #876b93; background: rgba(255,253,255,.9); box-shadow: 0 4px 18px rgba(98,74,110,.045); backdrop-filter: blur(12px); }
+.zoomControls button { display: grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 7px; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+.zoomControls button:disabled { opacity: .3; cursor: default; }
+.zoomControls button:hover:not(:disabled) { background: rgba(135,107,147,.06); }
+.zoomControls button:focus-visible { outline: 2px solid rgba(135,107,147,.5); outline-offset: -3px; }
+.zoomControls output { min-width: 45px; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+.zoomControls .fitButton { padding: 0 13px; border-radius: 999px; font-size: 12px; }
+.controlDivider { width: 1px; height: 15px; margin: 0 3px; background: rgba(135,107,147,.14); }
+.footer { right: 230px !important; bottom: 24px; justify-items: start; }
+@media (max-width: 790px) {
+ .zoomControls { bottom: 10px; right: 10px; }
+ .zoomControls button { min-width: 44px; min-height: 44px; }
+ .zoomControls output { min-width: 42px; }
+ .bubble { animation: none; }
+}
+/* One continuous whiteboard surface. Only the browser window clips content. */
+:global(main:has([data-knowledge-canvas="whiteboard"])) {
+ max-width: none !important;
+ padding-left: 0 !important;
+ padding-right: 0 !important;
+ overflow: visible !important;
+ background: radial-gradient(circle at 1px 1px, rgba(142,109,159,.055) 1.2px, transparent 1.4px) 0 0 / 24px 24px, #fcfafc !important;
+}
+:global([data-knowledge-canvas="whiteboard"]) {
+ width: 100% !important;
+ max-width: none !important;
+ overflow: visible !important;
+ background: transparent !important;
+}
+:global([data-knowledge-canvas="whiteboard"]) > div,
+:global([data-knowledge-interaction="spring"]) {
+ overflow: visible !important;
+ border: 0 !important;
+ outline: 0 !important;
+ background: transparent !important;
+ box-shadow: none !important;
+}
+.viewport { left: 0 !important; right: 0 !important; overflow: visible !important; border: 0 !important; outline: none; background: transparent; }
+.popupLayer { left: 0; right: 0; }
+/* Clip at the full page edge, never at the inset graph rectangle. */
+:global([data-knowledge-canvas="whiteboard"]) { overflow: clip !important; }
+:global([data-knowledge-interaction="spring"])::before,
+:global([data-knowledge-interaction="spring"])::after { content: none !important; display: none !important; }

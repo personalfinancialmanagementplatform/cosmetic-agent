@@ -31,3 +31,38 @@
     background: rgba(255, 255, 255, 0.64);
   }
 }
+
+/* Conservative v4 detector overlay. Coordinates are normalized percentages. */
+.previewImage{position:relative;display:grid;place-items:center}
+.detectorBox{position:absolute;border:2px solid #cf4f78;border-radius:5px;box-shadow:0 0 0 1px #fff8;pointer-events:none}
+.detectorBox b{position:absolute;left:-2px;top:-20px;background:#cf4f78;color:#fff;border-radius:4px 4px 4px 0;padding:2px 5px;font-size:9px}
+.detectorSummary{margin:0 0 16px;padding:13px 14px;border:1px solid #ead6df;border-radius:10px;background:#fff8fa;color:#765867}
+.detectorSummary strong,.detectorSummary span{display:block;font-size:12px}
+.detectorSummary span{margin-top:5px;color:#946477}
+.detectorSummary p{font-size:10px;line-height:1.7;margin:7px 0 0;color:#9b8290}
+.aiSummary{display:grid;gap:16px;margin:14px 0 22px}
+.aiSummaryLead{margin:0;color:#514755;font-size:14px;line-height:1.85}
+.aiSummary ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.aiSummary li{position:relative;margin:0;padding:12px 14px 12px 34px;border:1px solid #eaddec;border-radius:12px;background:#fcf8fc;color:#5d5261;font-size:12px;line-height:1.7}
+.aiSummary li::before{content:"";position:absolute;left:14px;top:20px;width:7px;height:7px;border-radius:50%;background:#9674a0}
+.aiNextStep{padding:14px 16px;border-radius:13px;background:#f5eef7;color:#5b4c60}
+.aiNextStep strong{display:block;margin-bottom:5px;font-size:12px;color:#72577b}
+.aiNextStep p,.aiDisclaimer{margin:0;line-height:1.7}
+.aiNextStep p{font-size:12px}.aiDisclaimer{padding:12px 14px;border-left:3px solid #9474a0;background:#faf6fb;color:#685a6d;font-size:13px;font-weight:650}
+.retakeButton{justify-self:start;margin-top:10px;padding:8px 12px;border:1px solid #cdbbd3;border-radius:9px;background:#fff;color:#745d7d;font:inherit;font-size:11px;cursor:pointer}
+.retakeButton:hover{background:#f9f4fa}
+.modelEvidence{margin:20px 0;border-top:1px solid #eee4ee;border-bottom:1px solid #eee4ee;padding:14px 0}
+.modelEvidence>summary{cursor:pointer;color:#765d7e;font-size:12px;font-weight:700;list-style-position:inside}
+.modelEvidence[open]>summary{margin-bottom:14px}
+.privacyNotice{margin-top:16px;padding:12px 14px;border:1px solid #e8dfea;border-radius:12px;background:#faf7fb;color:#83738a}
+.privacyNotice strong{display:block;font-size:11px;color:#745f7d}
+.privacyNotice p{margin:4px 0 0;font-size:10px;line-height:1.75}
+
+.status:empty { display: none; }
+
+/* Face positioning and compact capture flow. */
+.page{padding-top:12px}.heading{margin:18px 0 20px}.heading h1{margin:0;font-size:28px}.cardTitle{margin-bottom:14px}.cardTitle h2{font-size:11px}.cardTitle h2 span{font-size:14px}.captureCard,.resultCard{min-width:0}
+.camera{background:#faf7fc;border:1px solid #e5dbe9}.cameraStage{position:relative;aspect-ratio:3/4;width:100%;overflow:hidden;background:#eee7f1}.cameraStage video,.cameraStage>img{display:block;width:100%;height:100%;max-height:none;object-fit:cover}.cameraStage video{transform:scaleX(-1)}
+.sourceBadge{position:absolute;top:12px;left:12px;z-index:2;padding:5px 9px;border-radius:5px;background:rgba(255,255,255,.88);color:#725b7d;font-size:11px;line-height:1.3}.cameraActions{position:relative;min-height:70px;align-items:center;padding:10px}.cameraActions .shutter{display:grid;place-items:center;width:50px;height:50px;padding:4px;border:1px solid #876b93;border-radius:50%;background:transparent}.shutter span{width:100%;height:100%;border-radius:50%;background:#876b93}.cameraActions .closeCamera{position:absolute;right:14px;padding:8px 0;border:0;background:none;color:#876b93;font-size:12px}.exampleActions{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px 12px}.exampleActions .textButton{padding:8px}
+.previewImage{display:block;position:relative}.preview img{width:100%;height:auto;max-height:none;object-fit:contain}.preview>span{padding:8px;font-size:11px}.privacyNotice{margin-top:12px;padding:0;border:0;background:none}.privacyNotice summary{cursor:pointer;list-style-position:inside;font-size:11px;color:#8a7594}.privacyNotice p{padding:8px 0}.sample{margin-top:8px;padding:10px 0 2px}.optionalNote summary{font-size:12px;color:#8a7594;cursor:pointer;list-style-position:inside}.optionalNote textarea{margin-top:9px}.noteLabel{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.photoOptions{display:flex;justify-content:space-between;gap:12px}.photoOptions .textButton{padding:3px 0}.analyzeForm{margin-top:12px;padding-top:12px;gap:12px}.isFraming .privacyNotice{margin-top:10px}
+@media(max-width:850px){.page{padding:10px 12px 22px}.heading{margin:12px 0 14px}.heading h1{font-size:23px}.back{font-size:11px}.card{padding:14px;border-radius:16px}.columns{gap:14px}.cameraStage{max-height:calc(100svh - 245px);min-height:280px;width:auto;max-width:100%;margin:auto;aspect-ratio:3/4}.cameraStage video,.cameraStage>img{position:absolute;inset:0}.page:not(.hasReport):not(.isAnalyzing) .resultCard{display:none}.hasReport .captureCard,.isAnalyzing .captureCard{display:none}.hasReport .resultCard{padding-top:14px}.hasReport .cardTitle{padding-bottom:10px;border-bottom:1px solid #ebe2ef;margin-bottom:14px}.empty{height:190px}.wait{padding:40px 12px}.preview{max-width:270px;margin:0 auto}.analyzeForm .primary{min-height:43px}}

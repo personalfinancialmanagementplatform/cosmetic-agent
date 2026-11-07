@@ -1,6 +1,7 @@
 "use client";
 
 import "./compact-chat.css";
+import "./chat-message-layout.css";
 
 import {
   Fragment,
@@ -770,6 +771,15 @@ function parseProductRecommendations(
       /^[-_—─]{3,}$/.test(structuralLine)
     ) {
       hasConclusionDivider = true;
+      readingConclusion = true;
+      continue;
+    }
+
+    if (
+      currentProduct &&
+      /^想改價格、質地或品牌/.test(structuralLine)
+    ) {
+      conclusion.push(line);
       readingConclusion = true;
       continue;
     }
@@ -3576,56 +3586,6 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
                   )}
 
 
-                  {message.created_at && !Number.isNaN(Date.parse(message.created_at)) && (
-                    <time className="chat-message-time" dateTime={message.created_at}>
-                      {formatMessageTime(message.created_at)}
-                    </time>
-                  )}
-
-                  {message.role === "assistant" &&
-                messages.some((item) => item.role === "user") &&
-                messageIndex ===
-                  messages.findLastIndex((item) => item.role === "assistant") ? (
-                <div className="chat-message-actions" aria-label="AI 回覆操作">
-                  <button
-                    type="button"
-                    className="chat-message-action chat-message-action--regenerate"
-                    onClick={handleRegenerate}
-                    disabled={isGenerationActive || conversationBlocked}
-                    aria-label="重新生成"
-                    title="重新生成"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <path d="M20 7h-4V3" />
-                      <path d="M20 7a8 8 0 0 0-13.7-2.8L4 7" />
-                      <path d="M4 17h4v4" />
-                      <path d="M4 17a8 8 0 0 0 13.7 2.8L20 17" />
-                    </svg>
-                  </button>
-                  {isGenerationActive ? (
-                    <button
-                      type="button"
-                      className="chat-message-action chat-message-action--cancel"
-                      onClick={cancelGeneration}
-                      aria-label="取消生成"
-                      title="取消生成"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path d="M6 6l12 12M18 6 6 18" />
-                      </svg>
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-
               {/* =========================
                       Tracking Cards
                   ========================== */}
@@ -4002,6 +3962,58 @@ JSON.stringify({ version: 1, expiresAt: Date.now() + CHAT_HISTORY_TTL_MS, messag
 
                     )
                   )}
+
+                  <div className="chat-message-footer">
+                  {message.role === "assistant" &&
+                messages.some((item) => item.role === "user") &&
+                messageIndex ===
+                  messages.findLastIndex((item) => item.role === "assistant") ? (
+                <div className="chat-message-actions" aria-label="AI 回覆操作">
+                  <button
+                    type="button"
+                    className="chat-message-action chat-message-action--regenerate"
+                    onClick={handleRegenerate}
+                    disabled={isGenerationActive || conversationBlocked}
+                    aria-label="重新生成"
+                    title="重新生成"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M20 7h-4V3" />
+                      <path d="M20 7a8 8 0 0 0-13.7-2.8L4 7" />
+                      <path d="M4 17h4v4" />
+                      <path d="M4 17a8 8 0 0 0 13.7 2.8L20 17" />
+                    </svg>
+                  </button>
+                  {isGenerationActive ? (
+                    <button
+                      type="button"
+                      className="chat-message-action chat-message-action--cancel"
+                      onClick={cancelGeneration}
+                      aria-label="取消生成"
+                      title="取消生成"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+                  {message.created_at && !Number.isNaN(Date.parse(message.created_at)) && (
+                    <time className="chat-message-time" dateTime={message.created_at}>
+                      {formatMessageTime(message.created_at)}
+                    </time>
+                  )}
+                  </div>
 
                 </div>
 

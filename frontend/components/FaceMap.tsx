@@ -11,18 +11,20 @@ const labels: Record<FaceRegion, string> = {
   chin: "下巴"
 };
 
+const FALLBACK_FACE_IMAGE = "/face-map-v20261002/face-open.svg";
+
 const faceImages = {
-  open: "/face-map-v20261002/face-open.svg",
-  closed: "/face-map-v20261002/face-open.svg",
-  leftOpen: "/face-map-v20261002/face-open.svg",
-  rightOpen: "/face-map-v20261002/face-open.svg"
+  open: "/face-map-v20261104/face-open.png",
+  closed: "/face-map-v20261104/face-closed.png",
+  leftCheek: "/face-map-v20261104/face-left-cheek.png",
+  rightCheek: "/face-map-v20261104/face-right-cheek.png"
 } as const;
 
 let preloadedFaceVariants: HTMLImageElement[] | null = null;
 
 function preloadFaceVariants() {
  if (preloadedFaceVariants) return;
- preloadedFaceVariants = [faceImages.closed, faceImages.leftOpen, faceImages.rightOpen].map(
+ preloadedFaceVariants = [faceImages.open, faceImages.closed, faceImages.leftCheek, faceImages.rightCheek].map(
  (source) => {
  const image = new Image();
  image.decoding = "async";
@@ -61,13 +63,13 @@ export function FaceMap({
  return () => globalThis.clearTimeout(timer);
  }, [clickable]);
 
-  const faceImage = !hasChosenRegion
+  const faceImage = !hasChosenRegion || selected === "t_zone"
     ? faceImages.open
-    : selected === "t_zone" || selected === "chin"
+    : selected === "chin"
       ? faceImages.closed
       : selected === "left_cheek"
-        ? faceImages.leftOpen
-        : faceImages.rightOpen;
+        ? faceImages.leftCheek
+        : faceImages.rightCheek;
 
   const regionProps = (region: FaceRegion) => ({
     className: "face-region " + (selected === region ? "is-selected" : ""),
@@ -111,6 +113,11 @@ export function FaceMap({
           decoding="async"
           loading="eager"
           fetchPriority="high"
+          onError={(event) => {
+            if (!event.currentTarget.src.endsWith(FALLBACK_FACE_IMAGE)) {
+              event.currentTarget.src = FALLBACK_FACE_IMAGE;
+            }
+          }}
         />
         <svg
           viewBox="0 0 624 1039"

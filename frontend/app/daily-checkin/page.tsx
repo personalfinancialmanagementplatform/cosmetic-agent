@@ -1,4 +1,5 @@
 "use client";
+import "./daily-checkin.css";
 
 import {
   useEffect,
@@ -10,7 +11,7 @@ import {
   useRouter,
 } from "next/navigation";
 
-import Image from "next/image";
+
 
 import {
   PageHeader,
@@ -69,8 +70,8 @@ DailyContentsResponse["contents"] = {
   dermatologist_faq: {
     id: "fallback-dermatologist-faq",
     content_type: "dermatologist_faq",
-    title: "最近有肌膚問題嗎？先記錄症狀與持續時間。",
-    summary: "點擊後可進入膚況諮詢，整理部位、程度與目前使用產品。",
+    title: "目前尚無皮膚科醫師建議",
+    summary: "待有已審核發布的內容後，會自動顯示在這裡。",
     source_name: null,
     source_url: null,
     source_published_at: null,
@@ -91,15 +92,7 @@ type ToastState = {
    ========================================================= */
 
 function BeautyCompactIcon() {
-  return (
-    <Image
-      src="/daily-icons/woman.png"
-      alt=""
-      width={512}
-      height={512}
-      className="reward-icon-image beauty-icon-image"
-    />
-  );
+  return <span className="daily-icon-sprite daily-icon-beauty" aria-hidden="true" />;
 }
 
 
@@ -108,15 +101,7 @@ function BeautyCompactIcon() {
    ========================================================= */
 
 function DoctorHeartIcon() {
-  return (
-    <Image
-      src="/daily-icons/medical-team.png"
-      alt=""
-      width={512}
-      height={512}
-      className="reward-icon-image doctor-icon-image"
-    />
-  );
+  return <span className="daily-icon-sprite daily-icon-doctor" aria-hidden="true" />;
 }
 
 
@@ -707,9 +692,7 @@ export default function DailyCheckinPage() {
                         : undefined
                     }
                   >
-                    {done
-                      ? "★"
-                      : "☆"}
+                    <svg className="stamp-star" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M14.93 4.38 Q16 3 17.07 4.38 L19.81 7.9 Q20.878617594027528 9.285158946687936 22.53 9.88 L26.72 11.39 Q28.363734711836997 11.982779073125684 27.38 13.43 L24.88 17.12 Q23.893769085249776 18.564841053312065 23.84 20.31 L23.7 24.77 Q23.64120827980215 26.517220926874316 21.96 26.03 L17.68 24.79 Q16 24.3 14.32 24.79 L10.04 26.03 Q8.35879172019785 26.517220926874316 8.3 24.77 L8.16 20.31 Q8.106230914750224 18.564841053312065 7.12 17.12 L4.62 13.43 Q3.6362652881630027 11.982779073125684 5.28 11.39 L9.47 9.88 Q11.121382405972472 9.285158946687936 12.19 7.9 Z" /></svg>
                   </b>
 
                 </div>

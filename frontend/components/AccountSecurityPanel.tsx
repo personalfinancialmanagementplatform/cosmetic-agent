@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 import {
   changeAccountUsername,
   changeAccountPassword,
@@ -429,7 +430,7 @@ export function AccountSecurityPanel() {
                 setNotice("");
               }}
             >
-              <img src="/brands/password-key-lavender.png" alt="" className="password-toggle-icon" aria-hidden="true" />
+              <Icon name="key" className="password-toggle-icon" style={{ flex: "0 0 18px", width: 18, height: 18, filter: "none" }} />
               <span>{account.password_set ? "變更密碼" : "設定密碼"}</span>
             </button>
           </div>

@@ -35,7 +35,7 @@ const featureCards: Array<{
       ? "探索膚況、成分與常見藥品名稱的關聯"
       : "記錄今天的膚況，追蹤肌膚變化",
     href: knowledgeMapEnabled ? "/knowledge-map" : "/chat?flow=skin_record&new=1",
-    icon: knowledgeMapEnabled ? "chart" : "clipboard",
+    icon: knowledgeMapEnabled ? "knowledge" : "clipboard",
     label: knowledgeMapEnabled ? "MAP" : "LOG",
   },
   ...(knowledgeMapEnabled
@@ -123,10 +123,7 @@ function updateMobileFeatureDepth(track: HTMLElement) {
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
-  if (
-    !window.matchMedia("(max-width: 768px)").matches ||
-    prefersReducedMotion
-  ) {
+  if (prefersReducedMotion) {
     const closestIndex = getClosestFeatureIndex(track);
     cards.forEach((card, index) => {
       card.classList.remove("is-carousel-active");
@@ -332,6 +329,31 @@ export default function HomePage() {
     );
   }
 
+  function scrollFeatures(direction: -1 | 1) {
+    const track = featureTrackRef.current;
+    if (!track) return;
+
+    const cards = Array.from(
+      track.querySelectorAll<HTMLElement>("[data-feature-card]"),
+    ).filter((card) => card.offsetParent !== null);
+    if (!cards.length) return;
+
+    const currentIndex = Math.max(0, getClosestFeatureIndex(track));
+    const nextIndex = Math.max(
+      0,
+      Math.min(cards.length - 1, currentIndex + direction),
+    );
+    cards[nextIndex]?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+    activeFeatureIndexRef.current = nextIndex;
+    setActiveFeatureIndex(nextIndex);
+  }
+
   /* =======================================================
      Render
      ======================================================= */
@@ -355,7 +377,7 @@ export default function HomePage() {
 
           <div className="hero-copy">
             <h1 className="home-main-title home-brand-title">
-              <span className="home-brand-primary">今天有什麼需要協助的呢</span>
+              <span className="home-brand-primary">有什麼需要幫助的呢？</span>
             </h1>
           </div>
         </section>
@@ -450,6 +472,16 @@ export default function HomePage() {
           功能卡
           =================================================== */}
 
+      <div className="home-feature-carousel">
+        <button
+          type="button"
+          className="home-feature-arrow home-feature-arrow-prev"
+          aria-label="上一個首頁功能"
+          onClick={() => scrollFeatures(-1)}
+        >
+          ‹
+        </button>
+
       <section
         ref={(track) => {
           featureTrackRef.current = track;
@@ -497,6 +529,16 @@ export default function HomePage() {
           </Link>
         ))}
       </section>
+
+        <button
+          type="button"
+          className="home-feature-arrow home-feature-arrow-next"
+          aria-label="下一個首頁功能"
+          onClick={() => scrollFeatures(1)}
+        >
+          ›
+        </button>
+      </div>
               <div className="home-feature-dots" role="group" aria-label="選擇首頁功能">
                 {featureCards.map((card, index) => (
                   <button

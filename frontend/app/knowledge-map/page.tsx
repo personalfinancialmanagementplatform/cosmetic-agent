@@ -15,6 +15,10 @@ import { Icon } from "@/components/Icon";
 import { API_ORIGIN } from "@/lib/api-origin";
 import { getCurrentSkinReport } from "@/lib/skin-tracking-api";
 
+import { curatedTopic } from "@/components/knowledge/curated-topic";
+
+import ExpandableKnowledgeGraph from "@/components/knowledge/ExpandableKnowledgeGraph";
+
 import styles from "./KnowledgeMap.module.css";
 
 type KnowledgeNode = {
@@ -837,16 +841,37 @@ export default function KnowledgeMapPage() {
     pointerDown,
     pointerMove,
     pointerUp,
-  } = useForceGraph(graph);
+  } = useForceGraph(null);
   const edges = useMemo(
     () => (graph ? positionEdges(graph, nodes) : []),
     [graph, nodes],
   );
-  const selectedNode = nodes.find((node) => node.id === selectedId) ?? null;
+  const selectedNode = nodes.find((node) => node.id === selectedId) ?? (() => {
+    const localNode = selectedId ? curatedTopic.node(selectedId) : null;
+    return localNode ? { ...localNode, x: 0, y: 0, isCenter: false } : null;
+  })();
   const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) ?? null;
+  const curatedRelations = selectedNode ? curatedTopic.relations(selectedNode.id) : [];
+  const curatedSources = curatedTopic.sources(selectedNode?.id ?? "", selectedEdge?.id);
   const selectedEdges = selectedNode
     ? edges.filter((edge) => edge.source.id === selectedNode.id || edge.target.id === selectedNode.id)
     : [];
+  const sidebarRelationGroups = selectedNode
+    ? ([
+        { label: "膚況", types: ["SkinConcern"] },
+        { label: "安全提醒", types: ["SafetyWarning"] },
+        { label: "誘因", types: ["Trigger"] },
+        { label: "成分", types: ["Ingredient", "DrugActiveIngredient"] },
+      ] as const)
+        .map(({ label, types }) => {
+          const related = selectedEdges
+            .map((edge) => edge.source.id === selectedNode.id ? edge.target : edge.source)
+            .filter((node) => node.id !== selectedNode.id && (types as readonly string[]).includes(node.type ?? ""));
+          return { label, nodes: [...new Map(related.map((node) => [node.id, node] as const)).values()] };
+        })
+        .filter((group) => group.nodes.length > 0)
+    : [];
+
   const highlightedNodeIds = useMemo(() => {
     const highlighted = new Set<string>();
     if (selectedNode) {
@@ -901,51 +926,12 @@ export default function KnowledgeMapPage() {
       return true;
     }).slice(0, 4);
   }, [categoryConfig.examples, viewerContext]);
-  async function loadExplanation(nodeId: string, focus: ExplanationFocus = "overview") {
+  async function loadExplanation(nodeId: string, _focus: ExplanationFocus = "overview") {
     explanationAbortRef.current?.abort();
-    const controller = new AbortController();
-    explanationAbortRef.current = controller;
-    setExplanationLoading(true);
+    const node = curatedTopic.node(nodeId);
+    setExplanation(node?.description ?? "");
     setExplanationSections([]);
-    try {
-      const response = await fetch(`${API_ORIGIN}/api/knowledge/explain`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          node_id: nodeId,
-          focus,
-          ...(viewerContext ? { viewer_context: viewerContext } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        const failure = await requestFailure(response);
-        if (!controller.signal.aborted) {
-          setExplanation(friendlyError(failure.status, failure.code));
-          setExplanationSections([]);
-        }
-        return;
-      }
-      const body = (await response.json()) as ExplanationResponse;
-      if (!controller.signal.aborted && typeof body.explanation === "string") {
-        setExplanation(body.explanation);
-        setExplanationSections(Array.isArray(body.sections)
-          ? body.sections.flatMap((item) => {
-            const title = typeof item.title === "string" ? item.title.trim() : "";
-            const content = typeof item.content === "string" ? item.content.trim() : "";
-            return title && content ? [{ title, content }] : [];
-          }).slice(0, 4)
-          : []);
-      }
-    } catch (requestError) {
-      if ((requestError as Error).name !== "AbortError") {
-        setExplanation("");
-        setExplanationSections([]);
-      }
-    } finally {
-      if (!controller.signal.aborted) setExplanationLoading(false);
-    }
+    setExplanationLoading(false);
   }
 
   async function runQuery(rawQuery: string) {
@@ -957,75 +943,29 @@ export default function KnowledgeMapPage() {
       setError("請先輸入想探索的膚況、成分、需求或藥品名稱。");
       return;
     }
-
-    setQuery(normalized);
-
     abortRef.current?.abort();
     explanationAbortRef.current?.abort();
-    const controller = new AbortController();
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    abortRef.current = controller;
-    setLoading(true);
-    setError("");
-    setErrorCode("");
-    setErrorStatus(0);
-    setErrorSuggestions([]);
+    requestIdRef.current += 1;
+    setQuery(normalized);
     setSelectedId(null);
     setSelectedEdgeId(null);
     setExplanation("");
     setExplanationSections([]);
     setExplanationLoading(false);
-
-    try {
-      const response = await fetch(API_ORIGIN + "/api/knowledge/query", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: normalized,
-          depth: 1,
-          limit: 60,
-          explain: false,
-          ...(viewerContext ? { viewer_context: viewerContext } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        throw await requestFailure(response);
-      }
-      const nextGraph = validateGraph(await response.json());
-      if (requestId !== requestIdRef.current) return;
-      setGraph(nextGraph);
-      setSelectedId(null);
-      if (nextGraph.edges.length === 0) {
-        setError("已找到這個主題，但它的關聯資料仍在補充中。");
-        setErrorCode("knowledge_relation_not_indexed");
-      }
-    } catch (requestError) {
-      if ((requestError as Error).name === "AbortError" || requestId !== requestIdRef.current) return;
-      const match = (requestError as Error).message.match(/^knowledge_http_(\d+)$/);
-      if (requestError instanceof KnowledgeMapRequestError) {
-        setErrorStatus(requestError.status);
-        setErrorCode(requestError.code);
-        setErrorSuggestions(requestError.suggestions);
-        setError(friendlyError(
-          requestError.status,
-          requestError.code,
-          requestError.suggestions,
-          requestError.query || normalized,
-        ));
-      } else {
-        setErrorStatus(match ? Number(match[1]) : 0);
-        setErrorCode("");
-        setErrorSuggestions([]);
-        setError(match ? friendlyError(Number(match[1])) : friendlyError(0));
-      }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
+    setLoading(false);
+    const nextGraph = curatedTopic.query(normalized, activeCategory);
+    setGraph(nextGraph);
+    if (!nextGraph) {
+      setErrorStatus(404);
+      setErrorCode("knowledge_entity_not_found");
+      setErrorSuggestions(curatedTopic.suggestions(activeCategory));
+      setError(`目前尚未收錄「${normalized}」的完整關聯，可先從下方建議主題開始。`);
+      return;
     }
+    setError("");
+    setErrorCode("");
+    setErrorStatus(0);
+    setErrorSuggestions([]);
   }
 
   function changeCategory(nextCategory: KnowledgeCategory) {
@@ -1083,7 +1023,7 @@ export default function KnowledgeMapPage() {
   }
 
   const graphLabel = graph
-    ? `${graph.center.name}，${Math.max(0, nodes.length - 1)} 個關聯節點`
+    ? `${graph.center.name}，${graph.nodes.length} 個主要關聯節點，可逐層展開`
     : activeCategory === "all" ? "尚未建立知識地圖" : `尚未建立${categoryConfig.label}圖譜`;
 
   const selectedRelation = selectedEdge ?? selectedEdges[0] ?? null;
@@ -1100,12 +1040,10 @@ export default function KnowledgeMapPage() {
     ? `${selectedEdge.source.name}與${selectedEdge.target.name}之間的關係是「${selectedEdge.label}」。`
     : explanationSections[0]?.content || explanation || selectedNode?.description || "點選相連的圈圈，可以繼續查看它們之間的關係。";
   const normalizedPopoverSummary = rawPopoverSummary.replace(/\s+/g, " ").trim();
-  const popoverSummary = normalizedPopoverSummary.length > 88
-    ? `${normalizedPopoverSummary.slice(0, 88).trim()}…`
-    : normalizedPopoverSummary;
+  const popoverSummary = normalizedPopoverSummary;
 
   return (
-    <div className={`${styles.page} ${styles.resultMode}`}>
+    <div className={`${styles.page} ${styles.resultMode}`} data-knowledge-canvas="whiteboard">
       <section className={styles.header} aria-label="知識地圖搜尋">
         <div className={styles.headerRow}>
           <Link className={styles.backButton} href="/" aria-label="回到首頁">
@@ -1189,188 +1127,12 @@ export default function KnowledgeMapPage() {
 
       <div className={styles.workspace}>
         <section
-          className={styles.graphPanel}
+          className={styles.graphPanel} data-knowledge-interaction="spring"
           aria-label={graphLabel}
           aria-busy={loading}
         >
           {graph ? (
-            <>
-              <div className={styles.graphMeta}>
-                <div className={styles.graphTitle}>
-                  <strong>{graph.center.name}</strong>
-                  <span>{Math.max(0, nodes.length - 1)} 個關聯節點</span>
-                  {graph.personalization?.active ? <em>✦ 已依你的膚況與紀錄排序</em> : null}
-                </div>
-                <div className={styles.graphControls}>
-                  <button type="button" onClick={resetLayout}>重設位置</button>
-                </div>
-              </div>
-
-              {error ? (
-                <div
-                  className={styles.graphNotice}
-                  role={errorStatus >= 500 || errorCode.endsWith("_unavailable") ? "alert" : "status"}
-                >
-                  <div>
-                    <strong>{friendlyErrorTitle(errorStatus, errorCode)}</strong>
-                    <span>{error}</span>
-                  </div>
-                  {errorSuggestions.length ? (
-                    <div className={styles.suggestionChips} aria-label="其他建議">
-                      {errorSuggestions.map((suggestion) => (
-                        <button key={suggestion} type="button" onClick={() => void runQuery(suggestion)}>
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className={styles.graphCanvas} ref={canvasRef} onClick={closeSelection}>
-                <svg
-                  className={styles.edgeLayer}
-                  viewBox={"0 0 " + size.width + " " + size.height}
-                  preserveAspectRatio="none"
-                  role="group"
-                  aria-label="節點關係"
-                >
-                  <defs>
-                    <marker id="knowledge-map-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" orient="auto">
-                      <path d="M 2 2 L 10 6 L 2 10" />
-                    </marker>
-                  </defs>
-                  {edges.map((edge) => {
-                    const isRelatedEdge = selectedNode
-                      ? edge.source.id === selectedNode.id || edge.target.id === selectedNode.id
-                      : selectedEdge?.id === edge.id;
-                    const dx = edge.target.x - edge.source.x;
-                    const dy = edge.target.y - edge.source.y;
-                    const distance = Math.max(1, Math.hypot(dx, dy));
-                    const sourcePadding = edge.source.isCenter ? (size.width <= 700 ? 54 : 63) : (size.width <= 700 ? 37 : 45);
-                    const targetPadding = edge.target.isCenter ? (size.width <= 700 ? 57 : 66) : (size.width <= 700 ? 40 : 48);
-                    const lineX1 = edge.source.x + (dx / distance) * sourcePadding;
-                    const lineY1 = edge.source.y + (dy / distance) * sourcePadding;
-                    const lineX2 = edge.target.x - (dx / distance) * targetPadding;
-                    const lineY2 = edge.target.y - (dy / distance) * targetPadding;
-                    return (
-                      <g
-                        key={edge.id}
-                        className={
-                          styles.edgeGroup +
-                          (selectedEdge?.id === edge.id ? " " + styles.selectedEdge : "") +
-                          (selectedNode || selectedEdge
-                            ? isRelatedEdge ? " " + styles.relatedEdge : " " + styles.dimmedEdge
-                            : "")
-                        }
-                        data-evidence={edge.evidenceStatus ?? "unknown"}
-                      >
-                        <line
-                          className={styles.edgeLine}
-                          x1={lineX1}
-                          y1={lineY1}
-                          x2={lineX2}
-                          y2={lineY2}
-                          markerEnd="url(#knowledge-map-arrow)"
-                        />
-                      </g>
-                    );
-                  })}
-                </svg>
-
-                {nodes.map((node) => (
-                  <button
-                    key={node.id}
-                    type="button"
-                    className={
-                      styles.node +
-                      (node.isCenter ? " " + styles.centerNode : "") +
-                      (highlightedNodeIds.size > 0 && !highlightedNodeIds.has(node.id) ? " " + styles.dimmedNode : "")
-                    }
-                    style={
-                      {
-                        "--node-x": node.x + "px",
-                        "--node-y": node.y + "px",
-                      } as CSSProperties
-                    }
-                    data-kind={(node.type ?? "entity").toLowerCase()}
-                    data-personalization={node.personalization?.level ?? "none"}
-                    data-dragging={draggingId === node.id ? "true" : "false"}
-                    aria-label={nodeTypeLabel(node) + "：" + node.name}
-                    aria-pressed={selectedNode?.id === node.id}
-                    onPointerDown={(event) => pointerDown(event, node)}
-                    onPointerMove={(event) => pointerMove(event, node)}
-                    onPointerUp={(event) => pointerUp(event, node)}
-                    onPointerCancel={(event) => pointerUp(event, node)}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      selectNode(node.id);
-                    }}
-                  >
-                    <strong title={node.name}>{nodeDisplayLabel(node)}</strong>
-                    {node.personalization?.level ? (
-                      <span className={styles.personalizationBadge} aria-hidden="true">
-                        {node.personalization.level === "caution" ? "!" : "✦"}
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-
-              {selectedNode || selectedEdge ? (
-                <aside
-                  className={styles.graphPopover}
-                  aria-label="關係摘要"
-                  aria-live="polite"
-                  role="status"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <button type="button" className={styles.popoverClose} aria-label="關閉關係摘要" onClick={closeSelection}>×</button>
-                  <span className={styles.popoverRelation}>{popoverRelation}</span>
-                  <strong>{popoverTitle}</strong>
-                  {selectedNode?.personalization?.reason ? (
-                    <span className={styles.personalizedReason}>
-                      {selectedNode.personalization.level === "caution" ? "需先留意" : "與你相關"}・{selectedNode.personalization.reason}
-                    </span>
-                  ) : null}
-                  <p>{explanationLoading ? "正在整理這個關係…" : popoverSummary}</p>
-                  {selectedNode && selectedEdges.length > 1 ? (
-                    <small>另有 {selectedEdges.length - 1} 個相連關係，可點其他圈圈查看</small>
-                  ) : null}
-                </aside>
-              ) : (
-                <div className={styles.graphFooter}>
-                  {graphSuggestions.length ? (
-                    <div className={styles.graphSuggestions} aria-label="相關下一步">
-                      {graphSuggestions.map((suggestion) => (
-                        <button
-                          key={`${suggestion.tag}-${suggestion.query}`}
-                          type="button"
-                          onClick={() => {
-                            setQuery(suggestion.query);
-                            void runQuery(suggestion.query);
-                          }}
-                        >
-                          <span>{suggestion.tag}</span>
-                          {suggestion.query}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                  <div className={styles.graphLegend} aria-label="節點顏色圖例">
-                    {visibleNodeTypes.map((item) => (
-                      <span key={item.label}><i data-kind={item.kind} />{item.label}</span>
-                    ))}
-                  </div>
-                  <p className={styles.graphHint}>點選圈圈，直接查看關係摘要</p>
-                </div>
-              )}
-              {loading ? (
-                <div className={styles.loadingState} aria-hidden="true">
-                  <span>正在整理新的關係…</span>
-                </div>
-              ) : null}
-            </>
+            <ExpandableKnowledgeGraph key={`${graph.center.id}-${requestIdRef.current}`} graph={graph} />
           ) : error ? (
             <div
               className={`${styles.emptyState} ${styles.resultEmptyState}`}

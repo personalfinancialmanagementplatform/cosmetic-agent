@@ -2625,3 +2625,63 @@ html {
   background: rgba(255, 255, 255, 0.8) !important;
   box-shadow: 0 5px 16px rgba(85, 67, 91, 0.05) !important;
 }
+
+/* BLINK MOBILE HOME WEATHER FIRST / UNFRAMED SLOGAN — 2026-11-03 */
+@media (max-width: 768px) {
+  .home-page .home-hero-layout {
+    position: relative !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    grid-template-rows: minmax(0, 1fr) var(--home-title-zone) !important;
+    gap: var(--home-zone-gap) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .home-page .home-hero-layout::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .home-page .home-hero-layout > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .home-page .home-greeting-card.home-hero {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .home-page .home-weather-card.hero-weather {
+    order: 1;
+  }
+
+  .home-page .home-greeting-card.home-hero {
+    order: 2;
+    justify-content: center !important;
+  }
+
+  .home-page .home-greeting-card.home-hero::before,
+  .home-page .home-greeting-card.home-hero::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  .home-page .home-greeting-card .hero-copy,
+  .home-page .home-brand-title {
+    width: 100% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+}

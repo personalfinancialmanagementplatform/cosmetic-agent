@@ -68,13 +68,13 @@ export async function POST(request: NextRequest) {
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
     const body = JSON.parse(new TextDecoder().decode(bytes));
-    if (!body || typeof body !== "object" || (!body.sample && typeof body.image_base64 !== "string")) {
+    if (!body || typeof body !== "object" || typeof body.image_base64 !== "string") {
       return json({ error: "missing_image" }, 400);
     }
     // No body/image logging or storage; the local service deletes its temporary file.
     const response = await fetch(service + "/analyze", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sample: body.sample === true, image_base64: body.image_base64, note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
+      body: JSON.stringify({ image_base64: body.image_base64, note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
       cache: "no-store", signal: AbortSignal.timeout(90000),
     });
     return json(await response.json(), response.status);

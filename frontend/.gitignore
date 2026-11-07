@@ -1,0 +1,15 @@
+node_modules
+.next
+.env.local
+.env
+*.log
+tsconfig.tsbuildinfo
+.ipynb_checkpoints
+*.bak_*
+*.orig
+*.bak
+.env.*
+**/.ipynb_checkpoints/
+.next-*
+.vercel
+.env*

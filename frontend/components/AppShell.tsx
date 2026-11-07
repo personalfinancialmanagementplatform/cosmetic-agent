@@ -77,7 +77,7 @@ const navItems: NavItem[] = [
       "膚況紀錄",
 
     icon:
-      "chart",
+      "clipboard",
   },
 
   {
@@ -88,7 +88,7 @@ const navItems: NavItem[] = [
       "美妝知識地圖",
 
     icon:
-      "search",
+      "knowledge",
   },
 
   {

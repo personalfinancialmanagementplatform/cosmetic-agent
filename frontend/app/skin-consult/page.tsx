@@ -39,7 +39,7 @@ export default function SkinConsultPage() {
       <section className="consult-window retro-frame">
         <div className="consult-header"><DoctorSticker/><div><strong>BLINK 膚況小幫手</strong><span><i/>線上</span></div><button>結束諮詢</button></div>
         <div className="chat-thread">
-          {messages.map((message, index) => <div className={`chat-message ${message.role}`} key={`${message.role}-${index}`}>{message.role === "assistant" ? <span><img src="/blink-ai-avatar.svg" alt="" /></span> : <span>你</span>}<p>{message.text}</p></div>)}
+          {messages.map((message, index) => <div className={`chat-message ${message.role}`} key={`${message.role}-${index}`}>{message.role === "assistant" ? <span><img src="/blink-ai-chat-avatar.png" alt="" /></span> : <span>你</span>}<p>{message.text}</p></div>)}
         </div>
         <div className="consult-composer"><textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder="輸入你的回答……"/><button onClick={send}><Icon name="send"/></button></div>
         <div className="consult-tip">此區為前端互動示範；正式版本請串接 Root Agent／Skin Consult Flow。</div>

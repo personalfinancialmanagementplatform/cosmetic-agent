@@ -1,0 +1,110 @@
+/* Keep the daily check-in and both editorial cards in one viewport. */
+html:has(.daily-page), body:has(.daily-page) { height: 100dvh; overflow: hidden !important; }
+.app-shell:has(.daily-page) { height: 100dvh; min-height: 0 !important; overflow: hidden; }
+body:has(.daily-page) .main-content:has(.daily-page) { height: 100dvh; min-height: 0 !important; padding: 16px 24px !important; overflow: hidden !important; }
+.daily-page.daily-page { width: 100%; max-width: 760px; height: 100%; min-height: 0; margin: 0 auto; padding: 0 !important; display: flex; flex-direction: column; gap: 12px; }
+.daily-page.daily-page .page-header { flex: 0 0 auto; margin: 0 !important; padding: 0 0 4px !important; text-align: center; }
+.daily-page.daily-page .page-header h1 { margin: 0 !important; font-size: 30px !important; line-height: 1.15 !important; }
+.daily-page.daily-page .lace-divider { margin: 8px auto 0 !important; height: 14px; }
+.daily-page.daily-page .checkin-card { flex: 0 0 auto; width: 100%; min-height: 0; margin: 0 !important; padding: 0 0 14px !important; border-radius: 20px !important; }
+.daily-page.daily-page .checkin-card-topline { min-height: 0 !important; margin: 0 0 10px !important; padding: 12px 20px !important; }
+.daily-page.daily-page .points-ticket { position: static; width: 100% !important; display: flex; align-items: center; justify-content: space-between !important; margin: 0; padding: 0 !important; border: 0 !important; background: transparent; box-shadow: none; }
+.daily-page.daily-page .points-ticket span { font-size: 14px !important; }
+.daily-page.daily-page .points-ticket strong { font-size: 26px !important; line-height: 1 !important; }
+.daily-page.daily-page .stamp-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 8px 4px !important; margin: 0 !important; padding: 0 16px !important; }
+.daily-page.daily-page .stamp-item { min-height: 0 !important; grid-template-rows: auto 34px !important; gap: 2px; }
+.daily-page.daily-page .stamp-item > span { font-size: 11px !important; white-space: nowrap; }
+.daily-page.daily-page .stamp-item > b { font-size: 34px !important; line-height: 1 !important; }
+.daily-page.daily-page .checkin-action-area { min-height: 44px !important; margin-top: 12px !important; }
+.daily-page.daily-page .checkin-button { width: auto !important; min-width: 140px !important; max-width: 100% !important; min-height: 40px !important; padding: 7px 16px !important; font-size: 15px !important; }
+.daily-page.daily-page .checkin-toast { position: fixed; top: auto; bottom: max(16px, env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); white-space: normal; text-align: center; z-index: 100; }
+.daily-page.daily-page .next-cycle-note { margin: 5px 14px 0; font-size: 11px; line-height: 1.4; }
+.daily-page.daily-page .magazine-card { flex: 0 0 auto; width: 100%; min-height: 0 !important; margin: 0 !important; padding: 14px 18px !important; border-radius: 18px; overflow: visible; }
+.daily-page.daily-page .daily-knowledge-content { min-height: 0; grid-template-columns: 42px minmax(0, 1fr) !important; gap: 12px; }
+.daily-page.daily-page .daily-knowledge-content > div:nth-child(2) { min-width: 0; gap: 5px; }
+.daily-page.daily-page .magazine-icon, .daily-page.daily-page .doctor-reward-icon { width: 42px; height: 42px; border-radius: 13px; }
+.daily-page.daily-page .reward-icon-image { width: 30px; height: 30px; }
+.daily-page.daily-page .magazine-card span { font-size: 11px; }
+.daily-page.daily-page .magazine-card h2 { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.daily-page.daily-page .magazine-card p { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 790px) {
+ body:has(.daily-page) .main-content:has(.daily-page) { height: calc(100dvh - 64px); padding: 12px 16px max(12px, env(safe-area-inset-bottom)) !important; }
+ .daily-page.daily-page { gap: 12px; }
+ .daily-page.daily-page .page-header h1 { font-size: 26px !important; }
+ .daily-page.daily-page .magazine-card { padding: 12px 14px !important; }
+ .daily-page.daily-page .magazine-card h2 { font-size: 15px; }
+}
+@media (max-height: 740px) {
+ .daily-page.daily-page { gap: 8px; }
+ .daily-page.daily-page .page-header h1 { font-size: 23px !important; }
+ .daily-page.daily-page .lace-divider { margin-top: 4px !important; }
+ .daily-page.daily-page .checkin-card { padding-bottom: 8px !important; }
+ .daily-page.daily-page .checkin-card-topline { padding: 8px 16px !important; margin-bottom: 6px !important; }
+ .daily-page.daily-page .stamp-grid { gap: 4px !important; }
+ .daily-page.daily-page .stamp-item { grid-template-rows: auto 28px !important; gap: 0; }
+ .daily-page.daily-page .stamp-item > b { font-size: 28px !important; }
+ .daily-page.daily-page .checkin-action-area { margin-top: 7px !important; }
+ .daily-page.daily-page .magazine-card { padding: 9px 12px !important; }
+ .daily-page.daily-page .daily-knowledge-content { grid-template-columns: 32px minmax(0, 1fr) !important; gap: 8px; }
+ .daily-page.daily-page .magazine-icon, .daily-page.daily-page .doctor-reward-icon { width: 32px; height: 32px; }
+ .daily-page.daily-page .reward-icon-image { width: 24px; height: 24px; }
+ .daily-page.daily-page .daily-knowledge-content > div:nth-child(2) { gap: 3px; }
+ .daily-page.daily-page .magazine-card h2 { font-size: 14px; line-height: 1.35; }
+ .daily-page.daily-page .magazine-card p { font-size: 12px; line-height: 1.4; }
+}
+
+/* Distribute remaining space, keep a continuous lavender canvas. */
+body:has(.daily-page), body:has(.daily-page)::before { background: #f6f2f7 !important; }
+body:has(.daily-page)::after { background: none !important; }
+body:has(.daily-page) .main-content:has(.daily-page) { height: 100dvh !important; background-color: #f6f2f7 !important; background-image: radial-gradient(circle at 1px 1px, rgba(139,126,145,.16) 0 1.35px, transparent 1.7px) !important; background-size: 28px 28px !important; }
+.daily-page.daily-page { justify-content: space-between; gap: 20px; padding: 4px 0 10px !important; }
+.daily-page.daily-page .stamp-grid { row-gap: 14px !important; }
+.daily-page.daily-page .stamp-item > b { display: grid; place-items: center; width: 100%; text-shadow: none !important; filter: none !important; }
+.daily-page.daily-page .stamp-star { display: block; width: 32px; height: 32px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.daily-page.daily-page .stamp-item.done .stamp-star { fill: currentColor; }
+.daily-page.daily-page .checkin-card, .daily-page.daily-page .magazine-card { box-shadow: 0 2px 9px rgba(103,79,114,.075) !important; }
+.daily-page.daily-page .checkin-button { box-shadow: 0 2px 7px rgba(103,79,114,.16) !important; transform: none !important; }
+.daily-page.daily-page .magazine-icon, .daily-page.daily-page .doctor-reward-icon { box-shadow: 0 2px 6px rgba(103,79,114,.1) !important; }
+.daily-page.daily-page .magazine-card { padding-top: 18px !important; padding-bottom: 18px !important; }
+@media (max-width: 790px) { body:has(.daily-page) .main-content:has(.daily-page) { height: calc(100dvh - 64px - env(safe-area-inset-top)) !important; } }
+@media (max-height: 740px) {
+ .daily-page.daily-page { gap: 14px; padding: 0 0 6px !important; }
+ .daily-page.daily-page .stamp-grid { row-gap: 8px !important; }
+ .daily-page.daily-page .stamp-star { width: 28px; height: 28px; }
+ .daily-page.daily-page .magazine-card { padding-top: 12px !important; padding-bottom: 12px !important; }
+}
+
+/* Keep related daily cards closer, with remaining space below. */
+@media (max-width: 790px) {
+ .daily-page.daily-page { justify-content: flex-start; gap: 24px; }
+ .daily-page.daily-page .page-header { margin-bottom: clamp(12px, 3dvh, 24px) !important; }
+}
+@media (max-width: 790px) and (max-height: 680px) {
+ .daily-page.daily-page { gap: 16px; }
+ .daily-page.daily-page .page-header { margin-bottom: 6px !important; }
+}
+
+/* Fine white line icons, with no extra image shadow. */
+.daily-page.daily-page .daily-icon-sprite { display: block; width: 100%; height: 100%; background-image: url("/daily-icons/daily-line-icons.png"); background-size: 200% 100%; background-repeat: no-repeat; filter: brightness(0) invert(1); opacity: 1; transform: none; }
+.daily-page.daily-page .daily-icon-beauty { background-position: left center; }
+.daily-page.daily-page .daily-icon-doctor { background-position: right center; }
+
+/* Keep clean strokes readable at mobile icon size. */
+.daily-page.daily-page .daily-icon-sprite { background-image: url("/daily-icons/daily-line-icons-v2.png"); filter: invert(1); mix-blend-mode: screen; }
+.daily-page.daily-page .beauty-reward-icon, .daily-page.daily-page .doctor-reward-icon { isolation: isolate; }
+
+.daily-page.daily-page .beauty-reward-icon, .daily-page.daily-page .doctor-reward-icon { overflow: hidden; }
+.daily-page.daily-page .beauty-reward-icon { background: #9a7aa7 !important; }
+.daily-page.daily-page .doctor-reward-icon { background: #70aa98 !important; }
+
+
+/* 2026-11-05 requested daily check-in refinements */
+body:has(.daily-page) .main-content:has(.daily-page) {
+  padding: 22px 24px 10px !important;
+}
+.daily-page.daily-page .points-ticket span {
+  transform: translateY(3px);
+}
+.daily-page.daily-page .points-ticket strong {
+  font-size: 22px !important;
+}
