@@ -8,6 +8,7 @@ import { browserMemberAuthUrl } from "@/lib/api-origin";
 
 type Mode = "login" | "register";
 type Provider = "google" | "line";
+type RegisterStep = "details" | "verification";
 
 function safeNextPath(): string {
   if (typeof window === "undefined") return "/";
@@ -34,8 +35,12 @@ export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [registrationRequestId, setRegistrationRequestId] = useState("");
+  const [registerStep, setRegisterStep] = useState<RegisterStep>("details");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -43,6 +48,9 @@ export default function LoginPage() {
     setMode(nextMode);
     setPassword("");
     setConfirmPassword("");
+    setVerificationCode("");
+    setRegistrationRequestId("");
+    setRegisterStep("details");
     setError("");
   }
 
@@ -50,7 +58,13 @@ export default function LoginPage() {
     const nextPath = safeNextPath();
     sessionStorage.setItem("blink_post_login_redirect", nextPath);
     const next = encodeURIComponent(nextPath);
-    window.location.assign(`${browserMemberAuthUrl(`/${provider}/login`)}?next=${next}`);
+    const localBrowser = ["localhost", "127.0.0.1", "::1"].includes(
+      window.location.hostname,
+    );
+    const providerUrl = localBrowser
+      ? `https://api.blinkai.tw/api/auth/${provider}/login`
+      : browserMemberAuthUrl(`/${provider}/login`);
+    window.location.assign(`${providerUrl}?next=${next}`);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -62,6 +76,10 @@ export default function LoginPage() {
       setError("請輸入會員帳號");
       return;
     }
+    if (mode === "register" && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError("請輸入正確的 Email");
+      return;
+    }
     if (password.length < 8) {
       setError("會員密碼至少需要 8 個字元");
       return;
@@ -70,17 +88,64 @@ export default function LoginPage() {
       setError("兩次輸入的密碼不一致");
       return;
     }
+    if (
+      mode === "register" &&
+      registerStep === "verification" &&
+      !verificationCode.trim()
+    ) {
+      setError("請輸入 Email 驗證碼");
+      return;
+    }
 
     setSubmitting(true);
     try {
+      if (mode === "register" && registerStep === "details") {
+        const response = await fetch(
+          browserMemberAuthUrl("/password/register/request"),
+          {
+            method: "POST",
+            credentials: "include",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.trim().toLowerCase() }),
+          },
+        );
+        if (!response.ok) throw new Error(await readError(response));
+        const payload = (await response.json()) as {
+          request_id?: unknown;
+          challenge_id?: unknown;
+        };
+        const requestId =
+          typeof payload.request_id === "string"
+            ? payload.request_id
+            : typeof payload.challenge_id === "string"
+              ? payload.challenge_id
+              : "";
+        if (!requestId) throw new Error("無法建立 Email 驗證，請稍後再試");
+        setRegistrationRequestId(requestId);
+        setRegisterStep("verification");
+        return;
+      }
+
       const response = await fetch(
-        browserMemberAuthUrl(`/password/${mode}`),
+        mode === "register"
+          ? browserMemberAuthUrl("/password/register/confirm")
+          : browserMemberAuthUrl("/password/login"),
         {
           method: "POST",
           credentials: "include",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: normalizedUsername, password }),
+          body: JSON.stringify(
+            mode === "register"
+              ? {
+                  request_id: registrationRequestId,
+                  code: verificationCode.trim(),
+                  username: normalizedUsername,
+                  password,
+                }
+              : { username: normalizedUsername, password },
+          ),
         },
       );
       if (!response.ok) throw new Error(await readError(response));
@@ -149,6 +214,25 @@ export default function LoginPage() {
             />
           </label>
 
+          {mode === "register" ? (
+            <label>
+              Email
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setError("");
+                }}
+                autoComplete="email"
+                maxLength={254}
+                placeholder="用於接收驗證碼"
+                disabled={registerStep === "verification"}
+                required
+              />
+            </label>
+          ) : null}
+
           <label>
             會員密碼
             <input
@@ -182,6 +266,24 @@ export default function LoginPage() {
             </label>
           ) : null}
 
+          {mode === "register" && registerStep === "verification" ? (
+            <label>
+              Email 驗證碼
+              <input
+                value={verificationCode}
+                onChange={(event) => {
+                  setVerificationCode(event.target.value);
+                  setError("");
+                }}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={16}
+                placeholder="請查看信箱"
+                required
+              />
+            </label>
+          ) : null}
+
           {error ? <p className="login-error" role="alert">{error}</p> : null}
 
           <button className="glossy-primary" type="submit" disabled={submitting}>
@@ -189,8 +291,25 @@ export default function LoginPage() {
               ? "處理中…"
               : mode === "login"
                 ? "登入 BLINK AI"
-                : "建立會員帳號"}
+                : registerStep === "details"
+                  ? "寄送 Email 驗證碼"
+                  : "驗證並建立會員帳號"}
           </button>
+
+          {mode === "register" && registerStep === "verification" ? (
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => {
+                setRegisterStep("details");
+                setRegistrationRequestId("");
+                setVerificationCode("");
+                setError("");
+              }}
+            >
+              修改 Email 或重新寄送
+            </button>
+          ) : null}
 
           {mode === "login" ? (
             <Link className="text-button forgot-password-button" href="/login/forgot-password">
