@@ -117,7 +117,26 @@ BLINK_RUNTIME_ROLE=mac ops/runtime/start-production.sh
 
 Model endpoints stay environment-driven and must resolve to Mac loopback addresses. `start-mac-production.sh` rejects public remote model URLs.
 
-## 4. Acceptance and rebuild proof
+## 4. Photo analysis with a hosted frontend
+
+The browser calls `https://api.blinkai.tw/api/skin-photo` directly with its
+authenticated session cookie. The API accepts only configured frontend origins,
+requires a member session for analysis, bounds request/response sizes, and does
+not log or persist image bytes. Its model client accepts only a loopback
+`PHOTO_MODEL_BASE_URL` (default `http://127.0.0.1:8025`).
+
+When the frontend is hosted separately (for example on Vercel), add its exact
+HTTPS origin to both `CORS_ALLOW_ORIGINS` and `SESSION_TRUSTED_ORIGINS` on the
+API host. Run the authenticated API host's SSH tunnel to forward the school
+GPU's `127.0.0.1:8025` to that same host's loopback. Do not expose port 8025
+publicly. The frontend sends credentialed requests directly to the API origin;
+the browser's member cookie remains scoped to `api.blinkai.tw`.
+
+The API host and SSH tunnel must both remain available for photo analysis.
+`GET /api/skin-photo` reports model readiness; `POST /api/skin-photo` performs
+authenticated analysis.
+
+## 5. Acceptance and rebuild proof
 
 Set the remote repository path and run the read-only suite from the Mac:
 

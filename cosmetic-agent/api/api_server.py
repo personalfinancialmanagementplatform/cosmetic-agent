@@ -248,6 +248,7 @@ _API_RATE_LIMITS = {
     ("POST", "/api/v1/chat"): RateLimitRule(30, 60),
     ("POST", "/api/chat/message"): RateLimitRule(30, 60),
     ("POST", "/api/chat/message/stream"): RateLimitRule(30, 60),
+    ("POST", "/api/skin-photo"): RateLimitRule(4, 60),
     ("POST", "/api/conversations"): RateLimitRule(10, 600),
     ("POST", "/api/skin-records/frontend"): RateLimitRule(20, 60),
     ("POST", "/api/checkin"): RateLimitRule(10, 60),
@@ -290,8 +291,9 @@ async def enforce_api_request_limits(request: Request, call_next):
                 content_length = int(raw_length)
             except ValueError:
                 return JSONResponse(status_code=400, content={"detail": "Invalid request size"})
-    if content_length > _MAX_API_BODY_BYTES:
-            return JSONResponse(status_code=413, content={"detail": "Request body too large"})
+    max_body_bytes = 5 * 1024 * 1024 if request.url.path == "/api/skin-photo" else _MAX_API_BODY_BYTES
+    if content_length > max_body_bytes:
+        return JSONResponse(status_code=413, content={"detail": "Request body too large"})
 
     rule = _API_RATE_LIMITS.get((request.method, request.url.path))
 
@@ -875,6 +877,13 @@ def _stage_to_route(stage: str) -> str:
 
 from app.api.routes.health import create_health_router
 app.include_router(create_health_router(lambda: len(_sessions)))
+from app.api.routes.skin_photo import create_skin_photo_router
+app.include_router(
+    create_skin_photo_router(
+        require_auth_session=_require_auth_session,
+        trusted_origins=SESSION_TRUSTED_ORIGINS,
+    )
+)
 
 from app.api.routes.daily_content import router as daily_content_router
 from app.api.routes.admin import create_admin_router
