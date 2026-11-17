@@ -53,6 +53,10 @@ ops/**/runs/
 
 # Dependencies and builds
 node_modules/
+venv/
+.venv/
+.vscode/
+.runtime/
 .next/
 .next-*/
 dist/
