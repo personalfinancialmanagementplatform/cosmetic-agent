@@ -116,6 +116,7 @@ function pageRig({ canAnalyze = true, health = { status: 'ready', checking: fals
   const timer = clock();
   const context = {
     busy: false, preparing: false, canAnalyze, image: state.image, note: state.note, mounted: { current: true }, request: { current: null }, AbortController, Error, TypeError,
+    photoApiUrl: 'https://api.blinkai.tw/api/skin-photo',
     navigator: { onLine: true }, window: { setTimeout: timer.setTimer, clearTimeout: timer.clearTimer },
     availabilityMonitor: { current: { check: async () => { state.healthChecks += 1; return typeof health === 'function' ? await health() : health; }, setStatus: status => state.statuses.push(status) } },
     stopCamera() { state.stopCalls += 1; }, setBusy() {}, setError(value) { state.error = value; }, setReport(value) { state.report = value; },
@@ -135,6 +136,7 @@ for (const sample of [false, true]) {
 }
 const restored = pageRig(); assert.equal(restored.state.posts.length, 0, 'Readiness changes cannot automatically send a photo');
 await restored.context.testAnalyze(); assert.equal(restored.state.posts.length, 1);
+assert.equal(restored.state.posts[0].url, 'https://api.blinkai.tw/api/skin-photo');
 assert.equal(restored.state.posts[0].options.method, 'POST');
 assert.deepEqual(JSON.parse(restored.state.posts[0].options.body), { image_base64: 'synthetic-original', note: 'keep-note' });
 assert.deepEqual(restored.state.statuses, ['ready']); assert.equal(restored.timer.tasks.size, 0);
