@@ -1971,7 +1971,7 @@ def run(
             'popularity_score': p.get('popularity_score', 0.0),
             'trending': (p.get('trend_evidence') or [''])[0],
             'sources': [source_metadata] if primary_source_url else [],
-            **({'source_url': primary_source_url} if primary_source_url else {}),
+            **({'source_url': primary_source_url} if primary_source_url and 'source_url' not in p else {}),
         })
 
     # 一次 TAIDE 呼叫批次生成文案與排序理由。
