@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import styles from "./SkinPhoto.module.css";
 import { groupFindings, uniqueStatements } from "./reportSummary";
 import { createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
+import { API_ORIGIN } from "@/lib/api-origin";
 import LocalPhotoGuide from "@/components/skin-photo/LocalPhotoGuide";
 import PublicPhotoExamples from "@/components/skin-photo/PublicPhotoExamples";
 import PhotoModelMetrics from "@/components/skin-photo/PhotoModelMetrics";
@@ -23,6 +24,7 @@ const messages: Record<string, string> = {
   invalid_image: "無法讀取這張照片，請改用 JPG、PNG 或 WebP。",
   inference_unavailable: "照片分析暫時無法使用，你可以保留照片後再試。",
 };
+const photoApiUrl = `${API_ORIGIN}/api/skin-photo`;
 
 function CameraIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M8 6l1.5-2h5L16 6h3a2 2 0 012 2v11H3V8a2 2 0 012-2h3Z"/><circle cx="12" cy="12" r="4"/></svg>;
@@ -91,7 +93,9 @@ export default function SkinPhotoPage() {
 
   useEffect(() => {
     mounted.current = true;
-    const monitor = createPhotoAvailabilityMonitor(state => { if (mounted.current) setAvailability(state); });
+    const monitor = createPhotoAvailabilityMonitor(state => { if (mounted.current) setAvailability(state); }, {
+      fetcher: signal => fetch(photoApiUrl, { cache: "no-store", credentials: "include", signal }),
+    });
     availabilityMonitor.current = monitor;
     void monitor.check();
     const hide = () => { if (document.hidden) { monitor.pause(); stopCamera(); } else void monitor.check(); };
@@ -179,7 +183,7 @@ export default function SkinPhotoPage() {
       stopCamera(); setReport(null);
       if (sample) { setPreview("/skin-photo-demo.jpg"); setImage(""); setIsSample(true); setLocalizationBlocked(true); }
       timer = window.setTimeout(() => controller.abort(), 95000);
-      const response = await fetch("/api/skin-photo", { method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await fetch(photoApiUrl, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sample ? { sample: true } : { image_base64: image, note }), signal: controller.signal });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
