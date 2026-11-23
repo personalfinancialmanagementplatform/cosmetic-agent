@@ -53,7 +53,8 @@ RUN python3 -m venv --system-site-packages /opt/venv-embedding \
 # Build the exact ROCm vLLM release used by the existing production scripts.
 # No model weights are downloaded into the image.
 RUN python3 -m venv --system-site-packages /opt/venv-llm \
- && /opt/venv-llm/bin/pip install --upgrade pip wheel setuptools ninja cmake packaging \
+ && /opt/venv-llm/bin/pip install --upgrade \
+      pip wheel setuptools 'setuptools-scm>=8' ninja 'cmake>=3.26' packaging 'jinja2>=3.1.6' \
  && git clone --depth 1 --branch "${VLLM_REF}" https://github.com/vllm-project/vllm.git /opt/src/vllm \
  && cd /opt/src/vllm \
  && MAX_JOBS="${MAX_JOBS:-32}" /opt/venv-llm/bin/pip install --no-build-isolation -e . \
