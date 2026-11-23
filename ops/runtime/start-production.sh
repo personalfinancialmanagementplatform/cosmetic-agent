@@ -5,8 +5,12 @@
 set -Eeuo pipefail
 source "$(dirname "$(readlink -f "$0")")/runtime.conf"
 mkdir -p "$LOGDIR" "$PIDDIR"
-ENV_FILE="$ROOT/cosmetic-agent/.env"
-[[ -f "$ENV_FILE" ]] || die "缺少 $ENV_FILE（由 .env.example 複製並填寫）"
+ENV_FILE="${BLINK_ENV_FILE:-$ROOT/cosmetic-agent/.env}"
+if [[ -f "$ENV_FILE" ]]; then
+  echo "[INFO] 載入受控環境檔：$ENV_FILE"
+else
+  echo "[INFO] 未使用環境檔；只使用容器平台注入的環境變數"
+fi
 
 start_bg() {  # name port logfile cmd...
   local name="$1" port="$2" logfile="$3"; shift 3
@@ -115,7 +119,9 @@ wait_http "router" "http://127.0.0.1:8001/healthz" 60 router
 log "Backend :8010"
 (
   cd "$ROOT/cosmetic-agent"
-  set -a; source "$ENV_FILE"; set +a
+  if [[ -f "$ENV_FILE" ]]; then
+    set -a; source "$ENV_FILE"; set +a
+  fi
   export PYTHONUNBUFFERED=1 PROMETHEUS_MULTIPROC_DIR="${PROMETHEUS_MULTIPROC_DIR:-$ROOT/ops/runtime/prometheus}"
   mkdir -p "$PROMETHEUS_MULTIPROC_DIR"
   start_bg backend 8010 "$LOGDIR/backend.log" "$BACKEND_ENV/bin/python" -m uvicorn api.api_server:app \
