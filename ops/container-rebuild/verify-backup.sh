@@ -17,7 +17,9 @@ fi
   echo "[FAIL] archive or sidecar checksum is missing" >&2
   exit 2
 }
-sha256sum -c "$target.sha256"
+archive_dir="$(cd "$(dirname "$target")" && pwd)"
+archive_name="$(basename "$target")"
+(cd "$archive_dir" && sha256sum -c "$archive_name.sha256")
 if tar -tzf "$target" | grep -Ei '(^|/)(\.env($|\.)|.*(\.pem$|\.key$)|cloudflared/token$)'; then
   echo "[FAIL] source archive contains a forbidden secret-like path" >&2
   exit 2
