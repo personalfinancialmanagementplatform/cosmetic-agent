@@ -4,6 +4,7 @@ import os
 import sys
 from neo4j import GraphDatabase
 from app.clients.embedding_client import EmbeddingClient
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 
 class _SkinEmbeddingClient(EmbeddingClient):
@@ -40,6 +41,8 @@ class SkinConcernTool:
 
     def _get_embedding(self, text):
         """Use the pooled, bounded-time client; never cache personal queries."""
+        if not text.strip():
+            return None
         try:
             vector = self.embedding_client.embed_query(text)
             if not all(math.isfinite(value) for value in vector):
@@ -47,7 +50,7 @@ class SkinConcernTool:
             return vector
         except Exception as e:
             print(f"❌ 膚況向量轉換失敗: {type(e).__name__}")
-            return None
+            raise KnowledgeServiceUnavailable("embedding_unavailable") from e
 
     def search_concern(self, user_query):
         """
@@ -56,7 +59,6 @@ class SkinConcernTool:
         """
         query_vector = self._get_embedding(user_query)
         if not query_vector:
-            print("⚠️ 向量生成失敗，無法執行圖譜語意檢索。")
             return None
 
         # ============================================================
@@ -92,8 +94,8 @@ class SkinConcernTool:
                     print(f"🔍 [Graph Vector] 雲端圖譜空間中找不到足夠相似的肌膚狀況。")
                     return None
             except Exception as e:
-                print(f"❌ 雲端圖譜向量搜尋執行失敗 (請檢查 Neo4j 是否有建立 skin_concern_vector_index 索引): {e}")
-                return None
+                print(f"❌ 雲端圖譜向量搜尋執行失敗: {type(e).__name__}")
+                raise KnowledgeServiceUnavailable("graph_search_unavailable") from e
 
     def __del__(self):
         """析構函式：程式關閉時自動斷開雲端連線，保護 AuraDB 免費額度不被卡死"""
