@@ -40,6 +40,14 @@ def _stream_endpoint(router):
     )
 
 
+def _message_endpoint(router):
+    return next(
+        route.endpoint
+        for route in router.routes
+        if route.path == "/api/chat/message"
+    )
+
+
 def _request(*headers: tuple[str, str]) -> Request:
     return Request(
         {
@@ -76,6 +84,75 @@ def _deps(begin_chat_security):
         stage_to_route=fail,
         get_agent=fail,
     )
+
+
+@pytest.mark.asyncio
+async def test_skin_consult_passes_raw_message_with_explicit_flow(monkeypatch):
+    recorded = {}
+
+    class Ticket:
+        async def release(self):
+            recorded["released"] = True
+
+    class Agent:
+        def process(self, message, **kwargs):
+            recorded["message"] = message
+            recorded["kwargs"] = kwargs
+            return {"reply": "已回覆", "stage": "dispatch"}
+
+    async def begin_chat_security(*args, **kwargs):
+        return "guard-ticket"
+
+    async def enforce_conversation_limit(*args, **kwargs):
+        return [{"role": "user", "content": "上一輪"}]
+
+    async def reserve_chat_ticket():
+        return Ticket()
+
+    async def wait_for_chat_ticket(ticket):
+        return 0.0
+
+    async def finish_chat_security(ticket):
+        recorded["guard_finished"] = ticket
+
+    async def freshness_context(message):
+        return {"query": message}
+
+    monkeypatch.setattr(
+        "app.api.routes.chat.prepare_freshness_context",
+        freshness_context,
+    )
+    deps = ChatRouteDependencies(
+        chat_user_id=lambda request, requested_user_id: "user-1",
+        begin_chat_security=begin_chat_security,
+        get_agent_with_profile=lambda **kwargs: Agent(),
+        enforce_conversation_limit=enforce_conversation_limit,
+        guard_conversation_creation=lambda *args, **kwargs: None,
+        reserve_chat_ticket=reserve_chat_ticket,
+        wait_for_chat_ticket=wait_for_chat_ticket,
+        completed_conversation_limit=lambda history, message, result: {},
+        finish_chat_security=finish_chat_security,
+        stage_to_route=lambda stage: stage,
+        get_agent=lambda **kwargs: Agent(),
+    )
+    endpoint = _message_endpoint(create_chat_router(deps))
+
+    result = await endpoint(
+        ChatRequest(
+            message="臉頰乾燥泛紅怎麼辦？",
+            flow="skin_consult",
+            session_id="user-1",
+            conversation_id="chat-1",
+        ),
+        _request(),
+    )
+
+    assert recorded["message"] == "臉頰乾燥泛紅怎麼辦？"
+    assert recorded["kwargs"]["conversation_flow"] == "skin_consult"
+    assert "__knowledge_consult__" not in recorded["message"]
+    assert result["route"] == "skin_consult"
+    assert recorded["released"] is True
+    assert recorded["guard_finished"] == "guard-ticket"
 
 
 @pytest.mark.asyncio

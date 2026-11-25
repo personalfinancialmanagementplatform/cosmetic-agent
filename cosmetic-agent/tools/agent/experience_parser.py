@@ -7,6 +7,7 @@ Product Experience Parser
 import os
 
 import json
+from threading import Lock
 from typing import Optional
 
 from dotenv import load_dotenv
@@ -16,20 +17,22 @@ from openai import OpenAI
 # 載入專案環境變數
 load_dotenv()
 
-# OpenAI 設定
-# 請填入「新建立」的 API Key
-# 剛才公開過的 Key 不可繼續使用
-API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-
 MODEL_NAME = "gpt-5.6-terra"
 
-if not API_KEY:
-    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+_client = None
+_client_lock = Lock()
 
 
-client = OpenAI(
-    api_key=API_KEY,
-)
+def _get_client() -> OpenAI:
+    global _client
+    if _client is None:
+        with _client_lock:
+            if _client is None:
+                api_key = os.getenv("OPENAI_API_KEY", "").strip()
+                if not api_key:
+                    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+                _client = OpenAI(api_key=api_key)
+    return _client
 
 
 SYSTEM_PROMPT = """你是台灣藥妝保養對話中的「商品使用經驗理解器」。
@@ -356,7 +359,7 @@ def parse_product_experience(
     ]
 
     try:
-        response = client.chat.completions.create(
+        response = _get_client().chat.completions.create(
             model=MODEL_NAME,
             messages=messages,
             reasoning_effort="none",

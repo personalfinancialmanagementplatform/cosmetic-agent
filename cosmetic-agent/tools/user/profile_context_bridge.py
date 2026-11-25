@@ -326,10 +326,7 @@ class ProfileContextBridge:
 
     @staticmethod
     def _message_text(message: str) -> str:
-        text = str(message or "").strip()
-        if text.startswith("__knowledge_consult__:"):
-            text = text.split(":", 1)[1].strip()
-        return text
+        return str(message or "").strip()
 
     @staticmethod
     def _clauses(message: str) -> list[str]:

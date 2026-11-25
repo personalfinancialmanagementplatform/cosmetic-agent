@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { getCurrentAuthIdentity } from "@/lib/auth-client";
 
 type Mode = "login" | "register";
 type Provider = "google" | "line";
@@ -64,7 +65,50 @@ export default function LoginPage() {
     const providerUrl = localBrowser
       ? `https://api.blinkai.tw/api/auth/${provider}/login`
       : browserMemberAuthUrl(`/${provider}/login`);
-    window.location.assign(`${providerUrl}?next=${next}`);
+    const returnOrigin = localBrowser
+      ? `&return_origin=${encodeURIComponent(window.location.origin)}`
+      : "";
+    const loginUrl = `${providerUrl}?next=${next}${returnOrigin}`;
+
+    if (!localBrowser) {
+      window.location.assign(loginUrl);
+      return;
+    }
+
+    const popup = window.open(
+      loginUrl,
+      "blink-oauth-login",
+      "popup,width=520,height=720",
+    );
+    if (!popup) {
+      setError("瀏覽器阻擋登入視窗，請允許彈出式視窗後再試一次");
+      return;
+    }
+
+    const startedAt = Date.now();
+    const poll = window.setInterval(() => {
+      if (popup.closed) {
+        window.clearInterval(poll);
+        return;
+      }
+      if (Date.now() - startedAt > 120_000) {
+        window.clearInterval(poll);
+        popup.close();
+        setError("登入等待逾時，請再試一次");
+        return;
+      }
+
+      void getCurrentAuthIdentity({ force: true })
+        .then((identity) => {
+          if (!identity) return;
+          window.clearInterval(poll);
+          popup.close();
+          router.replace(`/login/${provider}-success`);
+        })
+        .catch(() => {
+          // OAuth may still be in progress; retry until the timeout above.
+        });
+    }, 1_000);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -1,15 +1,25 @@
 import requests
 import json
 import os
+from threading import Lock
 
 from openai import OpenAI
 class KnowledgeIntentParser:
     def __init__(self):
-        self.client = OpenAI(
-            api_key=os.getenv("OPENAI_API_KEY", ""),
-        )
-
+        self._client = None
+        self._client_lock = Lock()
         self.model = "gpt-5.6-terra"
+
+    @property
+    def client(self) -> OpenAI:
+        if self._client is None:
+            with self._client_lock:
+                if self._client is None:
+                    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+                    if not api_key:
+                        raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+                    self._client = OpenAI(api_key=api_key)
+        return self._client
 
     def get_ordered_collections(self, user_query: str) -> list:
         """Choose graph collections without adding an LLM round trip by default."""

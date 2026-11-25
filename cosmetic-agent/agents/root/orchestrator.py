@@ -15,12 +15,13 @@ import os
 import json
 import re
 import time
+from threading import Lock
 from core.observability import observe_pipeline_stage
 from typing import Optional
 from dotenv import load_dotenv
 from openai import OpenAI
 from app.clients.terra_completion_client import TerraCompletionClient
-from tools.agent.intent_parser import OPENAI_API_KEY, OPENAI_MODEL, parse_intent
+from tools.agent.intent_parser import OPENAI_MODEL, parse_intent
 from tools.agent.response_composer import ResponseComposer
 from tools.agent.experience_parser import (
     looks_like_experience,
@@ -119,13 +120,38 @@ def _explicit_skin_consult_intent(query: str) -> IntentParseResult:
     )
 
 
-OPENAI_CLIENT = OpenAI(
-    api_key=OPENAI_API_KEY,
-    timeout=max(10.0, float(os.getenv("OPENAI_REQUEST_TIMEOUT_SECONDS", "60"))),
-    max_retries=max(0, min(2, int(os.getenv("OPENAI_MAX_RETRIES", "1")))),
-)
+_openai_client = None
+_openai_client_lock = Lock()
+
+
+def _get_openai_client() -> OpenAI:
+    global _openai_client
+    if _openai_client is None:
+        with _openai_client_lock:
+            if _openai_client is None:
+                api_key = os.getenv("OPENAI_API_KEY", "").strip()
+                if not api_key:
+                    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+                _openai_client = OpenAI(
+                    api_key=api_key,
+                    timeout=max(10.0, float(os.getenv("OPENAI_REQUEST_TIMEOUT_SECONDS", "60"))),
+                    max_retries=max(0, min(2, int(os.getenv("OPENAI_MAX_RETRIES", "1")))),
+                )
+    return _openai_client
+
+
 TERRA_MODEL = os.getenv("TERRA_MODEL", "gpt-5.6-terra")
-_terra_client = TerraCompletionClient.from_env()
+_terra_client = None
+_terra_client_lock = Lock()
+
+
+def _get_terra_client() -> TerraCompletionClient:
+    global _terra_client
+    if _terra_client is None:
+        with _terra_client_lock:
+            if _terra_client is None:
+                _terra_client = TerraCompletionClient.from_env()
+    return _terra_client
 
 
 AMBIGUITY_THRESHOLD = 0.7
@@ -253,7 +279,7 @@ def _analyze_pain_gain(user_input: str) -> dict:
 
 
     try:
-        response = OPENAI_CLIENT.chat.completions.create(
+        response = _get_openai_client().chat.completions.create(
             model=OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -729,7 +755,7 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 
 
     try:
-        reply = _terra_client.complete(
+        reply = _get_terra_client().complete(
             model=TERRA_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -761,21 +787,8 @@ def _handle_rank_feedback(user_feedback: str, products: list, intent: IntentPars
 
 
 def _clean_internal_user_message(value: str) -> str:
-    """
-    移除只供 Root Agent 分流使用的內部標記。
-    這個標記不能寫入 GetZep、對話標題或前端紀錄。
-    """
-    message = str(value or "").strip()
-
-    internal_prefixes = (
-        "__knowledge_consult__:",
-    )
-
-    for prefix in internal_prefixes:
-        if message.startswith(prefix):
-            return message[len(prefix):].strip()
-
-    return message
+    """Normalize user text without embedding routing metadata in the message."""
+    return str(value or "").strip()
 
 
 def _is_product_refinement_query(value: str) -> bool:
@@ -2410,6 +2423,34 @@ class RootAgentOrchestrator:
             "route": "emergency",
         }
 
+    def _handle_explicit_skin_consult(self, user_input: str, on_delta=None) -> dict:
+        """Route an explicit skin-consult flow without rewriting user text."""
+        knowledge_query = str(user_input or "").strip()
+        try:
+            knowledge_result = knowledge_agent_run(
+                user_query=knowledge_query,
+                user_skin_type="unknown",
+                session_id=f"{self.user_id}:{self.conversation_id}",
+                memory_context=self._memory_prompt(),
+                parsed_intent=_explicit_skin_consult_intent(knowledge_query),
+                on_delta=on_delta,
+            )
+            knowledge_reply = knowledge_result.get(
+                "reply",
+                "目前無法取得相關肌膚知識，請稍後再試。",
+            )
+        except Exception as error:
+            self._log("WARNING", f"skin_consult 查詢失敗：{error}")
+            knowledge_reply = "目前無法取得相關肌膚知識，請稍後再試。"
+        return {
+            "reply": knowledge_reply,
+            "intent": {
+                "intent_type": IntentType.KNOWLEDGE_QUERY.value,
+            },
+            "stage": "dispatch",
+            "route": "skin_consult",
+        }
+
     def _process_current_turn(
         self,
         user_input: str,
@@ -2695,33 +2736,10 @@ class RootAgentOrchestrator:
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
 
-        # 膚況諮詢由 API 明確指定時，固定交給 Knowledge Agent。
-        # 放在膚況追蹤狀態判斷之前，避免被追蹤流程或商品意圖攔截。
-        if user_input.startswith("__knowledge_consult__:"):
-            knowledge_query = user_input.split(":", 1)[1].strip()
-            try:
-                knowledge_result = knowledge_agent_run(
-                    user_query=knowledge_query,
-                    user_skin_type="unknown",
-                    session_id=f"{self.user_id}:{self.conversation_id}",
-                    memory_context=self._memory_prompt(),
-                    parsed_intent=_explicit_skin_consult_intent(knowledge_query),
-                    on_delta=on_delta,
-                )
-                knowledge_reply = knowledge_result.get(
-                    "reply",
-                    "目前無法取得相關肌膚知識，請稍後再試。",
-                )
-            except Exception as error:
-                self._log("WARNING", f"knowledge_consult 查詢失敗：{error}")
-                knowledge_reply = "目前無法取得相關肌膚知識，請稍後再試。"
-            return {
-                "reply": knowledge_reply,
-                "intent": {
-                    "intent_type": IntentType.KNOWLEDGE_QUERY.value,
-                },
-                "stage": "dispatch",
-            }
+        # API 以 flow 明確指定膚況諮詢時，直接交給 Knowledge Agent。
+        # 使用者文字保持原樣，不混入任何內部路由標記。
+        if conversation_flow == "skin_consult":
+            return self._handle_explicit_skin_consult(user_input, on_delta=on_delta)
 
 
         # ── ③ 膚況紀錄多輪流程 ──
@@ -2822,7 +2840,7 @@ class RootAgentOrchestrator:
                         "記錄今天的狀況，或找／比較商品。"
                     ),
                     "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                        {"label": "了解膚況", "value": "我想了解目前的膚況該怎麼處理"},
                         {"label": "記錄膚況", "value": "cycle_skin_tracking"},
                         {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
                     ],
@@ -2838,7 +2856,7 @@ class RootAgentOrchestrator:
                         "也可以先選一個方向。"
                     ),
                     "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                        {"label": "了解膚況", "value": "我想了解目前的膚況該怎麼處理"},
                         {"label": "記錄膚況", "value": "cycle_skin_tracking"},
                         {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
                     ],
@@ -2875,7 +2893,7 @@ class RootAgentOrchestrator:
                 return {
                     "reply": "我先確認一下：您想了解膚況怎麼處理、記錄今天的膚況，還是找適合的商品？",
                     "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                        {"label": "了解膚況", "value": "我想了解目前的膚況該怎麼處理"},
                         {"label": "記錄膚況", "value": "cycle_skin_tracking"},
                         {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
                     ],

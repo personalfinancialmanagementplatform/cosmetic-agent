@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import agents.root.orchestrator as root_orchestrator
 from agents.root.orchestrator import RootAgentOrchestrator, _explicit_skin_consult_intent
 from schemas.intent import (
     IntentParseResult,
@@ -33,6 +34,37 @@ def test_explicit_skin_consult_reuses_known_intent_without_model_parse():
     assert parsed.routing_confidence == 1.0
     assert parsed.task_completeness == 1.0
     assert parsed.ambiguity_score == 0.0
+
+
+def test_explicit_skin_consult_keeps_raw_text_across_turns(monkeypatch):
+    calls = []
+
+    def fake_knowledge_agent_run(**kwargs):
+        calls.append(kwargs)
+        return {"reply": f"回答：{kwargs['user_query']}"}
+
+    monkeypatch.setattr(
+        root_orchestrator,
+        "knowledge_agent_run",
+        fake_knowledge_agent_run,
+    )
+    root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
+    root.user_id = "user-1"
+    root.conversation_id = "conversation-1"
+    root._memory_prompt = lambda: "既有對話"
+    root._log = lambda *args: None
+
+    first = root._handle_explicit_skin_consult("臉頰乾燥泛紅怎麼辦？")
+    second = root._handle_explicit_skin_consult("那白天也要加強保濕嗎？")
+
+    assert [call["user_query"] for call in calls] == [
+        "臉頰乾燥泛紅怎麼辦？",
+        "那白天也要加強保濕嗎？",
+    ]
+    assert all(call["session_id"] == "user-1:conversation-1" for call in calls)
+    assert all("__knowledge_consult__" not in call["user_query"] for call in calls)
+    assert first["route"] == "skin_consult"
+    assert second["route"] == "skin_consult"
 
 
 def test_routing_confidence_is_separate_from_task_completeness():

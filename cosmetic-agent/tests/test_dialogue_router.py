@@ -27,7 +27,6 @@ from tools.agent.dialogue_router import (
         ("嗨，我想找無香精防曬", None),
         ("預算 1000、無香精的防曬", None),
         ("cycle_skin_tracking", None),
-        ("__knowledge_consult__:A 酸有什麼副作用", None),
         ("幫我寫 Python", None),
     ],
 )

@@ -40,6 +40,23 @@ OAUTH_LINK_COOKIE_NAME = (
     os.getenv("OAUTH_LINK_COOKIE_NAME", "blink_oauth_link_provider").strip()
     or "blink_oauth_link_provider"
 )
+OAUTH_RETURN_ORIGIN_COOKIE_NAME = "blink_oauth_return_origin"
+LOCAL_OAUTH_RETURN_ORIGINS = frozenset(
+    {
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    }
+)
+
+
+def _requested_local_return_origin(request: Request) -> str:
+    value = request.query_params.get("return_origin", "").strip().rstrip("/")
+    return value if value in LOCAL_OAUTH_RETURN_ORIGINS else ""
+
+
+def _stored_local_return_origin(request: Request) -> str:
+    value = request.cookies.get(OAUTH_RETURN_ORIGIN_COOKIE_NAME, "").strip().rstrip("/")
+    return value if value in LOCAL_OAUTH_RETURN_ORIGINS else ""
 
 
 @dataclass(frozen=True)
@@ -746,6 +763,7 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
 
         try:
             link_mode = request.query_params.get("mode") == "link"
+            return_origin = _requested_local_return_origin(request)
             if link_mode:
                 deps.require_auth_session(request)
 
@@ -776,6 +794,22 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
                 max_age=600,
                 path="/",
             )
+
+            if return_origin:
+                response.set_cookie(
+                    key=OAUTH_RETURN_ORIGIN_COOKIE_NAME,
+                    value=return_origin,
+                    httponly=True,
+                    secure=True,
+                    samesite="lax",
+                    max_age=600,
+                    path="/",
+                )
+            else:
+                response.delete_cookie(
+                    key=OAUTH_RETURN_ORIGIN_COOKIE_NAME,
+                    path="/",
+                )
 
             if link_mode:
                 response.set_cookie(
@@ -905,6 +939,7 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
             )
             email_verified = bool(profile.get("email_verified"))
             link_mode = request.cookies.get(OAUTH_LINK_COOKIE_NAME) == "google"
+            return_origin = _stored_local_return_origin(request)
             if link_mode:
                 session_account = deps.require_auth_session(request)
                 account = create_password_auth_service().link_oauth_identity(
@@ -915,7 +950,11 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
                     email=email,
                     email_verified=email_verified,
                 )
-                frontend_url = deps.frontend_profile_url("google", request=request)
+                frontend_url = (
+                    f"{return_origin}/profile?linked=google"
+                    if return_origin
+                    else deps.frontend_profile_url("google", request=request)
+                )
                 onboarding_token = ""
             else:
                 account = create_password_auth_service().ensure_oauth_user(
@@ -930,7 +969,11 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
                     user_id=account["user_id"],
                     provider="google",
                 )
-                frontend_url = deps.oauth_success_url(request, "google")
+                frontend_url = (
+                    f"{return_origin}/login/google-success"
+                    if return_origin
+                    else deps.oauth_success_url(request, "google")
+                )
 
             response = RedirectResponse(
                 url=frontend_url,
@@ -959,6 +1002,10 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
 
             response.delete_cookie(
                 key="google_oauth_state",
+                path="/",
+            )
+            response.delete_cookie(
+                key=OAUTH_RETURN_ORIGIN_COOKIE_NAME,
                 path="/",
             )
 

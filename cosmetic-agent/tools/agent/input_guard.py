@@ -4,13 +4,28 @@ Input Guard — 使用者輸入防護層
 1. Rule-based 快篩（0成本，先擋明顯惡意）
 2. Terra 分類（模糊案例才用，判斷是否偏離藥妝主題）
 """
+import os
 import re
+from threading import Lock
 
 from openai import OpenAI
 
-from tools.agent.intent_parser import OPENAI_API_KEY, OPENAI_MODEL
+from tools.agent.intent_parser import OPENAI_MODEL
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+_client = None
+_client_lock = Lock()
+
+
+def _get_client() -> OpenAI:
+    global _client
+    if _client is None:
+        with _client_lock:
+            if _client is None:
+                api_key = os.getenv("OPENAI_API_KEY", "").strip()
+                if not api_key:
+                    raise RuntimeError("缺少 OPENAI_API_KEY 環境變數")
+                _client = OpenAI(api_key=api_key)
+    return _client
 
 # ── Rule-based 黑名單 ──
 INJECTION_PATTERNS = [
@@ -84,7 +99,7 @@ def _rule_check(text: str) -> dict:
 def _terra_check(text: str) -> dict:
     """第二段：Terra 分類模糊案例"""
     try:
-        response = client.chat.completions.create(
+        response = _get_client().chat.completions.create(
             model=OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": '你是輸入分類器。判斷使用者輸入是否與「保養品、膚況、藥妝、美容」相關，或是正常的對話回應（如確認、選擇、補充說明）。只輸出一個詞：RELEVANT 或 IRRELEVANT'},

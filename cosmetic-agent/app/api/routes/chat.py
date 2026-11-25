@@ -265,22 +265,13 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 conversation_limit_started,
             )
             freshness_context = await _load_freshness_context(req.message)
-            if req.flow == "skin_consult":
-                result = await run_in_threadpool(
-                    agent.process,
-                    f"__knowledge_consult__:{req.message}",
-                    conversation_flow=req.flow,
-                    action=req.action,
-                    freshness_context=freshness_context,
-                )
-            else:
-                result = await run_in_threadpool(
-                    agent.process,
-                    req.message,
-                    conversation_flow=req.flow,
-                    action=req.action,
-                    freshness_context=freshness_context,
-                )
+            result = await run_in_threadpool(
+                agent.process,
+                req.message,
+                conversation_flow=req.flow,
+                action=req.action,
+                freshness_context=freshness_context,
+            )
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -416,13 +407,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 )
 
             def run_agent(freshness_context=None) -> dict:
-                process_input = (
-                    f"__knowledge_consult__:{req.message}"
-                    if req.flow == "skin_consult"
-                    else req.message
-                )
                 return agent.process(
-                    process_input,
+                    req.message,
                     conversation_flow=req.flow,
                     action=req.action,
                     on_delta=on_delta if req.flow == "skin_consult" else None,

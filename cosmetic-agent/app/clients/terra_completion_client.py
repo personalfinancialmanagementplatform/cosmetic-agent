@@ -34,15 +34,26 @@ class TerraCompletionClient:
 
     def __init__(self, *, api_key: str | None = None, model: str | None = None) -> None:
         self.model = model or os.getenv("TERRA_MODEL", self.DEFAULT_MODEL)
-        self.client = (
-            OpenAI(
-                api_key=api_key,
-                timeout=float(os.getenv("TERRA_TIMEOUT_SECONDS", "20")),
-                max_retries=int(os.getenv("TERRA_MAX_RETRIES", "0")),
-            )
-            if api_key
-            else _shared_client()
-        )
+        self._api_key = api_key
+        self._client: OpenAI | None = None
+        self._client_lock = Lock()
+
+    @property
+    def client(self) -> OpenAI:
+        """Create the SDK client only when a completion is requested."""
+        if self._client is None:
+            with self._client_lock:
+                if self._client is None:
+                    self._client = (
+                        OpenAI(
+                            api_key=self._api_key,
+                            timeout=float(os.getenv("TERRA_TIMEOUT_SECONDS", "20")),
+                            max_retries=int(os.getenv("TERRA_MAX_RETRIES", "0")),
+                        )
+                        if self._api_key
+                        else _shared_client()
+                    )
+        return self._client
 
     @classmethod
     def from_env(cls) -> "TerraCompletionClient":
