@@ -83,6 +83,7 @@ from app.services.temporal_freshness import (
 from app.services.weather_context_service import build_weather_reply
 from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 
 try:
@@ -90,7 +91,21 @@ try:
 except Exception as e:
     print(f"[WARNING] knowledge_agent 載入失敗：{e}")
     def knowledge_agent_run(**kwargs):
-        return {"reply": "知識庫暫時維護中，請稍後再試。"}
+        raise KnowledgeServiceUnavailable()
+
+
+def _run_knowledge_agent(**kwargs) -> dict:
+    try:
+        result = knowledge_agent_run(**kwargs)
+    except KnowledgeServiceUnavailable:
+        raise
+    except Exception as error:
+        raise KnowledgeServiceUnavailable() from error
+    if not isinstance(result, dict) or result.get("status") == "error":
+        raise KnowledgeServiceUnavailable("knowledge_generation_unavailable")
+    if not isinstance(result.get("reply"), str) or not result["reply"].strip():
+        raise KnowledgeServiceUnavailable()
+    return result
 
 
 try:
@@ -2117,7 +2132,7 @@ class RootAgentOrchestrator:
                         "local_catalogue_miss" if is_web or not products else "local_catalogue_hit"
                     ),
                 )
-                result = knowledge_agent_run(
+                result = _run_knowledge_agent(
                     user_query=intent.raw_query,
                     user_skin_type=intent.skin_type.value,
                     session_id=f"{self.user_id}:{self.conversation_id}",
@@ -2130,7 +2145,7 @@ class RootAgentOrchestrator:
                     "reply",
                     "目前找到商品資料，但暫時無法整理回答，請稍後再試。",
                 )
-            result = knowledge_agent_run(
+            result = _run_knowledge_agent(
                 user_query=intent.raw_query,
                 user_skin_type=intent.skin_type.value,
                 session_id=f"{self.user_id}:{self.conversation_id}",
@@ -2166,7 +2181,7 @@ class RootAgentOrchestrator:
 
 
     def _handle_symptom_solving(self, intent: IntentParseResult) -> str:
-        result = knowledge_agent_run(
+        result = _run_knowledge_agent(
             user_query=intent.raw_query,
             user_skin_type=intent.skin_type.value,
             session_id=f"{self.user_id}:{self.conversation_id}",
@@ -2189,19 +2204,16 @@ class RootAgentOrchestrator:
     def _handle_safety_query(self, intent: IntentParseResult) -> str:
         skin  = intent.skin_type.value
         reply = ""
-        try:
-            knowledge_result = knowledge_agent_run(
-                user_query=intent.raw_query,
-                user_skin_type=skin,
-                session_id=f"{self.user_id}:{self.conversation_id}",
-                memory_context=self._memory_prompt(),
-                parsed_intent=intent,
-            )
-            k_reply = knowledge_result.get("reply", "")
-            if k_reply:
-                reply += f"【成分安全諮詢】\n{k_reply}\n\n"
-        except Exception as e:
-            self._log("WARNING", f"knowledge_agent 查詢失敗：{e}")
+        knowledge_result = _run_knowledge_agent(
+            user_query=intent.raw_query,
+            user_skin_type=skin,
+            session_id=f"{self.user_id}:{self.conversation_id}",
+            memory_context=self._memory_prompt(),
+            parsed_intent=intent,
+        )
+        k_reply = knowledge_result.get("reply", "")
+        if k_reply:
+            reply += f"【成分安全諮詢】\n{k_reply}\n\n"
 
 
         product_result = self._run_product_agent(intent)
@@ -2734,7 +2746,7 @@ class RootAgentOrchestrator:
         if user_input.startswith("__knowledge_consult__:"):
             knowledge_query = user_input.split(":", 1)[1].strip()
             try:
-                knowledge_result = knowledge_agent_run(
+                knowledge_result = _run_knowledge_agent(
                     user_query=knowledge_query,
                     user_skin_type="unknown",
                     session_id=f"{self.user_id}:{self.conversation_id}",
@@ -2742,13 +2754,10 @@ class RootAgentOrchestrator:
                     parsed_intent=_explicit_skin_consult_intent(knowledge_query),
                     on_delta=on_delta,
                 )
-                knowledge_reply = knowledge_result.get(
-                    "reply",
-                    "目前無法取得相關肌膚知識，請稍後再試。",
-                )
-            except Exception as error:
-                self._log("WARNING", f"knowledge_consult 查詢失敗：{error}")
-                knowledge_reply = "目前無法取得相關肌膚知識，請稍後再試。"
+                knowledge_reply = knowledge_result["reply"]
+            except KnowledgeServiceUnavailable as error:
+                self._log("WARNING", f"knowledge_consult 查詢失敗：{error.error_code}")
+                raise
             return {
                 "reply": knowledge_reply,
                 "intent": {

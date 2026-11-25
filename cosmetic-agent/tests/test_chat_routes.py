@@ -1,9 +1,13 @@
+import json
+
 import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
 from app.api.routes.chat import ChatRouteDependencies, create_chat_router
 from app.schemas.chat import ChatRequest, normalize_conversation_id
+from app.services.chat_job_store import ChatJobStore
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 
 def test_chat_request_normalizes_identity_fields():
@@ -38,6 +42,10 @@ def _stream_endpoint(router):
         for route in router.routes
         if route.path == "/api/chat/message/stream"
     )
+
+
+def _message_endpoint(router):
+    return next(route.endpoint for route in router.routes if route.path == "/api/chat/message")
 
 
 def _request(*headers: tuple[str, str]) -> Request:
@@ -275,5 +283,67 @@ async def test_stream_background_cleans_unconsumed_response():
     await response.background()
 
     assert calls == ["reserve"]
+    assert ticket.release_count == 1
+    assert finished == ["guard-1"]
+
+
+@pytest.mark.asyncio
+async def test_knowledge_failure_returns_503_with_safe_structured_body():
+    ticket = _AdmissionTicket()
+    finished, calls = [], []
+
+    class Agent:
+        def process(self, *args, **kwargs):
+            raise KnowledgeServiceUnavailable("embedding_unavailable")
+
+    endpoint = _message_endpoint(create_chat_router(_stream_dependencies(
+        ticket=ticket, get_agent=lambda **kwargs: Agent(), calls=calls, finished=finished,
+    )))
+    response = await endpoint(
+        ChatRequest(message="痘痘怎麼照護？", user_id="user-1", flow="skin_consult"),
+        _request(),
+    )
+
+    assert response.status_code == 503
+    assert json.loads(response.body) == {
+        "status": "degraded",
+        "error_code": "embedding_unavailable",
+        "retryable": True,
+        "message": "目前無法取得相關肌膚知識，請稍後再試。",
+    }
+    assert ticket.release_count == 1
+    assert finished == ["guard-1"]
+
+
+@pytest.mark.asyncio
+async def test_knowledge_failure_streams_error_and_records_failed_job(monkeypatch):
+    ticket = _AdmissionTicket()
+    finished, calls = [], []
+    store = ChatJobStore()
+    monkeypatch.setattr("app.api.routes.chat.chat_job_store", store)
+
+    class Agent:
+        def process(self, *args, **kwargs):
+            raise KnowledgeServiceUnavailable("embedding_unavailable")
+
+    endpoint = _stream_endpoint(create_chat_router(_stream_dependencies(
+        ticket=ticket, get_agent=lambda **kwargs: Agent(), calls=calls, finished=finished,
+    )))
+    response = await endpoint(
+        ChatRequest(message="痘痘怎麼照護？", user_id="user-1", flow="skin_consult"),
+        _request(("Idempotency-Key", "knowledge-failure")),
+    )
+    body = "".join(chunk.decode() if isinstance(chunk, bytes) else chunk
+                   for chunk in [item async for item in response.body_iterator])
+    error_event = next(block for block in body.split("\n\n") if "event: error" in block)
+    payload = json.loads(next(line[6:] for line in error_event.splitlines() if line.startswith("data: ")))
+
+    assert payload["status"] == "degraded"
+    assert payload["error_code"] == "embedding_unavailable"
+    assert payload["retryable"] is True
+    assert "event: done" not in body
+    job = await store.get("knowledge-failure", user_id="user-1")
+    assert job["status"] == "failed"
+    assert job["result"] == payload
     assert ticket.release_count == 1
     assert finished == ["guard-1"]

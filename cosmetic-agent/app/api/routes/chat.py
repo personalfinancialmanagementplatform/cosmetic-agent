@@ -7,13 +7,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, normalize_conversation_id
 from app.services.chat_job_store import chat_job_store
 from app.services.weather_context_service import prepare_freshness_context
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 from core.observability import observe_pipeline_stage
 
 
@@ -94,6 +95,9 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 "Connection": "keep-alive",
             },
         )
+
+    def _knowledge_unavailable_response(error: KnowledgeServiceUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content=error.payload())
 
     async def _replay_event_stream(
         request_id: str,
@@ -194,6 +198,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     history_for_limit, req.message, result
                 )
             return result
+        except KnowledgeServiceUnavailable as error:
+            return _knowledge_unavailable_response(error)
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -279,6 +285,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     action=req.action,
                     freshness_context=freshness_context,
                 )
+        except KnowledgeServiceUnavailable as error:
+            return _knowledge_unavailable_response(error)
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -538,6 +546,16 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                                     user_id=user_id,
                                     result=result,
                                 )
+                    except KnowledgeServiceUnavailable as error:
+                        payload = error.payload()
+                        await queue_event("error", payload)
+                        if request_id is not None:
+                            await chat_job_store.fail(
+                                request_id,
+                                user_id=user_id,
+                                message=payload["message"],
+                                result=payload,
+                            )
                     except Exception:
                         payload = {"message": "目前暫時無法完成回覆，請稍後再試。"}
                         await queue_event("error", payload)

@@ -10,6 +10,7 @@ from agents.root.orchestrator import (
     _needs_summary_confirmation, _with_knowledge_stream,
 )
 from schemas.intent import IntentParseResult, IntentType
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 
 def test_stream_callback_is_isolated_between_pooled_threads_and_reset_on_error():
@@ -51,6 +52,32 @@ def test_regular_knowledge_and_symptom_routes_receive_stream_callback(monkeypatc
         assert captured[0]['on_delta'] is callback
     finally:
         _knowledge_delta_callback.reset(token)
+
+
+@pytest.mark.parametrize('kind', [IntentType.KNOWLEDGE_QUERY, IntentType.SYMPTOM_SOLVING])
+def test_knowledge_dependency_failure_propagates_instead_of_becoming_a_reply(monkeypatch, kind):
+    root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
+    root._log = lambda *args: None
+    root._memory_prompt = lambda: ''
+    root.user_id, root.conversation_id = 'fixture', 'fixture'
+    monkeypatch.setattr(module, 'should_search_named_product', lambda intent: False)
+
+    def failed_knowledge(**kwargs):
+        raise KnowledgeServiceUnavailable('embedding_unavailable')
+
+    monkeypatch.setattr(module, 'knowledge_agent_run', failed_knowledge)
+    with pytest.raises(KnowledgeServiceUnavailable, match='embedding_unavailable'):
+        root._dispatch(IntentParseResult(intent_type=kind, raw_query='fixture'))
+
+
+def test_knowledge_agent_error_result_is_not_treated_as_success(monkeypatch):
+    monkeypatch.setattr(module, 'knowledge_agent_run', lambda **kwargs: {
+        'status': 'error', 'reply': '目前暫時無法完成知識查詢', 'error': 'private-upstream-error'
+    })
+    with pytest.raises(KnowledgeServiceUnavailable) as caught:
+        module._run_knowledge_agent(user_query='fixture')
+    assert caught.value.payload()['error_code'] == 'knowledge_generation_unavailable'
+    assert 'private-upstream-error' not in str(caught.value.payload())
 
 
 def test_unneeded_pain_gain_model_call_is_skipped_for_medium_question(monkeypatch):

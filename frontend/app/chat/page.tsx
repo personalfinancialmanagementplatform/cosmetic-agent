@@ -103,6 +103,13 @@ function previewConversationTitle(
 function getChatFailureMessage(error: unknown): string {
   if (
     error instanceof ChatRequestRejectedError &&
+    error.status === 503 &&
+    error.retryable
+  ) {
+    return error.message;
+  }
+  if (
+    error instanceof ChatRequestRejectedError &&
     error.status === 429
   ) {
     const waitText = error.retryAfterSeconds
