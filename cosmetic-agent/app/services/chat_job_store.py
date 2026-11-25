@@ -77,12 +77,15 @@ class ChatJobStore:
             error=None,
         )
 
-    async def fail(self, request_id: str, *, user_id: str, message: str) -> None:
+    async def fail(
+        self, request_id: str, *, user_id: str, message: str,
+        result: dict[str, Any] | None = None,
+    ) -> None:
         await self._update(
             request_id,
             user_id=user_id,
             status="failed",
-            result=None,
+            result=deepcopy(result),
             error=message,
         )
 
@@ -229,12 +232,15 @@ class RedisChatJobStore:
             error=None,
         )
 
-    async def fail(self, request_id: str, *, user_id: str, message: str) -> None:
+    async def fail(
+        self, request_id: str, *, user_id: str, message: str,
+        result: dict[str, Any] | None = None,
+    ) -> None:
         await self._update(
             request_id,
             user_id=user_id,
             status="failed",
-            result=None,
+            result=deepcopy(result),
             error=message,
         )
 
