@@ -8,6 +8,7 @@ from unittest.mock import Mock
 import neo4j
 import pytest
 from app.clients.embedding_client import EmbeddingClient
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 
 def make_tool(monkeypatch, *, model=None, endpoint=None, timeout=None, payload=None, error=None):
@@ -72,7 +73,8 @@ def test_explicit_endpoint_precedence_and_same_session_no_query_cache(monkeypatc
 def test_invalid_embedding_is_rejected_before_neo4j(monkeypatch, embedding):
     tool, session, driver = make_tool(monkeypatch, payload={'data': [{'embedding': embedding}]})
     with contextlib.redirect_stdout(io.StringIO()):
-        assert tool.search_concern('公開保濕測試') is None
+        with pytest.raises(KnowledgeServiceUnavailable, match='embedding_unavailable'):
+            tool.search_concern('公開保濕測試')
     driver.session.assert_not_called()
     assert session.post.call_count == 1
 
@@ -81,7 +83,8 @@ def test_timeout_fails_once_without_logging_upstream_payload(monkeypatch):
     tool, session, driver = make_tool(monkeypatch, error=TimeoutError('private-upstream-marker'))
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
-        assert tool.search_concern('公開保濕測試') is None
+        with pytest.raises(KnowledgeServiceUnavailable, match='embedding_unavailable'):
+            tool.search_concern('公開保濕測試')
     assert session.post.call_count == 1
     assert 0 < session.post.call_args.kwargs['timeout'] <= 2.0
     assert 'private-upstream-marker' not in output.getvalue()
