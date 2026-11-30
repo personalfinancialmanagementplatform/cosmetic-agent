@@ -20,6 +20,9 @@ MEMORY_SERVICE_FILE = PROJECT_ROOT / "tools" / "getzep" / "conversation_memory_s
 GUEST_SESSION_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "guest_session.py"
 CONVERSATION_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "conversations.py"
 CHAT_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "chat.py"
+AGENT_CARD_ROUTE_FILE = PROJECT_ROOT / "app" / "api" / "routes" / "agent_card.py"
+AGENT_HARNESS_FILE = PROJECT_ROOT / "app" / "services" / "agent_harness.py"
+MCP_REGISTRY_FILE = PROJECT_ROOT / "app" / "services" / "mcp_registry.py"
 
 
 def read_source(path: Path) -> str:
@@ -39,6 +42,9 @@ class PythonSyntaxContracts(unittest.TestCase):
             GUEST_SESSION_ROUTE_FILE,
             CONVERSATION_ROUTE_FILE,
             CHAT_ROUTE_FILE,
+            AGENT_CARD_ROUTE_FILE,
+            AGENT_HARNESS_FILE,
+            MCP_REGISTRY_FILE,
         ):
             with self.subTest(file=str(path.relative_to(PROJECT_ROOT))):
                 source = read_source(path)
@@ -66,6 +72,7 @@ class ApiContracts(unittest.TestCase):
         self.assertIn('@router.post("/api/chat/message")', self.chat_route_source)
         self.assertIn('@router.post("/api/v1/session/clear")', self.chat_route_source)
         self.assertIn("create_chat_router(", self.source)
+        self.assertIn("create_agent_card_router()", self.source)
 
     def test_observability_is_installed(self) -> None:
         self.assertIn(

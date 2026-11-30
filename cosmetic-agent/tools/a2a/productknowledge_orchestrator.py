@@ -31,6 +31,7 @@ from schemas.intent import IntentParseResult
 # 🎯 完全沿用既有的兩個 agent，不做任何修改，純粹當「使用者」去呼叫它們
 from agents.product.product_agent import run as product_agent_run
 from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
+from app.services.mcp_registry import DEFAULT_MCP_REGISTRY, MCPToolError
 from tools.a2a.product_knowledge_gate import product_knowledge_gate
 
 
@@ -52,11 +53,25 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
 
     try:
-        knowledge_result = knowledge_agent_run(
-            user_query=intent.raw_query,
-            is_a2a=True,
-            user_skin_type=skin_type,
+        mcp_result = DEFAULT_MCP_REGISTRY.call(
+            agent_id="product-recommendation",
+            server_id="blink-knowledge",
+            tool_id="risk.check",
+            payload={
+                "query": intent.raw_query,
+                "skin_type": skin_type,
+            },
+            handoffs=1,
+            handler=lambda: knowledge_agent_run(
+                user_query=intent.raw_query,
+                is_a2a=True,
+                user_skin_type=skin_type,
+            ),
         )
+        knowledge_result = mcp_result.output
+    except MCPToolError as e:
+        print(f"❌ [A2A] MCP 安全層拒絕呼叫，略過這次安全性補強：{e}")
+        return empty_result
     except Exception as e:
         print(f"❌ [A2A] 呼叫知識庫 Agent 發生例外，略過這次安全性補強：{e}")
         return empty_result

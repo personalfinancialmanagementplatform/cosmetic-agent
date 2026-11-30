@@ -1212,6 +1212,7 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
   ======================================================= */
 
     const isAdminPage = pathname.startsWith("/admin");
+    const isLaunchTeaser = pathname === "/launch-teaser";
 
 const isLoginPage =
     pathname.startsWith(
@@ -1220,6 +1221,7 @@ const isLoginPage =
 
   if (
           isLoginPage ||
+      isLaunchTeaser ||
       isAdminPage
   ) {
     return (

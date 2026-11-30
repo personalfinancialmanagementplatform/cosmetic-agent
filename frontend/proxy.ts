@@ -61,6 +61,16 @@ export function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/chat" &&
     request.nextUrl.searchParams.get("flow") === "customer_quiz";
 
+  if (request.nextUrl.pathname === "/") {
+    const teaserUrl = request.nextUrl.clone();
+    teaserUrl.pathname = "/launch-teaser";
+    teaserUrl.search = "";
+    return applySecurityHeaders(
+      NextResponse.rewrite(teaserUrl),
+      contentSecurityPolicy,
+    );
+  }
+
   if (isCustomerQuizRedirect) {
     const destination = request.nextUrl.clone();
     const mode = destination.searchParams.get("mode");

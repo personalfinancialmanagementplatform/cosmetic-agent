@@ -860,6 +860,9 @@ def _stage_to_route(stage: str) -> str:
 from app.api.routes.health import create_health_router
 app.include_router(create_health_router(lambda: len(_sessions)))
 
+from app.api.routes.agent_card import create_agent_card_router
+app.include_router(create_agent_card_router())
+
 from app.api.routes.daily_content import router as daily_content_router
 from app.api.routes.admin import create_admin_router
 app.include_router(daily_content_router)
