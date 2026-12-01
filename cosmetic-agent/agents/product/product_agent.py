@@ -408,13 +408,15 @@ def _ingredient_support_reason(term: str, concern: str) -> str:
     return f"{_display_ingredient(term)}{benefit}"
 
 def _product_source_urls(product: dict) -> list[str]:
-    values = list(product.get("source_urls") or [])
-    values.extend([product.get("source_url"), product.get("reference_url")])
+    # Match the catalogue query contract: the explicit primary URL precedes
+    # supplementary sources, and every candidate must still pass URL checks.
+    values = [product.get("source_url"), *(product.get("source_urls") or []), product.get("reference_url")]
     urls = []
     for value in values:
-        url = str(value or "").strip()
-        if url.startswith(("http://", "https://")) and url not in urls:
-            urls.append(url)
+        if not isinstance(value, str) or "\\" in value:
+            continue
+        if is_safe_product_source_url(value) and value not in urls:
+            urls.append(value)
     return urls
 
 
@@ -528,7 +530,7 @@ def _log(stage: str, msg: str):
     print(f"[ProductAgent/{stage}] {msg}")
 
 
-from app.services.product_personalization import DEFAULT_WEIGHTS, apply_scores, normalize_context
+from app.services.product_personalization import DEFAULT_WEIGHTS, apply_scores, normalize_context, source_url as is_safe_product_source_url
 
 _RANKING_WEIGHT_KEYS = tuple(DEFAULT_WEIGHTS)
 
