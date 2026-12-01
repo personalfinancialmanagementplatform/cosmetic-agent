@@ -31,19 +31,44 @@ class TopicACandidateTests(unittest.TestCase):
         self.assertEqual(candidate, json.loads(builder.CANDIDATE.read_text()))
         self.assertEqual(normalized, json.loads(builder.NORMALIZED.read_text()))
         self.assertEqual(markdown, builder.DOCUMENT.read_text())
-        self.assertEqual((report["new_nodes"], report["new_edges"]), (6, 14))
+        self.assertEqual((report["new_nodes"], report["new_edges"]), (21, 38))
+        self.assertEqual(report["candidate_edges_by_package"], {"A1": 18, "A2": 6, "A3": 9, "A4": 5, "A5": 0})
         self.assertEqual(set(candidate["ownership"]["cross_owner_targets"]),
-                         {"care_gentle_noncomedogenic_routine", "need_hydration"})
+                         {"care_gentle_noncomedogenic_routine", "need_hydration", "symptom_burning_stinging"})
         self.assertEqual(self.baseline, before)
         self.assertTrue(all(e["evidence_status"] == "needs-review" and e["attributes"]["scope_limits"] for e in normalized["edges"]))
-        hydration = next(e for e in normalized["edges"] if e["source"] == "ingredient_salicylic_acid_curated")
+        hydration = next(e for e in normalized["edges"] if e["id"] == "topic-a-salicylic-care-hydration")
         self.assertEqual(hydration["relation"], "RELEVANT_TO_CARE")
         self.assertFalse(any(e["relation"] == "HAS_TRIGGER" and e["target"] == "trigger_sunlight" for e in normalized["edges"]))
         for n in normalized["nodes"]:
             if n["id"] in {p["id"] for p in candidate["proposed_nodes"]}:
                 self.assertEqual((n["review_status"], n["publication_status"]), ("needs-review", "draft"))
                 self.assertEqual(n["attributes"]["owner"], "A")
-                self.assertIn(n["attributes"]["work_package"], {"A1", "A2"})
+                self.assertIn(n["attributes"]["work_package"], {"A1", "A2", "A3", "A4"})
+
+    def test_new_topic_relationships_preserve_meaning_and_evidence_limits(self):
+        document = json.loads(builder.NORMALIZED.read_text())
+        nodes = {n["id"]: n for n in document["nodes"]}
+        pairs = {
+            "HAS_SYMPTOM": ({"SkinConcern"}, {"Symptom"}),
+            "HAS_TRIGGER": ({"SkinConcern"}, {"Trigger"}),
+            "REQUIRES_CAUTION": ({"SkinConcern", "Ingredient"}, {"SafetyWarning"}),
+            "RELEVANT_TO_CARE": ({"SkinConcern", "Ingredient"}, {"CareNeed"}),
+        }
+        # Candidate-only contract, not a universal graph taxonomy whitelist.
+        for edge in document["edges"]:
+            with self.subTest(edge=edge["id"]):
+                source_types, target_types = pairs[edge["relation"]]
+                self.assertIn(nodes[edge["source"]]["type"], source_types)
+                self.assertIn(nodes[edge["target"]]["type"], target_types)
+                self.assertTrue(edge["attributes"]["scope_limits"])
+        outgoing = lambda center: {e["relation"] for e in document["edges"] if e["source"] == center}
+        self.assertEqual(outgoing("concern_sunburn"), {"HAS_SYMPTOM", "RELEVANT_TO_CARE", "REQUIRES_CAUTION"})
+        for center in ("concern_skin_aging_appearance", "concern_oily_skin_appearance"):
+            self.assertEqual(outgoing(center), {"HAS_SYMPTOM", "RELEVANT_TO_CARE"})
+        retinol = [e for e in document["edges"] if e["source"] == "ingredient_retinol"]
+        self.assertEqual({e["relation"] for e in retinol}, {"REQUIRES_CAUTION", "RELEVANT_TO_CARE"})
+        self.assertTrue(any("tretinoin" in limit for e in retinol for limit in e["attributes"]["scope_limits"]))
 
     def test_new_owner_registration_and_reserved_b_names_are_enforced(self):
         node = self.proposals[0]["proposed_nodes"][0]
