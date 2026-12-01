@@ -1,0 +1,805 @@
+{
+  "format": "blink-new-only-recovery-v1",
+  "target": {
+    "host": "d0b78ab0.databases.neo4j.io",
+    "port": 7687,
+    "scheme": "neo4j+s",
+    "database": "neo4j"
+  },
+  "patch": {
+    "patch_id": "kg-topic-a-release-20261201-a0",
+    "review_status": "approved",
+    "reviewed_by": "AI evidence review: Codex official-source general-education review",
+    "reviewed_at": "2026-12-01",
+    "review_scope": "general-education",
+    "clinical_approval": false,
+    "candidate_sha256": "5bfba3198d043e65ab76f083b910f65ff3535880a7d23b8aaf9fe5078e887050",
+    "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "evidence_review_sha256": "00e3e44db9cb749a1eb751be369d356da3a648f380250f60203df6c7578ff675",
+    "owner": "A",
+    "work_package": "A0",
+    "sources": [
+      {
+        "id": "aad-acne-signs-symptoms-2026",
+        "title": "Acne: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+      },
+      {
+        "id": "aad-acne-types-2023",
+        "title": "How to treat different types of acne",
+        "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+      },
+      {
+        "id": "aad-acne_nodules-2026",
+        "title": "American Academy of Dermatology — Acne: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+      },
+      {
+        "id": "aad-acne_papules-2026",
+        "title": "American Academy of Dermatology — How to treat different types of acne",
+        "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+      },
+      {
+        "id": "aad-acne_pustules-2026",
+        "title": "American Academy of Dermatology — How to treat different types of acne",
+        "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+      },
+      {
+        "id": "aad-acne_vulgaris-2026",
+        "title": "American Academy of Dermatology — Acne: Overview",
+        "url": "https://www.aad.org/public/diseases/acne/really-acne/overview"
+      },
+      {
+        "id": "aad-atrophic_acne_scars-2026",
+        "title": "Acne scars: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+      },
+      {
+        "id": "aad-cystic_acne-2026",
+        "title": "American Academy of Dermatology — Acne: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+      },
+      {
+        "id": "aad-open_comedones-2026",
+        "title": "American Academy of Dermatology — How to treat different types of acne",
+        "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+      },
+      {
+        "id": "aad-post_acne_pigmentation-2026",
+        "title": "Acne scars: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+      },
+      {
+        "id": "aad-raised_acne_scars-2026",
+        "title": "Acne scars: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+      },
+      {
+        "id": "aad-retinoid-retinol",
+        "title": "Retinoid or retinol?",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/"
+      },
+      {
+        "id": "aad-severe_acne-2026",
+        "title": "American Academy of Dermatology — What can clear severe acne?",
+        "url": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne"
+      },
+      {
+        "id": "aad-visible-pores-care-2026",
+        "title": "What can treat large facial pores?",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "concern_acne_nodules",
+        "type": "SkinConcern",
+        "name": "結節型痘痘",
+        "short_label": "結節型痘痘",
+        "aliases": [
+          "深層硬痘",
+          "結節痘"
+        ],
+        "description": "長在皮膚較深處、摸起來偏硬且可能疼痛的痘痘；較容易留下疤痕，宜由皮膚科評估。",
+        "source_ids": [
+          "aad-acne_nodules-2026",
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_acne_papules",
+        "type": "SkinConcern",
+        "name": "發炎性丘疹",
+        "short_label": "發炎性丘疹",
+        "aliases": [
+          "丘疹型痘痘",
+          "紅色小痘痘"
+        ],
+        "description": "毛孔周圍發炎形成紅色、摸起來較硬的小凸起，通常沒有可見膿頭。",
+        "source_ids": [
+          "aad-acne_papules-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_acne_pustules",
+        "type": "SkinConcern",
+        "name": "膿疱型痘痘",
+        "short_label": "膿疱型痘痘",
+        "aliases": [
+          "膿頭痘痘",
+          "膿疱"
+        ],
+        "description": "發炎痘痘中央可見白色或黃色膿液；自行擠壓可能讓發炎更嚴重。",
+        "source_ids": [
+          "aad-acne_pustules-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_acne_vulgaris",
+        "type": "SkinConcern",
+        "name": "痘痘（尋常性痤瘡）",
+        "short_label": "痘痘（尋常性痤瘡）",
+        "aliases": [
+          "痘痘",
+          "青春痘",
+          "痤瘡"
+        ],
+        "description": "痤瘡可能出現黑頭、白頭、丘疹、膿疱或深層結節與囊腫；毛孔堵塞與發炎可參與形成，需依實際情況評估。",
+        "source_ids": [
+          "aad-acne_vulgaris-2026",
+          "aad-acne-signs-symptoms-2026",
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_atrophic_acne_scars",
+        "type": "SkinConcern",
+        "name": "凹陷型痘疤",
+        "short_label": "凹陷型痘疤",
+        "aliases": [
+          "凹洞痘疤",
+          "萎縮性痘疤"
+        ],
+        "description": "痘痘癒合後皮膚表面留下凹陷，可能呈點狀、方形或波浪狀；與平坦痘印不同。",
+        "source_ids": [
+          "aad-atrophic_acne_scars-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_cystic_acne",
+        "type": "SkinConcern",
+        "name": "囊腫型痘痘",
+        "short_label": "囊腫型痘痘",
+        "aliases": [
+          "囊腫痘",
+          "囊腫性痤瘡"
+        ],
+        "description": "長在皮膚較深處、含膿且常明顯疼痛的痘痘；外觀不能單獨確診，建議由皮膚科評估。",
+        "source_ids": [
+          "aad-cystic_acne-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_open_comedones",
+        "type": "SkinConcern",
+        "name": "黑頭粉刺",
+        "short_label": "黑頭粉刺",
+        "aliases": [
+          "開放性粉刺",
+          "黑頭"
+        ],
+        "description": "毛孔開口未閉合、內部堵塞物露在空氣中而呈深色；黑色不代表髒污。",
+        "source_ids": [
+          "aad-open_comedones-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_post_acne_pigmentation",
+        "type": "SkinConcern",
+        "name": "痘痘後色素沉澱",
+        "short_label": "痘痘後色素沉澱",
+        "aliases": [
+          "痘印",
+          "痘痘後暗沉",
+          "發炎後色素沉澱"
+        ],
+        "description": "痘痘消退後留下平坦、顏色較深的印記，和皮膚凹凸的疤痕不同；消退可能需要時間。",
+        "source_ids": [
+          "aad-post_acne_pigmentation-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_raised_acne_scars",
+        "type": "SkinConcern",
+        "name": "凸起型痘疤",
+        "short_label": "凸起型痘疤",
+        "aliases": [
+          "增生性痘疤",
+          "凸疤"
+        ],
+        "description": "痘痘癒合後形成高於皮膚表面的較硬疤痕；若持續增大、癢或痛，請由皮膚科評估。",
+        "source_ids": [
+          "aad-raised_acne_scars-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_severe_acne",
+        "type": "SkinConcern",
+        "name": "嚴重痘痘",
+        "short_label": "嚴重痘痘",
+        "aliases": [
+          "嚴重痤瘡"
+        ],
+        "description": "嚴重痤瘡可有多處病灶與深層疼痛的結節或囊腫，並有留疤風險；名稱不是以少數痘痘或照片自行分級，宜由皮膚科評估。",
+        "source_ids": [
+          "aad-severe_acne-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "short_label": "視黃醇",
+        "aliases": [
+          "A 醇",
+          "A醇",
+          "Retinol",
+          "retinol",
+          "維生素 A 醇",
+          "維生素A醇",
+          "維他命A醇"
+        ],
+        "source_ids": [
+          "aad-retinoid-retinol",
+          "aad-visible-pores-care-2026"
+        ],
+        "description": "視黃醇是維生素 A 衍生的外用保養成分，常見於改善膚色不均與膚質的產品；初次使用可能出現乾燥或刺激。",
+        "type": "Ingredient",
+        "name": "視黃醇",
+        "id": "ingredient_retinol",
+        "name_en": "Retinol",
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      }
+    ],
+    "edges": [],
+    "existing_node_references": []
+  },
+  "patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+  "nodes": [
+    {
+      "id": "concern_acne_nodules",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_acne_nodules",
+        "type": "SkinConcern",
+        "name": "結節型痘痘",
+        "short_label": "結節型痘痘",
+        "aliases": [
+          "深層硬痘",
+          "結節痘"
+        ],
+        "description": "長在皮膚較深處、摸起來偏硬且可能疼痛的痘痘；較容易留下疤痕，宜由皮膚科評估。",
+        "source_ids": [
+          "aad-acne_nodules-2026",
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_acne_nodules",
+        "entity_type": "SkinConcern",
+        "display_name": "結節型痘痘",
+        "normalized_name": "結節型痘痘",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne: Signs and symptoms",
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "concern_acne_papules",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_acne_papules",
+        "type": "SkinConcern",
+        "name": "發炎性丘疹",
+        "short_label": "發炎性丘疹",
+        "aliases": [
+          "丘疹型痘痘",
+          "紅色小痘痘"
+        ],
+        "description": "毛孔周圍發炎形成紅色、摸起來較硬的小凸起，通常沒有可見膿頭。",
+        "source_ids": [
+          "aad-acne_papules-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_acne_papules",
+        "entity_type": "SkinConcern",
+        "display_name": "發炎性丘疹",
+        "normalized_name": "發炎性丘疹",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "concern_acne_pustules",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_acne_pustules",
+        "type": "SkinConcern",
+        "name": "膿疱型痘痘",
+        "short_label": "膿疱型痘痘",
+        "aliases": [
+          "膿頭痘痘",
+          "膿疱"
+        ],
+        "description": "發炎痘痘中央可見白色或黃色膿液；自行擠壓可能讓發炎更嚴重。",
+        "source_ids": [
+          "aad-acne_pustules-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_acne_pustules",
+        "entity_type": "SkinConcern",
+        "display_name": "膿疱型痘痘",
+        "normalized_name": "膿疱型痘痘",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "concern_acne_vulgaris",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_acne_vulgaris",
+        "type": "SkinConcern",
+        "name": "痘痘（尋常性痤瘡）",
+        "short_label": "痘痘（尋常性痤瘡）",
+        "aliases": [
+          "痘痘",
+          "青春痘",
+          "痤瘡"
+        ],
+        "description": "痤瘡可能出現黑頭、白頭、丘疹、膿疱或深層結節與囊腫；毛孔堵塞與發炎可參與形成，需依實際情況評估。",
+        "source_ids": [
+          "aad-acne_vulgaris-2026",
+          "aad-acne-signs-symptoms-2026",
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_acne_vulgaris",
+        "entity_type": "SkinConcern",
+        "display_name": "痘痘（尋常性痤瘡）",
+        "normalized_name": "痘痘（尋常性痤瘡）",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/overview",
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne: Overview",
+          "Acne: Signs and symptoms",
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "concern_atrophic_acne_scars",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_atrophic_acne_scars",
+        "type": "SkinConcern",
+        "name": "凹陷型痘疤",
+        "short_label": "凹陷型痘疤",
+        "aliases": [
+          "凹洞痘疤",
+          "萎縮性痘疤"
+        ],
+        "description": "痘痘癒合後皮膚表面留下凹陷，可能呈點狀、方形或波浪狀；與平坦痘印不同。",
+        "source_ids": [
+          "aad-atrophic_acne_scars-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_atrophic_acne_scars",
+        "entity_type": "SkinConcern",
+        "display_name": "凹陷型痘疤",
+        "normalized_name": "凹陷型痘疤",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "evidence_titles": [
+          "Acne scars: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "concern_cystic_acne",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_cystic_acne",
+        "type": "SkinConcern",
+        "name": "囊腫型痘痘",
+        "short_label": "囊腫型痘痘",
+        "aliases": [
+          "囊腫痘",
+          "囊腫性痤瘡"
+        ],
+        "description": "長在皮膚較深處、含膿且常明顯疼痛的痘痘；外觀不能單獨確診，建議由皮膚科評估。",
+        "source_ids": [
+          "aad-cystic_acne-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_cystic_acne",
+        "entity_type": "SkinConcern",
+        "display_name": "囊腫型痘痘",
+        "normalized_name": "囊腫型痘痘",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "concern_open_comedones",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_open_comedones",
+        "type": "SkinConcern",
+        "name": "黑頭粉刺",
+        "short_label": "黑頭粉刺",
+        "aliases": [
+          "開放性粉刺",
+          "黑頭"
+        ],
+        "description": "毛孔開口未閉合、內部堵塞物露在空氣中而呈深色；黑色不代表髒污。",
+        "source_ids": [
+          "aad-open_comedones-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_open_comedones",
+        "entity_type": "SkinConcern",
+        "display_name": "黑頭粉刺",
+        "normalized_name": "黑頭粉刺",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "concern_post_acne_pigmentation",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_post_acne_pigmentation",
+        "type": "SkinConcern",
+        "name": "痘痘後色素沉澱",
+        "short_label": "痘痘後色素沉澱",
+        "aliases": [
+          "痘印",
+          "痘痘後暗沉",
+          "發炎後色素沉澱"
+        ],
+        "description": "痘痘消退後留下平坦、顏色較深的印記，和皮膚凹凸的疤痕不同；消退可能需要時間。",
+        "source_ids": [
+          "aad-post_acne_pigmentation-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_post_acne_pigmentation",
+        "entity_type": "SkinConcern",
+        "display_name": "痘痘後色素沉澱",
+        "normalized_name": "痘痘後色素沉澱",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "evidence_titles": [
+          "Acne scars: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "concern_raised_acne_scars",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_raised_acne_scars",
+        "type": "SkinConcern",
+        "name": "凸起型痘疤",
+        "short_label": "凸起型痘疤",
+        "aliases": [
+          "增生性痘疤",
+          "凸疤"
+        ],
+        "description": "痘痘癒合後形成高於皮膚表面的較硬疤痕；若持續增大、癢或痛，請由皮膚科評估。",
+        "source_ids": [
+          "aad-raised_acne_scars-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_raised_acne_scars",
+        "entity_type": "SkinConcern",
+        "display_name": "凸起型痘疤",
+        "normalized_name": "凸起型痘疤",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "evidence_titles": [
+          "Acne scars: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "concern_severe_acne",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_severe_acne",
+        "type": "SkinConcern",
+        "name": "嚴重痘痘",
+        "short_label": "嚴重痘痘",
+        "aliases": [
+          "嚴重痤瘡"
+        ],
+        "description": "嚴重痤瘡可有多處病灶與深層疼痛的結節或囊腫，並有留疤風險；名稱不是以少數痘痘或照片自行分級，宜由皮膚科評估。",
+        "source_ids": [
+          "aad-severe_acne-2026"
+        ],
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_severe_acne",
+        "entity_type": "SkinConcern",
+        "display_name": "嚴重痘痘",
+        "normalized_name": "嚴重痘痘",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne"
+        ],
+        "evidence_titles": [
+          "American Academy of Dermatology — What can clear severe acne?"
+        ]
+      }
+    },
+    {
+      "id": "ingredient_retinol",
+      "labels": [
+        "BlinkKGv1",
+        "Ingredient"
+      ],
+      "properties": {
+        "short_label": "視黃醇",
+        "aliases": [
+          "A 醇",
+          "A醇",
+          "Retinol",
+          "retinol",
+          "維生素 A 醇",
+          "維生素A醇",
+          "維他命A醇"
+        ],
+        "source_ids": [
+          "aad-retinoid-retinol",
+          "aad-visible-pores-care-2026"
+        ],
+        "description": "視黃醇是維生素 A 衍生的外用保養成分，常見於改善膚色不均與膚質的產品；初次使用可能出現乾燥或刺激。",
+        "type": "Ingredient",
+        "name": "視黃醇",
+        "id": "ingredient_retinol",
+        "name_en": "Retinol",
+        "owner": "A",
+        "work_package": "A0",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "ingredient_retinol",
+        "entity_type": "Ingredient",
+        "display_name": "視黃醇",
+        "normalized_name": "視黃醇",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+        "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/",
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "Retinoid or retinol?",
+          "What can treat large facial pores?"
+        ]
+      }
+    }
+  ],
+  "edges": [],
+  "scope": "new-only patch; no existing-node edits, whole-database restore, or approval promotion",
+  "receipt_sha256": "5759849c32ccb7aed527ff537c568474d65749b28095fc14239128a991436f4d"
+}

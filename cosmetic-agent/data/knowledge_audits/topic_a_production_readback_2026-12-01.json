@@ -1,0 +1,943 @@
+{
+  "schema_version": 1,
+  "release_id": "topic-a-20261201",
+  "status": "verified",
+  "scope": "offline full-export readback comparison; not LLM or live website acceptance",
+  "after_provenance": "observed-aura-export",
+  "production_import_complete": true,
+  "provenance_limit": "Export origin is an operator attestation; offline JSON cannot authenticate Aura.",
+  "before_canonical_sha256": "f31dcdf254ba3e8fd86bf82abc369634a7baa24fe1fced87ad86cc6b616f244d",
+  "after_canonical_sha256": "8eb8942ec9f1d794bd69ce607db6d412ac01a2bba49a31b0bf007b7323fe2911",
+  "source_catalog_sha256": "02fe5ecf2dd3feec9f395fed7ffb8adf048eb64974dcfe77a0b00f235be547bf",
+  "source_count": 30,
+  "original_nodes_preserved": 49,
+  "original_edges_preserved": 63,
+  "new_nodes_verified": 42,
+  "new_edges_verified": 52,
+  "total_nodes": 91,
+  "total_edges": 115,
+  "existing_nodes_modified": 0,
+  "existing_edges_modified": 0,
+  "b_nodes_modified": 0,
+  "reference_ids": [
+    "care_gentle_noncomedogenic_routine",
+    "concern_acne_nodules",
+    "concern_acne_papules",
+    "concern_acne_pustules",
+    "concern_acne_vulgaris",
+    "concern_atrophic_acne_scars",
+    "concern_cystic_acne",
+    "concern_open_comedones",
+    "concern_post_acne_pigmentation",
+    "concern_raised_acne_scars",
+    "concern_severe_acne",
+    "drug_active_adapalene_curated",
+    "drug_active_tretinoin",
+    "ingredient_retinol",
+    "ingredient_salicylic_acid_curated",
+    "need_hydration",
+    "need_uv_protection",
+    "symptom_burning_stinging",
+    "trigger_clogged_hair_follicle",
+    "trigger_sunlight",
+    "warning_do_not_pick_comedones"
+  ],
+  "scoped_reference_ids": [
+    "drug_active_tretinoin",
+    "need_hydration",
+    "need_uv_protection"
+  ],
+  "patch_ids": [
+    "kg-topic-a-release-20261201-a0",
+    "kg-topic-a-release-20261201-a1",
+    "kg-topic-a-release-20261201-a2",
+    "kg-topic-a-release-20261201-a3",
+    "kg-topic-a-release-20261201-a4",
+    "kg-topic-a-release-20261201-a5"
+  ],
+  "batches": [
+    {
+      "work_package": "A0",
+      "patch_id": "kg-topic-a-release-20261201-a0",
+      "patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+      "receipt_sha256": "5759849c32ccb7aed527ff537c568474d65749b28095fc14239128a991436f4d",
+      "new_nodes": 11,
+      "new_edges": 0,
+      "node_type_counts": {
+        "Ingredient": 1,
+        "SkinConcern": 10
+      },
+      "relation_counts": {}
+    },
+    {
+      "work_package": "A1",
+      "patch_id": "kg-topic-a-release-20261201-a1",
+      "patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+      "receipt_sha256": "cab4678155dc6b847e1cb46aa05c1de15e22253834ba273a64639855e2c76440",
+      "new_nodes": 9,
+      "new_edges": 23,
+      "node_type_counts": {
+        "SafetyWarning": 2,
+        "SkinConcern": 2,
+        "Symptom": 5
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 6,
+        "HAS_TRIGGER": 2,
+        "RELEVANT_TO_CARE": 6,
+        "REQUIRES_CAUTION": 9
+      }
+    },
+    {
+      "work_package": "A2",
+      "patch_id": "kg-topic-a-release-20261201-a2",
+      "patch_sha256": "16720ec6fd6b59c0d08ddcefdb746ca425a4ec786a8b1a268538aabe1541092d",
+      "receipt_sha256": "38198fd6cff99cc9f24599a83a1e6a43889684c5f7e2521e7ae2156a86796a91",
+      "new_nodes": 9,
+      "new_edges": 11,
+      "node_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 3,
+        "SkinConcern": 1,
+        "Symptom": 4
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 4,
+        "RELEVANT_TO_CARE": 3,
+        "REQUIRES_CAUTION": 4
+      }
+    },
+    {
+      "work_package": "A3",
+      "patch_id": "kg-topic-a-release-20261201-a3",
+      "patch_sha256": "c5c2f198a6048dafeab53067479d358a091db826b66dfc1300c958ea2b138d16",
+      "receipt_sha256": "0fe8bee57e06db2a77a26ca0506ff3b06328ad1ccbdb8fc7b0bd6e848384848e",
+      "new_nodes": 6,
+      "new_edges": 10,
+      "node_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 2,
+        "SkinConcern": 2,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 2,
+        "HAS_TRIGGER": 1,
+        "RELEVANT_TO_CARE": 5,
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "work_package": "A4",
+      "patch_id": "kg-topic-a-release-20261201-a4",
+      "patch_sha256": "a87e3880476dc93149d43ada87a23bfc6cc9a860017668d9cc7463fadab8bcdc",
+      "receipt_sha256": "5f9cfb032280ffa98bfdbb310e2cba164eaddb78aa388e1d4ccd1b9ab4f3280b",
+      "new_nodes": 4,
+      "new_edges": 5,
+      "node_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 3
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 2,
+        "REQUIRES_CAUTION": 3
+      }
+    },
+    {
+      "work_package": "A5",
+      "patch_id": "kg-topic-a-release-20261201-a5",
+      "patch_sha256": "d1320298218989efc883f9ba124535ffae9d7890ed787d93d76e060fb9aedeea",
+      "receipt_sha256": "93b09826ea8ed67cc5e54e6e04b76d8be3ba5ee79f7c935db5ed664e95f6a27f",
+      "new_nodes": 3,
+      "new_edges": 3,
+      "node_type_counts": {
+        "SafetyWarning": 3
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 3
+      }
+    }
+  ],
+  "centers": [
+    {
+      "center_id": "care_cool_sunburned_skin",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-sunburn-care-cooling"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 1
+      }
+    },
+    {
+      "center_id": "care_gentle_noncomedogenic_routine",
+      "new_incident_edges": 3,
+      "new_edge_ids": [
+        "topic-a-acne-care-gentle-routine",
+        "topic-a-oily-skin-gentle-routine",
+        "topic-a-visible-pores-gentle-care"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 3
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 3
+      }
+    },
+    {
+      "center_id": "care_melasma_visible_light_protection",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-melasma-visible-light-protection"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 1
+      }
+    },
+    {
+      "center_id": "care_retinol_suitability_assessment",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-retinol-care-suitability-assessment"
+      ],
+      "neighbor_type_counts": {
+        "Ingredient": 1
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 1
+      }
+    },
+    {
+      "center_id": "concern_acne_nodules",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-nodules-deep-tenderness",
+        "topic-a-nodules-seek-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_acne_papules",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-papules-red-firm-bumps"
+      ],
+      "neighbor_type_counts": {
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "concern_acne_pustules",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-pustules-no-picking",
+        "topic-a-pustules-yellow-white-center"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_acne_vulgaris",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-acne-care-gentle-routine",
+        "topic-a-acne-caution-no-picking",
+        "topic-a-acne-caution-persistent-deep-assessment",
+        "topic-a-acne-trigger-clogging"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 2,
+        "Trigger": 1
+      },
+      "relation_counts": {
+        "HAS_TRIGGER": 1,
+        "RELEVANT_TO_CARE": 1,
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "concern_atrophic_acne_scars",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-atrophic-scars-has-symptom-depressed-surface",
+        "topic-a-atrophic-scars-requires-caution-individual-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_cystic_acne",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-cysts-deep-tenderness",
+        "topic-a-cysts-seek-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_melasma",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-melasma-assessment",
+        "topic-a-melasma-darker-patches",
+        "topic-a-melasma-sun-protection",
+        "topic-a-melasma-visible-light-protection"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 2,
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "RELEVANT_TO_CARE": 2,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_oily_skin_appearance",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-oily-skin-gentle-routine",
+        "topic-a-oily-skin-hydration",
+        "topic-a-oily-skin-shine",
+        "topic-a-oily-skin-sun-protection"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 3,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "RELEVANT_TO_CARE": 3
+      }
+    },
+    {
+      "center_id": "concern_open_comedones",
+      "new_incident_edges": 3,
+      "new_edge_ids": [
+        "topic-a-open-comedones-caution-no-picking",
+        "topic-a-open-comedones-dark-pore-points",
+        "topic-a-open-comedones-trigger-clogging"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1,
+        "Trigger": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "HAS_TRIGGER": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_post_acne_pigmentation",
+      "new_incident_edges": 3,
+      "new_edge_ids": [
+        "topic-a-post-acne-pigmentation-flat-pigmented-spot",
+        "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+        "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "RELEVANT_TO_CARE": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_raised_acne_scars",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+        "topic-a-raised-scars-requires-caution-individual-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_severe_acne",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-severe-acne-seek-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "concern_skin_aging_appearance",
+      "new_incident_edges": 3,
+      "new_edge_ids": [
+        "topic-a-aging-care-moisturizer",
+        "topic-a-aging-care-uv-protection",
+        "topic-a-aging-symptom-visible-lines"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 2,
+        "Symptom": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "RELEVANT_TO_CARE": 2
+      }
+    },
+    {
+      "center_id": "concern_sunburn",
+      "new_incident_edges": 7,
+      "new_edge_ids": [
+        "topic-a-sunburn-care-cooling",
+        "topic-a-sunburn-care-moisturizer",
+        "topic-a-sunburn-care-uv-protection",
+        "topic-a-sunburn-caution-blisters",
+        "topic-a-sunburn-caution-worsening",
+        "topic-a-sunburn-excess-solar-uv",
+        "topic-a-sunburn-symptom-stinging"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 3,
+        "SafetyWarning": 2,
+        "Symptom": 1,
+        "Trigger": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1,
+        "HAS_TRIGGER": 1,
+        "RELEVANT_TO_CARE": 3,
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "concern_visible_facial_pores",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-visible-pores-exfoliation-assessment",
+        "topic-a-visible-pores-gentle-care",
+        "topic-a-visible-pores-no-picking",
+        "topic-a-visible-pores-sun-protection"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 2,
+        "SafetyWarning": 2
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 2,
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "drug_active_adapalene_curated",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-adapalene-avoid-damaged-skin"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "drug_active_tretinoin",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-topical-tretinoin-avoid-sunburn-eczema",
+        "topic-a-topical-tretinoin-other-topicals-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SafetyWarning": 2
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "ingredient_retinol",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-retinol-care-suitability-assessment",
+        "topic-a-retinol-caution-pregnancy"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 1
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 1,
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "ingredient_salicylic_acid_curated",
+      "new_incident_edges": 3,
+      "new_edge_ids": [
+        "topic-a-salicylic-care-hydration",
+        "topic-a-salicylic-caution-eyes-nose-mouth",
+        "topic-a-salicylic-caution-large-area-covering"
+      ],
+      "neighbor_type_counts": {
+        "CareNeed": 1,
+        "SafetyWarning": 2
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 1,
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "need_hydration",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-aging-care-moisturizer",
+        "topic-a-oily-skin-hydration",
+        "topic-a-salicylic-care-hydration",
+        "topic-a-sunburn-care-moisturizer"
+      ],
+      "neighbor_type_counts": {
+        "Ingredient": 1,
+        "SkinConcern": 3
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 4
+      }
+    },
+    {
+      "center_id": "need_uv_protection",
+      "new_incident_edges": 6,
+      "new_edge_ids": [
+        "topic-a-aging-care-uv-protection",
+        "topic-a-melasma-sun-protection",
+        "topic-a-oily-skin-sun-protection",
+        "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+        "topic-a-sunburn-care-uv-protection",
+        "topic-a-visible-pores-sun-protection"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 6
+      },
+      "relation_counts": {
+        "RELEVANT_TO_CARE": 6
+      }
+    },
+    {
+      "center_id": "safety_acne_scar_treatment_individual_assessment",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-atrophic-scars-requires-caution-individual-assessment",
+        "topic-a-raised-scars-requires-caution-individual-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 2
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 2
+      }
+    },
+    {
+      "center_id": "safety_flat_acne_marks_not_scars",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "symptom_burning_stinging",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-sunburn-symptom-stinging"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_dark_pore_openings",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-open-comedones-dark-pore-points"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_deep_tender_acne_bumps",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-cysts-deep-tenderness",
+        "topic-a-nodules-deep-tenderness"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 2
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 2
+      }
+    },
+    {
+      "center_id": "symptom_depressed_skin_surface",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-atrophic-scars-has-symptom-depressed-surface"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_flat_post_acne_pigmented_spot",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-post-acne-pigmentation-flat-pigmented-spot"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_patchy_darker_skin",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-melasma-darker-patches"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_raised_scar_tissue",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-raised-scars-has-symptom-raised-scar-tissue"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_small_red_firm_bumps",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-papules-red-firm-bumps"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_surface_oily_shine",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-oily-skin-shine"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_visible_skin_lines",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-aging-symptom-visible-lines"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "symptom_yellow_white_pustule_center",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-pustules-yellow-white-center"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_SYMPTOM": 1
+      }
+    },
+    {
+      "center_id": "trigger_clogged_hair_follicle",
+      "new_incident_edges": 2,
+      "new_edge_ids": [
+        "topic-a-acne-trigger-clogging",
+        "topic-a-open-comedones-trigger-clogging"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 2
+      },
+      "relation_counts": {
+        "HAS_TRIGGER": 2
+      }
+    },
+    {
+      "center_id": "trigger_sunlight",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-sunburn-excess-solar-uv"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "HAS_TRIGGER": 1
+      }
+    },
+    {
+      "center_id": "warning_acne_persistent_or_deep_seek_assessment",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-acne-caution-persistent-deep-assessment",
+        "topic-a-cysts-seek-assessment",
+        "topic-a-nodules-seek-assessment",
+        "topic-a-severe-acne-seek-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 4
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 4
+      }
+    },
+    {
+      "center_id": "warning_adapalene_avoid_damaged_skin",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-adapalene-avoid-damaged-skin"
+      ],
+      "neighbor_type_counts": {
+        "DrugActiveIngredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_do_not_pick_comedones",
+      "new_incident_edges": 4,
+      "new_edge_ids": [
+        "topic-a-acne-caution-no-picking",
+        "topic-a-open-comedones-caution-no-picking",
+        "topic-a-pustules-no-picking",
+        "topic-a-visible-pores-no-picking"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 4
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 4
+      }
+    },
+    {
+      "center_id": "warning_pigment_changes_need_assessment",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-melasma-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_pore_exfoliation_suitability",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-visible-pores-exfoliation-assessment"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_retinol_avoid_during_pregnancy",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-retinol-caution-pregnancy"
+      ],
+      "neighbor_type_counts": {
+        "Ingredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_salicylic_avoid_eyes_nose_mouth",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-salicylic-caution-eyes-nose-mouth"
+      ],
+      "neighbor_type_counts": {
+        "Ingredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_salicylic_large_area_or_covering_requires_advice",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-salicylic-caution-large-area-covering"
+      ],
+      "neighbor_type_counts": {
+        "Ingredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_sunburn_do_not_pop_blisters",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-sunburn-caution-blisters"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_sunburn_worsening_seek_care",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-sunburn-caution-worsening"
+      ],
+      "neighbor_type_counts": {
+        "SkinConcern": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_topical_tretinoin_avoid_sunburn_eczema",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-topical-tretinoin-avoid-sunburn-eczema"
+      ],
+      "neighbor_type_counts": {
+        "DrugActiveIngredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    },
+    {
+      "center_id": "warning_topical_tretinoin_other_topicals_assessment",
+      "new_incident_edges": 1,
+      "new_edge_ids": [
+        "topic-a-topical-tretinoin-other-topicals-assessment"
+      ],
+      "neighbor_type_counts": {
+        "DrugActiveIngredient": 1
+      },
+      "relation_counts": {
+        "REQUIRES_CAUTION": 1
+      }
+    }
+  ],
+  "public_reader_contract_verified": true,
+  "clinical_approval": false,
+  "model_accuracy_verified": false,
+  "live_application_verified": false,
+  "database_writes": 0,
+  "model_requests": 0,
+  "before_file_sha256": "2df0099b4cc9543b9c08a8395fd176ddf7c1d8cae5cb8e09cc1a1e092bca0c14",
+  "after_file_sha256": "9186aecd8792a078702ba60cf8ec4499295111d42e35305e4243084b48c107b8",
+  "release_manifest_file_sha256": "ba05eaf180e2f0f7630d0f59c61147986ac86f384b46e05e47091bda2699686e"
+}
