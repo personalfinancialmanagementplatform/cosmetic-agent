@@ -73,7 +73,7 @@ On the Mac, use the real school account. Do not substitute the Jupyter URL:
 
 ```bash
 export MI300X_SSH_HOST='<school-user>@140.119.24.206'
-export MI300X_SSH_PORT=30892
+export MI300X_SSH_PORT=31276  # 2026-12-01 管理台核對；容器重建後需重新確認
 ops/runtime/verify-mi300x-ssh.sh
 ```
 
