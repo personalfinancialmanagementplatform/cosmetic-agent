@@ -70,7 +70,7 @@
 
 完整功能/API 清單見 [功能驗收表](PLATFORM_FUNCTION_ACCEPTANCE_2026-12-01.md)。
 
-## 第三批：已準備、尚未遠端套用
+## 第三批：已套用並完成非模型頁面驗證
 
 發現 `SkinRecordService.current_report` 雖計算 `enrichment_llm`，卻仍把 `self.llm` 傳入顯示說明 helper。已改為傳入 `enrichment_llm`，補上有 note 且明確檢查呼叫次數為 0 的測試；原本只丟例外的假模型會被 helper 吞掉，不能證明沒呼叫。
 
@@ -78,4 +78,10 @@
 
 第三批只以 AST 更換報告內的一處引數、表單 schema 與兩個 route 函式；不整份覆寫遠端模組。部署包 `blink-report-repair-20261201.tar.gz` SHA256 為 `b169e0cd4b7bcf4079912b2bb8ccbfed65aeb5195eb73b532dbfe2c308e34ec7`。工具會先確認 `AUTH_STORAGE_BACKEND=postgres`，不擅自切換資料儲存，並固定 `SKIN_REPORT_SYNC_LLM=0`。已在暫存假檔案樹驗證套用、編譯及原樣回復，沒有匯入 app 或連資料庫。
 
-尚待可操作 JupyterLab 的時段進行遠端 preflight／備份／套用；在完成前，不能宣稱線上報告已完全禁止模型呼叫，不執行真實報告請求。
+遠端 preflight 確認 AUTH_STORAGE_BACKEND 與 BLINKAI_IDENTITY_READ_STORE 均為 postgres，原 SKIN_REPORT_SYNC_LLM 未設定；未切換資料庫。已備份並套用 3 檔至 ops/archive/report-repair-20261201，再由既有 controller 單次重新載入 API，PID 37241。設定明確固定 SKIN_REPORT_SYNC_LLM=0，顯示說明與報告生成都使用受開關控制的 enrichment_llm。
+
+瀏覽器真實會員驗證：膚況報告成功載入並顯示 0 筆；基本資料／推薦偏好成功載入；人格測驗顯示第 1/5 題；知識地圖藥品分類 A 酸成功顯示口服與外用兩個關聯節點。未填造膚況紀錄、偏好或人格答案，故不把這些寫入流程算成真實使用者驗收通過。
+
+## GitHub 驗證
+
+程式提交 f51493e18202c0763635878538234b188964d375 已推送 knowledge/topic-a；[Platform validation](https://github.com/personalfinancialmanagementplatform/cosmetic-agent/actions/runs/46634969778) 全部成功，包含離線後端、前端建置、CPU 檢查與 mock-agent 測試，沒有執行學校 GPU 推論。後續僅補部署證據文件，無須重跑未變更程式的檢查。
