@@ -1094,6 +1094,10 @@
 
 /* Desktop relation details sit beside the graph. Mobile keeps the existing popover. */
 @media (min-width: 791px) {
+  .header {
+    margin-inline: 0;
+  }
+
   .graphPanel:has(.graphCanvas) {
     --relation-sidebar-width: clamp(210px, 26%, 300px);
   }

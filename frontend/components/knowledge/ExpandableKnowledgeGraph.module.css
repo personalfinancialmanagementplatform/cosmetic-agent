@@ -100,5 +100,16 @@
 .popupLayer { left: 0; right: 0; }
 /* Clip at the full page edge, never at the inset graph rectangle. */
 :global([data-knowledge-canvas="whiteboard"]) { overflow: clip !important; }
+
+@media (min-width: 791px) {
+  :global(main:has([data-knowledge-canvas="whiteboard"])) {
+    padding-inline: 24px !important;
+  }
+
+  :global([data-knowledge-canvas="whiteboard"]) {
+    width: min(1311.111111px, 100%) !important;
+  }
+}
+
 :global([data-knowledge-interaction="spring"])::before,
 :global([data-knowledge-interaction="spring"])::after { content: none !important; display: none !important; }
