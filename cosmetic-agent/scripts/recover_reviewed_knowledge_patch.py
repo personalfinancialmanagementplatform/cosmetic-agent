@@ -70,10 +70,11 @@ def validate_config(receipt, config):
     if any(not config.get(key) for key in ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD", "NEO4J_DATABASE")):
         raise ValueError("explicit Neo4j connection and database required")
     uri = urlsplit(config["NEO4J_URI"])
+    effective_port = uri.port if uri.port is not None else 7687
     if (uri.scheme not in {"neo4j+s", "bolt+s", "neo4j", "bolt"}
             or uri.username or uri.password or uri.path not in {"", "/"} or uri.query or uri.fragment
             or uri.hostname != receipt["target"]["host"]
-            or (uri.port or 7687) != receipt["target"]["port"] or uri.scheme != receipt["target"]["scheme"]
+            or effective_port != receipt["target"]["port"] or uri.scheme != receipt["target"]["scheme"]
             or config["NEO4J_DATABASE"] != receipt["target"]["database"]):
         raise ValueError("connection does not match recovery target")
     uri.port  # Validate malformed ports without connecting.
