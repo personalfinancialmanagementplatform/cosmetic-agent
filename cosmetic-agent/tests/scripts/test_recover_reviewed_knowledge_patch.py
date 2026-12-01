@@ -186,6 +186,9 @@ class RecoveryTests(unittest.TestCase):
                        {"NEO4J_PASSWORD": ""}, {"NEO4J_URI": "bolt://user:secret@127.0.0.1"}):
             with self.subTest(change=list(change)), self.assertRaises(ValueError):
                 recovery.recover(receipt, {**CONFIG, **change}, driver_factory=lambda *_a, **_k: self.fail("connected"))
+        default = recovery.make_receipt(receipt["patch"], "127.0.0.1", "neo4j", scheme="bolt")
+        with self.assertRaises(ValueError):
+            recovery.validate_config(default, {**CONFIG, "NEO4J_URI": "bolt://127.0.0.1:0"})
 
     def test_offline_cli_never_loads_database_or_dotenv_and_refuses_unacknowledged_execution(self):
         with tempfile.TemporaryDirectory() as directory:
