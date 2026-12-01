@@ -35,9 +35,9 @@ def guarded_config(acknowledgement):
     return config
 
 
-def synthetic_patch(suffix):
+def synthetic_patch(suffix, *, shape="mixed"):
     source_id = "fixture-evidence"
-    return {
+    data = {
         "patch_id": f"ci-recovery-{suffix}",
         "review_status": "approved",
         "reviewed_by": "synthetic-ci-fixture-not-clinical-review",
@@ -67,6 +67,22 @@ def synthetic_patch(suffix):
              "source_locator": "Synthetic fixture paragraph", "evidence_reference": "Synthetic relation"},
         ],
     }
+    if shape == "nodes-only":
+        data["edges"] = []
+        # No relationship can use a reference in a node-only patch.
+        data["existing_node_references"] = []
+    elif shape == "edges-only":
+        data["nodes"] = []
+        data["existing_node_references"].append({
+            "id": "fixture-existing-need", "type": "CareNeed",
+            "expected_properties": {"name": "Existing fixture need", "review_status": "verified"}})
+        data["edges"] = [{"id": f"fixture-edge-only-{suffix}", "source": "fixture-existing-concern",
+                          "target": "fixture-existing-need", "relation": "RELEVANT_TO_CARE",
+                          "source_ids": [source_id], "evidence_status": "verified",
+                          "evidence_reference": "Synthetic only", "source_locator": "Synthetic paragraph"}]
+    elif shape != "mixed":
+        raise ValueError("unsupported synthetic patch shape")
+    return data
 
 
 def snapshot(driver):
@@ -169,23 +185,14 @@ def rehearse_rendered_queries(driver, original):
     write(driver, "MATCH (n:BlinkKGv1 {id:'fixture-existing-concern'}) SET n.description='Existing property must survive recovery'")
     require(snapshot(driver) == original, "synthetic reference repair did not restore fixture")
 
-    data = synthetic_patch("rendered-edges-only")
-    data["nodes"] = []
-    data["existing_node_references"].append({
-        "id": "fixture-existing-need", "type": "CareNeed",
-        "expected_properties": {"name": "Existing fixture need", "review_status": "verified"}})
-    data["edges"] = [{"id": "fixture-rendered-edge-only", "source": "fixture-existing-concern",
-                      "target": "fixture-existing-need", "relation": "RELEVANT_TO_CARE",
-                      "source_ids": ["fixture-evidence"], "evidence_status": "verified",
-                      "evidence_reference": "Synthetic only", "source_locator": "Synthetic paragraph"}]
+    data = synthetic_patch("rendered-edges-only", shape="edges-only")
     scripts = scripts_for(data)
     result = query_once(driver, scripts["apply"])
     require(result["nodes_written"] == 0 and result["edges_written"] == 1, "references-only edge apply failed")
     require(query_once(driver, scripts["rollback"])["state"] == "recovered", "edge-only rollback failed")
     require(snapshot(driver) == original, "edge-only recovery changed existing records")
 
-    data = synthetic_patch("rendered-nodes-only")
-    data["edges"] = []
+    data = synthetic_patch("rendered-nodes-only", shape="nodes-only")
     scripts = scripts_for(data)
     require(query_once(driver, scripts["apply"])["nodes_written"] == 2, "node-only apply failed")
     require(query_once(driver, scripts["rollback"])["state"] == "recovered", "node-only rollback failed")
