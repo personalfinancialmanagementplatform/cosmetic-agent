@@ -53,6 +53,24 @@
       "source_id_reused_from_v1": false
     },
     {
+      "id": "aad-melasma-diagnosis-treatment-2026",
+      "title": "Melasma: Diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/a-z/melasma-treatment",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-melasma-self-care-news-2023",
+      "title": "How to make melasma less noticeable",
+      "url": "https://www.aad.org/news/make-melasma-less-noticeable",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-melasma-symptoms-2026",
+      "title": "Melasma: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/a-z/melasma-symptoms",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "aad-oily-skin-care-2024",
       "title": "How to control oily skin",
       "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
@@ -103,6 +121,12 @@
       "checked_at": "2026-12-01"
     },
     {
+      "id": "aad-visible-pores-care-2026",
+      "title": "What can treat large facial pores?",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "medlineplus-salicylic",
       "title": "Salicylic Acid Topical",
       "url": "https://medlineplus.gov/druginfo/meds/a607072.html",
@@ -148,6 +172,23 @@
       ]
     },
     {
+      "id": "care_melasma_visible_light_protection",
+      "type": "CareNeed",
+      "name": "肝斑照護需考慮日光可見光防護",
+      "aliases": [
+        "肝斑可見光防護"
+      ],
+      "description": "來源談日光可見光及含氧化鐵的有色防曬；不延伸為螢幕藍光危害。",
+      "source_ids": [
+        "aad-melasma-self-care-news-2023"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
       "id": "care_retinol_suitability_assessment",
       "type": "CareNeed",
       "name": "使用視黃醇前評估適用性",
@@ -162,6 +203,24 @@
       "work_package": "A4",
       "related_work_packages": [
         "A4"
+      ]
+    },
+    {
+      "id": "concern_melasma",
+      "type": "SkinConcern",
+      "name": "肝斑",
+      "aliases": [
+        "melasma",
+        "黃褐斑"
+      ],
+      "description": "色素斑片相關膚況；不可把一般色斑或痘印全部歸為肝斑。",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
       ]
     },
     {
@@ -218,6 +277,25 @@
       "review_status": "needs-review",
       "related_work_packages": [
         "A3"
+      ]
+    },
+    {
+      "id": "concern_visible_facial_pores",
+      "type": "SkinConcern",
+      "name": "臉部毛孔明顯",
+      "aliases": [
+        "毛孔粗大",
+        "毛孔外觀",
+        "毛孔明顯"
+      ],
+      "description": "描述毛孔可見程度的外觀困擾，不等同痤瘡診斷或客觀孔徑量測。",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
       ]
     },
     {
@@ -298,6 +376,23 @@
       "description": "皮膚表面低於周圍的凹陷表現；單憑此表現不能確診痘疤或決定處置。",
       "source_ids": [
         "aad-atrophic_acne_scars-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "symptom_patchy_darker_skin",
+      "type": "Symptom",
+      "name": "比原膚色深的斑片或斑點",
+      "aliases": [
+        "較深色斑片"
+      ],
+      "description": "比原膚色深的斑片或斑點可能出現於不同膚況；外觀本身不是診斷。",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
       ],
       "owner": "A",
       "work_package": "A2",
@@ -403,6 +498,40 @@
       "source_ids": [
         "aad-acne-types-2023",
         "aad-acne-treatment"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
+      "id": "warning_pigment_changes_need_assessment",
+      "type": "SafetyWarning",
+      "name": "色斑外觀相似，需評估辨別",
+      "aliases": [
+        "色斑判讀需評估"
+      ],
+      "description": "其他膚況可能有相似外觀；需由皮膚科評估辨別，不能僅依照片確診。",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "warning_pore_exfoliation_suitability",
+      "type": "SafetyWarning",
+      "name": "毛孔照護去角質前先評估適用性",
+      "aliases": [
+        "毛孔去角質適用性"
+      ],
+      "description": "去角質可能刺激或傷害皮膚；不確定是否適用時尋求皮膚科評估。",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
       ],
       "owner": "A",
       "work_package": "A1",
@@ -703,6 +832,79 @@
       "scope_limits": [
         "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
         "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-melasma-assessment",
+      "source": "concern_melasma",
+      "target": "warning_pigment_changes_need_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀提醒",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "source_locator": "肝斑診斷章節",
+      "evidence_reference": "其他皮膚狀況也可能呈現相似色斑，需要皮膚科辨別。",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "scope_limits": [
+        "不要求每位患者切片；不由照片、顏色或分布自動確診。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-melasma-darker-patches",
+      "source": "concern_melasma",
+      "target": "symptom_patchy_darker_skin",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
+      ],
+      "source_locator": "肝斑出現部位與外觀章節",
+      "evidence_reference": "肝斑可出現深於原膚色的斑片或斑點，顏色隨膚色而異。",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "scope_limits": [
+        "外觀不能單獨診斷；不把所有色斑或痘印視為肝斑。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-melasma-sun-protection",
+      "source": "concern_melasma",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "source_locator": "肝斑治療章節中的光防護段落",
+      "evidence_reference": "肝斑照護包含遮蔭、帽子與防曬。",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "scope_limits": [
+        "照護方向不是保證消退；既有 UV 節點不等同完整可見光防護。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-melasma-visible-light-protection",
+      "source": "concern_melasma",
+      "target": "care_melasma_visible_light_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "日光可見光防護",
+      "source_ids": [
+        "aad-melasma-self-care-news-2023"
+      ],
+      "source_locator": "照護建議第 2 點：可見光與有色防曬",
+      "evidence_reference": "可見光可能使肝斑加深；來源提出含氧化鐵的有色防曬作為防護方向。",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "scope_limits": [
+        "來源特別提及較深膚色；不延伸為螢幕藍光危害。",
+        "不對所有有色防曬作成分或效果保證，沒有新增產品推薦。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
       ]
     },
     {
@@ -1213,6 +1415,79 @@
         "症狀不具特異性，不由刺痛反推曬傷或排除其他原因；不修改 B2 症狀內容。",
         "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
       ]
+    },
+    {
+      "id": "topic-a-visible-pores-exfoliation-assessment",
+      "source": "concern_visible_facial_pores",
+      "target": "warning_pore_exfoliation_suitability",
+      "relation": "REQUIRES_CAUTION",
+      "label": "去角質適用性提醒",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
+      ],
+      "source_locator": "去角質章節",
+      "evidence_reference": "去角質須避免傷害；不確定是否適合時可請皮膚科評估。",
+      "evidence_status": "needs-review",
+      "work_package": "A1",
+      "scope_limits": [
+        "沒有指定頻率、濃度或操作方法；不保證毛孔縮小。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-visible-pores-gentle-care",
+      "source": "concern_visible_facial_pores",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
+      ],
+      "source_locator": "不致粉刺產品及溫和清潔章節",
+      "evidence_reference": "毛孔外觀照護可包含溫和清潔及不致粉刺產品。",
+      "evidence_status": "needs-review",
+      "work_package": "A1",
+      "scope_limits": [
+        "引用 B 共用照護節點，不更改其定義；標示不保證每人適用。",
+        "不支持永久縮毛孔、立即見效或量化療效。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-visible-pores-no-picking",
+      "source": "concern_visible_facial_pores",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "避免摳抓擠壓",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
+      ],
+      "source_locator": "溫和對待皮膚章節",
+      "evidence_reference": "摳抓、擠壓毛孔可能刺激皮膚，使毛孔更明顯。",
+      "evidence_status": "needs-review",
+      "work_package": "A1",
+      "scope_limits": [
+        "引用既有避免摳抓節點；本邊不延伸支持該節點其他痘疤敘述。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-visible-pores-sun-protection",
+      "source": "concern_visible_facial_pores",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-visible-pores-care-2026"
+      ],
+      "source_locator": "日常防曬章節",
+      "evidence_reference": "防曬是毛孔外觀照護方向之一，目的是減少日曬傷害。",
+      "evidence_status": "needs-review",
+      "work_package": "A1",
+      "scope_limits": [
+        "不把防曬描述為直接縮小毛孔或保證改善。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
     }
   ],
   "edge_reviews": [
@@ -1652,6 +1927,88 @@
       ],
       "forward_interpretation": "外用水楊酸連到使用範圍與覆蓋限制。",
       "inverse_interpretation": "此限制涉及外用水楊酸，不表示已有過量或中毒。"
+    },
+    {
+      "edge_id": "topic-a-visible-pores-gentle-care",
+      "source_id": "aad-visible-pores-care-2026",
+      "locator": "不致粉刺產品及溫和清潔章節",
+      "finding_zh": "毛孔外觀照護可包含溫和清潔及不致粉刺產品。",
+      "limitations": [
+        "引用 B 共用照護節點，不更改其定義；標示不保證每人適用。",
+        "不支持永久縮毛孔、立即見效或量化療效。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-visible-pores-sun-protection",
+      "source_id": "aad-visible-pores-care-2026",
+      "locator": "日常防曬章節",
+      "finding_zh": "防曬是毛孔外觀照護方向之一，目的是減少日曬傷害。",
+      "limitations": [
+        "不把防曬描述為直接縮小毛孔或保證改善。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-visible-pores-no-picking",
+      "source_id": "aad-visible-pores-care-2026",
+      "locator": "溫和對待皮膚章節",
+      "finding_zh": "摳抓、擠壓毛孔可能刺激皮膚，使毛孔更明顯。",
+      "limitations": [
+        "引用既有避免摳抓節點；本邊不延伸支持該節點其他痘疤敘述。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-visible-pores-exfoliation-assessment",
+      "source_id": "aad-visible-pores-care-2026",
+      "locator": "去角質章節",
+      "finding_zh": "去角質須避免傷害；不確定是否適合時可請皮膚科評估。",
+      "limitations": [
+        "沒有指定頻率、濃度或操作方法；不保證毛孔縮小。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-darker-patches",
+      "source_id": "aad-melasma-symptoms-2026",
+      "locator": "肝斑出現部位與外觀章節",
+      "finding_zh": "肝斑可出現深於原膚色的斑片或斑點，顏色隨膚色而異。",
+      "limitations": [
+        "外觀不能單獨診斷；不把所有色斑或痘印視為肝斑。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-sun-protection",
+      "source_id": "aad-melasma-diagnosis-treatment-2026",
+      "locator": "肝斑治療章節中的光防護段落",
+      "finding_zh": "肝斑照護包含遮蔭、帽子與防曬。",
+      "limitations": [
+        "照護方向不是保證消退；既有 UV 節點不等同完整可見光防護。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-visible-light-protection",
+      "source_id": "aad-melasma-self-care-news-2023",
+      "locator": "照護建議第 2 點：可見光與有色防曬",
+      "finding_zh": "可見光可能使肝斑加深；來源提出含氧化鐵的有色防曬作為防護方向。",
+      "limitations": [
+        "來源特別提及較深膚色；不延伸為螢幕藍光危害。",
+        "不對所有有色防曬作成分或效果保證，沒有新增產品推薦。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-assessment",
+      "source_id": "aad-melasma-diagnosis-treatment-2026",
+      "locator": "肝斑診斷章節",
+      "finding_zh": "其他皮膚狀況也可能呈現相似色斑，需要皮膚科辨別。",
+      "limitations": [
+        "不要求每位患者切片；不由照片、顏色或分布自動確診。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
     }
   ],
   "deferred_items": [
@@ -1701,10 +2058,6 @@
       "work_package": "A2"
     },
     {
-      "topic": "毛孔外觀",
-      "reason": "本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。"
-    },
-    {
       "topic": "嚴重痘痘程度分級",
       "reason": "未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。"
     },
@@ -1748,6 +2101,14 @@
     {
       "item": "已存在的水楊酸與視黃醇照護關係",
       "reason": "既有疏通、去角質、乾燥刺激、破損皮膚、循序使用及保濕候選關係不重補；B 區保濕清潔圖不重做。"
+    },
+    {
+      "topic": "毛孔改善效果與適用性",
+      "reason": "已核實官方照護來源；尚無本專案療效、永久縮孔或個別適用性的驗收，不新增此類宣稱。"
+    },
+    {
+      "topic": "其他色斑分類與藥物治療",
+      "reason": "本批只補肝斑外觀與照護，未核實其他色斑分類及治療適用性，不混用痘印或藥品資料。"
     }
   ],
   "ownership": {
@@ -1773,7 +2134,7 @@
       },
       {
         "path": "data/knowledge_audits/topic_a_acne_extension_source_proposals_2026-12-01.json",
-        "sha256": "c0f848ff32ebc7737eb19c58f4d4d9e1200b759e0654365dafea999c9e95a36f"
+        "sha256": "42f2102c0726152949ec93ba3c755847e41e7f2b46ddbc693e9016089aba0c6d"
       },
       {
         "path": "data/knowledge_audits/topic_a_sun_aging_source_proposals_2026-12-01.json",
@@ -1782,6 +2143,14 @@
       {
         "path": "data/knowledge_audits/topic_a_active_source_proposals_2026-12-01.json",
         "sha256": "68b205df34958dbf51494916c3fc929e87050fa9787d7b342f96e41390733449"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_pores_source_proposals_2026-12-01.json",
+        "sha256": "2993bb45712267a5b5bade8bff633f16bf002289b011c2a51b983f6099e11b95"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_melasma_source_proposals_2026-12-01.json",
+        "sha256": "e0a2f36180df0935e2bb3f4ba83a6f822657b4fa911d26a037d90dfe6a2007d7"
       }
     ]
   }

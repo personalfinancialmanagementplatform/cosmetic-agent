@@ -2,15 +2,15 @@
 
 本批為待審核資料，不是正式圖譜匯入或 AI 品質驗收。A 區五個工作包已分配，這次先補直接有原文支持的關係。
 
-本批新增 **21 個節點、38 條候選關係**；引用 16 個來源 ID，對應 14 個不同頁面。
+本批新增 **27 個節點、46 條候選關係**；引用 20 個來源 ID，對應 18 個不同頁面。
 原始主資料與 B 區節點不修改；共用節點透過 ID 引用。來源限制隨 scope_limits 保存到候選邊 attributes，不只寫在說明文件。
 
 ## 工作包
 
 | 工作包 | 本批候選關係 | 狀態與剩餘工作 |
 |---|---:|---|
-| A1 痤瘡與出油 | 18 | 已補丘疹、膿疱、深層痘痘表現與出油照護；毛孔外觀與嚴重度分級仍留缺口。 |
-| A2 痘後變化與色素 | 6 | 痘印及凹凸痘疤第一批；廣泛色斑分類與更多成分證據仍待補。 |
+| A1 痤瘡與出油 | 22 | 已補痘痘表現、出油與毛孔外觀照護；毛孔改善療效及嚴重度分級仍留缺口。 |
+| A2 痘後變化與色素 | 10 | 已補痘印、凹凸痘疤、肝斑外觀與光防護；其他色斑分類及治療證據仍待補。 |
 | A3 日曬與老化 | 9 | 已補曬傷與老化外觀的症狀、照護和警示；不宣稱逆齡或把照護改成因果。 |
 | A4 活性成分 | 5 | 已補視黃醇適用性／孕期提醒與外用水楊酸接觸／使用範圍限制；更新功效疑義仍保留。 |
 | A5 藥品與身分查核 | 0 | 4 筆許可與 3 種成分已整理逐筆交接；許可現況尚未核實，沒有新增藥效或批准。 |
@@ -31,54 +31,68 @@ flowchart LR
   n5["囊腫型痘痘"]
   n6["肌膚出油與油光"]
   n7["黑頭粉刺"]
-  n8["保濕"]
-  n9["防曬"]
-  n10["毛孔開口可見深色小點"]
-  n11["深層痘痘壓痛或疼痛"]
-  n12["紅色偏硬的小凸起"]
-  n13["皮膚表面油亮"]
-  n14["痘痘中央可見黃白色膿頭"]
-  n15["毛囊被皮脂與老廢角質堵塞"]
-  n16["持續或深層痘痘宜尋求評估"]
-  n17["避免摳抓或擠壓"]
+  n8["臉部毛孔明顯"]
+  n9["保濕"]
+  n10["防曬"]
+  n11["毛孔開口可見深色小點"]
+  n12["深層痘痘壓痛或疼痛"]
+  n13["紅色偏硬的小凸起"]
+  n14["皮膚表面油亮"]
+  n15["痘痘中央可見黃白色膿頭"]
+  n16["毛囊被皮脂與老廢角質堵塞"]
+  n17["持續或深層痘痘宜尋求評估"]
+  n18["避免摳抓或擠壓"]
+  n19["毛孔照護去角質前先評估適用性"]
   n4 -->|"照護方向"| n0
+  n4 -->|"使用／判讀注意"| n18
   n4 -->|"使用／判讀注意"| n17
-  n4 -->|"使用／判讀注意"| n16
-  n4 -->|"形成機制"| n15
-  n5 -->|"常見表現"| n11
-  n5 -->|"判讀／照護提醒"| n16
-  n1 -->|"常見表現"| n11
-  n1 -->|"判讀／照護提醒"| n16
+  n4 -->|"形成機制"| n16
+  n5 -->|"常見表現"| n12
+  n5 -->|"判讀／照護提醒"| n17
+  n1 -->|"常見表現"| n12
+  n1 -->|"判讀／照護提醒"| n17
   n6 -->|"照護方向"| n0
-  n6 -->|"照護方向"| n8
-  n6 -->|"常見表現"| n13
   n6 -->|"照護方向"| n9
-  n7 -->|"使用／判讀注意"| n17
-  n7 -->|"常見症狀"| n10
-  n7 -->|"形成機制"| n15
-  n2 -->|"常見表現"| n12
-  n3 -->|"判讀／照護提醒"| n17
-  n3 -->|"常見表現"| n14
+  n6 -->|"常見表現"| n14
+  n6 -->|"照護方向"| n10
+  n7 -->|"使用／判讀注意"| n18
+  n7 -->|"常見症狀"| n11
+  n7 -->|"形成機制"| n16
+  n2 -->|"常見表現"| n13
+  n3 -->|"判讀／照護提醒"| n18
+  n3 -->|"常見表現"| n15
+  n8 -->|"去角質適用性提醒"| n19
+  n8 -->|"照護方向"| n0
+  n8 -->|"避免摳抓擠壓"| n18
+  n8 -->|"照護方向"| n10
 ```
 
 ### A2 痘後變化與色素
 
 ```mermaid
 flowchart LR
-  n0["凹陷型痘疤"]
-  n1["痘痘後色素沉澱"]
-  n2["凸起型痘疤"]
-  n3["防曬"]
-  n4["痘疤治療需依類型個別評估"]
-  n5["平坦痘印與凹凸痘疤不同"]
-  n6["皮膚表面凹陷"]
-  n7["疤痕組織凸起"]
-  n0 -->|"可能表現"| n6
-  n0 -->|"治療評估提醒"| n4
-  n1 -->|"照護方向"| n3
-  n1 -->|"判讀注意"| n5
-  n2 -->|"可能表現"| n7
-  n2 -->|"治療評估提醒"| n4
+  n0["肝斑照護需考慮日光可見光防護"]
+  n1["凹陷型痘疤"]
+  n2["肝斑"]
+  n3["痘痘後色素沉澱"]
+  n4["凸起型痘疤"]
+  n5["防曬"]
+  n6["痘疤治療需依類型個別評估"]
+  n7["平坦痘印與凹凸痘疤不同"]
+  n8["皮膚表面凹陷"]
+  n9["比原膚色深的斑片或斑點"]
+  n10["疤痕組織凸起"]
+  n11["色斑外觀相似，需評估辨別"]
+  n1 -->|"可能表現"| n8
+  n1 -->|"治療評估提醒"| n6
+  n2 -->|"判讀提醒"| n11
+  n2 -->|"可能表現"| n9
+  n2 -->|"照護方向"| n5
+  n2 -->|"日光可見光防護"| n0
+  n3 -->|"照護方向"| n5
+  n3 -->|"判讀注意"| n7
+  n4 -->|"可能表現"| n10
+  n4 -->|"治療評估提醒"| n6
 ```
 
 ### A3 日曬與老化
@@ -138,6 +152,10 @@ flowchart LR
 | A2 | 凹陷型痘疤 | `REQUIRES_CAUTION` | 痘疤治療需依類型個別評估 | aad-acne-scars-consultation-treatment |
 | A1 | 囊腫型痘痘 | `HAS_SYMPTOM` | 深層痘痘壓痛或疼痛 | aad-acne-signs-symptoms-2026 |
 | A1 | 囊腫型痘痘 | `REQUIRES_CAUTION` | 持續或深層痘痘宜尋求評估 | aad-acne-types-2023 |
+| A2 | 肝斑 | `REQUIRES_CAUTION` | 色斑外觀相似，需評估辨別 | aad-melasma-diagnosis-treatment-2026 |
+| A2 | 肝斑 | `HAS_SYMPTOM` | 比原膚色深的斑片或斑點 | aad-melasma-symptoms-2026 |
+| A2 | 肝斑 | `RELEVANT_TO_CARE` | 防曬 | aad-melasma-diagnosis-treatment-2026 |
+| A2 | 肝斑 | `RELEVANT_TO_CARE` | 肝斑照護需考慮日光可見光防護 | aad-melasma-self-care-news-2023 |
 | A1 | 結節型痘痘 | `HAS_SYMPTOM` | 深層痘痘壓痛或疼痛 | aad-acne-signs-symptoms-2026 |
 | A1 | 結節型痘痘 | `REQUIRES_CAUTION` | 持續或深層痘痘宜尋求評估 | aad-acne-types-2023 |
 | A1 | 肌膚出油與油光 | `RELEVANT_TO_CARE` | 溫和清潔與不致粉刺保養 | aad-oily-skin-care-2024 |
@@ -165,6 +183,10 @@ flowchart LR
 | A3 | 曬傷 | `REQUIRES_CAUTION` | 曬傷水泡勿自行挑破 | aad-sunburn-care-2026 |
 | A3 | 曬傷 | `REQUIRES_CAUTION` | 曬傷惡化或伴全身不適宜就醫 | aad-sunburn-worsening-signs-2026 |
 | A3 | 曬傷 | `HAS_SYMPTOM` | 灼熱或刺痛 | aad-sunburn-care-2026 |
+| A1 | 臉部毛孔明顯 | `REQUIRES_CAUTION` | 毛孔照護去角質前先評估適用性 | aad-visible-pores-care-2026 |
+| A1 | 臉部毛孔明顯 | `RELEVANT_TO_CARE` | 溫和清潔與不致粉刺保養 | aad-visible-pores-care-2026 |
+| A1 | 臉部毛孔明顯 | `REQUIRES_CAUTION` | 避免摳抓或擠壓 | aad-visible-pores-care-2026 |
+| A1 | 臉部毛孔明顯 | `RELEVANT_TO_CARE` | 防曬 | aad-visible-pores-care-2026 |
 
 ## 來源與範圍
 
@@ -175,6 +197,9 @@ flowchart LR
 - `aad-acne-types-2023`：[來源頁面](https://www.aad.org/public/diseases/acne/diy/types-breakouts/)，How to treat different types of acne。
 - `aad-atrophic_acne_scars-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/)，Acne scars: Signs and symptoms。
 - `aad-fade-dark-spots-2025`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots)，How to fade dark spots in darker skin tones。
+- `aad-melasma-diagnosis-treatment-2026`：[來源頁面](https://www.aad.org/public/diseases/a-z/melasma-treatment)，Melasma: Diagnosis and treatment。
+- `aad-melasma-self-care-news-2023`：[來源頁面](https://www.aad.org/news/make-melasma-less-noticeable)，How to make melasma less noticeable。
+- `aad-melasma-symptoms-2026`：[來源頁面](https://www.aad.org/public/diseases/a-z/melasma-symptoms)，Melasma: Signs and symptoms。
 - `aad-oily-skin-care-2024`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin)，How to control oily skin。
 - `aad-post_acne_pigmentation-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/)，Acne scars: Signs and symptoms。
 - `aad-pregnancy-skin-care-2026`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/routine/pregnancy-skin-care)，Dermatologist-approved pregnancy skin care。
@@ -183,6 +208,7 @@ flowchart LR
 - `aad-retinoid-retinol`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/)，Retinoid or retinol?。
 - `aad-sunburn-care-2026`：[來源頁面](https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn)，How to treat sunburn。
 - `aad-sunburn-worsening-signs-2026`：[來源頁面](https://www.aad.org/news/how-to-treat-a-sunburn)，How to treat a sunburn。
+- `aad-visible-pores-care-2026`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores)，What can treat large facial pores?。
 - `medlineplus-salicylic`：[來源頁面](https://medlineplus.gov/druginfo/meds/a607072.html)，Salicylic Acid Topical。
 
 痘後色素防曬來源以中至較深膚色為主，並談到可見光；不把 UV 節點當成完整光防護，也未把防曬證據改造成日曬致病因果。痘印與凹凸痘疤保持區別。
@@ -201,7 +227,6 @@ flowchart LR
 - **新增日曬節點或重建防曬需求**：已有 trigger_sunlight 與 need_uv_protection；本輪沒有必要新增。
 - **成分適用或痘疤醫療處置**：不從一般衛教擴充成分適用、不加入處置參數；須另行審核。
 - **痘疤與痤瘡 RELATED_CONCERN**：v1 已有兩種痘疤各自指向 concern_acne_vulgaris，禁止重複新增。
-- **毛孔外觀**：本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。
 - **嚴重痘痘程度分級**：未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。
 - **日曬、曬傷與光老化的獨立 HAS_TRIGGER 關係**：本批限定 9 條表現／照護／警語關係，不以防曬建議代替因果證據；未建立任何 HAS_TRIGGER 邊。後續如補入，需逐條核對直接成因段落與中心展開契約。
 - **光老化專屬診斷中心與色素斑分類**：本批使用一般肌膚老化表現，未完成各種色素斑、日光性角化或其他病灶鑑別來源核對，不由外觀自動分類。
@@ -212,6 +237,8 @@ flowchart LR
 - **視黃醇防曬關係與既有 MAY_CAUSE、SUPPORT_WITH 遷移**：這次不以 retinoids 類別段落直接新增 retinol 防曬關係，也不以新關係型別重複既有刺激或保濕邊；需另行審核。
 - **水楊酸疊擦與孕期濃度安全界線**：本批未建立配方、劑型、濃度與暴露條件的完整證據；不把 MedlinePlus 所列 tretinoin 推成 retinol 的全面禁配，也不將 AAD 孕期高濃度提醒反推低濃度一律安全。
 - **已存在的水楊酸與視黃醇照護關係**：既有疏通、去角質、乾燥刺激、破損皮膚、循序使用及保濕候選關係不重補；B 區保濕清潔圖不重做。
+- **毛孔改善效果與適用性**：已核實官方照護來源；尚無本專案療效、永久縮孔或個別適用性的驗收，不新增此類宣稱。
+- **其他色斑分類與藥物治療**：本批只補肝斑外觀與照護，未核實其他色斑分類及治療適用性，不混用痘印或藥品資料。
 
 ## 交付與後續
 
@@ -222,4 +249,4 @@ flowchart LR
 - 整合檢查：`data/knowledge_audits/topic_a_integration_2026-12-01.json`。
 - 重建入口：`python3 cosmetic-agent/scripts/build_topic_a_candidate.py --write`；只在來源或分工輸入變動時執行。
 
-下一批依上方補件清單核實毛孔外觀、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。
+下一批依上方補件清單核實其他色斑、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。
