@@ -2,22 +2,23 @@
   "status": "passed",
   "scope": "ownership-and-source-coverage-not-clinical-approval",
   "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
-  "candidate_sha256": "bb32df49a92fd73db4783775e31ec7ba1e471881eda4afae44938568a712b96a",
-  "new_nodes": 6,
-  "new_edges": 14,
-  "context_nodes": 11,
-  "source_ids": 8,
-  "distinct_source_pages": 6,
+  "candidate_sha256": "5d2968e5755bb3ae327f1b9f4b9443e67acb93ba4c9428ae09cc4bd4530cde11",
+  "new_nodes": 21,
+  "new_edges": 38,
+  "context_nodes": 17,
+  "source_ids": 16,
+  "distinct_source_pages": 14,
   "candidate_edges_by_package": {
-    "A1": 7,
+    "A1": 18,
     "A2": 6,
-    "A3": 0,
-    "A4": 1,
+    "A3": 9,
+    "A4": 5,
     "A5": 0
   },
   "cross_owner_targets": [
     "care_gentle_noncomedogenic_routine",
-    "need_hydration"
+    "need_hydration",
+    "symptom_burning_stinging"
   ],
   "existing_node_edits": 0,
   "node_id_collisions": 0,

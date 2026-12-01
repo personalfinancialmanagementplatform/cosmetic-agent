@@ -2,56 +2,125 @@
 
 本批為待審核資料，不是正式圖譜匯入或 AI 品質驗收。A 區五個工作包已分配，這次先補直接有原文支持的關係。
 
-本批新增 **6 個節點、14 條候選關係**；引用 8 個來源 ID，對應 6 個不同頁面。
+本批新增 **21 個節點、38 條候選關係**；引用 16 個來源 ID，對應 14 個不同頁面。
 原始主資料與 B 區節點不修改；共用節點透過 ID 引用。來源限制隨 scope_limits 保存到候選邊 attributes，不只寫在說明文件。
 
 ## 工作包
 
 | 工作包 | 本批候選關係 | 狀態與剩餘工作 |
 |---|---:|---|
-| A1 痤瘡與出油 | 7 | 痤瘡與黑頭第一批；出油、毛孔外觀仍待來源與關係設計。 |
+| A1 痤瘡與出油 | 18 | 已補丘疹、膿疱、深層痘痘表現與出油照護；毛孔外觀與嚴重度分級仍留缺口。 |
 | A2 痘後變化與色素 | 6 | 痘印及凹凸痘疤第一批；廣泛色斑分類與更多成分證據仍待補。 |
-| A3 日曬與老化 | 0 | 引用 A2 的防曬照護關係；未新增日曬因果、曬後或老化圖。 |
-| A4 活性成分 | 1 | 水楊酸使用期間的保濕照護；不是水楊酸本身有保濕功效。其他活性成分待補。 |
+| A3 日曬與老化 | 9 | 已補曬傷與老化外觀的症狀、照護和警示；不宣稱逆齡或把照護改成因果。 |
+| A4 活性成分 | 5 | 已補視黃醇適用性／孕期提醒與外用水楊酸接觸／使用範圍限制；更新功效疑義仍保留。 |
 | A5 藥品與身分查核 | 0 | 4 筆許可與 3 種成分已整理逐筆交接；許可現況尚未核實，沒有新增藥效或批准。 |
 
-## 首批候選關係圖
+## 分主題候選關係圖
 
-本圖只畫本批新增關係；所有線都待審核。共用節點仍由原負責人維護。
+各圖只畫候選關係；所有線都待審核。共用節點以同一 ID 引用，仍由原負責人維護。
+
+### A1 痤瘡與出油
 
 ```mermaid
 flowchart LR
   n0["溫和清潔與不致粉刺保養"]
-  n1["痘痘（尋常性痤瘡）"]
-  n2["凹陷型痘疤"]
-  n3["黑頭粉刺"]
-  n4["痘痘後色素沉澱"]
-  n5["凸起型痘疤"]
-  n6["水楊酸"]
-  n7["保濕"]
-  n8["防曬"]
-  n9["痘疤治療需依類型個別評估"]
-  n10["平坦痘印與凹凸痘疤不同"]
-  n11["毛孔開口可見深色小點"]
-  n12["皮膚表面凹陷"]
-  n13["疤痕組織凸起"]
-  n14["毛囊被皮脂與老廢角質堵塞"]
-  n15["持續或深層痘痘宜尋求評估"]
-  n16["避免摳抓或擠壓"]
-  n1 -->|"照護方向"| n0
-  n1 -->|"使用／判讀注意"| n16
-  n1 -->|"使用／判讀注意"| n15
-  n1 -->|"形成機制"| n14
-  n2 -->|"可能表現"| n12
-  n2 -->|"治療評估提醒"| n9
-  n3 -->|"使用／判讀注意"| n16
-  n3 -->|"常見症狀"| n11
-  n3 -->|"形成機制"| n14
-  n4 -->|"照護方向"| n8
-  n4 -->|"判讀注意"| n10
-  n5 -->|"可能表現"| n13
-  n5 -->|"治療評估提醒"| n9
-  n6 -->|"照護方向"| n7
+  n1["結節型痘痘"]
+  n2["發炎性丘疹"]
+  n3["膿疱型痘痘"]
+  n4["痘痘（尋常性痤瘡）"]
+  n5["囊腫型痘痘"]
+  n6["肌膚出油與油光"]
+  n7["黑頭粉刺"]
+  n8["保濕"]
+  n9["防曬"]
+  n10["毛孔開口可見深色小點"]
+  n11["深層痘痘壓痛或疼痛"]
+  n12["紅色偏硬的小凸起"]
+  n13["皮膚表面油亮"]
+  n14["痘痘中央可見黃白色膿頭"]
+  n15["毛囊被皮脂與老廢角質堵塞"]
+  n16["持續或深層痘痘宜尋求評估"]
+  n17["避免摳抓或擠壓"]
+  n4 -->|"照護方向"| n0
+  n4 -->|"使用／判讀注意"| n17
+  n4 -->|"使用／判讀注意"| n16
+  n4 -->|"形成機制"| n15
+  n5 -->|"常見表現"| n11
+  n5 -->|"判讀／照護提醒"| n16
+  n1 -->|"常見表現"| n11
+  n1 -->|"判讀／照護提醒"| n16
+  n6 -->|"照護方向"| n0
+  n6 -->|"照護方向"| n8
+  n6 -->|"常見表現"| n13
+  n6 -->|"照護方向"| n9
+  n7 -->|"使用／判讀注意"| n17
+  n7 -->|"常見症狀"| n10
+  n7 -->|"形成機制"| n15
+  n2 -->|"常見表現"| n12
+  n3 -->|"判讀／照護提醒"| n17
+  n3 -->|"常見表現"| n14
+```
+
+### A2 痘後變化與色素
+
+```mermaid
+flowchart LR
+  n0["凹陷型痘疤"]
+  n1["痘痘後色素沉澱"]
+  n2["凸起型痘疤"]
+  n3["防曬"]
+  n4["痘疤治療需依類型個別評估"]
+  n5["平坦痘印與凹凸痘疤不同"]
+  n6["皮膚表面凹陷"]
+  n7["疤痕組織凸起"]
+  n0 -->|"可能表現"| n6
+  n0 -->|"治療評估提醒"| n4
+  n1 -->|"照護方向"| n3
+  n1 -->|"判讀注意"| n5
+  n2 -->|"可能表現"| n7
+  n2 -->|"治療評估提醒"| n4
+```
+
+### A3 日曬與老化
+
+```mermaid
+flowchart LR
+  n0["曬傷後溫和降溫"]
+  n1["肌膚老化表現"]
+  n2["曬傷"]
+  n3["保濕"]
+  n4["防曬"]
+  n5["灼熱或刺痛"]
+  n6["肌膚可見細紋與皺紋"]
+  n7["曬傷水泡勿自行挑破"]
+  n8["曬傷惡化或伴全身不適宜就醫"]
+  n1 -->|"照護方向"| n3
+  n1 -->|"照護方向"| n4
+  n1 -->|"可能表現"| n6
+  n2 -->|"照護方向"| n0
+  n2 -->|"照護方向"| n3
+  n2 -->|"照護方向"| n4
+  n2 -->|"注意事項"| n7
+  n2 -->|"注意事項"| n8
+  n2 -->|"可能表現"| n5
+```
+
+### A4 活性成分
+
+```mermaid
+flowchart LR
+  n0["使用視黃醇前評估適用性"]
+  n1["視黃醇"]
+  n2["水楊酸"]
+  n3["保濕"]
+  n4["懷孕期間避免含視黃醇產品"]
+  n5["外用水楊酸避免接觸眼鼻口"]
+  n6["水楊酸大面積使用或覆蓋需醫師指示"]
+  n1 -->|"使用前適用性評估"| n0
+  n1 -->|"孕期避用提醒"| n4
+  n2 -->|"照護方向"| n3
+  n2 -->|"避免眼鼻口接觸"| n5
+  n2 -->|"使用範圍與覆蓋限制"| n6
 ```
 
 ## 新增關係與證據
@@ -62,29 +131,87 @@ flowchart LR
 | A1 | 痘痘（尋常性痤瘡） | `REQUIRES_CAUTION` | 避免摳抓或擠壓 | aad-acne-treatment |
 | A1 | 痘痘（尋常性痤瘡） | `REQUIRES_CAUTION` | 持續或深層痘痘宜尋求評估 | aad-acne-types-2023, aad-acne-treatment |
 | A1 | 痘痘（尋常性痤瘡） | `HAS_TRIGGER` | 毛囊被皮脂與老廢角質堵塞 | aad-acne-types-2023 |
+| A3 | 肌膚老化表現 | `RELEVANT_TO_CARE` | 保濕 | aad-premature-skin-aging-prevention-2026 |
+| A3 | 肌膚老化表現 | `RELEVANT_TO_CARE` | 防曬 | aad-premature-skin-aging-prevention-2026 |
+| A3 | 肌膚老化表現 | `HAS_SYMPTOM` | 肌膚可見細紋與皺紋 | aad-premature-skin-aging-prevention-2026 |
 | A2 | 凹陷型痘疤 | `HAS_SYMPTOM` | 皮膚表面凹陷 | aad-atrophic_acne_scars-2026 |
 | A2 | 凹陷型痘疤 | `REQUIRES_CAUTION` | 痘疤治療需依類型個別評估 | aad-acne-scars-consultation-treatment |
+| A1 | 囊腫型痘痘 | `HAS_SYMPTOM` | 深層痘痘壓痛或疼痛 | aad-acne-signs-symptoms-2026 |
+| A1 | 囊腫型痘痘 | `REQUIRES_CAUTION` | 持續或深層痘痘宜尋求評估 | aad-acne-types-2023 |
+| A1 | 結節型痘痘 | `HAS_SYMPTOM` | 深層痘痘壓痛或疼痛 | aad-acne-signs-symptoms-2026 |
+| A1 | 結節型痘痘 | `REQUIRES_CAUTION` | 持續或深層痘痘宜尋求評估 | aad-acne-types-2023 |
+| A1 | 肌膚出油與油光 | `RELEVANT_TO_CARE` | 溫和清潔與不致粉刺保養 | aad-oily-skin-care-2024 |
+| A1 | 肌膚出油與油光 | `RELEVANT_TO_CARE` | 保濕 | aad-oily-skin-care-2024 |
+| A1 | 肌膚出油與油光 | `HAS_SYMPTOM` | 皮膚表面油亮 | aad-oily-skin-care-2024 |
+| A1 | 肌膚出油與油光 | `RELEVANT_TO_CARE` | 防曬 | aad-oily-skin-care-2024 |
 | A1 | 黑頭粉刺 | `REQUIRES_CAUTION` | 避免摳抓或擠壓 | aad-acne-types-2023, aad-acne-treatment |
 | A1 | 黑頭粉刺 | `HAS_SYMPTOM` | 毛孔開口可見深色小點 | aad-acne-types-2023 |
 | A1 | 黑頭粉刺 | `HAS_TRIGGER` | 毛囊被皮脂與老廢角質堵塞 | aad-acne-types-2023 |
+| A1 | 發炎性丘疹 | `HAS_SYMPTOM` | 紅色偏硬的小凸起 | aad-acne-types-2023 |
 | A2 | 痘痘後色素沉澱 | `RELEVANT_TO_CARE` | 防曬 | aad-fade-dark-spots-2025 |
 | A2 | 痘痘後色素沉澱 | `REQUIRES_CAUTION` | 平坦痘印與凹凸痘疤不同 | aad-post_acne_pigmentation-2026 |
+| A1 | 膿疱型痘痘 | `REQUIRES_CAUTION` | 避免摳抓或擠壓 | aad-acne-types-2023 |
+| A1 | 膿疱型痘痘 | `HAS_SYMPTOM` | 痘痘中央可見黃白色膿頭 | aad-acne-types-2023 |
 | A2 | 凸起型痘疤 | `HAS_SYMPTOM` | 疤痕組織凸起 | aad-raised_acne_scars-2026 |
 | A2 | 凸起型痘疤 | `REQUIRES_CAUTION` | 痘疤治療需依類型個別評估 | aad-acne-scars-consultation-treatment |
+| A4 | 視黃醇 | `RELEVANT_TO_CARE` | 使用視黃醇前評估適用性 | aad-retinoid-retinol |
+| A4 | 視黃醇 | `REQUIRES_CAUTION` | 懷孕期間避免含視黃醇產品 | aad-pregnancy-skin-care-2026 |
 | A4 | 水楊酸 | `RELEVANT_TO_CARE` | 保濕 | aad-acne-moisturizer-2026 |
+| A4 | 水楊酸 | `REQUIRES_CAUTION` | 外用水楊酸避免接觸眼鼻口 | medlineplus-salicylic |
+| A4 | 水楊酸 | `REQUIRES_CAUTION` | 水楊酸大面積使用或覆蓋需醫師指示 | medlineplus-salicylic |
+| A3 | 曬傷 | `RELEVANT_TO_CARE` | 曬傷後溫和降溫 | aad-sunburn-care-2026 |
+| A3 | 曬傷 | `RELEVANT_TO_CARE` | 保濕 | aad-sunburn-care-2026 |
+| A3 | 曬傷 | `RELEVANT_TO_CARE` | 防曬 | aad-sunburn-care-2026 |
+| A3 | 曬傷 | `REQUIRES_CAUTION` | 曬傷水泡勿自行挑破 | aad-sunburn-care-2026 |
+| A3 | 曬傷 | `REQUIRES_CAUTION` | 曬傷惡化或伴全身不適宜就醫 | aad-sunburn-worsening-signs-2026 |
+| A3 | 曬傷 | `HAS_SYMPTOM` | 灼熱或刺痛 | aad-sunburn-care-2026 |
 
 ## 來源與範圍
 
 - `aad-acne-moisturizer-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/skin-care/moisturizer)，Moisturizer: Why you may need it if you have acne。
 - `aad-acne-scars-consultation-treatment`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/treatment)，Acne scars: Consultation and treatment。
+- `aad-acne-signs-symptoms-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/really-acne/symptoms)，Acne: Signs and symptoms。
 - `aad-acne-treatment`：[來源頁面](https://www.aad.org/public/diseases/acne/skin-care/tips)，Acne: Tips for managing。
 - `aad-acne-types-2023`：[來源頁面](https://www.aad.org/public/diseases/acne/diy/types-breakouts/)，How to treat different types of acne。
 - `aad-atrophic_acne_scars-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/)，Acne scars: Signs and symptoms。
 - `aad-fade-dark-spots-2025`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots)，How to fade dark spots in darker skin tones。
+- `aad-oily-skin-care-2024`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin)，How to control oily skin。
 - `aad-post_acne_pigmentation-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/)，Acne scars: Signs and symptoms。
+- `aad-pregnancy-skin-care-2026`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/routine/pregnancy-skin-care)，Dermatologist-approved pregnancy skin care。
+- `aad-premature-skin-aging-prevention-2026`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/reduce-premature-aging-skin)，11 ways to reduce premature skin aging。
 - `aad-raised_acne_scars-2026`：[來源頁面](https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/)，Acne scars: Signs and symptoms。
+- `aad-retinoid-retinol`：[來源頁面](https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/)，Retinoid or retinol?。
+- `aad-sunburn-care-2026`：[來源頁面](https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn)，How to treat sunburn。
+- `aad-sunburn-worsening-signs-2026`：[來源頁面](https://www.aad.org/news/how-to-treat-a-sunburn)，How to treat a sunburn。
+- `medlineplus-salicylic`：[來源頁面](https://medlineplus.gov/druginfo/meds/a607072.html)，Salicylic Acid Topical。
 
 痘後色素防曬來源以中至較深膚色為主，並談到可見光；不把 UV 節點當成完整光防護，也未把防曬證據改造成日曬致病因果。痘印與凹凸痘疤保持區別。
+
+新增外觀節點不作自動診斷；老化保濕不代表逆齡；retinoids／tretinoin 的作用不能直接套給 retinol。每條關係的適用限制均保存在 scope_limits。
+
+## 尚待補件
+
+- **既有水楊酸疏通毛孔、去角質、適用粉刺與刺激警告**：已有有向關係，本輪不重複新增，也不藉候選擴大 SUITABLE_FOR_CONCERN 的公開政策。
+- **既有閉鎖粉刺症狀、照護、堵塞與勿摳擠關係**：已有對應 triple，本輪保留原 ID。
+- **水楊酸診斷、濃度、疊擦、孕期與兒童指示**：超出三個來源及本輪 A1/A4 資料範圍，不推導。
+- **皮脂堵塞作為全部痤瘡的唯一原因**：來源只支持本次限定的粉刺形成範圍，不建立排他因果。
+- **B 區既有症狀與照護定義**：僅引用既有 ID，不修改描述、來源或批准狀態。
+- **脂漏與視黃醇證據 hold、既有症狀候選**：已盤點；與本批 triple 不同，不解除 hold 或合併未審候選。
+- **痘後色素沉澱 HAS_TRIGGER 日曬**：防護及可見光相關色斑證據不直接等於日曬形成痘後色沉的普遍原因；本輪不建立因果邊。
+- **新增日曬節點或重建防曬需求**：已有 trigger_sunlight 與 need_uv_protection；本輪沒有必要新增。
+- **成分適用或痘疤醫療處置**：不從一般衛教擴充成分適用、不加入處置參數；須另行審核。
+- **痘疤與痤瘡 RELATED_CONCERN**：v1 已有兩種痘疤各自指向 concern_acne_vulgaris，禁止重複新增。
+- **毛孔外觀**：本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。
+- **嚴重痘痘程度分級**：未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。
+- **日曬、曬傷與光老化的獨立 HAS_TRIGGER 關係**：本批限定 9 條表現／照護／警語關係，不以防曬建議代替因果證據；未建立任何 HAS_TRIGGER 邊。後續如補入，需逐條核對直接成因段落與中心展開契約。
+- **光老化專屬診斷中心與色素斑分類**：本批使用一般肌膚老化表現，未完成各種色素斑、日光性角化或其他病灶鑑別來源核對，不由外觀自動分類。
+- **防曬係數、用量、補擦頻率與特殊人群規則**：本批不建立個人化產品操作與兒童等特殊人群規則；須補相應官方來源與適用範圍審核。
+- **曬傷藥物、嚴重程度及急診分流**：原文部分提及用藥與水泡程度，但本批未核對個別禁忌、交互作用或完整分流條件，不新增藥物推薦、分級推斷與安全保證。
+- **維 A 類及其他抗老成分療效**：屬 A4 分工且本批來源不構成產品／成分療效審核，不交叉新增。
+- **視黃醇促進表層更新、膠原、疤痕改善及固定使用頻率**：AAD 歷史文章多處描述 tretinoin 或 retinoids 類別，不能整套轉為 retinol 證據；既有 retinol-has-function-surface-renewal hold 不解除。
+- **視黃醇防曬關係與既有 MAY_CAUSE、SUPPORT_WITH 遷移**：這次不以 retinoids 類別段落直接新增 retinol 防曬關係，也不以新關係型別重複既有刺激或保濕邊；需另行審核。
+- **水楊酸疊擦與孕期濃度安全界線**：本批未建立配方、劑型、濃度與暴露條件的完整證據；不把 MedlinePlus 所列 tretinoin 推成 retinol 的全面禁配，也不將 AAD 孕期高濃度提醒反推低濃度一律安全。
+- **已存在的水楊酸與視黃醇照護關係**：既有疏通、去角質、乾燥刺激、破損皮膚、循序使用及保濕候選關係不重補；B 區保濕清潔圖不重做。
 
 ## 交付與後續
 
@@ -95,4 +222,4 @@ flowchart LR
 - 整合檢查：`data/knowledge_audits/topic_a_integration_2026-12-01.json`。
 - 重建入口：`python3 cosmetic-agent/scripts/build_topic_a_candidate.py --write`；只在來源或分工輸入變動時執行。
 
-下一批先補 A1 剩餘照護缺口與 A4 成分證據，再擴 A3。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。
+下一批依上方補件清單核實毛孔外觀、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。
