@@ -8,6 +8,8 @@
 
 - [A 區交付、官方藥證、五批順序與正式匯入條件](TOPIC_A_IMPORT_READINESS_2026-12-01.md)
 
+- [Aura 實際庫版本核對：缺少基線、待審引用與備份狀態](AURA_VERSION_AUDIT_2026-12-01.md)
+
   A 區離線審查包產生入口：`python3 cosmetic-agent/scripts/package_topic_a_review.py --write`
   （從儲存庫根目錄執行）。輸出至 `output/knowledge-graph-2026-12-01/`，解壓後開啟
   `START_HERE.html` 可按主題閱讀關係表、來源與限制；包含 Schema、顯示值與逐檔 SHA256。
