@@ -1,0 +1,282 @@
+{
+  "scope": "offline comparison of UI-selected public knowledge fields; not a restorable DB backup",
+  "candidate_approval": "unchanged; user demo confirmation does not promote evidence metadata",
+  "live_entity_count": 36,
+  "live_evidence_source_count": 13,
+  "live_relationship_count_including_source_links": 63,
+  "live_entity_relationship_count": 33,
+  "live_relation_counts": {
+    "HAS_FUNCTION": 3,
+    "HAS_SYMPTOM": 5,
+    "HAS_TRIGGER": 5,
+    "MAY_REFER_TO": 6,
+    "RELEVANT_TO_CARE": 4,
+    "REQUIRES_CAUTION": 4,
+    "REQUIRES_FUNCTION": 3,
+    "SUPPORTED_BY": 30,
+    "SUPPORTS_NEED": 3
+  },
+  "baseline_entity_count": 65,
+  "baseline_relationship_count": 67,
+  "missing_baseline_node_ids": [
+    "care_gentle_fragrance_free_cleansing",
+    "care_salicylic_follow_label_gradually",
+    "concern_acne_nodules",
+    "concern_acne_papules",
+    "concern_acne_pustules",
+    "concern_acne_vulgaris",
+    "concern_allergic_contact_dermatitis",
+    "concern_atopic_dermatitis",
+    "concern_atrophic_acne_scars",
+    "concern_cystic_acne",
+    "concern_dry_flaky_skin",
+    "concern_irritant_contact_dermatitis",
+    "concern_ocular_rosacea",
+    "concern_open_comedones",
+    "concern_papulopustular_rosacea",
+    "concern_perioral_dermatitis",
+    "concern_post_acne_pigmentation",
+    "concern_raised_acne_scars",
+    "concern_recurrent_facial_redness",
+    "concern_rhinophyma",
+    "concern_rosacea_flushing",
+    "concern_seborrheic_dermatitis",
+    "concern_severe_acne",
+    "function_exfoliate_dead_skin",
+    "function_support_surface_skin_renewal",
+    "ingredient_retinol",
+    "warning_retinol_dryness_irritation",
+    "warning_salicylic_avoid_broken_skin",
+    "warning_salicylic_dryness_irritation"
+  ],
+  "extra_live_node_ids": [],
+  "missing_baseline_relationships": [
+    [
+      "concern_acne_nodules",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_acne_papules",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_acne_pustules",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_acne_vulgaris",
+      "HAS_SYMPTOM",
+      "symptom_acne_like_breakouts"
+    ],
+    [
+      "concern_allergic_contact_dermatitis",
+      "HAS_SYMPTOM",
+      "concern_facial_redness"
+    ],
+    [
+      "concern_atopic_dermatitis",
+      "RELEVANT_TO_CARE",
+      "need_soothing"
+    ],
+    [
+      "concern_atrophic_acne_scars",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_cystic_acne",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_dry_flaky_skin",
+      "RELEVANT_TO_CARE",
+      "care_gentle_fragrance_free_cleansing"
+    ],
+    [
+      "concern_dry_flaky_skin",
+      "RELEVANT_TO_CARE",
+      "need_hydration"
+    ],
+    [
+      "concern_dry_flaky_skin",
+      "REQUIRES_CAUTION",
+      "ingredient_retinol"
+    ],
+    [
+      "concern_irritant_contact_dermatitis",
+      "HAS_SYMPTOM",
+      "concern_facial_redness"
+    ],
+    [
+      "concern_ocular_rosacea",
+      "RELATED_CONCERN",
+      "concern_rosacea"
+    ],
+    [
+      "concern_open_comedones",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_papulopustular_rosacea",
+      "RELATED_CONCERN",
+      "concern_rosacea"
+    ],
+    [
+      "concern_perioral_dermatitis",
+      "HAS_SYMPTOM",
+      "symptom_acne_like_breakouts"
+    ],
+    [
+      "concern_post_acne_pigmentation",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_raised_acne_scars",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "concern_recurrent_facial_redness",
+      "HAS_SYMPTOM",
+      "concern_facial_redness"
+    ],
+    [
+      "concern_rhinophyma",
+      "RELATED_CONCERN",
+      "concern_rosacea"
+    ],
+    [
+      "concern_rosacea_flushing",
+      "RELATED_CONCERN",
+      "concern_rosacea"
+    ],
+    [
+      "concern_seborrheic_dermatitis",
+      "RELEVANT_TO_CARE",
+      "need_soothing"
+    ],
+    [
+      "concern_severe_acne",
+      "RELATED_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "ingredient_retinol",
+      "HAS_FUNCTION",
+      "function_support_surface_skin_renewal"
+    ],
+    [
+      "ingredient_retinol",
+      "MAY_CAUSE",
+      "warning_retinol_dryness_irritation"
+    ],
+    [
+      "ingredient_retinol",
+      "SUPPORT_WITH",
+      "need_hydration"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "HAS_FUNCTION",
+      "function_exfoliate_dead_skin"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "RELEVANT_TO_CARE",
+      "care_gentle_noncomedogenic_routine"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "RELEVANT_TO_CARE",
+      "care_salicylic_follow_label_gradually"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "REQUIRES_CAUTION",
+      "warning_salicylic_avoid_broken_skin"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "REQUIRES_CAUTION",
+      "warning_salicylic_dryness_irritation"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "SUITABLE_FOR_CONCERN",
+      "concern_acne_vulgaris"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "SUITABLE_FOR_CONCERN",
+      "concern_closed_comedones"
+    ],
+    [
+      "ingredient_salicylic_acid_curated",
+      "SUITABLE_FOR_CONCERN",
+      "concern_open_comedones"
+    ]
+  ],
+  "extra_live_relationships": [],
+  "shared_node_field_differences": [
+    {
+      "id": "concern_rosacea",
+      "fields": [
+        "review_status",
+        "source_ids"
+      ]
+    }
+  ],
+  "missing_candidate_reference_ids": [
+    "concern_acne_nodules",
+    "concern_acne_papules",
+    "concern_acne_pustules",
+    "concern_acne_vulgaris",
+    "concern_atrophic_acne_scars",
+    "concern_cystic_acne",
+    "concern_open_comedones",
+    "concern_post_acne_pigmentation",
+    "concern_raised_acne_scars",
+    "concern_severe_acne",
+    "ingredient_retinol"
+  ],
+  "unapproved_candidate_reference_ids": [
+    "drug_active_tretinoin",
+    "need_hydration",
+    "need_uv_protection"
+  ],
+  "candidate_references_without_explicit_published_status": [
+    "care_gentle_noncomedogenic_routine",
+    "drug_active_adapalene_curated",
+    "drug_active_tretinoin",
+    "ingredient_salicylic_acid_curated",
+    "need_hydration",
+    "need_uv_protection",
+    "trigger_clogged_hair_follicle",
+    "warning_do_not_pick_comedones"
+  ],
+  "new_candidate_identity_collisions": [],
+  "live_entity_review_status_counts": {
+    "needs-review": 13,
+    "verified": 23
+  },
+  "live_entity_publication_status_counts": {
+    "None": 24,
+    "published": 12
+  },
+  "deployment_target_alignment_verified": false,
+  "live_restore_verified": false,
+  "import_ready": false,
+  "database_writes": 0,
+  "model_requests": 0,
+  "schema_version": 1,
+  "checked_at": "2026-12-01",
+  "input_sha256": "24076096d46d25a9c6c519914ffae28df2767eb2736d7e0c0c4cc1d735e187a7",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "candidate_sha256": "5bfba3198d043e65ab76f083b910f65ff3535880a7d23b8aaf9fe5078e887050"
+}
