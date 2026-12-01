@@ -379,12 +379,17 @@
   ],
   "deferred_items": [
     {
-      "topic": "毛孔外觀",
-      "reason": "本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。"
-    },
-    {
       "topic": "嚴重痘痘程度分級",
       "reason": "未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。"
+    }
+  ],
+  "resolved_items": [
+    {
+      "topic": "毛孔外觀來源存取",
+      "resolved_at": "2026-12-01",
+      "proposal_path": "data/knowledge_audits/topic_a_pores_source_proposals_2026-12-01.json",
+      "previous_reason": "本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。",
+      "resolution": "官方頁本批已讀取；照護候選仍待審，不宣稱永久縮毛孔。"
     }
   ]
 }
