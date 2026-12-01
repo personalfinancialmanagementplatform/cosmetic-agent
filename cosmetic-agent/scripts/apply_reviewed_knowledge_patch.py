@@ -4,6 +4,8 @@
 Dry-run is the default. Writes require --apply and an exact patch-id
 acknowledgement. The patch stays inside the BlinkKGv1 namespace and every
 public edge must carry approved evidence metadata.
+Existing endpoints may be declared as read-only, approved references with exact
+property preconditions. This tool does not implement post-commit DB rollback.
 """
 
 from __future__ import annotations
@@ -39,6 +41,40 @@ ALLOWED_RELATIONS = {
 }
 APPROVED_STATUSES = {"verified", "official-regulatory"}
 SAFE_TOKEN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+REFERENCE_STRING_PROPERTIES = {
+    "name", "review_status", "publication_status", "kg_id", "entity_type",
+    "display_name", "normalized_name", "reviewed_at", "reviewed_by",
+    "knowledge_patch_id", "knowledge_patch_sha256",
+}
+REFERENCE_LIST_PROPERTIES = {"aliases", "source_ids"}
+
+
+def validate_reference_identity(reference: dict[str, Any], actual: dict[str, Any],
+                                labels: list[str] | None = None) -> None:
+    """Check an already validated reference without changing any existing data."""
+    ref_id = reference["id"]
+    if not isinstance(actual, dict) or actual.get("id") != ref_id:
+        raise ValueError(f"reference {ref_id} identity mismatch")
+    if "kg_id" in actual and actual["kg_id"] != ref_id:
+        raise ValueError(f"reference {ref_id} kg_id mismatch")
+    expected_type = reference["type"]
+    if labels is None:
+        if actual.get("type") != expected_type:
+            raise ValueError(f"reference {ref_id} type mismatch")
+    elif (not isinstance(labels, list) or "BlinkKGv1" not in labels
+          or ALLOWED_TYPES[expected_type] not in labels
+          or set(labels) & set(ALLOWED_TYPES.values()) != {ALLOWED_TYPES[expected_type]}):
+        raise ValueError(f"reference {ref_id} label/type mismatch")
+    for field in ("type", "entity_type"):
+        if field in actual and actual[field] != expected_type:
+            raise ValueError(f"reference {ref_id} {field} mismatch")
+    if actual.get("review_status") not in APPROVED_STATUSES | {"approved"}:
+        raise ValueError(f"reference {ref_id} is not approved")
+    if "publication_status" in actual and actual["publication_status"] != "published":
+        raise ValueError(f"reference {ref_id} is not published")
+    for field, expected in reference["expected_properties"].items():
+        if field not in actual or type(actual[field]) is not type(expected) or actual[field] != expected:
+            raise ValueError(f"reference {ref_id} expected property mismatch: {field}")
 
 
 def validate(data: dict[str, Any]) -> dict[str, Any]:
@@ -52,8 +88,8 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
     if data.get("review_status") != "approved" or not isinstance(data.get("reviewed_by"), str) or not data["reviewed_by"].strip():
         raise ValueError("patch requires review_status=approved and reviewed_by")
 
-    def records(key: str, limit: int) -> list[dict[str, Any]]:
-        value = data.get(key)
+    def records(key: str, limit: int, *, optional: bool = False) -> list[dict[str, Any]]:
+        value = data.get(key, [] if optional else None)
         if not isinstance(value, list) or len(value) > limit or not all(isinstance(item, dict) for item in value):
             raise ValueError(f"{key} must be an object array with at most {limit} records")
         ids = [item.get("id") for item in value]
@@ -66,10 +102,40 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
     sources = records("sources", 20)
     nodes = records("nodes", 50)
     edges = records("edges", 100)
-    if not sources or not nodes:
-        raise ValueError("a patch requires sources and nodes")
+    existing_refs = records("existing_node_references", 50, optional=True)
+    if not sources or not (nodes or existing_refs):
+        raise ValueError("a patch requires sources and nodes or existing references")
     source_ids = {item["id"] for item in sources}
     node_ids = {item["id"] for item in nodes}
+    reference_ids = {item["id"] for item in existing_refs}
+    if node_ids & reference_ids:
+        raise ValueError("new nodes overlap existing node references")
+    for ref in existing_refs:
+        if set(ref) != {"id", "type", "expected_properties"}:
+            raise ValueError(f"reference {ref['id']} has unsupported fields")
+        if not isinstance(ref["type"], str) or ref["type"] not in ALLOWED_TYPES:
+            raise ValueError(f"reference {ref['id']} has unsupported type")
+        expected = ref["expected_properties"]
+        if (not isinstance(expected, dict) or not {"name", "review_status"} <= set(expected)
+                or set(expected) - REFERENCE_STRING_PROPERTIES - REFERENCE_LIST_PROPERTIES):
+            raise ValueError(f"reference {ref['id']} requires allowed expected_properties")
+        for field, value in expected.items():
+            if field in REFERENCE_STRING_PROPERTIES:
+                valid = isinstance(value, str) and bool(value.strip())
+            else:
+                valid = (isinstance(value, list) and all(isinstance(item, str) and item.strip() for item in value)
+                         and len(set(value)) == len(value))
+            if not valid:
+                raise ValueError(f"reference {ref['id']} has invalid expected property: {field}")
+        if expected["review_status"] not in APPROVED_STATUSES | {"approved"}:
+            raise ValueError(f"reference {ref['id']} is not approved")
+        if "publication_status" in expected and expected["publication_status"] != "published":
+            raise ValueError(f"reference {ref['id']} is not published")
+        if "kg_id" in expected and expected["kg_id"] != ref["id"]:
+            raise ValueError(f"reference {ref['id']} kg_id mismatch")
+        if "entity_type" in expected and expected["entity_type"] != ref["type"]:
+            raise ValueError(f"reference {ref['id']} entity_type mismatch")
+    endpoint_ids = node_ids | reference_ids
 
     def references(record: dict[str, Any]) -> None:
         refs = record.get("source_ids")
@@ -104,7 +170,7 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
         relation = str(edge.get("relation") or "")
         if relation not in ALLOWED_RELATIONS or not SAFE_TOKEN.fullmatch(relation):
             raise ValueError(f"unsupported relation: {relation}")
-        if str(edge.get("source") or "") not in node_ids or str(edge.get("target") or "") not in node_ids:
+        if str(edge.get("source") or "") not in endpoint_ids or str(edge.get("target") or "") not in endpoint_ids:
             raise ValueError(f"edge {edge['id']} references a missing node")
         if str(edge.get("evidence_status") or "") not in APPROVED_STATUSES:
             raise ValueError(f"edge {edge['id']} is not approved")
@@ -118,13 +184,19 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
         for field in ("evidence_reference", "source_locator"):
             if not str(edge.get(field) or "").strip():
                 raise ValueError(f"edge {edge['id']} requires {field}")
-    return {
+    used_endpoints = {edge[field] for edge in edges for field in ("source", "target")}
+    if reference_ids - used_endpoints:
+        raise ValueError("existing node references must be used by patch edges")
+    summary = {
         "patch_id": patch_id,
         "reviewed_at": reviewed_at,
         "source_count": len(sources),
         "node_count": len(nodes),
         "edge_count": len(edges),
     }
+    if existing_refs:
+        summary["existing_node_reference_count"] = len(existing_refs)
+    return summary
 
 
 def apply(data: dict[str, Any]) -> None:
@@ -139,13 +211,41 @@ def apply(data: dict[str, Any]) -> None:
     try:
         with graph.session() as session:
             with session.begin_transaction() as transaction:
+                existing_refs = data.get("existing_node_references", [])
+                if existing_refs:
+                    matched = {ref["id"]: [] for ref in existing_refs}
+                    result = transaction.run(
+                        """
+                        UNWIND $ids AS reference_id
+                        MATCH (n:BlinkKGv1)
+                        WHERE n.id = reference_id OR n.kg_id = reference_id
+                        RETURN reference_id, properties(n) AS properties, labels(n) AS labels
+                        LIMIT $maximum_matches
+                        """,
+                        ids=list(matched), maximum_matches=2 * len(matched) + 1,
+                    )
+                    for row in result:
+                        if row["reference_id"] not in matched:
+                            raise RuntimeError("unexpected existing node reference returned")
+                        matched[row["reference_id"]].append(row)
+                    for ref in existing_refs:
+                        rows = matched[ref["id"]]
+                        if len(rows) != 1:
+                            raise RuntimeError(f"reference {ref['id']} must match exactly one existing node")
+                        try:
+                            validate_reference_identity(ref, rows[0]["properties"], rows[0]["labels"])
+                        except ValueError as error:
+                            raise RuntimeError(str(error)) from error
                 foreign = transaction.run(
                     """
+                    UNWIND $ids AS requested_id
                     MATCH (n:BlinkKGv1)
-                    WHERE n.id IN $ids
-                      AND (coalesce(n.knowledge_patch_id, '') <> $patch_id
+                    WHERE (n.id = requested_id OR n.kg_id = requested_id)
+                      AND (coalesce(n.id, '') <> requested_id
+                        OR coalesce(n.kg_id, requested_id) <> requested_id
+                        OR coalesce(n.knowledge_patch_id, '') <> $patch_id
                         OR coalesce(n.knowledge_patch_sha256, '') <> $patch_hash)
-                    RETURN collect(n.id) AS ids
+                    RETURN collect(requested_id) AS ids
                     """,
                     ids=[str(node["id"]) for node in data["nodes"]],
                     patch_id=patch_id,
@@ -196,8 +296,11 @@ def apply(data: dict[str, Any]) -> None:
                     UNWIND $rows AS row
                     MERGE (n:BlinkKGv1:{label} {{id: row.id}})
                     SET n += row.props
+                    RETURN count(n) AS written
                     """
-                    transaction.run(query, rows=rows).consume()
+                    written = transaction.run(query, rows=rows).single()
+                    if not written or written["written"] != len(rows):
+                        raise RuntimeError(f"node write count mismatch for {node_type}; refusing partial batch")
 
                 for relation in sorted(ALLOWED_RELATIONS):
                     rows = []
@@ -229,8 +332,11 @@ def apply(data: dict[str, Any]) -> None:
                     MATCH (s:BlinkKGv1 {{id: row.source}}), (t:BlinkKGv1 {{id: row.target}})
                     MERGE (s)-[r:{relation} {{kg_edge_id: row.id}}]->(t)
                     SET r += row.props
+                    RETURN count(r) AS written
                     """
-                    transaction.run(query, rows=rows).consume()
+                    written = transaction.run(query, rows=rows).single()
+                    if not written or written["written"] != len(rows):
+                        raise RuntimeError(f"edge write count mismatch for {relation}; refusing partial batch")
                 transaction.commit()
     finally:
         graph.close()

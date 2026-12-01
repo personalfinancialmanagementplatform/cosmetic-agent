@@ -31,7 +31,8 @@
   "existing_node_ids": [
     "need_hydration",
     "need_uv_protection",
-    "symptom_burning_stinging"
+    "symptom_burning_stinging",
+    "trigger_sunlight"
   ],
   "proposed_nodes": [
     {
@@ -263,6 +264,20 @@
       "evidence_reference": "每日臉部保濕可幫助保留肌膚水分，改善外觀。",
       "source_locator": "11 ways to reduce premature skin aging：第 10 項（Apply a facial moisturizer every day）",
       "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-excess-solar-uv",
+      "source": "concern_sunburn",
+      "target": "trigger_sunlight",
+      "relation": "HAS_TRIGGER",
+      "label": "過量日曬紫外線暴露",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "source_locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "evidence_reference": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "evidence_status": "needs-review",
+      "work_package": "A3"
     }
   ],
   "edge_reviews": [
@@ -363,12 +378,23 @@
         "此邊限定臉部日常外用照護，不等同飲水效果；僅引用 B1 need_hydration。",
         "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
       ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-excess-solar-uv",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "finding_zh": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "limitations": [
+        "只描述過量日曬 UV 暴露，不是任何日曬必然曬傷；不涵蓋人工 UV 源。",
+        "不建立安全曝曬分鐘數、個人劑量、嚴重程度或照片診斷。",
+        "來源核對不是臨床審核；反向關聯不代表曝曬者一定曬傷。"
+      ]
     }
   ],
   "deferred_items": [
     {
-      "item": "日曬、曬傷與光老化的獨立 HAS_TRIGGER 關係",
-      "reason": "本批限定 9 條表現／照護／警語關係，不以防曬建議代替因果證據；未建立任何 HAS_TRIGGER 邊。後續如補入，需逐條核對直接成因段落與中心展開契約。",
+      "item": "一般老化與光老化的因果界線",
+      "reason": "已直接核實並新增曬傷的過量日曬 UV 關係。一般老化同時涵蓋自然老化，不能直接等同光老化；保留一般老化中心，不新增日曬造成所有老化的因果邊。",
       "work_package": "A3"
     },
     {
