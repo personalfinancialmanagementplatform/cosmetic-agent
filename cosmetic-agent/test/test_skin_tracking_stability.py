@@ -5,6 +5,7 @@ import os
 import sys
 import uuid
 from datetime import date
+import pytest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -239,7 +240,8 @@ if __name__ == "__main__":
     print("Skin Tracking stability tests passed")
 
 
-def test_current_report_does_not_call_llm_by_default(monkeypatch):
+@pytest.mark.parametrize("sync_llm", [None, "0"])
+def test_current_report_does_not_call_llm_by_default(monkeypatch, sync_llm):
     store = InMemoryStore()
     store.create(
         "u1",
@@ -249,14 +251,25 @@ def test_current_report_does_not_call_llm_by_default(monkeypatch):
             "severity": 2,
             "zone": "chin",
             "products": [],
+            "note": "下巴有幾顆小痘痘",
         },
     )
 
     class ExplodingLlm:
+        calls = 0
+
         def chat(self, _messages):
+            self.calls += 1
             raise AssertionError("report GET must not synchronously call an LLM")
 
-    monkeypatch.delenv("SKIN_REPORT_SYNC_LLM", raising=False)
-    result = SkinRecordService(store, llm=ExplodingLlm()).current_report("u1")
+    if sync_llm is None:
+        monkeypatch.delenv("SKIN_REPORT_SYNC_LLM", raising=False)
+    else:
+        monkeypatch.setenv("SKIN_REPORT_SYNC_LLM", sync_llm)
+    llm = ExplodingLlm()
+    result = SkinRecordService(store, llm=llm).current_report("u1")
     assert result["records"]
     assert result["report"] is not None
+    # Model failures are deliberately swallowed by enrichment helpers, so an
+    # exception-only sentinel could incorrectly pass after a forbidden call.
+    assert llm.calls == 0

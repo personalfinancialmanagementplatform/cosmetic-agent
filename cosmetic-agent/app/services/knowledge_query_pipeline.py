@@ -185,7 +185,7 @@ class KnowledgeQueryPipeline:
         self,
         explorer: KnowledgeExplorerService,
         *,
-        embedding_client: _Embedder,
+        embedding_client: _Embedder | None,
         reranker_client: _Reranker | None,
         query_interpreter: _QueryInterpreter | None = None,
         query_interpreter_model: str | None = None,
@@ -196,13 +196,17 @@ class KnowledgeQueryPipeline:
         max_queued: int = 8,
         queue_timeout_seconds: float = 0.5,
         admission: Any | None = None,
+        retrieval_mode: str = "semantic",
     ) -> None:
+        if retrieval_mode not in {"semantic", "graph-only"}:
+            raise ValueError("Unsupported knowledge retrieval mode")
+        self.retrieval_mode = retrieval_mode
         self.explorer = explorer
-        self.embedding_client = embedding_client
-        if getattr(explorer, "cloud_only", False):
+        self.embedding_client = embedding_client if retrieval_mode == "semantic" else None
+        if retrieval_mode == "semantic" and getattr(explorer, "cloud_only", False):
             explorer.repository.configure_semantic(embedding_client)
-        self.reranker_client = reranker_client
-        self.query_interpreter = query_interpreter
+        self.reranker_client = reranker_client if retrieval_mode == "semantic" else None
+        self.query_interpreter = query_interpreter if retrieval_mode == "semantic" else None
         self.query_interpreter_model = (
             query_interpreter_model
             or os.getenv("KNOWLEDGE_QUERY_TERRA_MODEL", "").strip()
@@ -225,12 +229,15 @@ class KnowledgeQueryPipeline:
         cls,
         explorer: KnowledgeExplorerService,
     ) -> "KnowledgeQueryPipeline":
-        reranker_url = os.getenv("RERANKER_BASE_URL", "").strip()
+        mode = os.getenv("KNOWLEDGE_QUERY_RETRIEVAL_MODE", "semantic").strip()
+        if mode not in {"semantic", "graph-only"}:
+            raise ValueError("Unsupported knowledge retrieval mode")
+        reranker_url = os.getenv("RERANKER_BASE_URL", "").strip() if mode == "semantic" else ""
         reranker = RerankerClient.from_env() if reranker_url else None
         max_running = int(os.getenv("KNOWLEDGE_QUERY_MAX_RUNNING", "2"))
         max_queued = int(os.getenv("KNOWLEDGE_QUERY_MAX_QUEUED", "8"))
         interpreter = None
-        if os.getenv("KNOWLEDGE_QUERY_LLM_ENABLED", "1").strip().lower() in {
+        if mode == "semantic" and os.getenv("KNOWLEDGE_QUERY_LLM_ENABLED", "1").strip().lower() in {
             "1", "true", "yes", "on",
         }:
             try:
@@ -239,7 +246,8 @@ class KnowledgeQueryPipeline:
                 logger.warning("knowledge query interpreter unavailable", exc_info=True)
         return cls(
             explorer,
-            embedding_client=EmbeddingClient.from_env(),
+            embedding_client=EmbeddingClient.from_env() if mode == "semantic" else None,
+            retrieval_mode=mode,
             reranker_client=reranker,
             query_interpreter=interpreter,
             query_interpreter_model=(
@@ -262,6 +270,17 @@ class KnowledgeQueryPipeline:
         )
 
     def status(self) -> dict[str, Any]:
+        if self.retrieval_mode == "graph-only":
+            return {
+                "enabled": query_pipeline_enabled(),
+                "retrieval_mode": "graph-only",
+                "ready": True,
+                "readiness_scope": "configuration-only-not-database-or-end-to-end",
+                "embedding_model": None,
+                "reranker_model": None,
+                "query_understanding": {"enabled": False},
+                "accelerator_target": None,
+            }
         health = (check_reranker_ready(self.reranker_client.base_url, self.reranker_client.model)
                   if self.reranker_client else {"ready": False, "code": "reranker_not_configured"})
         return {
@@ -383,6 +402,8 @@ class KnowledgeQueryPipeline:
         return candidate
 
     def _semantic_candidates(self, query: str) -> list[dict[str, Any]]:
+        if self.retrieval_mode == "graph-only":
+            return []
         if getattr(self.explorer, "source_mode", None) == "json":
             return self.explorer.search(query, limit=self.semantic_limit)
         if self.reranker_client is None:
@@ -737,7 +758,19 @@ class KnowledgeQueryPipeline:
                 intent=intent,
                 mode=str(interpretation.get("mode") or "single"),
             )
-        candidates = select_category_candidates(candidates, category, clean_query)
+        alias_graphs = {}
+        if category != "all":
+            for candidate in candidates[:4]:
+                if candidate.get("type") != "AliasTerm":
+                    continue
+                node_id = str(candidate["id"])
+                try:
+                    alias_graph = self.explorer.neighborhood(node_id, depth=depth, limit=limit)
+                except Exception as exc:
+                    raise KnowledgeQueryUnavailable("graph_lookup_unavailable") from exc
+                if alias_graph is not None:
+                    alias_graphs[node_id] = alias_graph
+        candidates = select_category_candidates(candidates, category, clean_query, alias_graphs=alias_graphs)
         center_id = str(candidates[0]["id"])
         canonical_name = str(candidates[0].get("name") or "").strip()
         candidate_entities = [
@@ -750,16 +783,16 @@ class KnowledgeQueryPipeline:
             if node.get("id") and node.get("name")
         ]
         try:
-            graph = self.explorer.neighborhood(
-                center_id, depth=depth, limit=limit
-            )
+            graph = alias_graphs.get(center_id)
+            if graph is None:
+                graph = self.explorer.neighborhood(center_id, depth=depth, limit=limit)
         except Exception as exc:
             raise KnowledgeQueryUnavailable("graph_lookup_unavailable") from exc
         if graph is None:
             return None
         # Repository identity/type remains authoritative; never relabel a node
         # to satisfy a requested search category.
-        select_category_candidates([graph["center"]], category, clean_query)
+        select_category_candidates([graph["center"]], category, clean_query, alias_graphs=alias_graphs)
         result = self._filter_graph(graph)
         result["resolution"] = {
             "query": clean_query,
@@ -774,7 +807,8 @@ class KnowledgeQueryPipeline:
             "query_mode": str(interpretation.get("mode") or "single"),
             "candidate_entities": candidate_entities,
             "unresolved_terms": unresolved_terms,
-            "ambiguous": len(candidates) > 1 or bool(unresolved_terms),
+            "ambiguous": len(candidates) > 1 or bool(unresolved_terms)
+            or bool((candidates[0].get("properties") or {}).get("ambiguity")),
             "candidates": [
                 {
                     "node_id": str(node.get("id")),

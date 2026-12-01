@@ -2,6 +2,10 @@
 
 目前部署方向：Mac 前後端、學校 MI300X 訓練與推論、模型 API 經 SSH loopback forwarding。
 
+- [平台恢復、簽到來源修復與遠端驗證](PLATFORM_RECOVERY_2026-12-01.md)
+- [全平台功能與 API 驗收表](PLATFORM_FUNCTION_ACCEPTANCE_2026-12-01.md)
+- [離線會員、報告與表單邊界驗收](OFFLINE_FUNCTION_AUDIT_2026-12-01.md)
+
 - [A 區正式匯入已完成：42 節點、52 關係、B 不變與回讀證據](TOPIC_A_PRODUCTION_RELEASE_2026-12-01.md)
 
 - [部署前 CI 故障原因與修復紀錄](CI_VALIDATION_2026-12-01.md)

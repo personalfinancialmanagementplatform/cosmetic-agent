@@ -35,6 +35,7 @@ from tools.auth.password_login import (
     OAuthIdentityAlreadyLinkedError,
     create_password_auth_service,
 )
+from tools.auth.oauth_origin import local_oauth_start_redirect
 
 OAUTH_LINK_COOKIE_NAME = (
     os.getenv("OAUTH_LINK_COOKIE_NAME", "blink_oauth_link_provider").strip()
@@ -70,6 +71,10 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
         email permission 必須已經在
         LINE Developers Console 顯示 Applied。
         """
+
+        canonical_start = local_oauth_start_redirect(request, "line")
+        if canonical_start is not None:
+            return RedirectResponse(url=canonical_start, status_code=307)
 
         try:
             link_mode = (
@@ -727,22 +732,9 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
         開始 Google OAuth Login。
         """
 
-        # The Google client already authorizes the localhost:8010 callback.
-        # When the request arrives through the Next.js loopback proxy, first
-        # move the browser to the same localhost cookie domain. This keeps the
-        # OAuth state cookie available at the callback without weakening CSRF
-        # state validation or requiring another redirect URI in Google Cloud.
-        forwarded_host = (request.headers.get("x-forwarded-host") or "").strip()
-        if forwarded_host and (request.url.hostname or "").lower() in {
-            "localhost",
-            "127.0.0.1",
-            "::1",
-        }:
-            suffix = "?mode=link" if request.query_params.get("mode") == "link" else ""
-            return RedirectResponse(
-                url=f"http://localhost:8010/api/auth/google/login{suffix}",
-                status_code=307,
-            )
+        canonical_start = local_oauth_start_redirect(request, "google")
+        if canonical_start is not None:
+            return RedirectResponse(url=canonical_start, status_code=307)
 
         try:
             link_mode = request.query_params.get("mode") == "link"
