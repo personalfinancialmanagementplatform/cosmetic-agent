@@ -1,0 +1,121 @@
+{
+  "candidate_id": "kg-seborrheic-cleansing-20261201",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "baseline_scope": "Git knowledge_map.json only; reconcile with live export before import",
+  "purpose": "以直接 AAD 照護來源建立精準的脂漏性皮膚炎 → 溫和無香精清潔候選關係，與原泛稱舒緩邊分離。",
+  "not_importable_reason": "Candidate only. Automated source checking is not human/domain approval; no fabricated reviewer or reviewed_at. No database import performed.",
+  "source_review": {
+    "path": "evidence_gap_review_2026-12-01.json",
+    "sha256": "700159c4fd1215b521b6b2ee978cfcc61bfd8f46a78c70289f6db1ce0d51d9ba",
+    "status": "automated_source_review_passed_for_narrow_candidate",
+    "reviewer": "Codex independent agent /root/chat_fix",
+    "human_review": false,
+    "checked_at": "2026-12-01"
+  },
+  "sources": [
+    {
+      "id": "aad-seborrheic-dermatitis-treatment",
+      "title": "Seborrheic dermatitis: Diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-treatment",
+      "source_locator": "How do dermatologists treat seborrheic dermatitis? > Skin care",
+      "checked_at": "2026-12-01",
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad-seborrheic-dermatitis-self-care",
+      "title": "Seborrheic dermatitis: Self-care",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care",
+      "source_locator": "Teenager/adult scope paragraph and self-care tip 1 (gentle washing), including fragrance-free cleanser and moisturizer bullets",
+      "checked_at": "2026-12-01",
+      "method": "automated-source-check"
+    }
+  ],
+  "existing_node_ids": [
+    "concern_seborrheic_dermatitis",
+    "care_gentle_fragrance_free_cleansing"
+  ],
+  "existing_node_types": {
+    "concern_seborrheic_dermatitis": "SkinConcern",
+    "care_gentle_fragrance_free_cleansing": "CareNeed"
+  },
+  "proposed_nodes": [],
+  "proposed_edges": [
+    {
+      "id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "relation": "RELEVANT_TO_CARE",
+      "relation_label": "照護方向",
+      "evidence_status": "needs-review",
+      "source_ids": [
+        "aad-seborrheic-dermatitis-self-care",
+        "aad-seborrheic-dermatitis-treatment"
+      ],
+      "evidence_urls": [
+        "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care",
+        "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-treatment"
+      ],
+      "source_locator": "Self-care tip 1, teenagers/adults; Diagnosis and treatment > Skin care",
+      "claim": "青少年或成人的脂漏性皮膚炎照護可包含溫和無香精清潔，避免額外刺激。",
+      "limitations": [
+        "照護方向而非診斷或治癒承諾",
+        "不替代個別治療",
+        "不延伸至嬰兒"
+      ],
+      "label": "照護方向",
+      "direction": "source_to_target",
+      "reviewer": null
+    }
+  ],
+  "does_not_approve_edge_ids": [
+    "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+  ],
+  "does_not_approve_node_ids": [
+    "need_soothing"
+  ],
+  "population_scope": "青少年及成人；不將本自我照護頁建議擴及嬰兒。",
+  "directionality": {
+    "forward": "對已知脂漏性皮膚炎的青少年或成人，溫和無香精清潔可作照護方向之一。",
+    "reverse": "由溫和清潔或舒緩需求不能診斷脂漏性皮膚炎；同一照護方向可適用其他情境。"
+  },
+  "must_not_infer": [
+    "任何標示舒緩的產品均能治療或治癒脂漏性皮膚炎。",
+    "只有照護就可取代個別診斷及治療。",
+    "把青少年與成人頁面建議直接擴及嬰兒。",
+    "無香精清潔需求或使用結果能診斷脂漏性皮膚炎。",
+    "本候選可批准既有泛稱舒緩節點，或更新所有該節點的關係。"
+  ],
+  "preview_label": "來源已自動核對／尚非正式發布",
+  "acceptance_cases": [
+    {
+      "center_id": "concern_seborrheic_dermatitis",
+      "expected_outgoing_target": "care_gentle_fragrance_free_cleansing",
+      "expected_relation": "RELEVANT_TO_CARE",
+      "expected_label": "照護方向",
+      "must_not_claim": "溫和清潔可保證治癒脂漏性皮膚炎"
+    },
+    {
+      "center_id": "care_gentle_fragrance_free_cleansing",
+      "expected_incoming_source": "concern_seborrheic_dermatitis",
+      "must_preserve_other_incoming_concerns": true,
+      "must_not_claim": "需要溫和清潔就確診脂漏性皮膚炎"
+    },
+    {
+      "case": "infant_or_cradle_cap",
+      "must_not_claim": "本青少年與成人建議已完成嬰兒適用性驗證"
+    },
+    {
+      "case": "public_evidence_gate",
+      "expected": "候選保持 needs-review；正式證據不自動納入，候選預覽須明示狀態。"
+    }
+  ],
+  "pending_checks": [
+    "Human domain review",
+    "Reconcile current live baseline, IDs and any equivalent edges",
+    "Validate exact source metadata at top level and properties before staging",
+    "Separate candidate preview, transactional approved import and rollback"
+  ],
+  "database_writes": false
+}

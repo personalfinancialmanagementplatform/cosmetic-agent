@@ -2,6 +2,24 @@
 
 目前部署方向：Mac 前後端、學校 MI300X 訓練與推論、模型 API 經 SSH loopback forwarding。
 
+- [GPU 用途與本批來源補齊](GPU_USAGE_AND_DATA_PROGRESS_2026-12-01.md)
+
+- [完整知識圖譜 Schema：節點、關係、欄位、顯示值與正規化格式](KNOWLEDGE_GRAPH_SCHEMA.md)
+
+- [2026-12-01：知識地圖 demo 操作、資料補充與尚未驗收事項](KNOWLEDGE_DEMO_READINESS_2026-12-01.md)
+
+- [2026-11-30：現有功能修復與驗證結果](FUNCTION_FIXES_2026-11-30.md)
+
+- [下一階段：知識圖譜補資料步驟與門檻](KNOWLEDGE_ENRICHMENT_PLAN_2026-11-30.md)
+- [知識資料位置、中心關聯、解析修復與補資料執行紀錄](KNOWLEDGE_DATA_EXECUTION_2026-11-30.md)
+- [照片網域接線與公開 403 待辦](../../../ops/runtime/PHOTO_ROUTING_HANDOFF_2026-11-30.md)
+
+- [2026-11-29：對話、知識圖譜、膚況辨識功能診斷](FUNCTION_DIAGNOSIS_2026-11-29.md)
+
+- [2026-11-28：GitHub 核對、功能資料缺口與安全修復](RELEASE_AUDIT_2026-11-28.md)
+- [離線 API／函式入口索引](API_SOURCE_INDEX.md)
+- [已移除的歷史檔案](REMOVED_ARCHIVES_2026-11-28.md)
+
 - [交付順序、驗收條件與最新狀態](PLATFORM_DELIVERY_PLAN.md)
 - [學校 GPU 容器重置後的復原手冊](CONTAINER_RESET_RECOVERY.md)
 - [部署操作](../../../ops/runtime/SPLIT_DEPLOYMENT.md)

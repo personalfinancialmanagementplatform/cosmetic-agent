@@ -10,15 +10,9 @@ import {
 } from "next/navigation";
 
 import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { safeNextPath } from "@/lib/safe-next-path";
 
 const POST_LOGIN_REDIRECT_KEY = "blink_post_login_redirect";
-
-function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/";
-  }
-  return value;
-}
 
 
 

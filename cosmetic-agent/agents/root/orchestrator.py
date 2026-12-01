@@ -1413,6 +1413,7 @@ class RootAgentOrchestrator:
 
     def _handle_skin_tracking_input(self, user_input: str, action: str | None = None) -> dict:
         """續接 Skin Tracking 多輪對話，並保存 Agent 回傳的 session。"""
+        self.state.active_flow = "skin_record"
         try:
             result = skin_tracking_run(
                 user_message=user_input,
@@ -1430,6 +1431,7 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "skin_tracking_error",
+                "next_flow": "auto",
             }
 
 
@@ -1443,6 +1445,7 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "skin_tracking_error",
+                "next_flow": "auto",
             }
 
 
@@ -1460,6 +1463,7 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": self.state.intent.model_dump() if self.state.intent else {},
                 "stage": "skin_tracking_session_error",
+                "next_flow": "auto",
             }
 
 
@@ -1489,6 +1493,7 @@ class RootAgentOrchestrator:
                 "skin_tracking_done" if done else "skin_tracking_collect",
             ),
             "route": "skin_record",
+            "next_flow": "auto" if done else "skin_record",
         }
 
 
@@ -1961,6 +1966,7 @@ class RootAgentOrchestrator:
             return result
 
         if action == "cancel":
+            self.state.active_flow = "auto"
             self._clear_experience_state()
             self._clear_skin_tracking_state()
             self.state.is_waiting_clarification = False
@@ -1975,6 +1981,7 @@ class RootAgentOrchestrator:
                 "quick_replies": [],
                 "intent": {},
                 "stage": "action_cancelled",
+                "next_flow": "auto",
                 "action": "cancel",
             }
 
@@ -2456,6 +2463,77 @@ class RootAgentOrchestrator:
             "route": "emergency",
         }
 
+    def _handle_navigation_route(self, route: str, user_input: str) -> dict:
+        """Deterministic navigation must precede stale multi-turn state and LLM guards."""
+        if route == "small_talk":
+            return {
+                "reply": (
+                    "嗨～很高興見到你！你可以直接告訴我想了解膚況、"
+                    "記錄今天的狀況，或找／比較商品。"
+                ),
+                "quick_replies": [
+                    {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                    {"label": "記錄膚況", "value": "cycle_skin_tracking"},
+                    {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
+                ],
+                "intent": {},
+                "stage": "small_talk",
+                "route": "clarify",
+            }
+
+        if route == "incomplete":
+            return {
+                "reply": (
+                    "我在聽，你可以把話說完～如果還不確定怎麼描述，"
+                    "也可以先選一個方向。"
+                ),
+                "quick_replies": [
+                    {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                    {"label": "記錄膚況", "value": "cycle_skin_tracking"},
+                    {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
+                ],
+                "intent": {},
+                "stage": "incomplete_utterance",
+                "route": "clarify",
+            }
+
+        if route == "skin_record":
+            self._clear_experience_state()
+            self.state.is_waiting_clarification = False
+            self.state.clarify_dimension = ""
+            self.state.is_waiting_confirm = False
+            self.state.is_waiting_rank_feedback = False
+            self._clear_skin_tracking_state()
+            return self._handle_skin_tracking_input(user_input)
+
+        if route == "clarify":
+            return {
+                "reply": "我先確認一下：您想了解膚況怎麼處理、記錄今天的膚況，還是找適合的商品？",
+                "quick_replies": [
+                    {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
+                    {"label": "記錄膚況", "value": "cycle_skin_tracking"},
+                    {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
+                ],
+                "intent": {},
+                "stage": "route_clarification",
+            }
+
+        if route == "multi_intent":
+            return {
+                "reply": (
+                    "我辨識到您同時想記錄膚況與找商品。為避免誤存資料，"
+                    "請先選一件開始；完成後再處理另一件。"
+                ),
+                "quick_replies": [
+                    {"label": "先記錄膚況", "value": "cycle_skin_tracking"},
+                    {"label": "先找商品", "value": "我想先找適合目前膚況的保養品"},
+                ],
+                "intent": {},
+                "stage": "multi_intent_plan",
+            }
+        raise ValueError("Unsupported deterministic navigation route")
+
+
     def _process_current_turn(
         self,
         user_input: str,
@@ -2505,6 +2583,13 @@ class RootAgentOrchestrator:
                 dialogue_route.get("action", ""),
                 _clean_internal_user_message(user_input),
             )
+
+        navigation_route = dialogue_route.get("route") if dialogue_route else None
+        if navigation_route in {"small_talk", "incomplete"} or (
+            self.state.active_flow == "skin_consult"
+            and navigation_route in {"skin_record", "clarify", "multi_intent"}
+        ):
+            return self._handle_navigation_route(navigation_route, user_input)
 
         recall_reply = None
         if (
@@ -2741,10 +2826,23 @@ class RootAgentOrchestrator:
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
 
-        # 膚況諮詢由 API 明確指定時，固定交給 Knowledge Agent。
-        # 放在膚況追蹤狀態判斷之前，避免被追蹤流程或商品意圖攔截。
-        if user_input.startswith("__knowledge_consult__:"):
-            knowledge_query = user_input.split(":", 1)[1].strip()
+        # Flow metadata selects consultation without altering the user's text.
+        # Retain legacy quick replies, but navigation/actions above always win.
+        legacy_consult = user_input.startswith("__knowledge_consult__:")
+        if legacy_consult or (
+            self.state.active_flow == "skin_consult"
+            and navigation_route == "skin_consult"
+        ):
+            knowledge_query = (
+                _clean_internal_user_message(user_input) if legacy_consult else user_input.strip()
+            )
+            self._clear_experience_state()
+            self._clear_skin_tracking_state()
+            self.state.is_waiting_clarification = False
+            self.state.clarify_dimension = ""
+            self.state.is_waiting_confirm = False
+            self.state.is_waiting_rank_feedback = False
+            self.state.active_flow = "skin_consult"
             try:
                 knowledge_result = _run_knowledge_agent(
                     user_query=knowledge_query,
@@ -2764,6 +2862,7 @@ class RootAgentOrchestrator:
                     "intent_type": IntentType.KNOWLEDGE_QUERY.value,
                 },
                 "stage": "dispatch",
+                "route": "skin_consult",
             }
 
 
@@ -2858,37 +2957,8 @@ class RootAgentOrchestrator:
             route = dialogue_route["route"]
             self._log("ROUTE_GUARD", f"{route}：{dialogue_route['reason']}")
 
-            if route == "small_talk":
-                return {
-                    "reply": (
-                        "嗨～很高興見到你！你可以直接告訴我想了解膚況、"
-                        "記錄今天的狀況，或找／比較商品。"
-                    ),
-                    "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
-                        {"label": "記錄膚況", "value": "cycle_skin_tracking"},
-                        {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
-                    ],
-                    "intent": {},
-                    "stage": "small_talk",
-                    "route": "clarify",
-                }
-
-            if route == "incomplete":
-                return {
-                    "reply": (
-                        "我在聽，你可以把話說完～如果還不確定怎麼描述，"
-                        "也可以先選一個方向。"
-                    ),
-                    "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
-                        {"label": "記錄膚況", "value": "cycle_skin_tracking"},
-                        {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
-                    ],
-                    "intent": {},
-                    "stage": "incomplete_utterance",
-                    "route": "clarify",
-                }
+            if route in {"small_talk", "incomplete", "skin_record", "clarify", "multi_intent"}:
+                return self._handle_navigation_route(route, user_input)
 
             if route == "product_search":
                 return self._handle_new_input(
@@ -2897,15 +2967,6 @@ class RootAgentOrchestrator:
                     allow_reasoning_fallback=True,
                 )
 
-            if route == "skin_record":
-                self._clear_experience_state()
-                self.state.is_waiting_clarification = False
-                self.state.clarify_dimension = ""
-                self.state.is_waiting_confirm = False
-                self.state.is_waiting_rank_feedback = False
-                self._clear_skin_tracking_state()
-                return self._handle_skin_tracking_input(user_input)
-
             if route == "skin_consult":
                 self.state.intent = IntentParseResult(
                     intent_type=IntentType.KNOWLEDGE_QUERY,
@@ -2913,32 +2974,6 @@ class RootAgentOrchestrator:
                 )
                 self._refresh_intent_scores()
                 return self._do_dispatch(self.state.intent)
-
-            if route == "clarify":
-                return {
-                    "reply": "我先確認一下：您想了解膚況怎麼處理、記錄今天的膚況，還是找適合的商品？",
-                    "quick_replies": [
-                        {"label": "了解膚況", "value": "__knowledge_consult__:我想了解目前的膚況該怎麼處理"},
-                        {"label": "記錄膚況", "value": "cycle_skin_tracking"},
-                        {"label": "找保養品", "value": "我想找適合目前膚況的保養品"},
-                    ],
-                    "intent": {},
-                    "stage": "route_clarification",
-                }
-
-            if route == "multi_intent":
-                return {
-                    "reply": (
-                        "我辨識到您同時想記錄膚況與找商品。為避免誤存資料，"
-                        "請先選一件開始；完成後再處理另一件。"
-                    ),
-                    "quick_replies": [
-                        {"label": "先記錄膚況", "value": "cycle_skin_tracking"},
-                        {"label": "先找商品", "value": "我想先找適合目前膚況的保養品"},
-                    ],
-                    "intent": {},
-                    "stage": "multi_intent_plan",
-                }
 
         # ── ⑧ 新輸入 ──
         return self._handle_new_input(

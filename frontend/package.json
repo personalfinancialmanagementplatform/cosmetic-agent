@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:deployment": "node --test --test-concurrency=1 --test-timeout=5000 tests/member-auth-proxy.mjs",
+    "test:feature-fixes": "node --test --test-concurrency=1 --test-timeout=5000 tests/chat-request-flow.mjs tests/knowledge-request-flow.mjs tests/photo-origin-routing.mjs tests/photo-availability.mjs",
+    "test:knowledge-data": "node --test --test-concurrency=1 --test-timeout=5000 tests/knowledge_neighborhood.mjs tests/knowledge-demo.mjs tests/knowledge-demo-ui.mjs tests/knowledge-demo-shell.mjs",
     "test:contracts": "node tests/source-contracts.mjs && node tests/photo-request-limits.mjs && node tests/photo-route.mjs && node tests/photo-csp.mjs && node tests/face-regions.mjs && node tests/photo-capture-quality.mjs && node tests/photo-camera-lifecycle.mjs && node tests/photo-public-examples.mjs && node tests/photo-availability.mjs && node tests/runtime-health.mjs && node tests/recommendation-truthfulness.mjs",
     "test:smoke": "node tests/http-smoke.mjs"
   },

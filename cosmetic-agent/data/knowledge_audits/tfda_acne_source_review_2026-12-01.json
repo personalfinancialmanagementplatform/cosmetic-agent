@@ -1,0 +1,303 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "tfda-acne-source-provenance-and-claim-review",
+  "requested_source_id": "tfda_acne_medicines_2026",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "reviewer": {
+    "name": "Codex independent agent /root/chat_fix",
+    "kind": "automated-agent",
+    "human_review": false,
+    "medical_review": false
+  },
+  "review_status": "automated_source_check_complete_pending_domain_review",
+  "original_source_restored": false,
+  "original_source_url": null,
+  "original_source_restoration_reason": "Baseline contains a generic TFDA health-education reference and paragraph summaries but no unique title, URL, publication ID or captured source. Repository references do not recover that provenance. Matching official claims cannot establish that a newly located page is the original document. The 2026 suffix is an internal ID, not proof of publication year.",
+  "original_records": {
+    "nodes": [
+      {
+        "id": "alias_query_a_acid",
+        "name": "A 酸",
+        "type": "AliasTerm",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "review_status": "verified",
+        "ambiguity": "topical-tretinoin-or-oral-isotretinoin"
+      },
+      {
+        "id": "drug_active_isotretinoin",
+        "name": "口服 A 酸（Isotretinoin）",
+        "type": "DrugActiveIngredient",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "review_status": "verified"
+      },
+      {
+        "id": "safety_isotretinoin_medical_supervision_pregnancy",
+        "name": "口服 A 酸須由醫師評估；懷孕期間不可使用",
+        "type": "SafetyWarning",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "review_status": "verified",
+        "caveat_zh_tw": "須依醫師評估與監測使用；具有致畸胎風險，懷孕期間不可使用。"
+      }
+    ],
+    "edges": [
+      {
+        "id": "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "source": "alias_query_a_acid",
+        "target": "drug_active_isotretinoin",
+        "relation": "MAY_REFER_TO",
+        "evidence_status": "official-regulatory",
+        "evidence_reference": "段落：口服 A 酸及其治療監測與致畸胎風險",
+        "source_locator": "段落：口服 A 酸及其治療監測與致畸胎風險",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "reviewed_at": "2026-10-10"
+      },
+      {
+        "id": "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin",
+        "source": "alias_query_a_acid",
+        "target": "drug_active_tretinoin",
+        "relation": "MAY_REFER_TO",
+        "evidence_status": "official-regulatory",
+        "evidence_reference": "段落：外用 A 酸（tretinoin）",
+        "source_locator": "段落：外用 A 酸（tretinoin）",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "reviewed_at": "2026-10-10"
+      },
+      {
+        "id": "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy",
+        "source": "drug_active_isotretinoin",
+        "target": "safety_isotretinoin_medical_supervision_pregnancy",
+        "relation": "REQUIRES_CAUTION",
+        "evidence_status": "official-regulatory",
+        "evidence_reference": "TFDA 痘痘藥品衛教：口服 A 酸須由醫師評估，具致畸胎風險，懷孕期間禁用並需依醫囑監測",
+        "source_locator": "段落：口服 A 酸須經醫師評估；服藥期間需避孕、驗孕並監測相關檢驗數值",
+        "source_ids": [
+          "tfda_acne_medicines_2026"
+        ],
+        "reviewed_at": "2026-10-10"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "tfda-acne-medicines-t623502-20250402",
+      "publisher": "TFDA",
+      "title": "安心對抗青春痘「藥」這樣用！",
+      "url": "https://www.fda.gov.tw/tc/newsContent.aspx?cid=4&id=t623502",
+      "published_at": "2025-04-02",
+      "locator": "認識不同種類的青春痘藥品：外用藥第 3 項；口服藥第 2 項",
+      "supports": [
+        "外用 A 酸例子包括 Tretinoin；口服 A 酸段明列 Isotretinoin。",
+        "口服該成分有胎兒畸形風險，需避免懷孕並受醫師嚴格監督。"
+      ],
+      "limits": [
+        "外用清單同時包含其他 retinoids；不能由這頁推出 A 酸只有兩種含義。",
+        "衛教文章不是每項產品現行許可、劑型或適應症的核准清單。"
+      ],
+      "checked_at": "2026-12-01",
+      "opened_and_read": true,
+      "method": "official-web-page-or-pdf-open",
+      "mapping_role": "new_candidate_source_not_original_provenance"
+    },
+    {
+      "id": "tfda-isotretinoin-rumor-24697-20181218",
+      "publisher": "TFDA",
+      "title": "聽說口服A酸，就不會長痘痘了，這是真的嗎？",
+      "url": "https://www.fda.gov.tw/tc/newsContent.aspx?cid=5049&id=24697",
+      "published_at": "2018-12-18",
+      "maintained_at": "2022-11-29",
+      "locator": "解答第 1、3 點",
+      "supports": [
+        "口服 isotretinoin 的處方屬性及致畸胎風險。",
+        "用藥前中後的避孕提醒，且應由皮膚科醫師評估。"
+      ],
+      "limits": [
+        "未列出精確驗孕時程；本輪不擴充其療效或疾病嚴重度敘述。"
+      ],
+      "checked_at": "2026-12-01",
+      "opened_and_read": true,
+      "method": "official-web-page-or-pdf-open",
+      "mapping_role": "new_candidate_source_not_original_provenance"
+    },
+    {
+      "id": "tfda-acne-care-51172-20241210",
+      "publisher": "TFDA",
+      "title": "惱人青春痘，為何會冒出來呢？",
+      "url": "https://www.fda.gov.tw/TC/siteListContent.aspx?id=51172&sid=13694",
+      "published_at": "2024-12-10",
+      "maintained_at": "2026-06-22",
+      "locator": "治療青春痘，認識外用藥與口服藥：第 2 項內服藥",
+      "supports": [
+        "口服 A 酸需依皮膚科醫師處方並抽血追蹤。"
+      ],
+      "limits": [
+        "此段沒有單獨以英文界定口服成分；配合其他直接列名的 TFDA 來源，不當作原 source ID 已還原的證據。"
+      ],
+      "checked_at": "2026-12-01",
+      "opened_and_read": true,
+      "method": "official-web-page-or-pdf-open",
+      "mapping_role": "new_candidate_source_not_original_provenance"
+    },
+    {
+      "id": "tfda-acne-weekly-1006-20241227",
+      "publisher": "TFDA",
+      "title": "正確用藥，一起擺脫痘痘困擾（藥物食品安全週報第1006期）",
+      "url": "https://www.fda.gov.tw/TC/PublishOtherEpaperContent.aspx?id=1542&r=170068417&tid=5004",
+      "published_at": "2024-12-27",
+      "locator": "育齡婦女須謹慎使用A酸類藥品",
+      "supports": [
+        "明列 isotretinoin 口服劑型、皮膚科醫師、服藥同意書及懷孕風險提醒。",
+        "按醫囑追蹤血液、肝功能及血脂肪。"
+      ],
+      "limits": [
+        "此頁未寫驗孕檢查時程；不把其一般衛教文字當作已查核全部現行藥證。"
+      ],
+      "checked_at": "2026-12-01",
+      "opened_and_read": true,
+      "method": "official-web-page-or-pdf-open",
+      "mapping_role": "new_candidate_source_not_original_provenance"
+    },
+    {
+      "id": "nhi-isotretinoin-consent-20220301",
+      "publisher": "衛生福利部中央健康保險署",
+      "title": "13.4. Isotretinoin 口服製劑及附表十服藥同意書",
+      "url": "https://info.nhi.gov.tw/api/INAE3000/INAE3000S01/getPDF?DurgFileName=13.4._20220301.pdf",
+      "document_version_hint": "20220301 in official file name; not asserted to be the latest operative version",
+      "locator": "PDF 第 2 頁：第一組注意事項第 1、3 點；第二組必要事項第 1、2 點",
+      "supports": [
+        "同意書包含用藥前確認未懷孕、避孕，以及依醫囑進行血液與肝功能、血脂等檢查。"
+      ],
+      "limits": [
+        "來源為健保署而非 TFDA；是獨立補強文件。",
+        "此版本寫用藥前驗孕，未直接給出服藥期間定期驗孕規則。",
+        "未核對最新給付規定、法律效力、個別產品仿單，不複製給付門檻或劑量為系統建議。"
+      ],
+      "checked_at": "2026-12-01",
+      "opened_and_read": true,
+      "method": "official-web-page-or-pdf-open",
+      "mapping_role": "new_candidate_source_not_original_provenance"
+    }
+  ],
+  "claim_reviews": [
+    {
+      "edge_id": "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin",
+      "claim": "A 酸查詢可能指外用 tretinoin。",
+      "decision": "supported_as_non_exhaustive_disambiguation_candidate",
+      "candidate_source_ids": [
+        "tfda-acne-medicines-t623502-20250402"
+      ],
+      "supported_scope": "可保留 MAY_REFER_TO，不應改成 SAME_AS 或唯一同義詞。",
+      "must_not_infer": [
+        "所有 A 酸都等於 tretinoin。",
+        "這頁證明某品牌、濃度、劑型在台灣現行許可有效。"
+      ]
+    },
+    {
+      "edge_id": "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+      "claim": "A 酸查詢可能指口服 isotretinoin。",
+      "decision": "supported_with_explicit_oral_context",
+      "candidate_source_ids": [
+        "tfda-acne-medicines-t623502-20250402",
+        "tfda-isotretinoin-rumor-24697-20181218"
+      ],
+      "supported_scope": "可作口服語境下的候選消歧，不把 tretinoin 與 isotretinoin 合併。",
+      "must_not_infer": [
+        "未給用藥途徑時自動認定口服。",
+        "只有兩個候選就代表完整列舉所有 A 酸類成分。"
+      ]
+    },
+    {
+      "edge_id": "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy",
+      "claim": "口服 isotretinoin 具致畸胎風險，須醫師評估監督、避免懷孕並依醫囑追蹤。",
+      "decision": "core_warning_supported_by_new_official_sources_original_locator_needs_narrowing",
+      "candidate_source_ids": [
+        "tfda-acne-medicines-t623502-20250402",
+        "tfda-isotretinoin-rumor-24697-20181218",
+        "tfda-acne-weekly-1006-20241227",
+        "nhi-isotretinoin-consent-20220301"
+      ],
+      "supported_subclaims": [
+        "口服 isotretinoin 與致畸胎風險。",
+        "由醫師評估、監督與依醫囑追蹤。",
+        "避免在懷孕情形使用，需採取適當避孕措施。",
+        "依醫囑進行血液、肝功能、血脂等檢查。",
+        "健保署所讀同意書支持開始服藥前驗孕以確認未懷孕。"
+      ],
+      "unsupported_precision": [
+        {
+          "original_locator_fragment": "服藥期間需避孕、驗孕並監測相關檢驗數值",
+          "limitation": "已讀文件直接支持避孕與檢驗監測；驗孕明確寫在服藥前，不能據此聲稱已核實服藥期間的驗孕頻率或規範。"
+        }
+      ],
+      "proposed_narrow_locator": "TFDA 口服 Isotretinoin 衛教之醫師監督與致畸胎提醒；TFDA 第1006期之避孕與檢驗監測；健保署所讀同意書之開始服藥前驗孕。",
+      "must_not_infer": [
+        "從一般安全提醒產生自行開始、調整或停止藥物的指示。",
+        "套用美國 iPLEDGE 規則當作台灣已核對規範。",
+        "以本次來源瀏覽宣稱全部藥品許可、最新給付規則或正式藥物審核已完成。"
+      ]
+    }
+  ],
+  "proposed_mapping": {
+    "status": "needs-review",
+    "reviewer": null,
+    "replace_original_source_url_in_place": false,
+    "new_source_ids": [
+      "tfda-acne-medicines-t623502-20250402",
+      "tfda-isotretinoin-rumor-24697-20181218",
+      "tfda-acne-care-51172-20241210",
+      "tfda-acne-weekly-1006-20241227",
+      "nhi-isotretinoin-consent-20220301"
+    ],
+    "per_edge_source_ids": {
+      "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin": [
+        "tfda-acne-medicines-t623502-20250402"
+      ],
+      "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin": [
+        "tfda-acne-medicines-t623502-20250402",
+        "tfda-isotretinoin-rumor-24697-20181218"
+      ],
+      "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy": [
+        "tfda-acne-medicines-t623502-20250402",
+        "tfda-acne-weekly-1006-20241227",
+        "nhi-isotretinoin-consent-20220301"
+      ]
+    },
+    "implementation_plan": [
+      "保留原 tfda_acne_medicines_2026 為未還原來源，不把任何新 URL 冒充歷史原件。",
+      "另建立上述新 source ID 的待審核證據索引與逐邊 mapping，保留本次來源更正紀錄。",
+      "警告 locator 限縮為已支持的用藥前驗孕，不杜撰服藥期間固定驗孕規則。",
+      "MAY_REFER_TO 保持可能指涉與途徑區分；不宣稱 A 酸只可能是這兩種成分。",
+      "正式審查後再更新 graph 頂層與 properties 的重複來源欄位；本報告不執行更新、不回填人工 reviewer 或 approved。"
+    ],
+    "preview_policy": "可明示新官方來源已自動核對、原來源未還原、尚待正式審查；不要標成原 source URL 已補齊。"
+  },
+  "additional_opened_page_not_used": {
+    "url": "https://www.mohw.gov.tw/cp-16-71889-1.html",
+    "reason": "Browser extraction did not expose the relevant article body; search snippet alone is insufficient and was not used as claim evidence."
+  },
+  "scope_limits": {
+    "formal_medical_approval": false,
+    "current_drug_license_status_verified": false,
+    "current_legal_or_reimbursement_status_verified": false,
+    "snapshot_modified": false,
+    "source_catalog_modified": false,
+    "previous_hash_bound_review_modified": false,
+    "database_writes": false,
+    "model_requests": 0
+  },
+  "validation": {
+    "baseline_edges_in_scope": 3,
+    "baseline_nodes_in_scope": 3,
+    "official_source_documents_read": 5,
+    "note": "Artifact consistency only; no application tests or services."
+  }
+}
