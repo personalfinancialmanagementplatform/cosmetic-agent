@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import styles from "./SkinPhoto.module.css";
 import { groupFindings, uniqueStatements } from "./reportSummary";
-import { createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
+import { classifyPhotoAvailability, createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
 import { API_ORIGIN } from "@/lib/api-origin";
 import LocalPhotoGuide from "@/components/skin-photo/LocalPhotoGuide";
 import PublicPhotoExamples from "@/components/skin-photo/PublicPhotoExamples";
@@ -19,6 +19,8 @@ const labels: Record<string, string> = { acne_like_bumps: "痘痘樣突起", red
 const regions: Record<string, string> = { forehead: "額頭", cheek: "臉頰", nose: "鼻子", chin: "下巴", eye_area: "眼周", unknown: "部位待確認" };
 const messages: Record<string, string> = {
   login_required: "請先登入 BLINK AI，再分析照片。", auth_unavailable: "暫時無法確認登入，請稍後再試。",
+  origin_not_allowed: "網站來源未獲照片服務允許，請由正式 BLINK AI 網站操作；若仍出現，需修正網站串接設定。",
+  access_denied: "這次照片分析請求被拒絕，請確認網站與帳號權限。",
   rate_limited: "這一分鐘已分析多次，請稍候再試。", busy: "目前正在處理另一張照片，請稍後再試。",
   model_starting: "照片分析正在準備中，請稍後再試。", image_too_large: "照片太大，請選擇較小的檔案。",
   invalid_image: "無法讀取這張照片，請改用 JPG、PNG 或 WebP。",
@@ -187,17 +189,16 @@ export default function SkinPhotoPage() {
         body: JSON.stringify(sample ? { sample: true } : { image_base64: image, note }), signal: controller.signal });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
-        if (result?.error === "login_required" || response.status === 401 || response.status === 403) availabilityMonitor.current?.setStatus("login_required");
-        else if (result?.error === "auth_unavailable") availabilityMonitor.current?.setStatus("auth_unavailable");
-        else if (response.status >= 500 || result?.error === "inference_unavailable" || result?.error === "model_starting") availabilityMonitor.current?.setStatus("unavailable");
-        throw new Error(messages[result?.error] || (response.status === 401 || response.status === 403 ? messages.login_required : "這次分析未完成，請稍後再試。"));
+        const failureStatus = classifyPhotoAvailability(response.status, result);
+        if (failureStatus !== "unavailable" || response.status >= 500 || result?.error === "inference_unavailable" || result?.error === "model_starting") availabilityMonitor.current?.setStatus(failureStatus);
+        throw new Error(messages[result?.error] || (response.status === 401 ? messages.login_required : response.status === 403 ? messages.access_denied : "這次分析未完成，請稍後再試。"));
       }
       if (!result || typeof result !== "object") { availabilityMonitor.current?.setStatus("unavailable"); throw new Error("照片分析連線未完成，請確認連線後再試。"); }
       if (mounted.current) { setReport(result as Report); availabilityMonitor.current?.setStatus("ready"); }
     } catch (reason) {
       if (mounted.current) {
         if (reason instanceof TypeError || (reason instanceof Error && reason.name === "AbortError")) availabilityMonitor.current?.setStatus("unavailable");
-        setError(reason instanceof Error && reason.name === "AbortError" ? navigator.onLine === false ? "裝置目前已離線；照片仍保留，連線恢復後可再試。" : "分析等待較久，已停止等待；照片仍保留，可確認連線後再試。" : reason instanceof TypeError ? messages.inference_unavailable : reason instanceof Error ? reason.message : "這次分析未完成。");
+        setError(reason instanceof Error && reason.name === "AbortError" ? navigator.onLine === false ? "裝置目前已離線；照片仍保留，請先確認前一筆分析已結束再送出。" : "已停止等待，但伺服器可能仍在處理。照片仍保留，請等待狀態確認，不要連續重送。" : reason instanceof TypeError ? messages.inference_unavailable : reason instanceof Error ? reason.message : "這次分析未完成。");
       }
     } finally { if (timer !== undefined) window.clearTimeout(timer); if (mounted.current) setBusy(false); if (request.current === controller) request.current = null; }
   }
@@ -206,7 +207,7 @@ export default function SkinPhotoPage() {
 
   const findingGroups = groupFindings(report?.observation?.observations || []);
   const limitations = uniqueStatements(report?.observation?.limitations || []);
-  const availabilityLabel = availability.checking ? "確認連線中" : availability.status === "ready" ? "可開始分析" : availability.status === "login_required" ? "請先登入" : availability.status === "auth_unavailable" ? "登入狀態待確認" : "分析暫不可用";
+  const availabilityLabel = availability.checking ? "確認連線中" : availability.status === "ready" ? "可開始分析" : availability.status === "busy" ? "分析服務忙碌中" : availability.status === "login_required" ? "請先登入" : availability.status === "auth_unavailable" ? "登入狀態待確認" : availability.status === "origin_not_allowed" ? "網站串接待修正" : availability.status === "access_denied" ? "請求未獲允許" : "分析暫不可用";
 
   return <div className={`${styles.page} skin-photo-page`}>
     <Link className={styles.back} href="/skin-report">← 返回膚況日記</Link>
@@ -216,7 +217,7 @@ export default function SkinPhotoPage() {
       <section className={styles.card} aria-label="提供膚況照片">
         <div className={styles.cardTitle}><h2>01 <span>提供照片</span></h2><span className={styles.status}>{availabilityLabel}</span></div>
         {availability.status !== "ready" && <div className={styles.availability} role="status">
-          <p>{availability.checking ? "正在確認照片分析連線，尚未傳送任何照片。" : availability.status === "login_required" ? "請先登入再送出照片。已選照片與備註會留在這個頁面。" : availability.status === "auth_unavailable" ? "暫時無法確認登入狀態；這不代表照片模型故障。請稍後重試。" : availability.status === "unknown" ? "分析連線尚未確認。你可以先選圖與檢查拍攝條件，確認連線後再分析。" : "目前無法連上照片分析。你可以先選圖、檢查光線與部位；照片和備註會留在這個頁面，恢復後再按分析。"}</p>
+          <p>{availability.checking ? "正在確認照片分析連線，尚未傳送任何照片。" : availability.status === "busy" ? "分析服務仍在處理照片，暫不接受新的分析。照片與備註會保留，狀態恢復後也不會自動送出。" : availability.status === "origin_not_allowed" ? messages.origin_not_allowed : availability.status === "access_denied" ? messages.access_denied : availability.status === "login_required" ? "請先登入再送出照片。已選照片與備註會留在這個頁面。" : availability.status === "auth_unavailable" ? "暫時無法確認登入狀態；這不代表照片模型故障。請稍後重試。" : availability.status === "unknown" ? "分析連線尚未確認。你可以先選圖與檢查拍攝條件，確認連線後再分析。" : "目前無法連上照片分析。你可以先選圖、檢查光線與部位；照片和備註會留在這個頁面，恢復後再按分析。"}</p>
           {availability.status === "login_required" && <Link href="/login?next=%2Fskin-photo" target="_blank" rel="noopener noreferrer">另開分頁登入 →</Link>}
           <button className={styles.textButton} type="button" disabled={availability.checking || busy} onClick={() => void availabilityMonitor.current?.check()}>重新確認連線</button>
         </div>}

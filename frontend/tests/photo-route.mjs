@@ -96,10 +96,12 @@ AbortSignal.timeout = milliseconds => originalTimeout(Math.min(milliseconds, tim
 try {
   process.env.PHOTO_MODEL_BASE_URL = "http://127.0.0.1:" + model.address().port;
   const helperUri = uri(compile(read("lib/photo-request-limits.ts")));
+  const originUri = uri(compile(read("lib/photo-origin-policy.ts")));
   const authUri = uri(`export const serverMemberAuthOrigin = () => "http://127.0.0.1:${auth.address().port}";`);
   const routeSource = compile(read("app/api/skin-photo/route.ts"))
     .replaceAll('"next/server"', JSON.stringify(nextUri))
     .replaceAll('"@/lib/photo-request-limits"', JSON.stringify(helperUri))
+    .replaceAll('"@/lib/photo-origin-policy"', JSON.stringify(originUri))
     .replaceAll('"@/lib/api-origin"', JSON.stringify(authUri));
   const { GET, POST } = await import(uri(routeSource));
   const request = (user, options = {}) => new NextRequest("http://photo.test/api/skin-photo", {

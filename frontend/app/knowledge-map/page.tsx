@@ -14,6 +14,9 @@ import {
 import { Icon } from "@/components/Icon";
 import { API_ORIGIN } from "@/lib/api-origin";
 import { getCurrentSkinReport } from "@/lib/skin-tracking-api";
+import { KnowledgeRequestTimeout, withKnowledgeDeadline } from "@/lib/knowledge-request-deadline";
+import { KnowledgeModelGate } from "@/lib/knowledge-model-gate";
+import { getKnowledgeDemoInfo, getKnowledgeDemoNode, getKnowledgeDemoSourceLinks, getKnowledgeDemoSummary, isKnowledgeDemoUrl, resolveKnowledgeDemo } from "@/lib/knowledge-demo";
 
 import styles from "./KnowledgeMap.module.css";
 
@@ -53,6 +56,7 @@ type KnowledgeGraph = {
   center: KnowledgeNode;
   nodes: KnowledgeNode[];
   edges: KnowledgeEdge[];
+  expansion?: { empty_reason?: "no_reviewed_relations" | "no_visible_relations" | "no_relations" | null };
   resolution?: {
     query?: string;
     strategy?: string;
@@ -340,15 +344,18 @@ const RELATION_LABELS: Record<string, string> = {
 
 const NODE_TYPE_LABELS: Record<string, string> = {
   Ingredient: "成分",
+  IngredientCategory: "成分類別",
   SkinConcern: "膚況",
   RiskRule: "風險規則",
   Function: "作用",
   CareNeed: "照護需求",
   ConcernCategory: "膚況分類",
+  Category: "分類",
   AliasTerm: "別名",
   DrugClass: "藥物類別",
   DrugProduct: "藥品",
   DrugActiveIngredient: "藥品成分",
+  ApprovedIndication: "核准適應症",
   Product: "保養品",
   ProductCategory: "保養品類型",
   CosmeticProduct: "保養品",
@@ -358,7 +365,7 @@ const NODE_TYPE_LABELS: Record<string, string> = {
   SafetyWarning: "安全提醒",
 };
 
-function nodeTypeLabel(node: PositionedNode): string {
+function nodeTypeLabel(node: KnowledgeNode & { isCenter?: boolean }): string {
   return NODE_TYPE_LABELS[node.type ?? ""] ?? (node.isCenter ? "搜尋主題" : "關聯節點");
 }
 
@@ -426,7 +433,7 @@ function seedNodes(graph: KnowledgeGraph, size: CanvasSize, limit: number): Posi
   ];
 }
 
-function positionEdges(graph: KnowledgeGraph, nodes: PositionedNode[]): PositionedEdge[] {
+function positionEdges(graph: KnowledgeGraph, nodes: PositionedNode[], deduplicatePairs = true): PositionedEdge[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const seenPairs = new Set<string>();
   return (Array.isArray(graph.edges) ? graph.edges : [])
@@ -436,7 +443,7 @@ function positionEdges(graph: KnowledgeGraph, nodes: PositionedNode[]): Position
       const label = edgeLabel(edge);
       if (!source || !target || !label) return null;
       const pairKey = [source.id, target.id].sort().join("::");
-      if (seenPairs.has(pairKey)) return null;
+      if (deduplicatePairs && seenPairs.has(pairKey)) return null;
       seenPairs.add(pairKey);
       return {
         id: edge.id ?? source.id + ":" + target.id + ":" + index,
@@ -451,6 +458,21 @@ function positionEdges(graph: KnowledgeGraph, nodes: PositionedNode[]): Position
       };
     })
     .filter((edge): edge is PositionedEdge => edge !== null);
+}
+
+function loadedGraphEdges(graph: KnowledgeGraph): PositionedEdge[] {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  byId.set(graph.center.id, graph.center);
+  return positionEdges(graph, Array.from(byId.values(), (node) => ({
+    ...node, x: 0, y: 0, isCenter: node.id === graph.center.id,
+  })), false);
+}
+
+function graphEmptyMessage(graph: KnowledgeGraph): string {
+  if (graph.edges.length) return "";
+  if (graph.expansion?.empty_reason === "no_reviewed_relations") return "已找到此節點，但關聯仍待審核，暫時不能公開展開。";
+  if (graph.expansion?.empty_reason === "no_visible_relations") return "已找到此節點，目前沒有符合公開顯示範圍的關聯。";
+  return "已找到這個主題，但它的關聯資料仍在補充中。";
 }
 
 function useForceGraph(graph: KnowledgeGraph | null) {
@@ -723,6 +745,10 @@ async function requestFailure(response: Response): Promise<KnowledgeMapRequestEr
 }
 
 function friendlyError(status: number, code = "", suggestions: string[] = [], query = ""): string {
+  if (code === "knowledge_category_mismatch") return "找到的主題不屬於目前分類。請切換分類，或選擇「全部」後再搜尋。";
+  if (code === "knowledge_query_timeout") {
+    return "知識查詢等候逾時，已停止等待，但尚未確認上游處理已結束；系統不會自動重送。";
+  }
   if (code === "knowledge_graph_disabled" || code === "knowledge_query_disabled") {
     return "知識地圖尚未啟用；不是你輸入的名詞有問題。";
   }
@@ -755,6 +781,7 @@ function friendlyError(status: number, code = "", suggestions: string[] = [], qu
 }
 
 function friendlyErrorTitle(status: number, code = ""): string {
+  if (code === "knowledge_category_mismatch") return "請切換知識分類";
   if (code === "knowledge_query_out_of_scope") return "換個美妝主題試試";
   if (code === "knowledge_term_not_indexed" || code === "knowledge_relation_not_indexed") return "這個主題還在補充";
   if (code === "knowledge_term_not_resolved") return "再換個說法試試";
@@ -765,6 +792,8 @@ function friendlyErrorTitle(status: number, code = ""): string {
 }
 
 export default function KnowledgeMapPage() {
+  const [demoMode, setDemoMode] = useState<boolean | null>(null);
+  const demoInfo = useMemo(() => getKnowledgeDemoInfo(), []);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<KnowledgeCategory>("all");
   const categoryConfig = CATEGORY_CONFIGS[activeCategory];
@@ -779,17 +808,26 @@ export default function KnowledgeMapPage() {
   const [explanation, setExplanation] = useState("");
   const [explanationSections, setExplanationSections] = useState<Array<{ title: string; content: string }>>([]);
   const [explanationLoading, setExplanationLoading] = useState(false);
+  const [modelUncertain, setModelUncertain] = useState(false);
+  const [relationPage, setRelationPage] = useState(0);
   const [viewerContext, setViewerContext] = useState<ViewerContext | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const explanationAbortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
+  const modelGateRef = useRef(new KnowledgeModelGate());
+
+  useEffect(() => {
+    setDemoMode(isKnowledgeDemoUrl(window.location.href));
+  }, []);
 
   useEffect(() => () => {
+    modelGateRef.current.cancel();
     abortRef.current?.abort();
     explanationAbortRef.current?.abort();
   }, []);
 
   useEffect(() => {
+    if (demoMode !== false) return;
     const controller = new AbortController();
     const profileRequest = fetch(`${API_ORIGIN}/api/v1/profile`, {
       credentials: "include",
@@ -810,7 +848,7 @@ export default function KnowledgeMapPage() {
         if (!controller.signal.aborted) setViewerContext(null);
       });
     return () => controller.abort();
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
     const previousBodyOverflow = document.body.style.overflow;
@@ -842,10 +880,14 @@ export default function KnowledgeMapPage() {
     () => (graph ? positionEdges(graph, nodes) : []),
     [graph, nodes],
   );
-  const selectedNode = nodes.find((node) => node.id === selectedId) ?? null;
-  const selectedEdge = edges.find((edge) => edge.id === selectedEdgeId) ?? null;
+  const loadedEdges = useMemo(() => graph ? loadedGraphEdges(graph) : [], [graph]);
+  const relationPages = Math.max(1, Math.ceil(loadedEdges.length / 6));
+  const visibleRelations = loadedEdges.slice(relationPage * 6, (relationPage + 1) * 6);
+  const selectedNode = graph?.nodes.find((node) => node.id === selectedId)
+    ?? (graph?.center.id === selectedId ? graph.center : null);
+  const selectedEdge = loadedEdges.find((edge) => edge.id === selectedEdgeId) ?? null;
   const selectedEdges = selectedNode
-    ? edges.filter((edge) => edge.source.id === selectedNode.id || edge.target.id === selectedNode.id)
+    ? loadedEdges.filter((edge) => edge.source.id === selectedNode.id || edge.target.id === selectedNode.id)
     : [];
   const highlightedNodeIds = useMemo(() => {
     const highlighted = new Set<string>();
@@ -871,22 +913,9 @@ export default function KnowledgeMapPage() {
   }, [nodes]);
   const graphSuggestions = useMemo(() => {
     if (!graph) return [];
-    const centerName = graph.center.name.trim().toLocaleLowerCase();
-    const suggestions: Array<{ query: string; tag: string }> = [];
-    const seen = new Set<string>([centerName]);
-    const addSuggestion = (name: string | undefined, tag: string) => {
-      const query = (name ?? "").trim();
-      const key = query.toLocaleLowerCase();
-      if (!query || seen.has(key) || query.length > 28) return;
-      seen.add(key);
-      suggestions.push({ query, tag });
-    };
-    graph.resolution?.candidate_entities?.forEach((item) => addSuggestion(item.name, "相關"));
-    nodes
-      .filter((node) => !node.isCenter)
-      .forEach((node) => addSuggestion(node.name, nodeTypeLabel(node)));
-    return suggestions.slice(0, 3);
-  }, [graph, nodes]);
+    return graph.nodes.filter((node) => node.id !== graph.center.id).slice(0, 3)
+      .map((node) => ({ id: node.id, query: node.name, tag: nodeTypeLabel(node) }));
+  }, [graph]);
   const personalizedExamples = useMemo(() => {
     const suggestions = [
       ...(viewerContext?.worsening_issues ?? []).map((query) => ({ query, tag: "近期變化" })),
@@ -901,56 +930,150 @@ export default function KnowledgeMapPage() {
       return true;
     }).slice(0, 4);
   }, [categoryConfig.examples, viewerContext]);
-  async function loadExplanation(nodeId: string, focus: ExplanationFocus = "overview") {
+  function finishModelRequest(controller: AbortController, uncertain: boolean) {
+    modelGateRef.current.finish(controller, uncertain);
+    if (!controller.signal.aborted) setModelUncertain(modelGateRef.current.uncertain);
+  }
+
+  function cancelExplanation() {
+    if (explanationAbortRef.current && modelGateRef.current.active === explanationAbortRef.current) {
+      modelGateRef.current.cancel();
+      setModelUncertain(modelGateRef.current.uncertain);
+    }
     explanationAbortRef.current?.abort();
+    explanationAbortRef.current = null;
+    setExplanationLoading(false);
+  }
+
+  function cancelPendingRequests() {
+    modelGateRef.current.cancel();
+    setModelUncertain(modelGateRef.current.uncertain);
+    abortRef.current?.abort();
+    abortRef.current = null;
+    cancelExplanation();
+    requestIdRef.current += 1;
+    setLoading(false);
+  }
+
+  function confirmPreviousFinished() {
+    modelGateRef.current.confirmFinished();
+    setModelUncertain(modelGateRef.current.uncertain);
+  }
+
+  function applyLocalGraph(value: unknown) {
+    const nextGraph = validateGraph(value);
+    cancelPendingRequests();
+    setGraph(nextGraph);
+    setQuery(nextGraph.center.name);
+    setSelectedId(null);
+    setSelectedEdgeId(null);
+    setExplanation("");
+    setExplanationSections([]);
+    setRelationPage(0);
+    setError(graphEmptyMessage(nextGraph));
+    setErrorCode(nextGraph.edges.length ? "" : "knowledge_relation_not_indexed");
+    setErrorStatus(0);
+    setErrorSuggestions([]);
+  }
+
+  async function loadExplanation(nodeId: string, focus: ExplanationFocus = "overview") {
+    if (demoMode === null) return;
+    if (demoMode) {
+      const summary = getKnowledgeDemoSummary(nodeId);
+      setExplanation(summary?.explanation ?? "此節點未收錄於離線示範資料。");
+      setExplanationSections(summary?.sections ?? []);
+      return;
+    }
+    if (loading || explanationAbortRef.current) return;
     const controller = new AbortController();
+    if (!modelGateRef.current.acquire(controller)) return;
+    let uncertain = false;
     explanationAbortRef.current = controller;
     setExplanationLoading(true);
+    setExplanation("");
     setExplanationSections([]);
     try {
-      const response = await fetch(`${API_ORIGIN}/api/knowledge/explain`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          node_id: nodeId,
-          focus,
-          ...(viewerContext ? { viewer_context: viewerContext } : {}),
-        }),
-        signal: controller.signal,
+      const body = await withKnowledgeDeadline(controller.signal, async (signal) => {
+        const response = await fetch(`${API_ORIGIN}/api/knowledge/explain`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            node_id: nodeId,
+            focus,
+            ...(viewerContext ? { viewer_context: viewerContext } : {}),
+          }),
+          signal,
+        });
+        if (!response.ok) throw await requestFailure(response);
+        return (await response.json()) as ExplanationResponse;
       });
-      if (!response.ok) {
-        const failure = await requestFailure(response);
-        if (!controller.signal.aborted) {
-          setExplanation(friendlyError(failure.status, failure.code));
-          setExplanationSections([]);
-        }
-        return;
+      if (controller.signal.aborted || explanationAbortRef.current !== controller) return;
+      if (typeof body?.explanation !== "string" || !body.explanation.trim()) {
+        throw new Error("knowledge_response_invalid");
       }
-      const body = (await response.json()) as ExplanationResponse;
-      if (!controller.signal.aborted && typeof body.explanation === "string") {
-        setExplanation(body.explanation);
-        setExplanationSections(Array.isArray(body.sections)
-          ? body.sections.flatMap((item) => {
-            const title = typeof item.title === "string" ? item.title.trim() : "";
-            const content = typeof item.content === "string" ? item.content.trim() : "";
-            return title && content ? [{ title, content }] : [];
-          }).slice(0, 4)
-          : []);
-      }
+      setExplanation(body.explanation);
+      setExplanationSections(Array.isArray(body.sections)
+        ? body.sections.flatMap((item) => {
+          const title = typeof item.title === "string" ? item.title.trim() : "";
+          const content = typeof item.content === "string" ? item.content.trim() : "";
+          return title && content ? [{ title, content }] : [];
+        }).slice(0, 4)
+        : []);
     } catch (requestError) {
-      if ((requestError as Error).name !== "AbortError") {
-        setExplanation("");
-        setExplanationSections([]);
-      }
+      if (controller.signal.aborted || explanationAbortRef.current !== controller) return;
+      // A gateway/server error does not prove that upstream inference stopped.
+      uncertain = !(requestError instanceof KnowledgeMapRequestError)
+        || requestError.status === 408 || requestError.status === 429 || requestError.status >= 500;
+      setExplanation(requestError instanceof KnowledgeRequestTimeout
+        ? "知識解說等候逾時，已停止等待，但尚未確認上游處理已結束；系統不會自動重送。"
+        : requestError instanceof KnowledgeMapRequestError
+          ? friendlyError(requestError.status, requestError.code)
+          : "這次暫時無法取得知識解說，請稍後再確認。");
+      setExplanationSections([]);
     } finally {
-      if (!controller.signal.aborted) setExplanationLoading(false);
+      finishModelRequest(controller, uncertain || controller.signal.aborted);
+      if (!controller.signal.aborted && explanationAbortRef.current === controller) {
+        setExplanationLoading(false);
+        explanationAbortRef.current = null;
+      }
     }
   }
 
   async function runQuery(rawQuery: string) {
+    if (demoMode === null) return;
+    if (demoMode) {
+      const result = resolveKnowledgeDemo(rawQuery, activeCategory);
+      if (result.ok === true) {
+        applyLocalGraph(result.graph);
+      } else {
+        cancelPendingRequests();
+        setGraph(null);
+        setSelectedId(null);
+        setSelectedEdgeId(null);
+        setExplanation("");
+        setExplanationSections([]);
+        setQuery(rawQuery);
+        setErrorStatus(422);
+        setErrorCode(result.code);
+        setErrorSuggestions(result.suggestions);
+        setError(result.code === "knowledge_category_mismatch"
+          ? friendlyError(422, result.code)
+          : result.code === "knowledge_demo_ambiguous" ? "這個名稱可能指向多個節點，請選擇明確的名稱。"
+            : "此離線示範僅搜尋已收錄的名稱與別名，請使用示範主題或明確名稱。");
+      }
+      return;
+    }
     const normalized = rawQuery.trim();
     if (!normalized) {
+      cancelPendingRequests();
+      setGraph(null);
+      setLoading(false);
+      setSelectedId(null);
+      setSelectedEdgeId(null);
+      setExplanation("");
+      setExplanationSections([]);
+      setExplanationLoading(false);
       setErrorStatus(422);
       setErrorCode("knowledge_query_empty");
       setErrorSuggestions([]);
@@ -958,11 +1081,12 @@ export default function KnowledgeMapPage() {
       return;
     }
 
-    setQuery(normalized);
-
-    abortRef.current?.abort();
-    explanationAbortRef.current?.abort();
     const controller = new AbortController();
+    if (!modelGateRef.current.acquire(controller)) return;
+    let uncertain = false;
+    setQuery(normalized);
+    abortRef.current?.abort();
+    cancelExplanation();
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
     abortRef.current = controller;
@@ -978,33 +1102,47 @@ export default function KnowledgeMapPage() {
     setExplanationLoading(false);
 
     try {
-      const response = await fetch(API_ORIGIN + "/api/knowledge/query", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query: normalized,
-          depth: 1,
-          limit: 60,
-          explain: false,
-          ...(viewerContext ? { viewer_context: viewerContext } : {}),
-        }),
-        signal: controller.signal,
+      const nextGraph = await withKnowledgeDeadline(controller.signal, async (signal) => {
+        const response = await fetch(API_ORIGIN + "/api/knowledge/query", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: normalized,
+            category: activeCategory,
+            depth: 1,
+            limit: 60,
+            explain: false,
+            ...(viewerContext ? { viewer_context: viewerContext } : {}),
+          }),
+          signal,
+        });
+        if (!response.ok) throw await requestFailure(response);
+        return validateGraph(await response.json());
       });
-      if (!response.ok) {
-        throw await requestFailure(response);
-      }
-      const nextGraph = validateGraph(await response.json());
-      if (requestId !== requestIdRef.current) return;
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return;
       setGraph(nextGraph);
+      setRelationPage(0);
       setSelectedId(null);
       if (nextGraph.edges.length === 0) {
-        setError("已找到這個主題，但它的關聯資料仍在補充中。");
+        setError(graphEmptyMessage(nextGraph));
         setErrorCode("knowledge_relation_not_indexed");
       }
     } catch (requestError) {
-      if ((requestError as Error).name === "AbortError" || requestId !== requestIdRef.current) return;
-      const match = (requestError as Error).message.match(/^knowledge_http_(\d+)$/);
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+      // The visible graph belonged to the previous successful query, not this failure.
+      // A gateway/server error does not prove that upstream inference stopped.
+      uncertain = !(requestError instanceof KnowledgeMapRequestError)
+        || requestError.status === 408 || requestError.status === 429 || requestError.status >= 500;
+      setGraph(null);
+      if (requestError instanceof KnowledgeRequestTimeout) {
+        setErrorStatus(504);
+        setErrorCode("knowledge_query_timeout");
+        setErrorSuggestions([]);
+        setError(friendlyError(504, "knowledge_query_timeout"));
+        return;
+      }
+      const match = (requestError instanceof Error ? requestError.message : "").match(/^knowledge_http_(\d+)$/);
       if (requestError instanceof KnowledgeMapRequestError) {
         setErrorStatus(requestError.status);
         setErrorCode(requestError.code);
@@ -1022,15 +1160,77 @@ export default function KnowledgeMapPage() {
         setError(match ? friendlyError(Number(match[1])) : friendlyError(0));
       }
     } finally {
-      if (requestId === requestIdRef.current) {
+      finishModelRequest(controller, uncertain || controller.signal.aborted);
+      if (!controller.signal.aborted && requestId === requestIdRef.current) {
+        setLoading(false);
+        abortRef.current = null;
+      }
+    }
+  }
+
+  async function expandNode(nodeId: string) {
+    if (demoMode === null) return;
+    if (demoMode) {
+      const local = getKnowledgeDemoNode(nodeId);
+      if (local) {
+        applyLocalGraph(local);
+        setActiveCategory("all");
+      } else {
+        setGraph(null);
+        setError("此節點未收錄於離線示範資料。");
+      }
+      return;
+    }
+    if (!nodeId) return;
+    cancelPendingRequests();
+    const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
+    abortRef.current = controller;
+    setLoading(true);
+    setError("");
+    setErrorCode("");
+    setErrorStatus(0);
+    setErrorSuggestions([]);
+    setSelectedId(null);
+    setSelectedEdgeId(null);
+    setExplanation("");
+    setExplanationSections([]);
+    try {
+      const nextGraph = await withKnowledgeDeadline(controller.signal, async (signal) => {
+        const response = await fetch(`${API_ORIGIN}/api/knowledge/nodes/${encodeURIComponent(nodeId)}?limit=30`, {
+          credentials: "include", signal,
+        });
+        if (!response.ok) throw await requestFailure(response);
+        return validateGraph(await response.json());
+      });
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+      setGraph(nextGraph);
+      setQuery(nextGraph.center.name);
+      setActiveCategory("all");
+      setRelationPage(0);
+      setError(graphEmptyMessage(nextGraph));
+      if (!nextGraph.edges.length) setErrorCode("knowledge_relation_not_indexed");
+    } catch (requestError) {
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+      setGraph(null);
+      setErrorStatus(requestError instanceof KnowledgeMapRequestError ? requestError.status : 504);
+      setErrorCode(requestError instanceof KnowledgeMapRequestError ? requestError.code : "knowledge_expansion_unavailable");
+      setError(requestError instanceof KnowledgeRequestTimeout
+        ? "節點展開等候逾時，已停止等待；不會自動重送。"
+        : requestError instanceof KnowledgeMapRequestError
+          ? friendlyError(requestError.status, requestError.code)
+          : "這次無法展開節點，請稍後再確認。");
+    } finally {
+      if (!controller.signal.aborted && requestId === requestIdRef.current) {
+        abortRef.current = null;
         setLoading(false);
       }
     }
   }
 
   function changeCategory(nextCategory: KnowledgeCategory) {
-    abortRef.current?.abort();
-    explanationAbortRef.current?.abort();
+    cancelPendingRequests();
+    setRelationPage(0);
     setActiveCategory(nextCategory);
     setQuery("");
     setGraph(null);
@@ -1047,6 +1247,7 @@ export default function KnowledgeMapPage() {
   }
 
   function selectNode(nodeId: string) {
+    if (loading || explanationLoading) return;
     if (didDragRef.current) {
       didDragRef.current = false;
       return;
@@ -1056,11 +1257,11 @@ export default function KnowledgeMapPage() {
     setExplanation("");
     setExplanationSections([]);
     setExplanationLoading(false);
-    void loadExplanation(nodeId, "overview");
+
   }
 
   function selectEdge(edgeId: string) {
-    explanationAbortRef.current?.abort();
+    if (loading || explanationLoading) return;
     setSelectedId(null);
     setSelectedEdgeId(edgeId);
     setExplanation("");
@@ -1069,7 +1270,7 @@ export default function KnowledgeMapPage() {
   }
 
   function closeSelection() {
-    explanationAbortRef.current?.abort();
+    cancelExplanation();
     setSelectedId(null);
     setSelectedEdgeId(null);
     setExplanation("");
@@ -1098,11 +1299,11 @@ export default function KnowledgeMapPage() {
     : selectedRelation && relatedNode ? `與 ${relatedNode.name} · ${selectedRelation.label}` : "關聯節點";
   const rawPopoverSummary = selectedEdge
     ? `${selectedEdge.source.name}與${selectedEdge.target.name}之間的關係是「${selectedEdge.label}」。`
-    : explanationSections[0]?.content || explanation || selectedNode?.description || "點選相連的圈圈，可以繼續查看它們之間的關係。";
+    : explanation || selectedNode?.description || (selectedRelation
+      ? `${selectedRelation.source.name} → ${selectedRelation.label} → ${selectedRelation.target.name}`
+      : "目前只有節點基本資料，還沒有可公開的關聯摘要。");
   const normalizedPopoverSummary = rawPopoverSummary.replace(/\s+/g, " ").trim();
-  const popoverSummary = normalizedPopoverSummary.length > 88
-    ? `${normalizedPopoverSummary.slice(0, 88).trim()}…`
-    : normalizedPopoverSummary;
+  const popoverSummary = normalizedPopoverSummary;
 
   return (
     <div className={`${styles.page} ${styles.resultMode}`}>
@@ -1130,11 +1331,36 @@ export default function KnowledgeMapPage() {
               maxLength={activeCategory === "ingredient" ? 80 : 160}
             />
           </label>
-          <button type="submit" disabled={loading}>
+          <button type="submit" disabled={demoMode === null || loading || explanationLoading || modelUncertain}>
             {loading ? "整理中" : "搜尋"}
           </button>
         </form>
 
+        {demoMode ? (
+          <div className={styles.demoNotice} role="status">
+            <strong>離線資料示範</strong>
+            <span>資料日期：{demoInfo.sourceDate}・版本：{demoInfo.version}。使用固定已收錄資料；不呼叫會員／圖譜 API 或模型。</span>
+            {demoInfo.evidenceHolds.edgeCount > 0 ? <span>{demoInfo.evidenceHolds.edgeCount} 條關係因來源支持範圍待釐清，暫不展示。</span> : null}
+            <a href="/knowledge-demo/candidate-preview.html">查看待審核補充</a>
+            {demoInfo.scenes.map((scene) => (
+              <button key={scene.query} type="button" onClick={() => {
+                const result = resolveKnowledgeDemo(scene.query, "all");
+                setActiveCategory("all");
+                if (result.ok) applyLocalGraph(result.graph);
+              }}>{scene.title}</button>
+            ))}
+          </div>
+        ) : null}
+
+        {modelUncertain ? (
+          <div className={styles.requestNotice} role="status">
+            <span>上一次處理可能仍在進行；確認已結束後才能重新查詢。系統不會自動補送，你仍可查看已載入關係或展開節點。</span>
+            <button type="button" onClick={confirmPreviousFinished}>已確認處理結束，恢復查詢</button>
+          </div>
+        ) : null}
+        {loading || explanationLoading ? (
+          <button type="button" className={styles.cancelRequest} onClick={cancelPendingRequests}>停止等待</button>
+        ) : null}
         {loading ? (
           <div className={styles.queryStatus} role="status" aria-live="polite">
             <span>正在理解你的問題</span>
@@ -1205,6 +1431,10 @@ export default function KnowledgeMapPage() {
                   <button type="button" onClick={resetLayout}>重設位置</button>
                 </div>
               </div>
+
+              {graph.resolution?.strategy === "demo-explicit-ambiguity" ? (
+                <div className={styles.graphNotice} role="status">此名稱可能指向不同項目；請選擇相連節點核對，不代表它們是同一種藥品。</div>
+              ) : null}
 
               {error ? (
                 <div
@@ -1282,6 +1512,7 @@ export default function KnowledgeMapPage() {
                   <button
                     key={node.id}
                     type="button"
+                    disabled={loading || explanationLoading}
                     className={
                       styles.node +
                       (node.isCenter ? " " + styles.centerNode : "") +
@@ -1317,6 +1548,28 @@ export default function KnowledgeMapPage() {
                 ))}
               </div>
 
+              <details className={styles.relationshipList}>
+                <summary>全部關係（{loadedEdges.length}）</summary>
+                <p>分類限制搜尋中心；跨分類的作用、照護與注意事項仍保留。清單不增加動畫節點。</p>
+                <ol start={relationPage * 6 + 1}>
+                  {visibleRelations.map((edge) => (
+                    <li key={edge.id}>
+                      <button type="button" disabled={loading || explanationLoading} onClick={() => selectNode(edge.source.id)}>{edge.source.name}</button>
+                      <button type="button" disabled={loading || explanationLoading} className={styles.relationEvidence} onClick={() => selectEdge(edge.id)} aria-label={`查看來源：${edge.source.name}，${edge.label}，${edge.target.name}`}>→ {edge.label} →</button>
+                      <button type="button" disabled={loading || explanationLoading} onClick={() => selectNode(edge.target.id)}>{edge.target.name}</button>
+                    </li>
+                  ))}
+                </ol>
+                {!loadedEdges.length ? <p>{graphEmptyMessage(graph)}</p> : null}
+                {relationPages > 1 ? (
+                  <nav aria-label="已載入關係分頁">
+                    <button type="button" disabled={relationPage === 0} onClick={() => setRelationPage((page) => Math.max(0, page - 1))}>上一頁</button>
+                    <span>{relationPage + 1} / {relationPages}</span>
+                    <button type="button" disabled={relationPage + 1 >= relationPages} onClick={() => setRelationPage((page) => Math.min(relationPages - 1, page + 1))}>下一頁</button>
+                  </nav>
+                ) : null}
+              </details>
+
               {selectedNode || selectedEdge ? (
                 <aside
                   className={styles.graphPopover}
@@ -1333,9 +1586,27 @@ export default function KnowledgeMapPage() {
                       {selectedNode.personalization.level === "caution" ? "需先留意" : "與你相關"}・{selectedNode.personalization.reason}
                     </span>
                   ) : null}
-                  <p>{explanationLoading ? "正在整理這個關係…" : popoverSummary}</p>
+                  <p className={styles.fullSummary}>{explanationLoading ? "正在整理這個關係…" : popoverSummary}</p>
+                  {selectedNode ? (
+                    <div className={styles.nodeActions}>
+                      <button type="button" disabled={loading || explanationLoading} onClick={() => void expandNode(selectedNode.id)}>以此節點展開</button>
+                      <button type="button" disabled={loading || explanationLoading || modelUncertain} onClick={() => void loadExplanation(selectedNode.id)}>
+                        {explanationLoading ? "正在取得解說" : demoMode ? "查看資料摘要" : "取得知識解說"}
+                      </button>
+                    </div>
+                  ) : null}
+                  {selectedEdge ? (
+                    <div className={styles.evidenceDetail}>
+                      <span>來源：{selectedEdge.evidenceReference || selectedEdge.sourceIds.join("、") || "未提供"}</span>
+                      {selectedEdge.sourceLocator ? <span>位置：{selectedEdge.sourceLocator}</span> : null}
+                      {selectedEdge.reviewedAt ? <span>審核日期：{selectedEdge.reviewedAt}</span> : null}
+                      {demoMode ? getKnowledgeDemoSourceLinks(selectedEdge.sourceIds).map((source) => (
+                        <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">原始來源：{source.title}</a>
+                      )) : null}
+                    </div>
+                  ) : null}
                   {selectedNode && selectedEdges.length > 1 ? (
-                    <small>另有 {selectedEdges.length - 1} 個相連關係，可點其他圈圈查看</small>
+                    <small>另有 {selectedEdges.length - 1} 個已載入關係，可由「全部關係」清單查看</small>
                   ) : null}
                 </aside>
               ) : (
@@ -1346,10 +1617,8 @@ export default function KnowledgeMapPage() {
                         <button
                           key={`${suggestion.tag}-${suggestion.query}`}
                           type="button"
-                          onClick={() => {
-                            setQuery(suggestion.query);
-                            void runQuery(suggestion.query);
-                          }}
+                          disabled={loading || explanationLoading}
+                          onClick={() => void expandNode(suggestion.id)}
                         >
                           <span>{suggestion.tag}</span>
                           {suggestion.query}

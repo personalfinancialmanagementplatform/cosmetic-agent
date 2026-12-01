@@ -210,7 +210,9 @@ async def test_explanation_is_rejected_if_citations_escape_allowlist():
     )
     explorer.explain_result = {
         "fallback": False,
-        "citations": {"edge_ids": ["not-allowed"]},
+        "node_id": "n1",
+        "explanation": "測試解說",
+        "citations": {"node_ids": ["n1", "target"], "edge_ids": ["not-allowed"]},
     }
     pipeline = KnowledgeQueryPipeline(
         explorer,

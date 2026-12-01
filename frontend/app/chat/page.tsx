@@ -48,6 +48,8 @@ import {
 import { resolveCurrentUserId } from "@/lib/auth-client";
 import { ChatHistoryPersistence } from "@/lib/chat-history-persistence";
 
+import { nextChatRequestFlow, restoreChatRequestFlow, type ChatRequestFlow } from "@/lib/chat-request-flow";
+
 import CustomerQuiz from "@/components/CustomerQuiz";
 
 
@@ -1891,6 +1893,34 @@ function ChatPageContent() {
 const [userId, setUserId] = useState(""); useEffect(() => { let cancelled = false; void resolveCurrentUserId().then((resolvedUserId) => { if (!cancelled) setUserId(resolvedUserId); }).catch(() => console.error("Unable to resolve chat identity")); return () => { cancelled = true; }; }, []);
 
 
+  // Keep the confirmed request flow separate from the assistant's display label.
+  const confirmedRequestFlow = useRef<{ key: string; flow: ChatRequestFlow | undefined } | null>(null);
+
+  function currentRequestFlow(): ChatRequestFlow | undefined {
+    const key = getAssistantRouteStorageKey(userId, conversationId) + ":request-flow";
+    if (confirmedRequestFlow.current?.key === key) return confirmedRequestFlow.current.flow;
+    let savedFlow: string | null = null;
+    let savedRoute = "";
+    try {
+      savedFlow = sessionStorage.getItem(key);
+      savedRoute = getStoredAssistantRoute(userId, conversationId);
+    } catch { /* Continue with the URL seed if browser storage is unavailable. */ }
+    const nextFlow = restoreChatRequestFlow(requestedFlow, savedFlow, savedRoute);
+    confirmedRequestFlow.current = { key, flow: nextFlow };
+    return nextFlow;
+  }
+
+  function rememberAssistantResponse(response: { route?: string; next_flow?: string }): void {
+    const nextFlow = nextChatRequestFlow(currentRequestFlow(), response);
+    const key = getAssistantRouteStorageKey(userId, conversationId) + ":request-flow";
+    confirmedRequestFlow.current = { key, flow: nextFlow };
+    if (response.route) setActiveAssistantRoute(response.route);
+    try {
+      if (nextFlow) sessionStorage.setItem(key, nextFlow);
+      if (response.route) saveAssistantRoute(userId, conversationId, response.route);
+    } catch { /* The in-memory flow remains authoritative for this conversation. */ }
+  }
+
   const chatHistoryKey =
     useMemo(
       () =>
@@ -2234,11 +2264,8 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
         !cancelled
       ) {
         const restoredRoute =
-          requestedFlow ??
-          getStoredAssistantRoute(
-            userId,
-            conversationId,
-          );
+          getStoredAssistantRoute(userId, conversationId) || requestedFlow;
+        currentRequestFlow();
 
         const inferredRoute =
           restoredRoute ||
@@ -2400,10 +2427,7 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
           if (job?.status === "completed" && job.result && !cancelled) {
             const res = job.result;
             setConversationLimit(res.conversation_limit ?? null);
-            if (res.route) {
-              setActiveAssistantRoute(res.route);
-              saveAssistantRoute(userId, conversationId, res.route);
-            }
+            rememberAssistantResponse(res);
             clearPendingChatRequest(pendingChatKey);
             setMessages((current) => [
               ...current.filter(
@@ -2639,9 +2663,7 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
           conversationId,
         requestId,
 
-          flow:
-            requestedFlow ??
-            undefined,
+          flow: currentRequestFlow(),
           signal: generationController.signal,
       }, (delta) => {
           streamedReply += delta;
@@ -2668,15 +2690,7 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
       }
 
 
-      setActiveAssistantRoute(
-        res.route,
-      );
-
-      saveAssistantRoute(
-        userId,
-        conversationId,
-        res.route,
-      );
+      rememberAssistantResponse(res);
 
 
       setMessages(
@@ -2829,9 +2843,7 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
           conversationId,
         requestId,
 
-          flow:
-            requestedFlow ??
-            undefined,
+          flow: currentRequestFlow(),
           action,
           signal: generationController.signal,
       }, (delta) => {
@@ -2859,15 +2871,7 @@ const parsed = saved ? (JSON.parse(saved) as CachedChatHistory) : null; if (pars
       }
 
 
-      setActiveAssistantRoute(
-        res.route,
-      );
-
-      saveAssistantRoute(
-        userId,
-        conversationId,
-        res.route,
-      );
+      rememberAssistantResponse(res);
 
 
       setMessages(

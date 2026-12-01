@@ -24,13 +24,38 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install locked backend and frontend
         run: |
-          python -m pip install uv==0.10.7
+          python -m pip install uv==0.10.7 jsonschema==4.23.0
           uv venv --python 3.12 cosmetic-agent/.venv
           uv pip install --python cosmetic-agent/.venv/bin/python --require-hashes -r cosmetic-agent/requirements-full.lock
           npm ci --prefix frontend
           chmod +x ops/runtime/*.sh
+      - name: Bounded authentication transport regression (mock only)
+        run: npm --prefix frontend run test:deployment
+      - name: Existing chat, knowledge and photo fixes (mock only)
+        run: |
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_chat_flow_regression_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_chat_next_flow_offline.py
+          npm --prefix frontend run test:feature-fixes
+      - name: Knowledge data and interpretation contracts (offline only)
+        run: |
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_neighborhood_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_interpreter_contract_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_grounding_contract_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_provider_compatibility_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_category_expansion_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_legacy_fixtures_offline.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_preview_reviewed_knowledge_patch.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_export_public_knowledge_snapshot.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_build_knowledge_demo.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_normalize_knowledge_data.py
+          timeout 15s python cosmetic-agent/tests/scripts/test_build_knowledge_schema.py
+          timeout 15s python cosmetic-agent/tests/scripts/test_validate_knowledge_data.py
+          timeout 15s python cosmetic-agent/tests/scripts/test_knowledge_source_resolution.py
+          python cosmetic-agent/scripts/build_knowledge_schema.py
+          python cosmetic-agent/scripts/validate_knowledge_data.py
+          npm --prefix frontend run test:knowledge-data
       - name: Offline tests and production frontend build
-        run: ops/runtime/validate-platform.sh
+        run: ops/runtime/validate-platform.sh --full-ci
       - name: Frozen image data and training integrity checks (CPU)
         run: |
           python -m venv .runtime/venvs/skin-data-checks
