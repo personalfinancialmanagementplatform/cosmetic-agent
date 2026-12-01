@@ -61,8 +61,14 @@ async function requestPreferences(
   }
 
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       throw new Error("登入狀態已失效，請重新登入。");
+    }
+    if (response.status === 403) {
+      throw new Error("這次偏好操作被拒絕，請確認使用正確的網站網址後再試。");
+    }
+    if (response.status === 404) {
+      throw new Error("目前無法取得推薦偏好，請稍後再試或聯絡管理者。");
     }
     if (response.status === 422) {
       throw new Error("偏好內容格式不正確，請檢查後再儲存。");
