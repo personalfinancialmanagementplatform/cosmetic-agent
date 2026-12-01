@@ -3,7 +3,7 @@
   "validation_scope": "format-and-referential-integrity-not-clinical-approval",
   "schema_sha256": "605f6b1a5c17b70104235acb96755d2e92e7e8ce727cef064d48ff3d0a1f693d",
   "validator": "jsonschema 4.23.0",
-  "strict_json_files": 24,
+  "strict_json_files": 31,
   "normalized_graphs": [
     {
       "path": "cosmetic-agent/data/knowledge_graph/v2/candidates/kg-seborrheic-cleansing-20261201.json",
@@ -22,6 +22,15 @@
       "nodes": 4,
       "edges": 4,
       "sources": 2
+    },
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json",
+      "sha256": "c1339e457eb5a29222dee7e81725fc36a1dd85a0b97c0688b30ef9709250fbc7",
+      "status": "passed",
+      "errors": [],
+      "nodes": 17,
+      "edges": 14,
+      "sources": 12
     },
     {
       "path": "cosmetic-agent/data/knowledge_graph/v2/knowledge_map.normalized.json",

@@ -1,0 +1,1072 @@
+{
+  "metadata": {
+    "schema_version": "2.0",
+    "source_path": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+    "source_sha256": "bb32df49a92fd73db4783775e31ec7ba1e471881eda4afae44938568a712b96a",
+    "node_count": 17,
+    "edge_count": 14,
+    "source_count": 12,
+    "normalization_scope": "local-normalized-data-not-live-import-or-approval",
+    "origin_metadata": {
+      "candidate_id": "kg-topic-a-enrichment-20261201",
+      "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "reviewer": null,
+      "existing_node_ids": [
+        "care_gentle_noncomedogenic_routine",
+        "concern_acne_vulgaris",
+        "concern_atrophic_acne_scars",
+        "concern_open_comedones",
+        "concern_post_acne_pigmentation",
+        "concern_raised_acne_scars",
+        "ingredient_salicylic_acid_curated",
+        "need_hydration",
+        "need_uv_protection",
+        "trigger_clogged_hair_follicle",
+        "warning_do_not_pick_comedones"
+      ],
+      "proposed_node_ids": [
+        "safety_acne_scar_treatment_individual_assessment",
+        "safety_flat_acne_marks_not_scars",
+        "symptom_dark_pore_openings",
+        "symptom_depressed_skin_surface",
+        "symptom_raised_scar_tissue",
+        "warning_acne_persistent_or_deep_seek_assessment"
+      ],
+      "proposed_edge_ids": [
+        "topic-a-acne-care-gentle-routine",
+        "topic-a-acne-caution-no-picking",
+        "topic-a-acne-caution-persistent-deep-assessment",
+        "topic-a-acne-trigger-clogging",
+        "topic-a-atrophic-scars-has-symptom-depressed-surface",
+        "topic-a-atrophic-scars-requires-caution-individual-assessment",
+        "topic-a-open-comedones-caution-no-picking",
+        "topic-a-open-comedones-dark-pore-points",
+        "topic-a-open-comedones-trigger-clogging",
+        "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+        "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+        "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+        "topic-a-raised-scars-requires-caution-individual-assessment",
+        "topic-a-salicylic-care-hydration"
+      ]
+    },
+    "source_reported_counts": {}
+  },
+  "nodes": [
+    {
+      "aliases": [
+        "溫和清潔",
+        "不致粉刺保養"
+      ],
+      "reviewed_at": "2026-10-31",
+      "description": "可選擇溫和清潔並使用標示不致粉刺的保養與彩妝產品，避免過度摩擦。",
+      "type": "CareNeed",
+      "source_ids": [
+        "nhs-acne-2026"
+      ],
+      "name": "溫和清潔與不致粉刺保養",
+      "id": "care_gentle_noncomedogenic_routine",
+      "review_status": "verified",
+      "attributes": {
+        "short_label": "溫和清潔",
+        "evidence_titles": [
+          "NHS — Acne"
+        ],
+        "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+        "normalized_name": "溫和清潔與不致粉刺保養",
+        "evidence_urls": [
+          "https://www.nhs.uk/conditions/acne/"
+        ]
+      }
+    },
+    {
+      "id": "concern_acne_vulgaris",
+      "type": "SkinConcern",
+      "name": "痘痘（尋常性痤瘡）",
+      "aliases": [
+        "痘痘",
+        "青春痘",
+        "痤瘡"
+      ],
+      "description": "毛孔被皮脂與老廢角質堵住後，可能出現粉刺、紅色丘疹、膿疱或深層疼痛的結節；需要依實際類型判斷。",
+      "source_ids": [
+        "aad-acne_vulgaris-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "痘痘（尋常性痤瘡）",
+        "normalized_name": "acne_vulgaris",
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne: Overview"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/overview"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "concern_atrophic_acne_scars",
+      "type": "SkinConcern",
+      "name": "凹陷型痘疤",
+      "aliases": [
+        "凹洞痘疤",
+        "萎縮性痘疤"
+      ],
+      "description": "痘痘癒合後皮膚表面留下凹陷，可能呈點狀、方形或波浪狀；與平坦痘印不同。",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "凹陷型痘疤",
+        "normalized_name": "atrophic_acne_scars",
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne scars: Signs and symptoms"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "concern_open_comedones",
+      "type": "SkinConcern",
+      "name": "黑頭粉刺",
+      "aliases": [
+        "開放性粉刺",
+        "黑頭"
+      ],
+      "description": "毛孔開口未閉合、內部堵塞物露在空氣中而呈深色；黑色不代表髒污。",
+      "source_ids": [
+        "aad-open_comedones-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "黑頭粉刺",
+        "normalized_name": "open_comedones",
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "concern_post_acne_pigmentation",
+      "type": "SkinConcern",
+      "name": "痘痘後色素沉澱",
+      "aliases": [
+        "痘印",
+        "痘痘後暗沉",
+        "發炎後色素沉澱"
+      ],
+      "description": "痘痘消退後留下平坦、顏色較深的印記，和皮膚凹凸的疤痕不同；消退可能需要時間。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "痘痘後色素沉澱",
+        "normalized_name": "post_acne_pigmentation",
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne scars: Signs and symptoms"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "concern_raised_acne_scars",
+      "type": "SkinConcern",
+      "name": "凸起型痘疤",
+      "aliases": [
+        "增生性痘疤",
+        "凸疤"
+      ],
+      "description": "痘痘癒合後形成高於皮膚表面的較硬疤痕；若持續增大、癢或痛，請由皮膚科評估。",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "凸起型痘疤",
+        "normalized_name": "raised_acne_scars",
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne scars: Signs and symptoms"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "aliases": [
+        "BHA",
+        "salicylic acid"
+      ],
+      "reviewed_at": "2026-10-31",
+      "description": "水楊酸可幫助疏通堵塞毛孔與去除表面老廢角質；使用濃度與方式應依產品標示或專業建議。",
+      "type": "Ingredient",
+      "source_ids": [
+        "aad-acne-treatment"
+      ],
+      "name": "水楊酸",
+      "id": "ingredient_salicylic_acid_curated",
+      "review_status": "verified",
+      "attributes": {
+        "short_label": "水楊酸",
+        "evidence_titles": [
+          "American Academy of Dermatology — Acne: Diagnosis and treatment"
+        ],
+        "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+        "normalized_name": "水楊酸",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/treat"
+        ]
+      }
+    },
+    {
+      "source_ids": [
+        "care_pathway_ontology_v1"
+      ],
+      "aliases": [
+        "補水",
+        "乾燥保養",
+        "缺水保養",
+        "想保濕",
+        "保濕需求"
+      ],
+      "name": "保濕",
+      "id": "need_hydration",
+      "review_status": "needs-review",
+      "type": "CareNeed",
+      "attributes": {
+        "normalized_name": "hydration"
+      }
+    },
+    {
+      "source_ids": [
+        "care_pathway_ontology_v1"
+      ],
+      "aliases": [
+        "抗紫外線",
+        "UV防護",
+        "光防護"
+      ],
+      "name": "防曬",
+      "id": "need_uv_protection",
+      "review_status": "needs-review",
+      "type": "CareNeed",
+      "attributes": {
+        "normalized_name": "uv_protection"
+      }
+    },
+    {
+      "aliases": [
+        "毛孔堵塞",
+        "角質與皮脂堆積"
+      ],
+      "reviewed_at": "2026-10-31",
+      "description": "過多皮脂與老廢角質堆積可堵塞毛囊並形成粉刺。",
+      "type": "Trigger",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "nhs-acne-2026"
+      ],
+      "name": "毛囊被皮脂與老廢角質堵塞",
+      "id": "trigger_clogged_hair_follicle",
+      "review_status": "verified",
+      "attributes": {
+        "short_label": "毛孔堵塞",
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne",
+          "NHS — Acne"
+        ],
+        "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+        "normalized_name": "毛囊被皮脂與老廢角質堵塞",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "https://www.nhs.uk/conditions/acne/"
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "不要擠粉刺",
+        "避免摳抓"
+      ],
+      "reviewed_at": "2026-10-31",
+      "description": "摳抓、擠壓或用力磨砂可能使痘痘惡化並增加留疤風險。",
+      "type": "SafetyWarning",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "nhs-acne-2026"
+      ],
+      "name": "避免摳抓或擠壓",
+      "id": "warning_do_not_pick_comedones",
+      "review_status": "verified",
+      "attributes": {
+        "short_label": "避免擠壓",
+        "evidence_titles": [
+          "American Academy of Dermatology — How to treat different types of acne",
+          "NHS — Acne"
+        ],
+        "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+        "normalized_name": "避免摳抓或擠壓",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "https://www.nhs.uk/conditions/acne/"
+        ]
+      }
+    },
+    {
+      "id": "safety_acne_scar_treatment_individual_assessment",
+      "type": "SafetyWarning",
+      "name": "痘疤治療需依類型個別評估",
+      "aliases": [
+        "痘疤治療先評估"
+      ],
+      "description": "若考慮痘疤治療，需先由皮膚科評估疤痕類型及個別情況；不是每個人都需要治療。",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A2",
+        "related_work_packages": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "id": "safety_flat_acne_marks_not_scars",
+      "type": "SafetyWarning",
+      "name": "平坦痘印與凹凸痘疤不同",
+      "aliases": [
+        "痘印不等於痘疤"
+      ],
+      "description": "痘痘消退後的平坦色素印記通常不是凹凸疤痕；不可只憑名稱或照片混為同一情況。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A2",
+        "related_work_packages": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "id": "symptom_dark_pore_openings",
+      "type": "Symptom",
+      "name": "毛孔開口可見深色小點",
+      "aliases": [
+        "毛孔開口深色小點"
+      ],
+      "description": "黑頭粉刺可在毛孔開口呈現深色小點；深色不等於髒污，也不能單憑深色外觀確診。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A1",
+        "related_work_packages": [
+          "A1"
+        ]
+      }
+    },
+    {
+      "id": "symptom_depressed_skin_surface",
+      "type": "Symptom",
+      "name": "皮膚表面凹陷",
+      "aliases": [
+        "表面凹陷"
+      ],
+      "description": "皮膚表面低於周圍的凹陷表現；單憑此表現不能確診痘疤或決定處置。",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A2",
+        "related_work_packages": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "id": "symptom_raised_scar_tissue",
+      "type": "Symptom",
+      "name": "疤痕組織凸起",
+      "aliases": [
+        "疤痕表面隆起"
+      ],
+      "description": "疤痕組織高於周圍皮膚的表現；不可將所有凸起都判定為痘疤。",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A2",
+        "related_work_packages": [
+          "A2"
+        ]
+      }
+    },
+    {
+      "id": "warning_acne_persistent_or_deep_seek_assessment",
+      "type": "SafetyWarning",
+      "name": "持續或深層痘痘宜尋求評估",
+      "aliases": [
+        "痘痘持續未改善宜就醫評估"
+      ],
+      "description": "痘痘持續未改善或出現深層病灶時，宜尋求皮膚科評估；不以圖譜判定病灶類型或指定用藥。",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {
+        "owner": "A",
+        "work_package": "A1",
+        "related_work_packages": [
+          "A1"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "topic-a-acne-care-gentle-routine",
+      "source": "concern_acne_vulgaris",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "source_ids": [
+        "aad-acne-treatment",
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "治療期間採溫和清潔；保濕產品可選不易堵塞毛孔的標示。",
+      "source_locator": "AAD 痤瘡照護頁：清潔與產品選擇項目；保濕頁：痘肌產品選擇段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "照護方向",
+        "scope_limits": [
+          "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-caution-no-picking",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+      "source_locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "使用／判讀注意",
+        "scope_limits": [
+          "風險提醒，不表示每次觸碰都造成疤痕。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "痘痘持續未改善，或出現深層病灶時，宜尋求皮膚科評估。",
+      "source_locator": "AAD 病灶種類頁：持續粉刺與深層結節囊腫段落；痤瘡照護頁：結尾專業協助段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "使用／判讀注意",
+        "scope_limits": [
+          "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-trigger-clogging",
+      "source": "concern_acne_vulgaris",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+      "source_locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "形成機制",
+        "scope_limits": [
+          "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
+      "source": "concern_atrophic_acne_scars",
+      "target": "symptom_depressed_skin_surface",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "evidence_reference": "凹陷型痘疤可有皮膚表面凹陷。",
+      "source_locator": "Depressed acne scars; Ice pick scars; Rolling scars; Boxcar scars",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現",
+        "work_package": "A2",
+        "scope_limits": [
+          "凹陷形態不是痘疤的唯一診斷依據；不新增個別治療參數。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-atrophic-scars-requires-caution-individual-assessment",
+      "source": "concern_atrophic_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "治療評估提醒",
+        "work_package": "A2",
+        "scope_limits": [
+          "這是評估提醒，不是每個人都要治療，也不推論保養成分能填平凹洞。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-caution-no-picking",
+      "source": "concern_open_comedones",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "黑頭的深色不是髒污，不應用力刷磨；粉刺照護也應避免摳擠。",
+      "source_locator": "AAD 病灶種類頁：黑頭不是髒污與避免刷磨；痤瘡照護頁：避免摳擠項目",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "使用／判讀注意",
+        "scope_limits": [
+          "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-dark-pore-points",
+      "source": "concern_open_comedones",
+      "target": "symptom_dark_pore_openings",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+      "source_locator": "AAD 病灶種類頁：黑頭深色小點段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "常見症狀",
+        "scope_limits": [
+          "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-trigger-clogging",
+      "source": "concern_open_comedones",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+      "source_locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A1",
+        "label": "形成機制",
+        "scope_limits": [
+          "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+      "source": "concern_post_acne_pigmentation",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "source_ids": [
+        "aad-fade-dark-spots-2025"
+      ],
+      "evidence_reference": "防曬是色素沉澱照護的一環。",
+      "source_locator": "What causes hyperpigmentation? (pimple clears); What treatments do dermatologists recommend for hyperpigmentation? (sunscreen paragraph)",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "照護方向",
+        "work_package": "A2",
+        "related_work_packages": [
+          "A3"
+        ],
+        "scope_limits": [
+          "來源主要針對中等至較深膚色；包含日光可見光防護，不能把 UV 防護等同完整光防護。",
+          "不保證消退、不治療凹凸痘疤；need_uv_protection 原待審核狀態不因新增來源升級。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+      "source": "concern_post_acne_pigmentation",
+      "target": "safety_flat_acne_marks_not_scars",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "evidence_reference": "痘後平坦色素印記通常不同於凹凸疤痕。",
+      "source_locator": "Flat spots can appear after acne clears; Post-inflammatory hyperpigmentation (PIH)",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "判讀注意",
+        "work_package": "A2",
+        "scope_limits": [
+          "不把所有紅色印記歸為色素沉澱；不提供僅憑照片的診斷。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+      "source": "concern_raised_acne_scars",
+      "target": "symptom_raised_scar_tissue",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "evidence_reference": "凸起型痘疤可有高於皮膚的疤痕組織。",
+      "source_locator": "Raised acne scars; Hypertrophic scar; Keloid; Papular scar",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現",
+        "work_package": "A2",
+        "scope_limits": [
+          "不是所有凸起都是痘疤；不把所有凸疤視為蟹足腫。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-raised-scars-requires-caution-individual-assessment",
+      "source": "concern_raised_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "治療評估提醒",
+        "work_package": "A2",
+        "scope_limits": [
+          "不把凹疤療法直接套在凸疤；不給處置、濃度、劑量或療程參數。"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-salicylic-care-hydration",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "source_ids": [
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "水楊酸痤瘡治療可能使皮膚乾燥或受刺激；合適保濕可協助耐受。",
+      "source_locator": "AAD 痤瘡保濕頁：開頭治療清單列水楊酸及其後乾燥刺激與保濕段落",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "work_package": "A4",
+        "label": "照護方向",
+        "scope_limits": [
+          "指搭配照護，不是水楊酸本身保濕功效；未核對特定濃度、配方、族群或個別用法。",
+          "自動原文核對不等於臨床批准；維持 needs-review。"
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "aad-acne-moisturizer-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/skin-care/moisturizer",
+          "title": "Moisturizer: Why you may need it if you have acne",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-acne-scars-consultation-treatment",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/treatment",
+          "title": "Acne scars: Consultation and treatment",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-acne-treatment",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "closed_comedones_v1.json"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "drug_active_adapalene_curated"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "function_unclog_pores"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "ingredient_salicylic_acid_curated"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology – Acne: Diagnosis and treatment",
+          "observed_in": "function_exfoliate_dead_skin"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "adapalene-has-function-unclogging"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "closed-comedones-requires-unclogging"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology — Acne: Diagnosis and treatment",
+          "observed_in": "salicylic-acid-has-function-unclogging"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/adult-acne-treatment",
+          "title": "American Academy of Dermatology – Adult acne treatment dermatologists recommend",
+          "observed_in": "salicylic-concern-whiteheads"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/adult-acne-treatment",
+          "title": "American Academy of Dermatology – Adult acne treatment dermatologists recommend",
+          "observed_in": "salicylic-concern-blackheads"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat",
+          "title": "American Academy of Dermatology – Acne: Diagnosis and treatment",
+          "observed_in": "salicylic-function-exfoliate"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+          "title": "American Academy of Dermatology – Acne: Tips for managing",
+          "observed_in": "salicylic-care-gentle-routine"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+          "title": "Acne: Tips for managing",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-acne-types-2023",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "closed_comedones_v1.json"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "concern_closed_comedones"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "symptom_skin_colored_white_bumps"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "trigger_clogged_hair_follicle"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "warning_do_not_pick_comedones"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "closed-comedones-caution-no-picking"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "closed-comedones-has-symptom-bumps"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "closed-comedones-has-trigger-clogging"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "How to treat different types of acne",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-acne_vulgaris-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/really-acne/overview",
+          "title": "American Academy of Dermatology — Acne: Overview",
+          "observed_in": "concern_acne_vulgaris"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/really-acne/overview",
+          "title": "American Academy of Dermatology — Acne: Overview",
+          "observed_in": "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-atrophic_acne_scars-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_atrophic_acne_scars"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "Acne scars: Signs and symptoms",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-fade-dark-spots-2025",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots",
+          "title": "How to fade dark spots in darker skin tones",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-open_comedones-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "concern_open_comedones"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "title": "American Academy of Dermatology — How to treat different types of acne",
+          "observed_in": "concern_open_comedones-related_concern-concern_acne_vulgaris"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-post_acne_pigmentation-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_post_acne_pigmentation"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "Acne scars: Signs and symptoms",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-raised_acne_scars-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_raised_acne_scars"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+          "observed_in": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+          "title": "Acne scars: Signs and symptoms",
+          "observed_in": "data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "care_pathway_ontology_v1",
+      "references": [],
+      "resolution_status": "unresolved"
+    },
+    {
+      "id": "nhs-acne-2026",
+      "references": [
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "closed_comedones_v1.json"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "care_gentle_noncomedogenic_routine"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "concern_closed_comedones"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "symptom_skin_colored_white_bumps"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "trigger_clogged_hair_follicle"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "warning_do_not_pick_comedones"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "closed-comedones-care-gentle-routine"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "closed-comedones-caution-no-picking"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "closed-comedones-has-symptom-bumps"
+        },
+        {
+          "url": "https://www.nhs.uk/conditions/acne/",
+          "title": "NHS — Acne",
+          "observed_in": "closed-comedones-has-trigger-clogging"
+        }
+      ],
+      "resolution_status": "linked"
+    }
+  ]
+}
