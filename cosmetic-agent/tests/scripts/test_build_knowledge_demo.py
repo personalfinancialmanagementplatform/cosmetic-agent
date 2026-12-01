@@ -8,12 +8,13 @@ import signal
 import socket
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-socket.create_connection = lambda *a, **k: (_ for _ in ()).throw(AssertionError("network prohibited"))
-import build_knowledge_demo as builder
-import knowledge_data_sources as source_helpers
+with patch.object(socket, "create_connection", side_effect=AssertionError("network prohibited")):
+    import build_knowledge_demo as builder
+    import knowledge_data_sources as source_helpers
 
 
 class Elements(HTMLParser):
@@ -24,6 +25,12 @@ class Elements(HTMLParser):
 
 
 class DemoBuildTests(unittest.TestCase):
+    def setUp(self):
+        for name in ("socket", "create_connection"):
+            guard = patch.object(socket, name, side_effect=AssertionError("network prohibited"))
+            guard.start()
+            self.addCleanup(guard.stop)
+
     def test_evidence_hold_rejects_changed_review_and_unknown_records(self):
         snapshot = json.loads(builder.SNAPSHOT.read_text())
         holds = json.loads(builder.EVIDENCE_HOLDS.read_text())
