@@ -51,6 +51,7 @@ jobs:
           timeout 15s python cosmetic-agent/tests/scripts/test_build_knowledge_schema.py
           timeout 15s python cosmetic-agent/tests/scripts/test_validate_knowledge_data.py
           timeout 15s python cosmetic-agent/tests/scripts/test_knowledge_source_resolution.py
+          timeout 15s python cosmetic-agent/tests/scripts/test_topic_a_candidate.py
           python cosmetic-agent/scripts/build_knowledge_schema.py
           python cosmetic-agent/scripts/validate_knowledge_data.py
           npm --prefix frontend run test:knowledge-data

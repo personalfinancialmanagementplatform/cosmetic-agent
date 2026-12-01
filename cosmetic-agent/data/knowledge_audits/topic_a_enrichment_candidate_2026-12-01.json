@@ -1,0 +1,690 @@
+{
+  "candidate_id": "kg-topic-a-enrichment-20261201",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "baseline_scope": "Pinned Git snapshot; reconcile live export before any import",
+  "purpose": "A1/A2/A3/A4 first evidence-backed delta; A5 remains an explicit verification handoff",
+  "not_importable_reason": "Source checking is not clinical approval; no approved writer patch or DB changes",
+  "sources": [
+    {
+      "id": "aad-acne-moisturizer-2026",
+      "title": "Moisturizer: Why you may need it if you have acne",
+      "url": "https://www.aad.org/public/diseases/acne/skin-care/moisturizer",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-acne-scars-consultation-treatment",
+      "title": "Acne scars: Consultation and treatment",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/treatment",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": false
+    },
+    {
+      "id": "aad-acne-treatment",
+      "title": "Acne: Tips for managing",
+      "url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-acne-types-2023",
+      "title": "How to treat different types of acne",
+      "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-atrophic_acne_scars-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-fade-dark-spots-2025",
+      "title": "How to fade dark spots in darker skin tones",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": false
+    },
+    {
+      "id": "aad-post_acne_pigmentation-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-raised_acne_scars-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    }
+  ],
+  "existing_node_ids": [
+    "care_gentle_noncomedogenic_routine",
+    "concern_acne_vulgaris",
+    "concern_atrophic_acne_scars",
+    "concern_open_comedones",
+    "concern_post_acne_pigmentation",
+    "concern_raised_acne_scars",
+    "ingredient_salicylic_acid_curated",
+    "need_hydration",
+    "need_uv_protection",
+    "trigger_clogged_hair_follicle",
+    "warning_do_not_pick_comedones"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "safety_acne_scar_treatment_individual_assessment",
+      "type": "SafetyWarning",
+      "name": "痘疤治療需依類型個別評估",
+      "aliases": [
+        "痘疤治療先評估"
+      ],
+      "description": "若考慮痘疤治療，需先由皮膚科評估疤痕類型及個別情況；不是每個人都需要治療。",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "safety_flat_acne_marks_not_scars",
+      "type": "SafetyWarning",
+      "name": "平坦痘印與凹凸痘疤不同",
+      "aliases": [
+        "痘印不等於痘疤"
+      ],
+      "description": "痘痘消退後的平坦色素印記通常不是凹凸疤痕；不可只憑名稱或照片混為同一情況。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "symptom_dark_pore_openings",
+      "type": "Symptom",
+      "name": "毛孔開口可見深色小點",
+      "aliases": [
+        "毛孔開口深色小點"
+      ],
+      "description": "黑頭粉刺可在毛孔開口呈現深色小點；深色不等於髒污，也不能單憑深色外觀確診。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
+      "id": "symptom_depressed_skin_surface",
+      "type": "Symptom",
+      "name": "皮膚表面凹陷",
+      "aliases": [
+        "表面凹陷"
+      ],
+      "description": "皮膚表面低於周圍的凹陷表現；單憑此表現不能確診痘疤或決定處置。",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "symptom_raised_scar_tissue",
+      "type": "Symptom",
+      "name": "疤痕組織凸起",
+      "aliases": [
+        "疤痕表面隆起"
+      ],
+      "description": "疤痕組織高於周圍皮膚的表現；不可將所有凸起都判定為痘疤。",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
+      "id": "warning_acne_persistent_or_deep_seek_assessment",
+      "type": "SafetyWarning",
+      "name": "持續或深層痘痘宜尋求評估",
+      "aliases": [
+        "痘痘持續未改善宜就醫評估"
+      ],
+      "description": "痘痘持續未改善或出現深層病灶時，宜尋求皮膚科評估；不以圖譜判定病灶類型或指定用藥。",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-acne-care-gentle-routine",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-acne-treatment",
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "治療期間採溫和清潔；保濕產品可選不易堵塞毛孔的標示。",
+      "source_locator": "AAD 痤瘡照護頁：清潔與產品選擇項目；保濕頁：痘肌產品選擇段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-acne-caution-no-picking",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+      "source_locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "風險提醒，不表示每次觸碰都造成疤痕。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-acne-caution-persistent-deep-assessment",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "痘痘持續未改善，或出現深層病灶時，宜尋求皮膚科評估。",
+      "source_locator": "AAD 病灶種類頁：持續粉刺與深層結節囊腫段落；痤瘡照護頁：結尾專業協助段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-acne-trigger-clogging",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "label": "形成機制",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+      "source_locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
+      "source": "concern_atrophic_acne_scars",
+      "target": "symptom_depressed_skin_surface",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "evidence_reference": "凹陷型痘疤可有皮膚表面凹陷。",
+      "source_locator": "Depressed acne scars; Ice pick scars; Rolling scars; Boxcar scars",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [],
+      "scope_limits": [
+        "凹陷形態不是痘疤的唯一診斷依據；不新增個別治療參數。"
+      ]
+    },
+    {
+      "id": "topic-a-atrophic-scars-requires-caution-individual-assessment",
+      "source": "concern_atrophic_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "治療評估提醒",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [],
+      "scope_limits": [
+        "這是評估提醒，不是每個人都要治療，也不推論保養成分能填平凹洞。"
+      ]
+    },
+    {
+      "id": "topic-a-open-comedones-caution-no-picking",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "黑頭的深色不是髒污，不應用力刷磨；粉刺照護也應避免摳擠。",
+      "source_locator": "AAD 病灶種類頁：黑頭不是髒污與避免刷磨；痤瘡照護頁：避免摳擠項目",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-open-comedones-dark-pore-points",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "symptom_dark_pore_openings",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見症狀",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+      "source_locator": "AAD 病灶種類頁：黑頭深色小點段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-open-comedones-trigger-clogging",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "label": "形成機制",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+      "source_locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+      "source": "concern_post_acne_pigmentation",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-fade-dark-spots-2025"
+      ],
+      "evidence_reference": "防曬是色素沉澱照護的一環。",
+      "source_locator": "What causes hyperpigmentation? (pimple clears); What treatments do dermatologists recommend for hyperpigmentation? (sunscreen paragraph)",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A3"
+      ],
+      "scope_limits": [
+        "來源主要針對中等至較深膚色；包含日光可見光防護，不能把 UV 防護等同完整光防護。",
+        "不保證消退、不治療凹凸痘疤；need_uv_protection 原待審核狀態不因新增來源升級。"
+      ]
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+      "source": "concern_post_acne_pigmentation",
+      "target": "safety_flat_acne_marks_not_scars",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀注意",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "evidence_reference": "痘後平坦色素印記通常不同於凹凸疤痕。",
+      "source_locator": "Flat spots can appear after acne clears; Post-inflammatory hyperpigmentation (PIH)",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [],
+      "scope_limits": [
+        "不把所有紅色印記歸為色素沉澱；不提供僅憑照片的診斷。"
+      ]
+    },
+    {
+      "id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+      "source": "concern_raised_acne_scars",
+      "target": "symptom_raised_scar_tissue",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "evidence_reference": "凸起型痘疤可有高於皮膚的疤痕組織。",
+      "source_locator": "Raised acne scars; Hypertrophic scar; Keloid; Papular scar",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [],
+      "scope_limits": [
+        "不是所有凸起都是痘疤；不把所有凸疤視為蟹足腫。"
+      ]
+    },
+    {
+      "id": "topic-a-raised-scars-requires-caution-individual-assessment",
+      "source": "concern_raised_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "治療評估提醒",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [],
+      "scope_limits": [
+        "不把凹疤療法直接套在凸疤；不給處置、濃度、劑量或療程參數。"
+      ]
+    },
+    {
+      "id": "topic-a-salicylic-care-hydration",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "水楊酸痤瘡治療可能使皮膚乾燥或受刺激；合適保濕可協助耐受。",
+      "source_locator": "AAD 痤瘡保濕頁：開頭治療清單列水楊酸及其後乾燥刺激與保濕段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "指搭配照護，不是水楊酸本身保濕功效；未核對特定濃度、配方、族群或個別用法。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-acne-care-gentle-routine",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：清潔與產品選擇項目",
+      "finding_zh": "溫和清潔與較不刺激產品的照護範圍有直接依據。",
+      "limitations": [
+        "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-care-gentle-routine",
+      "source_id": "aad-acne-moisturizer-2026",
+      "locator": "痤瘡保濕頁：痘肌產品選擇段落",
+      "finding_zh": "此頁支持選擇不易堵塞毛孔的保濕產品；不單獨支持所有彩妝宣稱。",
+      "limitations": [
+        "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-trigger-clogging",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+      "finding_zh": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+      "limitations": [
+        "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-no-picking",
+      "source_id": "aad-acne-treatment",
+      "locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+      "finding_zh": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+      "limitations": [
+        "風險提醒，不表示每次觸碰都造成疤痕。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-dark-pore-points",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：黑頭深色小點段落",
+      "finding_zh": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+      "limitations": [
+        "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-trigger-clogging",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+      "finding_zh": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+      "limitations": [
+        "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-caution-no-picking",
+      "source_id": "aad-acne-types-2023",
+      "locator": "病灶種類頁：黑頭不是髒污與避免刷磨段落",
+      "finding_zh": "黑頭的深色不代表髒污，避免以刷磨處理。",
+      "limitations": [
+        "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-caution-no-picking",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：避免摳擠項目",
+      "finding_zh": "一般痤瘡照護建議避免摳抓、擠壓。",
+      "limitations": [
+        "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "病灶種類頁：持續粉刺與結節囊腫段落",
+      "finding_zh": "持續粉刺與深層病灶有尋求皮膚科協助的說明。",
+      "limitations": [
+        "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：結尾專業協助段落",
+      "finding_zh": "遵循照護後仍持續有痘痘，原文建議尋求皮膚科協助。",
+      "limitations": [
+        "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-salicylic-care-hydration",
+      "source_id": "aad-acne-moisturizer-2026",
+      "locator": "AAD 痤瘡保濕頁：開頭治療清單列水楊酸及其後乾燥刺激與保濕段落",
+      "finding_zh": "水楊酸痤瘡治療可能使皮膚乾燥或受刺激；合適保濕可協助耐受。",
+      "limitations": [
+        "指搭配照護，不是水楊酸本身保濕功效；未核對特定濃度、配方、族群或個別用法。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+      "source_id": "aad-fade-dark-spots-2025",
+      "locator": "What causes hyperpigmentation? (pimple clears); What treatments do dermatologists recommend for hyperpigmentation? (sunscreen paragraph)",
+      "finding_zh": "頁面明列痘後色素問題及防曬照護。",
+      "limitations": [
+        "來源主要針對中等至較深膚色；包含日光可見光防護，不能把 UV 防護等同完整光防護。",
+        "不保證消退、不治療凹凸痘疤；need_uv_protection 原待審核狀態不因新增來源升級。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+      "source_id": "aad-post_acne_pigmentation-2026",
+      "locator": "Flat spots can appear after acne clears; Post-inflammatory hyperpigmentation (PIH)",
+      "finding_zh": "支持平坦色素印記與疤痕區分。",
+      "limitations": [
+        "不把所有紅色印記歸為色素沉澱；不提供僅憑照片的診斷。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
+      "source_id": "aad-atrophic_acne_scars-2026",
+      "locator": "Depressed acne scars; Ice pick scars; Rolling scars; Boxcar scars",
+      "finding_zh": "來源描述不同凹陷型態。",
+      "limitations": [
+        "凹陷形態不是痘疤的唯一診斷依據；不新增個別治療參數。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+      "source_id": "aad-raised_acne_scars-2026",
+      "locator": "Raised acne scars; Hypertrophic scar; Keloid; Papular scar",
+      "finding_zh": "來源列出凸起疤痕類型。",
+      "limitations": [
+        "不是所有凸起都是痘疤；不把所有凸疤視為蟹足腫。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-atrophic-scars-requires-caution-individual-assessment",
+      "source_id": "aad-acne-scars-consultation-treatment",
+      "locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "finding_zh": "需辨認類型後個別規劃。",
+      "limitations": [
+        "這是評估提醒，不是每個人都要治療，也不推論保養成分能填平凹洞。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-raised-scars-requires-caution-individual-assessment",
+      "source_id": "aad-acne-scars-consultation-treatment",
+      "locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "finding_zh": "評估提醒適用不同痘疤類型。",
+      "limitations": [
+        "不把凹疤療法直接套在凸疤；不給處置、濃度、劑量或療程參數。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    }
+  ],
+  "deferred_items": [
+    {
+      "item": "既有水楊酸疏通毛孔、去角質、適用粉刺與刺激警告",
+      "reason": "已有有向關係，本輪不重複新增，也不藉候選擴大 SUITABLE_FOR_CONCERN 的公開政策。"
+    },
+    {
+      "item": "既有閉鎖粉刺症狀、照護、堵塞與勿摳擠關係",
+      "reason": "已有對應 triple，本輪保留原 ID。"
+    },
+    {
+      "item": "水楊酸診斷、濃度、疊擦、孕期與兒童指示",
+      "reason": "超出三個來源及本輪 A1/A4 資料範圍，不推導。"
+    },
+    {
+      "item": "皮脂堵塞作為全部痤瘡的唯一原因",
+      "reason": "來源只支持本次限定的粉刺形成範圍，不建立排他因果。"
+    },
+    {
+      "item": "B 區既有症狀與照護定義",
+      "reason": "僅引用既有 ID，不修改描述、來源或批准狀態。"
+    },
+    {
+      "item": "脂漏與視黃醇證據 hold、既有症狀候選",
+      "reason": "已盤點；與本批 triple 不同，不解除 hold 或合併未審候選。"
+    },
+    {
+      "item": "痘後色素沉澱 HAS_TRIGGER 日曬",
+      "existing_node_id": "trigger_sunlight",
+      "reason": "防護及可見光相關色斑證據不直接等於日曬形成痘後色沉的普遍原因；本輪不建立因果邊。",
+      "work_package": "A3"
+    },
+    {
+      "item": "新增日曬節點或重建防曬需求",
+      "reason": "已有 trigger_sunlight 與 need_uv_protection；本輪沒有必要新增。",
+      "work_package": "A3"
+    },
+    {
+      "item": "成分適用或痘疤醫療處置",
+      "reason": "不從一般衛教擴充成分適用、不加入處置參數；須另行審核。",
+      "work_package": "A2"
+    },
+    {
+      "item": "痘疤與痤瘡 RELATED_CONCERN",
+      "reason": "v1 已有兩種痘疤各自指向 concern_acne_vulgaris，禁止重複新增。",
+      "work_package": "A2"
+    }
+  ],
+  "ownership": {
+    "owner": "A",
+    "cross_owner_targets": [
+      "care_gentle_noncomedogenic_routine",
+      "need_hydration"
+    ],
+    "existing_node_edits": [],
+    "b_candidate_edits": []
+  },
+  "input_provenance": {
+    "ownership_sha256": "bf1d27d13013d3d3570ace5e1d2a1f9e1aeb3048e05560db5603a390e4dc7c46",
+    "proposals": [
+      {
+        "path": "data/knowledge_audits/topic_a_acne_source_proposals_2026-12-01.json",
+        "sha256": "8866ce6b5540cf9f0f0b2b06bb1bda491baa1d9eb4279d376f83533efe2abdaf"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_pigment_source_proposals_2026-12-01.json",
+        "sha256": "e6c61b630284117591938f33e20a2666b7bb20df77ee7bdb7f452b29759e8635"
+      }
+    ]
+  }
+}

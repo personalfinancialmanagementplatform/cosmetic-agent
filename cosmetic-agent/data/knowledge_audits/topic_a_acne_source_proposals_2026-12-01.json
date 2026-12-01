@@ -1,0 +1,339 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A1-acne-comedones-and-A4-salicylic-source-proposals",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-acne-types-2023",
+      "title": "How to treat different types of acne",
+      "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-acne-treatment",
+      "title": "Acne: Tips for managing",
+      "url": "https://www.aad.org/public/diseases/acne/skin-care/tips",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-acne-moisturizer-2026",
+      "title": "Moisturizer: Why you may need it if you have acne",
+      "url": "https://www.aad.org/public/diseases/acne/skin-care/moisturizer",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "care_gentle_noncomedogenic_routine",
+    "concern_acne_vulgaris",
+    "concern_open_comedones",
+    "ingredient_salicylic_acid_curated",
+    "need_hydration",
+    "trigger_clogged_hair_follicle",
+    "warning_do_not_pick_comedones"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "symptom_dark_pore_openings",
+      "type": "Symptom",
+      "name": "毛孔開口可見深色小點",
+      "aliases": [
+        "毛孔開口深色小點"
+      ],
+      "description": "黑頭粉刺可在毛孔開口呈現深色小點；深色不等於髒污，也不能單憑深色外觀確診。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ]
+    },
+    {
+      "id": "warning_acne_persistent_or_deep_seek_assessment",
+      "type": "SafetyWarning",
+      "name": "持續或深層痘痘宜尋求評估",
+      "aliases": [
+        "痘痘持續未改善宜就醫評估"
+      ],
+      "description": "痘痘持續未改善或出現深層病灶時，宜尋求皮膚科評估；不以圖譜判定病灶類型或指定用藥。",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ]
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-acne-care-gentle-routine",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-acne-treatment",
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "治療期間採溫和清潔；保濕產品可選不易堵塞毛孔的標示。",
+      "source_locator": "AAD 痤瘡照護頁：清潔與產品選擇項目；保濕頁：痘肌產品選擇段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-acne-trigger-clogging",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "label": "形成機制",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+      "source_locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-acne-caution-no-picking",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+      "source_locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-open-comedones-dark-pore-points",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "symptom_dark_pore_openings",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見症狀",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+      "source_locator": "AAD 病灶種類頁：黑頭深色小點段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-open-comedones-trigger-clogging",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "label": "形成機制",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+      "source_locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-open-comedones-caution-no-picking",
+      "work_package": "A1",
+      "source": "concern_open_comedones",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "黑頭的深色不是髒污，不應用力刷磨；粉刺照護也應避免摳擠。",
+      "source_locator": "AAD 病灶種類頁：黑頭不是髒污與避免刷磨；痤瘡照護頁：避免摳擠項目",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-acne-caution-persistent-deep-assessment",
+      "work_package": "A1",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用／判讀注意",
+      "source_ids": [
+        "aad-acne-types-2023",
+        "aad-acne-treatment"
+      ],
+      "evidence_reference": "痘痘持續未改善，或出現深層病灶時，宜尋求皮膚科評估。",
+      "source_locator": "AAD 病灶種類頁：持續粉刺與深層結節囊腫段落；痤瘡照護頁：結尾專業協助段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-salicylic-care-hydration",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-acne-moisturizer-2026"
+      ],
+      "evidence_reference": "水楊酸痤瘡治療可能使皮膚乾燥或受刺激；合適保濕可協助耐受。",
+      "source_locator": "AAD 痤瘡保濕頁：開頭治療清單列水楊酸及其後乾燥刺激與保濕段落",
+      "evidence_status": "needs-review"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-acne-care-gentle-routine",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：清潔與產品選擇項目",
+      "finding_zh": "溫和清潔與較不刺激產品的照護範圍有直接依據。",
+      "limitations": [
+        "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-care-gentle-routine",
+      "source_id": "aad-acne-moisturizer-2026",
+      "locator": "痤瘡保濕頁：痘肌產品選擇段落",
+      "finding_zh": "此頁支持選擇不易堵塞毛孔的保濕產品；不單獨支持所有彩妝宣稱。",
+      "limitations": [
+        "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-trigger-clogging",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+      "finding_zh": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+      "limitations": [
+        "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-no-picking",
+      "source_id": "aad-acne-treatment",
+      "locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+      "finding_zh": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+      "limitations": [
+        "風險提醒，不表示每次觸碰都造成疤痕。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-dark-pore-points",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：黑頭深色小點段落",
+      "finding_zh": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+      "limitations": [
+        "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-trigger-clogging",
+      "source_id": "aad-acne-types-2023",
+      "locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+      "finding_zh": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+      "limitations": [
+        "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-caution-no-picking",
+      "source_id": "aad-acne-types-2023",
+      "locator": "病灶種類頁：黑頭不是髒污與避免刷磨段落",
+      "finding_zh": "黑頭的深色不代表髒污，避免以刷磨處理。",
+      "limitations": [
+        "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-open-comedones-caution-no-picking",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：避免摳擠項目",
+      "finding_zh": "一般痤瘡照護建議避免摳抓、擠壓。",
+      "limitations": [
+        "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "病灶種類頁：持續粉刺與結節囊腫段落",
+      "finding_zh": "持續粉刺與深層病灶有尋求皮膚科協助的說明。",
+      "limitations": [
+        "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source_id": "aad-acne-treatment",
+      "locator": "痤瘡照護頁：結尾專業協助段落",
+      "finding_zh": "遵循照護後仍持續有痘痘，原文建議尋求皮膚科協助。",
+      "limitations": [
+        "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-salicylic-care-hydration",
+      "source_id": "aad-acne-moisturizer-2026",
+      "locator": "AAD 痤瘡保濕頁：開頭治療清單列水楊酸及其後乾燥刺激與保濕段落",
+      "finding_zh": "水楊酸痤瘡治療可能使皮膚乾燥或受刺激；合適保濕可協助耐受。",
+      "limitations": [
+        "指搭配照護，不是水楊酸本身保濕功效；未核對特定濃度、配方、族群或個別用法。",
+        "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "item": "既有水楊酸疏通毛孔、去角質、適用粉刺與刺激警告",
+      "reason": "已有有向關係，本輪不重複新增，也不藉候選擴大 SUITABLE_FOR_CONCERN 的公開政策。"
+    },
+    {
+      "item": "既有閉鎖粉刺症狀、照護、堵塞與勿摳擠關係",
+      "reason": "已有對應 triple，本輪保留原 ID。"
+    },
+    {
+      "item": "水楊酸診斷、濃度、疊擦、孕期與兒童指示",
+      "reason": "超出三個來源及本輪 A1/A4 資料範圍，不推導。"
+    },
+    {
+      "item": "皮脂堵塞作為全部痤瘡的唯一原因",
+      "reason": "來源只支持本次限定的粉刺形成範圍，不建立排他因果。"
+    },
+    {
+      "item": "B 區既有症狀與照護定義",
+      "reason": "僅引用既有 ID，不修改描述、來源或批准狀態。"
+    },
+    {
+      "item": "脂漏與視黃醇證據 hold、既有症狀候選",
+      "reason": "已盤點；與本批 triple 不同，不解除 hold 或合併未審候選。"
+    }
+  ],
+  "source_id_notes": [
+    "aad-acne-types-2023 沿用既有同頁 ID；其餘同頁歷史 ID 不合併。",
+    "aad-acne-treatment 已在 salicylic-care-gentle-routine 引用此照護頁，沿用同 ID 並以本批 URL/locator 限定範圍；不替換其既有其他 URL。",
+    "痤瘡保濕頁未在目前來源目錄找到既有同頁 ID，因此新建 aad-acne-moisturizer-2026；年份表示本輪核對批次，非文章出版年。"
+  ],
+  "inventory_inputs": [
+    "data/knowledge_graph/v1/knowledge_map.json",
+    "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+    "data/knowledge_audits/seborrheic_cleansing_candidate_2026-12-01.json",
+    "data/knowledge_audits/demo_evidence_holds_2026-12-01.json"
+  ],
+  "execution": {
+    "official_aad_pages_read": 3,
+    "model_requests": 0,
+    "database_writes": 0,
+    "services_started": 0,
+    "generated_artifacts_rebuilt": false,
+    "tests_run": false
+  }
+}

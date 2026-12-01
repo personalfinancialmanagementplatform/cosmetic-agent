@@ -27,7 +27,11 @@ from app.repositories.knowledge_seed_repository import normalize_lookup
 INPUT = ROOT / "data/knowledge_graph/v1/knowledge_map.json"
 OUTPUT = ROOT / "data/knowledge_graph/v2/knowledge_map.normalized.json"
 REPORT = ROOT / "data/knowledge_audits/data_cleanup_result_2026-12-01.json"
-CANDIDATES = ("symptom_enrichment_candidate_2026-11-30.json", "seborrheic_cleansing_candidate_2026-12-01.json")
+CANDIDATES = (
+    "symptom_enrichment_candidate_2026-11-30.json",
+    "seborrheic_cleansing_candidate_2026-12-01.json",
+    "topic_a_enrichment_candidate_2026-12-01.json",
+)
 NODE_FIELDS = ("id", "type", "name", "description", "aliases", "source_ids", "review_status", "publication_status", "reviewed_at")
 EDGE_FIELDS = ("id", "source", "target", "relation", "source_ids", "evidence_status", "evidence_reference", "source_locator", "reviewed_at")
 
