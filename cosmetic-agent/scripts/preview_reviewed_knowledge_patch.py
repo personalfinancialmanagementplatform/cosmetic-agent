@@ -4,8 +4,12 @@
 Hash mode: BASELINE --hash-only
 Preview: BASELINE PATCH --baseline-sha256 HASH [--output NEW_REVIEW_BUNDLE]
 Hashes cover canonical JSON (UTF-8, sorted keys, compact separators).
-The optional bundle contains full before/after images. It is a review artifact,
-not a DB migration: existing-node edits still need a separate migration review.
+The optional bundle contains full before/after snapshot images. It preserves
+patch properties rather than simulating the live writer's added provenance
+(kg_id, reviewed_by, patch hash, evidence URLs and other database properties).
+An identical snapshot node is a preview no-op, not proof that a live node has
+the required patch provenance. Existing-node edits need a separate migration;
+snapshot rollback is not a committed database rollback implementation.
 """
 
 from __future__ import annotations
@@ -18,9 +22,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from scripts.apply_reviewed_knowledge_patch import validate
+    from scripts.apply_reviewed_knowledge_patch import validate, validate_reference_identity
 except ModuleNotFoundError:
-    from apply_reviewed_knowledge_patch import validate
+    from apply_reviewed_knowledge_patch import validate, validate_reference_identity
 
 
 MAX_INPUT_BYTES = 10 * 1024 * 1024
@@ -58,6 +62,11 @@ def build_preview(baseline: dict[str, Any], patch: dict[str, Any], expected_hash
     summary = validate(patch)
     if not isinstance(baseline, dict) or fingerprint(baseline) != expected_hash:
         raise ValueError("baseline hash mismatch; re-export/review before continuing")
+    baseline_nodes = _index(baseline.get("nodes", []), "nodes")
+    for reference in patch.get("existing_node_references", []):
+        if reference["id"] not in baseline_nodes:
+            raise ValueError(f"reference {reference['id']} is missing from baseline")
+        validate_reference_identity(reference, baseline_nodes[reference["id"]])
     candidate = deepcopy(baseline)
     changes: dict[str, dict[str, int]] = {}
     for kind in ("sources", "nodes", "edges"):
@@ -66,6 +75,11 @@ def build_preview(baseline: dict[str, Any], patch: dict[str, Any], expected_hash
         for record in patch[kind]:
             previous = indexed.get(record["id"])
             if previous is not None:
+                if kind == "nodes":
+                    if fingerprint(previous) != fingerprint(record):
+                        raise ValueError(f"refusing to overwrite existing nodes: {record['id']}")
+                    changes[kind]["unchanged"] += 1
+                    continue
                 identity_fields = {"sources": ("url",), "nodes": ("type",), "edges": ("source", "relation", "target")}[kind]
                 if any(previous.get(field) != record.get(field) for field in identity_fields):
                     raise ValueError(f"cannot change {kind} identity: {record['id']}")

@@ -28,6 +28,8 @@ PROPOSALS = (
     AUDITS / "topic_a_active_source_proposals_2026-12-01.json",
     AUDITS / "topic_a_pores_source_proposals_2026-12-01.json",
     AUDITS / "topic_a_melasma_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_drug_safety_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_remaining_concerns_source_proposals_2026-12-01.json",
 )
 CANDIDATE = AUDITS / "topic_a_enrichment_candidate_2026-12-01.json"
 NORMALIZED = ROOT / "data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json"
@@ -124,7 +126,7 @@ def assemble(baseline, baseline_hash, ownership, proposals):
     return {
         "candidate_id": "kg-topic-a-enrichment-20261201", "review_status": "needs-review", "reviewer": None,
         "baseline_sha256": baseline_hash, "baseline_scope": "Pinned Git snapshot; reconcile live export before any import",
-        "purpose": "A1/A2/A3/A4 source-backed candidate graphs; A5 remains an explicit verification handoff",
+        "purpose": "A1–A5 source-backed candidate graphs; product-license snapshots remain a separate pending review",
         "not_importable_reason": "Source checking is not clinical approval; no approved writer patch or DB changes",
         "sources": sorted(sources.values(), key=lambda n: n["id"]),
         "existing_node_ids": sorted(endpoints & set(base_nodes)),
@@ -146,14 +148,14 @@ def document(candidate, baseline, ownership, report):
     remaining = {
         "A1": "已補痘痘表現、出油與毛孔外觀照護；毛孔改善療效及嚴重度分級仍留缺口。",
         "A2": "已補痘印、凹凸痘疤、肝斑外觀與光防護；其他色斑分類及治療證據仍待補。",
-        "A3": "已補曬傷與老化外觀的症狀、照護和警示；不宣稱逆齡或把照護改成因果。",
+        "A3": "已補曬傷與老化外觀照護，另有直接成因段落支持過量日曬 UV 與曬傷；不把一般老化等同光老化。",
         "A4": "已補視黃醇適用性／孕期提醒與外用水楊酸接觸／使用範圍限制；更新功效疑義仍保留。",
-        "A5": "4 筆許可與 3 種成分已整理逐筆交接；許可現況尚未核實，沒有新增藥效或批准。",
+        "A5": "已補外用 Tretinoin／Adapalene 個別使用注意；4 筆藥證已取得官方匯出快照，逐欄差異與更新提案另存，未批准正式匯入。",
     }
     for key in ("A1", "A2", "A3", "A4", "A5"):
         lines.append(f"| {key} {ownership['groups'][key]['title']} | {report['candidate_edges_by_package'][key]} | {remaining[key]} |")
     lines += ["", "## 分主題候選關係圖", "", "各圖只畫候選關係；所有線都待審核。共用節點以同一 ID 引用，仍由原負責人維護。"]
-    for package in ("A1", "A2", "A3", "A4"):
+    for package in ("A1", "A2", "A3", "A4", "A5"):
         package_edges = [e for e in candidate["proposed_edges"] if e["work_package"] == package]
         ids = sorted({e[k] for e in package_edges for k in ("source", "target")})
         aliases = {node_id: f"n{i}" for i, node_id in enumerate(ids)}
@@ -182,6 +184,7 @@ def document(candidate, baseline, ownership, report):
         "- 可審查候選：`data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json`。",
         "- Canonical JSON：`data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json`，nodes／edges／sources 與現有 schema 相容。",
         "- A5 補件：`data/knowledge_audits/topic_a_drug_handoff_2026-12-01.json`。",
+        "- A5 官方快照逐筆查核：`data/knowledge_audits/topic_a_license_records_2026-12-01.json`；舊交接表保留歷史狀態，以新報告核對本次資料。",
         "- 整合檢查：`data/knowledge_audits/topic_a_integration_2026-12-01.json`。",
         "- 重建入口：`python3 cosmetic-agent/scripts/build_topic_a_candidate.py --write`；只在來源或分工輸入變動時執行。",
         "", "下一批依上方補件清單核實其他色斑、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。", ""]

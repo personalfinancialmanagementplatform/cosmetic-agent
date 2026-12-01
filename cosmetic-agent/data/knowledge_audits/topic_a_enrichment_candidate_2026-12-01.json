@@ -4,7 +4,7 @@
   "reviewer": null,
   "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
   "baseline_scope": "Pinned Git snapshot; reconcile live export before any import",
-  "purpose": "A1/A2/A3/A4 source-backed candidate graphs; A5 remains an explicit verification handoff",
+  "purpose": "A1–A5 source-backed candidate graphs; product-license snapshots remain a separate pending review",
   "not_importable_reason": "Source checking is not clinical approval; no approved writer patch or DB changes",
   "sources": [
     {
@@ -109,6 +109,12 @@
       "checked_at": "2026-12-01"
     },
     {
+      "id": "aad-severe-acne-assessment-2026",
+      "title": "What can clear severe acne?",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "aad-sunburn-care-2026",
       "title": "How to treat sunburn",
       "url": "https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn",
@@ -127,9 +133,21 @@
       "checked_at": "2026-12-01"
     },
     {
+      "id": "medlineplus-adapalene",
+      "title": "Adapalene: MedlinePlus Drug Information",
+      "url": "https://medlineplus.gov/druginfo/meds/a604001.html",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "medlineplus-salicylic",
       "title": "Salicylic Acid Topical",
       "url": "https://medlineplus.gov/druginfo/meds/a607072.html",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "medlineplus-tretinoin-topical",
+      "title": "Tretinoin Topical: MedlinePlus Drug Information",
+      "url": "https://medlineplus.gov/druginfo/meds/a682437.html",
       "checked_at": "2026-12-01"
     }
   ],
@@ -144,12 +162,16 @@
     "concern_open_comedones",
     "concern_post_acne_pigmentation",
     "concern_raised_acne_scars",
+    "concern_severe_acne",
+    "drug_active_adapalene_curated",
+    "drug_active_tretinoin",
     "ingredient_retinol",
     "ingredient_salicylic_acid_curated",
     "need_hydration",
     "need_uv_protection",
     "symptom_burning_stinging",
     "trigger_clogged_hair_follicle",
+    "trigger_sunlight",
     "warning_do_not_pick_comedones"
   ],
   "proposed_nodes": [
@@ -384,6 +406,23 @@
       ]
     },
     {
+      "id": "symptom_flat_post_acne_pigmented_spot",
+      "type": "Symptom",
+      "name": "痘痘消退處的平坦色素印記",
+      "aliases": [
+        "痘後平坦色素印記"
+      ],
+      "description": "痘痘消退後原位置可能留下平坦的色素印記；外觀本身不能區分所有色素問題，也不代表凹凸痘疤。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A2"
+      ]
+    },
+    {
       "id": "symptom_patchy_darker_skin",
       "type": "Symptom",
       "name": "比原膚色深的斑片或斑點",
@@ -506,6 +545,23 @@
       ]
     },
     {
+      "id": "warning_adapalene_avoid_damaged_skin",
+      "type": "SafetyWarning",
+      "name": "外用 Adapalene 避免用於曬傷、破損或濕疹部位",
+      "aliases": [
+        "外用 Adapalene 受損皮膚使用限制"
+      ],
+      "description": "外用 Adapalene 的使用部位提醒；不能把痘痘直接當成破損皮膚，也不據此指定恢復用藥的時間。",
+      "source_ids": [
+        "medlineplus-adapalene"
+      ],
+      "owner": "A",
+      "work_package": "A5",
+      "related_work_packages": [
+        "A5"
+      ]
+    },
+    {
       "id": "warning_pigment_changes_need_assessment",
       "type": "SafetyWarning",
       "name": "色斑外觀相似，需評估辨別",
@@ -625,6 +681,40 @@
       "related_work_packages": [
         "A3"
       ]
+    },
+    {
+      "id": "warning_topical_tretinoin_avoid_sunburn_eczema",
+      "type": "SafetyWarning",
+      "name": "外用 Tretinoin 避免用於曬傷或濕疹部位",
+      "aliases": [
+        "外用 Tretinoin 曬傷與濕疹部位限制"
+      ],
+      "description": "外用 Tretinoin 的使用部位提醒；不外推為其他維 A 類成分或口服藥的共同規則。",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "owner": "A",
+      "work_package": "A5",
+      "related_work_packages": [
+        "A5"
+      ]
+    },
+    {
+      "id": "warning_topical_tretinoin_other_topicals_assessment",
+      "type": "SafetyWarning",
+      "name": "外用 Tretinoin 合併其他外用藥前先諮詢",
+      "aliases": [
+        "外用 Tretinoin 搭配外用藥需評估"
+      ],
+      "description": "使用外用 Tretinoin 時，合併其他外用藥需由醫師或藥師評估；不是永久禁止所有搭配，也不提供自行調整療程的方法。",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "owner": "A",
+      "work_package": "A5",
+      "related_work_packages": [
+        "A5"
+      ]
     }
   ],
   "proposed_edges": [
@@ -700,6 +790,26 @@
       "scope_limits": [
         "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
         "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-adapalene-avoid-damaged-skin",
+      "source": "drug_active_adapalene_curated",
+      "target": "warning_adapalene_avoid_damaged_skin",
+      "relation": "REQUIRES_CAUTION",
+      "label": "外用部位限制",
+      "source_ids": [
+        "medlineplus-adapalene"
+      ],
+      "source_locator": "用法章節：曬傷、破損及濕疹皮膚段落",
+      "evidence_reference": "來源提醒外用 Adapalene 不要塗於曬傷、破損或濕疹部位。",
+      "evidence_status": "needs-review",
+      "work_package": "A5",
+      "scope_limits": [
+        "僅限外用 Adapalene；不與 Tretinoin、Isotretinoin 或視黃醇合併。",
+        "不推定痘痘等於破損皮膚；不自行指定恢復用藥時程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
       ]
     },
     {
@@ -1089,6 +1199,26 @@
       ]
     },
     {
+      "id": "topic-a-post-acne-pigmentation-flat-pigmented-spot",
+      "source": "concern_post_acne_pigmentation",
+      "target": "symptom_flat_post_acne_pigmented_spot",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "source_locator": "痘痘消退後可能出現平坦斑點章節；發炎後色素沉澱段落",
+      "evidence_reference": "痘痘消退處可能留下平坦色素印記；來源將發炎後色素沉澱列為常見例子。",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "scope_limits": [
+        "僅呈現可能外觀，不將所有平坦斑點或所有紅色痘印歸為色素沉澱。",
+        "不與肝斑、凹凸痘疤或色素減退合併；不單憑顏色或照片判斷病因。",
+        "不提供固定消退時間、治療藥物或保證消退效果。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
+    },
+    {
       "id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
       "source": "concern_post_acne_pigmentation",
       "target": "need_uv_protection",
@@ -1298,6 +1428,26 @@
       ]
     },
     {
+      "id": "topic-a-severe-acne-seek-assessment",
+      "source": "concern_severe_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "專業評估提醒",
+      "source_ids": [
+        "aad-severe-acne-assessment-2026"
+      ],
+      "source_locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+      "evidence_reference": "來源描述嚴重痘痘常見深層病灶且可能持續，並說明尋求皮膚科協助。",
+      "evidence_status": "needs-review",
+      "work_package": "A1",
+      "scope_limits": [
+        "這是評估提醒，不以痘痘數量、深度、疼痛或持續時間建立自動嚴重度分級。",
+        "不把少數痘痘或一般黑白頭粉刺直接判成嚴重痘痘；不由照片確診。",
+        "不要求先等待固定週數才就醫，也不指定藥物、療程或保證療效。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
+    },
+    {
       "id": "topic-a-sunburn-care-cooling",
       "owner": "A",
       "work_package": "A3",
@@ -1397,6 +1547,25 @@
       ]
     },
     {
+      "id": "topic-a-sunburn-excess-solar-uv",
+      "source": "concern_sunburn",
+      "target": "trigger_sunlight",
+      "relation": "HAS_TRIGGER",
+      "label": "過量日曬紫外線暴露",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "source_locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "evidence_reference": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "evidence_status": "needs-review",
+      "work_package": "A3",
+      "scope_limits": [
+        "只描述過量日曬 UV 暴露，不是任何日曬必然曬傷；不涵蓋人工 UV 源。",
+        "不建立安全曝曬分鐘數、個人劑量、嚴重程度或照片診斷。",
+        "來源核對不是臨床審核；反向關聯不代表曝曬者一定曬傷。"
+      ]
+    },
+    {
       "id": "topic-a-sunburn-symptom-stinging",
       "owner": "A",
       "work_package": "A3",
@@ -1414,6 +1583,46 @@
         "既有症狀名稱為「灼熱或刺痛」，本來源核對的是刺痛部分，不推論所有患者兩者皆有。",
         "症狀不具特異性，不由刺痛反推曬傷或排除其他原因；不修改 B2 症狀內容。",
         "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-topical-tretinoin-avoid-sunburn-eczema",
+      "source": "drug_active_tretinoin",
+      "target": "warning_topical_tretinoin_avoid_sunburn_eczema",
+      "relation": "REQUIRES_CAUTION",
+      "label": "外用部位限制",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "source_locator": "用法章節：外用步驟第 2 點，曬傷與濕疹部位提醒",
+      "evidence_reference": "來源提醒外用 Tretinoin 不要塗於曬傷或濕疹部位。",
+      "evidence_status": "needs-review",
+      "work_package": "A5",
+      "scope_limits": [
+        "僅限外用 Tretinoin；不套用於視黃醇、口服 Isotretinoin 或 Adapalene。",
+        "不依痤瘡照片判定濕疹，也不提供自行調整用藥的指示。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "id": "topic-a-topical-tretinoin-other-topicals-assessment",
+      "source": "drug_active_tretinoin",
+      "target": "warning_topical_tretinoin_other_topicals_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "合併外用藥前諮詢",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "source_locator": "用法章節：其他外用藥段落；特殊注意事項：非處方藥品交互作用段落",
+      "evidence_reference": "來源要求使用外用 Tretinoin 時，合併其他外用藥先依醫療專業人員指示。",
+      "evidence_status": "needs-review",
+      "work_package": "A5",
+      "scope_limits": [
+        "僅限外用 Tretinoin；不把此提醒移植至視黃醇或 Adapalene。",
+        "不是永久禁止所有搭配；不新增通用酸類衝突表、濃度、劑量或療程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
       ]
     },
     {
@@ -1877,6 +2086,17 @@
       ]
     },
     {
+      "edge_id": "topic-a-sunburn-excess-solar-uv",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "finding_zh": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "limitations": [
+        "只描述過量日曬 UV 暴露，不是任何日曬必然曬傷；不涵蓋人工 UV 源。",
+        "不建立安全曝曬分鐘數、個人劑量、嚴重程度或照片診斷。",
+        "來源核對不是臨床審核；反向關聯不代表曝曬者一定曬傷。"
+      ]
+    },
+    {
       "edge_id": "topic-a-retinol-care-suitability-assessment",
       "source_id": "aad-retinoid-retinol",
       "locator": "文章最後的 retinol product 諮詢建議段落。",
@@ -2009,6 +2229,66 @@
         "不要求每位患者切片；不由照片、顏色或分布自動確診。",
         "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
       ]
+    },
+    {
+      "edge_id": "topic-a-topical-tretinoin-avoid-sunburn-eczema",
+      "source_id": "medlineplus-tretinoin-topical",
+      "locator": "用法章節：外用步驟第 2 點，曬傷與濕疹部位提醒",
+      "finding_zh": "外用 Tretinoin 的使用步驟明列曬傷與濕疹部位限制。",
+      "limitations": [
+        "僅限外用 Tretinoin；不套用於視黃醇、口服 Isotretinoin 或 Adapalene。",
+        "不依痤瘡照片判定濕疹，也不提供自行調整用藥的指示。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-adapalene-avoid-damaged-skin",
+      "source_id": "medlineplus-adapalene",
+      "locator": "用法章節：曬傷、破損及濕疹皮膚段落",
+      "finding_zh": "外用 Adapalene 的用法章節明列曬傷、破損與濕疹部位限制。",
+      "limitations": [
+        "僅限外用 Adapalene；不與 Tretinoin、Isotretinoin 或視黃醇合併。",
+        "不推定痘痘等於破損皮膚；不自行指定恢復用藥時程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-topical-tretinoin-other-topicals-assessment",
+      "source_id": "medlineplus-tretinoin-topical",
+      "locator": "用法章節：其他外用藥段落；特殊注意事項：非處方藥品交互作用段落",
+      "finding_zh": "來源對合併其他外用藥要求先取得醫療專業人員指示，並特別列出部分非處方外用藥。",
+      "limitations": [
+        "僅限外用 Tretinoin；不把此提醒移植至視黃醇或 Adapalene。",
+        "不是永久禁止所有搭配；不新增通用酸類衝突表、濃度、劑量或療程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-severe-acne-seek-assessment",
+      "source_id": "aad-severe-acne-assessment-2026",
+      "locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+      "finding_zh": "來源支持嚴重痘痘尋求皮膚科協助，並描述常見深層病灶及持續困擾；沿用既有評估提醒節點。",
+      "limitations": [
+        "這是評估提醒，不以痘痘數量、深度、疼痛或持續時間建立自動嚴重度分級。",
+        "不把少數痘痘或一般黑白頭粉刺直接判成嚴重痘痘；不由照片確診。",
+        "不要求先等待固定週數才就醫，也不指定藥物、療程或保證療效。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-flat-pigmented-spot",
+      "source_id": "aad-post_acne_pigmentation-2026",
+      "locator": "痘痘消退後可能出現平坦斑點章節；發炎後色素沉澱段落",
+      "finding_zh": "來源描述痘痘消退原處的平坦色素印記，並區別其與凹凸疤痕；新增表現節點而非重建診斷。",
+      "limitations": [
+        "僅呈現可能外觀，不將所有平坦斑點或所有紅色痘印歸為色素沉澱。",
+        "不與肝斑、凹凸痘疤或色素減退合併；不單憑顏色或照片判斷病因。",
+        "不提供固定消退時間、治療藥物或保證消退效果。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
     }
   ],
   "deferred_items": [
@@ -2062,8 +2342,8 @@
       "reason": "未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。"
     },
     {
-      "item": "日曬、曬傷與光老化的獨立 HAS_TRIGGER 關係",
-      "reason": "本批限定 9 條表現／照護／警語關係，不以防曬建議代替因果證據；未建立任何 HAS_TRIGGER 邊。後續如補入，需逐條核對直接成因段落與中心展開契約。",
+      "item": "一般老化與光老化的因果界線",
+      "reason": "已直接核實並新增曬傷的過量日曬 UV 關係。一般老化同時涵蓋自然老化，不能直接等同光老化；保留一般老化中心，不新增日曬造成所有老化的因果邊。",
       "work_package": "A3"
     },
     {
@@ -2109,6 +2389,18 @@
     {
       "topic": "其他色斑分類與藥物治療",
       "reason": "本批只補肝斑外觀與照護，未核實其他色斑分類及治療適用性，不混用痘印或藥品資料。"
+    },
+    {
+      "topic": "藥品身分與台灣許可現況",
+      "reason": "本批僅補具名外用藥的使用注意，沒有核實台灣個別商品藥證，不變更既有許可交接或原資料審核狀態。"
+    },
+    {
+      "topic": "維 A 類成分與用藥途徑",
+      "reason": "視黃醇、外用 Tretinoin、口服 Isotretinoin 及 Adapalene 維持獨立身分；不補同義映射、互換關係或把口服 Tretinoin 頁面資料併入外用節點。"
+    },
+    {
+      "topic": "嚴重痘痘分級與直接照護",
+      "reason": "本批僅補專業評估提醒，未建立嚴重度量表或用藥流程；不為湊齊表現、照護、提醒三類而新增無直接來源支持的關係。"
     }
   ],
   "ownership": {
@@ -2138,7 +2430,7 @@
       },
       {
         "path": "data/knowledge_audits/topic_a_sun_aging_source_proposals_2026-12-01.json",
-        "sha256": "547d88f3c60cd9f7ae756d6eff71fe309e8f07f860de6ecf31de03ad1a139e6e"
+        "sha256": "ef78832bdcc8d8c424024c8ff806a382e7ea0b6c9f01177e2dd5ceed496c85fd"
       },
       {
         "path": "data/knowledge_audits/topic_a_active_source_proposals_2026-12-01.json",
@@ -2151,6 +2443,14 @@
       {
         "path": "data/knowledge_audits/topic_a_melasma_source_proposals_2026-12-01.json",
         "sha256": "e0a2f36180df0935e2bb3f4ba83a6f822657b4fa911d26a037d90dfe6a2007d7"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_drug_safety_source_proposals_2026-12-01.json",
+        "sha256": "2e9d50ab8703156078dd3450c5a27a2ace5ae831c9d0ed5061a217e59e665695"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_remaining_concerns_source_proposals_2026-12-01.json",
+        "sha256": "db5bb5514f168f42922cbe4450690956b7b3f7b3dcbc204cdedc1728bf9fa43c"
       }
     ]
   }
