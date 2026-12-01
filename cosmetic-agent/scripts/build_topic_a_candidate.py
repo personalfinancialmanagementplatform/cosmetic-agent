@@ -26,6 +26,8 @@ PROPOSALS = (
     AUDITS / "topic_a_acne_extension_source_proposals_2026-12-01.json",
     AUDITS / "topic_a_sun_aging_source_proposals_2026-12-01.json",
     AUDITS / "topic_a_active_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_pores_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_melasma_source_proposals_2026-12-01.json",
 )
 CANDIDATE = AUDITS / "topic_a_enrichment_candidate_2026-12-01.json"
 NORMALIZED = ROOT / "data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json"
@@ -142,8 +144,8 @@ def document(candidate, baseline, ownership, report):
         "原始主資料與 B 區節點不修改；共用節點透過 ID 引用。來源限制隨 scope_limits 保存到候選邊 attributes，不只寫在說明文件。", "",
         "## 工作包", "", "| 工作包 | 本批候選關係 | 狀態與剩餘工作 |", "|---|---:|---|"]
     remaining = {
-        "A1": "已補丘疹、膿疱、深層痘痘表現與出油照護；毛孔外觀與嚴重度分級仍留缺口。",
-        "A2": "痘印及凹凸痘疤第一批；廣泛色斑分類與更多成分證據仍待補。",
+        "A1": "已補痘痘表現、出油與毛孔外觀照護；毛孔改善療效及嚴重度分級仍留缺口。",
+        "A2": "已補痘印、凹凸痘疤、肝斑外觀與光防護；其他色斑分類及治療證據仍待補。",
         "A3": "已補曬傷與老化外觀的症狀、照護和警示；不宣稱逆齡或把照護改成因果。",
         "A4": "已補視黃醇適用性／孕期提醒與外用水楊酸接觸／使用範圍限制；更新功效疑義仍保留。",
         "A5": "4 筆許可與 3 種成分已整理逐筆交接；許可現況尚未核實，沒有新增藥效或批准。",
@@ -182,7 +184,7 @@ def document(candidate, baseline, ownership, report):
         "- A5 補件：`data/knowledge_audits/topic_a_drug_handoff_2026-12-01.json`。",
         "- 整合檢查：`data/knowledge_audits/topic_a_integration_2026-12-01.json`。",
         "- 重建入口：`python3 cosmetic-agent/scripts/build_topic_a_candidate.py --write`；只在來源或分工輸入變動時執行。",
-        "", "下一批依上方補件清單核實毛孔外觀、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。", ""]
+        "", "下一批依上方補件清單核實其他色斑、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。", ""]
     return "\n".join(lines)
 
 

@@ -31,8 +31,8 @@ class TopicACandidateTests(unittest.TestCase):
         self.assertEqual(candidate, json.loads(builder.CANDIDATE.read_text()))
         self.assertEqual(normalized, json.loads(builder.NORMALIZED.read_text()))
         self.assertEqual(markdown, builder.DOCUMENT.read_text())
-        self.assertEqual((report["new_nodes"], report["new_edges"]), (21, 38))
-        self.assertEqual(report["candidate_edges_by_package"], {"A1": 18, "A2": 6, "A3": 9, "A4": 5, "A5": 0})
+        self.assertEqual((report["new_nodes"], report["new_edges"]), (27, 46))
+        self.assertEqual(report["candidate_edges_by_package"], {"A1": 22, "A2": 10, "A3": 9, "A4": 5, "A5": 0})
         self.assertEqual(set(candidate["ownership"]["cross_owner_targets"]),
                          {"care_gentle_noncomedogenic_routine", "need_hydration", "symptom_burning_stinging"})
         self.assertEqual(self.baseline, before)
@@ -69,6 +69,24 @@ class TopicACandidateTests(unittest.TestCase):
         retinol = [e for e in document["edges"] if e["source"] == "ingredient_retinol"]
         self.assertEqual({e["relation"] for e in retinol}, {"REQUIRES_CAUTION", "RELEVANT_TO_CARE"})
         self.assertTrue(any("tretinoin" in limit for e in retinol for limit in e["attributes"]["scope_limits"]))
+
+    def test_new_topics_resolve_aliases_and_keep_diagnostic_limits(self):
+        from audit_knowledge_neighborhood import seed
+        repository = seed.KnowledgeSeedRepository(builder.NORMALIZED)
+        for alias, expected in (("毛孔粗大", "concern_visible_facial_pores"),
+                                ("黃褐斑", "concern_melasma"),
+                                ("ＭＥＬＡＳＭＡ", "concern_melasma")):
+            with self.subTest(alias=alias):
+                self.assertEqual(repository.search(alias)[0]["id"], expected)
+        melasma = repository.neighborhood("concern_melasma", depth=1, limit=30)
+        self.assertEqual({e["target"] for e in melasma["edges"]}, {
+            "symptom_patchy_darker_skin", "need_uv_protection",
+            "care_melasma_visible_light_protection", "warning_pigment_changes_need_assessment"})
+        visible_light = next(e for e in melasma["edges"] if e["id"] == "topic-a-melasma-visible-light-protection")
+        self.assertTrue(any("螢幕" in limit for limit in visible_light["scope_limits"]))
+        pores = repository.neighborhood("concern_visible_facial_pores", depth=1, limit=30)
+        self.assertFalse(any(e["relation"] in {"TREATS", "HAS_SYMPTOM", "HAS_TRIGGER"} for e in pores["edges"]))
+        self.assertIn("warning_pore_exfoliation_suitability", {n["id"] for n in pores["nodes"]})
 
     def test_new_owner_registration_and_reserved_b_names_are_enforced(self):
         node = self.proposals[0]["proposed_nodes"][0]
