@@ -6,6 +6,11 @@
 
 - [A 圖分工、首批候選關係圖與資料進度](TOPIC_A_PROGRESS_2026-12-01.md)
 
+  A 區離線審查包產生入口：`python3 cosmetic-agent/scripts/package_topic_a_review.py --write`
+  （從儲存庫根目錄執行）。輸出至 `output/knowledge-graph-2026-12-01/`，解壓後開啟
+  `START_HERE.html` 可按主題閱讀關係表、來源與限制；包含 Schema、顯示值與逐檔 SHA256。
+  產生器會拒絕過期候選或 Schema 驗證結果，不會啟動服務、呼叫模型或匯入資料庫。
+
 - [GPU 用途與本批來源補齊](GPU_USAGE_AND_DATA_PROGRESS_2026-12-01.md)
 
 - [完整知識圖譜 Schema：節點、關係、欄位、顯示值與正規化格式](KNOWLEDGE_GRAPH_SCHEMA.md)
