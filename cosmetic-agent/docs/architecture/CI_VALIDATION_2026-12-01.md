@@ -18,3 +18,28 @@
 最終驗收以 [此分支最新 Actions 結果](https://github.com/personalfinancialmanagementplatform/cosmetic-agent/actions?query=branch%3Aknowledge%2Ftopic-a) 的提交 SHA 為準。
 本機僅執行受影響的限時離線檢查；完整建置與整合驗證留在 GitHub Ubuntu runner。
 未啟動正式服務、未送模型請求、未改 GPU 設定；CI 成功不代表正式網站或資料庫已完成上線驗收。
+
+## Vercel 模型專案誤觸發（2026-12-01）
+
+`d826275` 的 Vercel `skin-vlm` 預覽失敗於 `PYTHON_ENTRYPOINT_NOT_FOUND`。
+這是建置入口錯誤，尚未執行照片分析，與 pytest 收集錯誤是不同事件。
+
+已在 Vercel 儀表板核對兩個獨立專案：
+
+| 專案 | Root Directory | Framework Preset | 本次處理 |
+|---|---|---|---|
+| `skin-vlm` | `experiments/skin-vlm` | Python | Ignored Build Step 由 `Automatic` 改成 `Don’t build anything`（`exit 0`），已儲存並重新載入確認 |
+| `blink-ai-frontend` | `frontend` | Next.js | 維持既有設定，Node.js 24.x，沒有切換網站或正式網域 |
+
+照片模型依賴學校 GPU、持久模型路徑與自訂 HTTP server，應由 `ops/runtime`
+管理。Vercel 提示的 `photo_service:Handler` 只是候選入口；匯入它不會執行
+`__main__` 中的模型初始化，也不能取代原本的 GPU 執行環境，因此沒有新增該入口。
+
+本次修正停用不適用的 Vercel 模型自動建置，並非把模型部署到 Vercel，
+亦不代表正式照片 API、登入、403 或推論品質已驗收。未送模型請求、未重新啟動服務。
+舊失敗紀錄與已寄出的通知不會變成成功；後續 Git 觸發應由忽略步驟略過。
+
+設定位置：[skin-vlm Build and Deployment](https://vercel.com/cosmetic-agent/skin-vlm/settings/build-and-deployment)。
+這是 Vercel 儀表板設定，不會隨 Git checkout 還原。若未來真的要重啟此專案部署，
+先確認新的非 GPU 部署架構與入口，再將 Ignored Build Step 改回 `Automatic`；
+不要對目前的模型目錄直接按 Redeploy 或加入 Python 候選入口。
