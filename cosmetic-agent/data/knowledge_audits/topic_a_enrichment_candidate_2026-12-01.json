@@ -4,7 +4,7 @@
   "reviewer": null,
   "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
   "baseline_scope": "Pinned Git snapshot; reconcile live export before any import",
-  "purpose": "A1/A2/A3/A4 first evidence-backed delta; A5 remains an explicit verification handoff",
+  "purpose": "A1/A2/A3/A4 source-backed candidate graphs; A5 remains an explicit verification handoff",
   "not_importable_reason": "Source checking is not clinical approval; no approved writer patch or DB changes",
   "sources": [
     {
@@ -19,6 +19,12 @@
       "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/treatment",
       "checked_at": "2026-12-01",
       "source_id_reused_from_v1": false
+    },
+    {
+      "id": "aad-acne-signs-symptoms-2026",
+      "title": "Acne: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+      "checked_at": "2026-12-01"
     },
     {
       "id": "aad-acne-treatment",
@@ -47,6 +53,12 @@
       "source_id_reused_from_v1": false
     },
     {
+      "id": "aad-oily-skin-care-2024",
+      "title": "How to control oily skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "aad-post_acne_pigmentation-2026",
       "title": "Acne scars: Signs and symptoms",
       "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
@@ -54,27 +66,160 @@
       "source_id_reused_from_v1": true
     },
     {
+      "id": "aad-pregnancy-skin-care-2026",
+      "title": "Dermatologist-approved pregnancy skin care",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/pregnancy-skin-care",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-premature-skin-aging-prevention-2026",
+      "title": "11 ways to reduce premature skin aging",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/reduce-premature-aging-skin",
+      "checked_at": "2026-12-01"
+    },
+    {
       "id": "aad-raised_acne_scars-2026",
       "title": "Acne scars: Signs and symptoms",
       "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
       "checked_at": "2026-12-01",
       "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-retinoid-retinol",
+      "title": "Retinoid or retinol?",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-sunburn-care-2026",
+      "title": "How to treat sunburn",
+      "url": "https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-sunburn-worsening-signs-2026",
+      "title": "How to treat a sunburn",
+      "url": "https://www.aad.org/news/how-to-treat-a-sunburn",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "medlineplus-salicylic",
+      "title": "Salicylic Acid Topical",
+      "url": "https://medlineplus.gov/druginfo/meds/a607072.html",
+      "checked_at": "2026-12-01"
     }
   ],
   "existing_node_ids": [
     "care_gentle_noncomedogenic_routine",
+    "concern_acne_nodules",
+    "concern_acne_papules",
+    "concern_acne_pustules",
     "concern_acne_vulgaris",
     "concern_atrophic_acne_scars",
+    "concern_cystic_acne",
     "concern_open_comedones",
     "concern_post_acne_pigmentation",
     "concern_raised_acne_scars",
+    "ingredient_retinol",
     "ingredient_salicylic_acid_curated",
     "need_hydration",
     "need_uv_protection",
+    "symptom_burning_stinging",
     "trigger_clogged_hair_follicle",
     "warning_do_not_pick_comedones"
   ],
   "proposed_nodes": [
+    {
+      "id": "care_cool_sunburned_skin",
+      "type": "CareNeed",
+      "name": "曬傷後溫和降溫",
+      "aliases": [
+        "曬傷後涼水舒緩"
+      ],
+      "description": "曬傷後以涼水沐浴等方式舒緩不適的照護方向，不代表冰敷或治癒承諾。",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
+    {
+      "id": "care_retinol_suitability_assessment",
+      "type": "CareNeed",
+      "name": "使用視黃醇前評估適用性",
+      "aliases": [
+        "A醇使用前諮詢皮膚科"
+      ],
+      "description": "考慮視黃醇產品時，可先向皮膚科確認是否適合自己的皮膚。",
+      "source_ids": [
+        "aad-retinoid-retinol"
+      ],
+      "owner": "A",
+      "work_package": "A4",
+      "related_work_packages": [
+        "A4"
+      ]
+    },
+    {
+      "id": "concern_oily_skin_appearance",
+      "type": "SkinConcern",
+      "name": "肌膚出油與油光",
+      "aliases": [
+        "出油",
+        "油光困擾"
+      ],
+      "description": "出油困擾的照護主題；不是痤瘡或缺水診斷。",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
+      "id": "concern_skin_aging_appearance",
+      "type": "SkinConcern",
+      "name": "肌膚老化表現",
+      "aliases": [
+        "皮膚老化",
+        "肌膚老化"
+      ],
+      "description": "涵蓋自然老化與環境相關的外觀變化；不是疾病診斷，也不等同於所有變化都由日曬造成。",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
+    {
+      "id": "concern_sunburn",
+      "type": "SkinConcern",
+      "name": "曬傷",
+      "aliases": [
+        "日曬灼傷"
+      ],
+      "description": "日曬後皮膚受傷的知識主題；不由單一症狀或照片自行確診、判定程度。",
+      "source_ids": [
+        "aad-sunburn-care-2026",
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
     {
       "id": "safety_acne_scar_treatment_individual_assessment",
       "type": "SafetyWarning",
@@ -127,6 +272,23 @@
       ]
     },
     {
+      "id": "symptom_deep_tender_acne_bumps",
+      "type": "Symptom",
+      "name": "深層痘痘壓痛或疼痛",
+      "aliases": [
+        "深層痘痘疼痛"
+      ],
+      "description": "深層結節或囊腫可能出現的感受。",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
       "id": "symptom_depressed_skin_surface",
       "type": "Symptom",
       "name": "皮膚表面凹陷",
@@ -161,6 +323,76 @@
       ]
     },
     {
+      "id": "symptom_small_red_firm_bumps",
+      "type": "Symptom",
+      "name": "紅色偏硬的小凸起",
+      "aliases": [
+        "紅色硬小凸起"
+      ],
+      "description": "丘疹可能出現的表現。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
+      "id": "symptom_surface_oily_shine",
+      "type": "Symptom",
+      "name": "皮膚表面油亮",
+      "aliases": [
+        "表面油光"
+      ],
+      "description": "油性皮膚可能有的外觀。",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
+      "id": "symptom_visible_skin_lines",
+      "type": "Symptom",
+      "name": "肌膚可見細紋與皺紋",
+      "aliases": [
+        "細紋",
+        "皺紋"
+      ],
+      "description": "可見線紋的外觀描述；不能單憑線紋判斷成因或個人老化程度。",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
+    {
+      "id": "symptom_yellow_white_pustule_center",
+      "type": "Symptom",
+      "name": "痘痘中央可見黃白色膿頭",
+      "aliases": [
+        "黃白色膿頭"
+      ],
+      "description": "膿疱可能出現的表現。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "owner": "A",
+      "work_package": "A1",
+      "related_work_packages": [
+        "A1"
+      ]
+    },
+    {
       "id": "warning_acne_persistent_or_deep_seek_assessment",
       "type": "SafetyWarning",
       "name": "持續或深層痘痘宜尋求評估",
@@ -176,6 +408,93 @@
       "work_package": "A1",
       "related_work_packages": [
         "A1"
+      ]
+    },
+    {
+      "id": "warning_retinol_avoid_during_pregnancy",
+      "type": "SafetyWarning",
+      "name": "懷孕期間避免含視黃醇產品",
+      "aliases": [
+        "孕期避免A醇保養品"
+      ],
+      "description": "AAD 建議懷孕期間避免含視黃醇的保養品；個別暴露疑問應與醫師討論。",
+      "source_ids": [
+        "aad-pregnancy-skin-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A4",
+      "related_work_packages": [
+        "A4"
+      ]
+    },
+    {
+      "id": "warning_salicylic_avoid_eyes_nose_mouth",
+      "type": "SafetyWarning",
+      "name": "外用水楊酸避免接觸眼鼻口",
+      "aliases": [
+        "水楊酸避免眼鼻口接觸"
+      ],
+      "description": "外用水楊酸應避免進入眼睛、鼻子或口腔，也不可吞服。",
+      "source_ids": [
+        "medlineplus-salicylic"
+      ],
+      "owner": "A",
+      "work_package": "A4",
+      "related_work_packages": [
+        "A4"
+      ]
+    },
+    {
+      "id": "warning_salicylic_large_area_or_covering_requires_advice",
+      "type": "SafetyWarning",
+      "name": "水楊酸大面積使用或覆蓋需醫師指示",
+      "aliases": [
+        "水楊酸勿自行大面積塗用或覆蓋"
+      ],
+      "description": "外用水楊酸只用於需處理部位；未經醫師指示，不應大面積使用或以繃帶、敷料覆蓋塗藥部位。",
+      "source_ids": [
+        "medlineplus-salicylic"
+      ],
+      "owner": "A",
+      "work_package": "A4",
+      "related_work_packages": [
+        "A4"
+      ]
+    },
+    {
+      "id": "warning_sunburn_do_not_pop_blisters",
+      "type": "SafetyWarning",
+      "name": "曬傷水泡勿自行挑破",
+      "aliases": [
+        "曬傷水泡不要刺破"
+      ],
+      "description": "曬傷出現水泡時避免自行挑破；此警語不取代傷口評估。",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
+    {
+      "id": "warning_sunburn_worsening_seek_care",
+      "type": "SafetyWarning",
+      "name": "曬傷惡化或伴全身不適宜就醫",
+      "aliases": [
+        "曬傷惡化需醫療評估"
+      ],
+      "description": "曬傷惡化或出現高燒、畏寒、噁心、膿液等警訊時，應尋求醫療評估。",
+      "source_ids": [
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review",
+      "related_work_packages": [
+        "A3"
       ]
     }
   ],
@@ -255,6 +574,66 @@
       ]
     },
     {
+      "id": "topic-a-aging-care-moisturizer",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "每日臉部保濕可幫助保留肌膚水分，改善外觀。",
+      "source_locator": "11 ways to reduce premature skin aging：第 10 項（Apply a facial moisturizer every day）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不聲稱增加膠原、永久消除皺紋、逆轉老化或所有保濕產品效果一致。",
+        "此邊限定臉部日常外用照護，不等同飲水效果；僅引用 B1 need_hydration。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-aging-care-uv-protection",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "每日防曬是減少提早老化的照護方向。",
+      "source_locator": "11 ways to reduce premature skin aging：第 1 項（Protect your skin from the sun every day）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "預防提早老化不等於停止自然老化、保證改善皺紋或治療疾病。",
+        "只使用 RELEVANT_TO_CARE，不將照護建議改寫為單一成因關係。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-aging-symptom-visible-lines",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "symptom_visible_skin_lines",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "自然老化可出現可見線紋與皺紋增加。",
+      "source_locator": "正文開頭：自然老化、visible lines 與 intrinsic aging 說明；How to prevent premature skin aging 引言",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "肌膚老化包含自然與外在因素，不能由線紋判定光老化、年齡或疾病。",
+        "HAS_SYMPTOM 在此用作既有圖譜的可能外觀表現，不把正常老化疾病化。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
       "id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
       "source": "concern_atrophic_acne_scars",
       "target": "symptom_depressed_skin_surface",
@@ -288,6 +667,150 @@
       "related_work_packages": [],
       "scope_limits": [
         "這是評估提醒，不是每個人都要治療，也不推論保養成分能填平凹洞。"
+      ]
+    },
+    {
+      "id": "topic-a-cysts-deep-tenderness",
+      "work_package": "A1",
+      "source": "concern_cystic_acne",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+      "source_locator": "Acne nodule or cyst",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-cysts-seek-assessment",
+      "work_package": "A1",
+      "source": "concern_cystic_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "深層痘痘需皮膚科協助評估。",
+      "source_locator": "Acne nodules and cysts",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-nodules-deep-tenderness",
+      "work_package": "A1",
+      "source": "concern_acne_nodules",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+      "source_locator": "Acne nodule or cyst",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-nodules-seek-assessment",
+      "work_package": "A1",
+      "source": "concern_acne_nodules",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "深層痘痘需皮膚科協助評估。",
+      "source_locator": "Acne nodules and cysts",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-oily-skin-gentle-routine",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "溫和清潔並選擇不致粉刺標示產品。",
+      "source_locator": "10 do’s and don’ts: items 1–3",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "引用共用照護節點，不改寫B的清潔方法；標示不保證每人適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-oily-skin-hydration",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "出油的皮膚仍需適當保濕。",
+      "source_locator": "10 do’s and don’ts: item 5",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "這是保養方向，不推論每位出油者都有缺水問題；產品須個別適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-oily-skin-shine",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "symptom_surface_oily_shine",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "油光是此照護主題的可見困擾。",
+      "source_locator": "How to control oily skin: opening",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "油光不是精確皮脂量測，也不等於痤瘡、缺水或固定膚質。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-oily-skin-sun-protection",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "戶外仍需要防曬。",
+      "source_locator": "10 do’s and don’ts: item 6",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不把防曬當控油治療或以某一成分保證不致粉刺。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
       ]
     },
     {
@@ -346,6 +869,24 @@
       ]
     },
     {
+      "id": "topic-a-papules-red-firm-bumps",
+      "work_package": "A1",
+      "source": "concern_acne_papules",
+      "target": "symptom_small_red_firm_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "丘疹可呈紅色小凸起，觸感偏硬。",
+      "source_locator": "Early pimples",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "外觀不專屬痤瘡；不以顏色自動判定發炎程度。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
       "id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
       "source": "concern_post_acne_pigmentation",
       "target": "need_uv_protection",
@@ -385,6 +926,42 @@
       ]
     },
     {
+      "id": "topic-a-pustules-no-picking",
+      "work_package": "A1",
+      "source": "concern_acne_pustules",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "擠壓膿疱可能使痘痘惡化。",
+      "source_locator": "Treating pustules",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "僅為避免擠壓提醒；沒有提供自行處理膿液的操作。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "id": "topic-a-pustules-yellow-white-center",
+      "work_package": "A1",
+      "source": "concern_acne_pustules",
+      "target": "symptom_yellow_white_pustule_center",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "膿疱中央可見黃色或白色。",
+      "source_locator": "Pus-filled pimples",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不是所有白色凸起都有膿；不得與白頭粉刺合併。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
       "id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
       "source": "concern_raised_acne_scars",
       "target": "symptom_raised_scar_tissue",
@@ -421,6 +998,47 @@
       ]
     },
     {
+      "id": "topic-a-retinol-care-suitability-assessment",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_retinol",
+      "target": "care_retinol_suitability_assessment",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "使用前適用性評估",
+      "source_ids": [
+        "aad-retinoid-retinol"
+      ],
+      "evidence_reference": "原文結尾直接針對考慮使用 retinol 產品者，建議諮詢皮膚科確認適用性。",
+      "source_locator": "Retinoid or retinol?：Related AAD resources 前最後一段，直接提及 retinol product；頁面更新日 2021-05-25。",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不是每人必須取得處方，也不是療效或診斷關係。",
+        "未將前文 tretinoin 的細胞更新、膠原、疤痕證據轉作視黃醇證據；不解除既有 renewal hold。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-retinol-caution-pregnancy",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_retinol",
+      "target": "warning_retinol_avoid_during_pregnancy",
+      "relation": "REQUIRES_CAUTION",
+      "label": "孕期避用提醒",
+      "source_ids": [
+        "aad-pregnancy-skin-care-2026"
+      ],
+      "evidence_reference": "孕期避用清單明列含 retinol 的非處方保養品。",
+      "source_locator": "Ingredients to avoid during pregnancy：Retinoids 第一項中直接提及含 retinol 的非處方保養品；頁面更新日 2025-06-26。",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "原文將 adapalene 接在 retinol 例子之後，分類文字有歧義；不建立兩者同義、成分或商品身分映射。",
+        "只採孕期避用建議；不推論外用視黃醇與口服 isotretinoin 有相同暴露量、致畸風險或監測規範。",
+        "不據此判定已發生胎兒傷害，不擴充成哺乳或備孕停用時程。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
       "id": "topic-a-salicylic-care-hydration",
       "work_package": "A4",
       "source": "ingredient_salicylic_acid_curated",
@@ -436,6 +1054,164 @@
       "scope_limits": [
         "指搭配照護，不是水楊酸本身保濕功效；未核對特定濃度、配方、族群或個別用法。",
         "自動原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-salicylic-caution-eyes-nose-mouth",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "warning_salicylic_avoid_eyes_nose_mouth",
+      "relation": "REQUIRES_CAUTION",
+      "label": "避免眼鼻口接觸",
+      "source_ids": [
+        "medlineplus-salicylic"
+      ],
+      "evidence_reference": "外用水楊酸的使用說明要求避免眼鼻口接觸與吞服。",
+      "source_locator": "How should this medicine be used?：首次小範圍使用說明後、破損皮膚警告前的眼鼻口與吞服段落；頁面修訂日 2023-10-15。",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "限外用產品；不改寫為口服藥規則或急救流程，也未定義臉部安全距離。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-salicylic-caution-large-area-covering",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "warning_salicylic_large_area_or_covering_requires_advice",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用範圍與覆蓋限制",
+      "source_ids": [
+        "medlineplus-salicylic"
+      ],
+      "evidence_reference": "大面積使用或在塗藥部位加繃帶、敷料覆蓋，須有醫師指示。",
+      "source_locator": "How should this medicine be used?：破損皮膚警告後的 affected areas、large areas、bandage or dressing 段落；頁面修訂日 2023-10-15。",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "未提供安全面積、劑量或濃度門檻；不能用此關係批准大面積使用。",
+        "不推論特定貼片、洗劑或其他商品可互換；仍需依各產品標示與醫師指示。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-care-cooling",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "care_cool_sunburned_skin",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "涼水沐浴可用於曬傷後舒緩疼痛。",
+      "source_locator": "How to treat sunburn：照護清單第 1 項（cool baths or showers）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不延伸為直接冰敷、指定溫度或固定處理時長；不聲稱治癒、修復程度或取代就醫。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-care-moisturizer",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "保濕產品是曬傷後舒緩照護選項之一。",
+      "source_locator": "How to treat sunburn：照護清單第 2 項（含蘆薈或大豆的保濕產品）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "原文舉含蘆薈或大豆產品；不推廣為所有產品皆適用，也不新增成分療效關係。",
+        "此處保濕指外用照護，不把同頁補充飲水混為保濕功效；破皮或水泡另需適當評估。",
+        "僅引用 B1 need_hydration，保留原節點內容與審核狀態。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-care-uv-protection",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "曬傷後先離開日曬；日常防護可結合遮蔭與衣物。",
+      "source_locator": "開頭正文：先離開日曬；照護清單後的遮蔭、衣物與防曬段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不將防曬照護轉為 HAS_TRIGGER、治療或修復已受損皮膚的承諾。",
+        "不指示把防曬產品塗在破皮、水泡或開放傷口；不是個人化用量處方。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-caution-blisters",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "warning_sunburn_do_not_pop_blisters",
+      "relation": "REQUIRES_CAUTION",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "曬傷水泡不宜自行挑破。",
+      "source_locator": "How to treat sunburn：照護清單第 5 項（Do not pop sunburn blisters）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "不憑照片或水泡名稱自動判定燒傷分級；不把警語當作完整傷口處理流程。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-caution-worsening",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "warning_sunburn_worsening_seek_care",
+      "relation": "REQUIRES_CAUTION",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "evidence_reference": "曬傷惡化，或伴高燒、畏寒、噁心、皮膚膿液或腫脹，宜尋求醫療評估。",
+      "source_locator": "2024-05-21 新聞正文：第 5 項之後的 If your sunburn gets worse 段落",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "警訊用於提示評估，不以腫脹、膿液或其他單一症狀直接確診感染。",
+        "不是完整急診分流規則；沒有這些症狀不代表可排除嚴重曬傷。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "id": "topic-a-sunburn-symptom-stinging",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "symptom_burning_stinging",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "原文描述曬傷皮膚可有刺痛；此邊只表示可能的不適。",
+      "source_locator": "開頭正文：曬後皮膚刺痛與先離開日曬的段落（清單前）",
+      "evidence_status": "needs-review",
+      "scope_limits": [
+        "既有症狀名稱為「灼熱或刺痛」，本來源核對的是刺痛部分，不推論所有患者兩者皆有。",
+        "症狀不具特異性，不由刺痛反推曬傷或排除其他原因；不修改 B2 症狀內容。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
       ]
     }
   ],
@@ -616,6 +1392,266 @@
       ],
       "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
       "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-papules-red-firm-bumps",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Early pimples",
+      "finding_zh": "丘疹可呈紅色小凸起，觸感偏硬。",
+      "limitations": [
+        "外觀不專屬痤瘡；不以顏色自動判定發炎程度。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-pustules-yellow-white-center",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Pus-filled pimples",
+      "finding_zh": "膿疱中央可見黃色或白色。",
+      "limitations": [
+        "不是所有白色凸起都有膿；不得與白頭粉刺合併。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-pustules-no-picking",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Treating pustules",
+      "finding_zh": "擠壓膿疱可能使痘痘惡化。",
+      "limitations": [
+        "僅為避免擠壓提醒；沒有提供自行處理膿液的操作。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-nodules-deep-tenderness",
+      "source_id": "aad-acne-signs-symptoms-2026",
+      "locator": "Acne nodule or cyst",
+      "finding_zh": "深層結節、囊腫可能壓痛或疼痛。",
+      "limitations": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-nodules-seek-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Acne nodules and cysts",
+      "finding_zh": "深層痘痘需皮膚科協助評估。",
+      "limitations": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-cysts-deep-tenderness",
+      "source_id": "aad-acne-signs-symptoms-2026",
+      "locator": "Acne nodule or cyst",
+      "finding_zh": "深層結節、囊腫可能壓痛或疼痛。",
+      "limitations": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-cysts-seek-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Acne nodules and cysts",
+      "finding_zh": "深層痘痘需皮膚科協助評估。",
+      "limitations": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-shine",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "How to control oily skin: opening",
+      "finding_zh": "油光是此照護主題的可見困擾。",
+      "limitations": [
+        "油光不是精確皮脂量測，也不等於痤瘡、缺水或固定膚質。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-hydration",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: item 5",
+      "finding_zh": "出油的皮膚仍需適當保濕。",
+      "limitations": [
+        "這是保養方向，不推論每位出油者都有缺水問題；產品須個別適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-gentle-routine",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: items 1–3",
+      "finding_zh": "溫和清潔並選擇不致粉刺標示產品。",
+      "limitations": [
+        "引用共用照護節點，不改寫B的清潔方法；標示不保證每人適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-sun-protection",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: item 6",
+      "finding_zh": "戶外仍需要防曬。",
+      "limitations": [
+        "不把防曬當控油治療或以某一成分保證不致粉刺。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-symptom-stinging",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "開頭正文：曬後皮膚刺痛與先離開日曬的段落（清單前）",
+      "finding_zh": "直接支持刺痛這一表現，沿用既有廣義症狀節點。",
+      "limitations": [
+        "既有症狀名稱為「灼熱或刺痛」，本來源核對的是刺痛部分，不推論所有患者兩者皆有。",
+        "症狀不具特異性，不由刺痛反推曬傷或排除其他原因；不修改 B2 症狀內容。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-cooling",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 1 項（cool baths or showers）",
+      "finding_zh": "支持溫和降溫作為舒緩照護方向。",
+      "limitations": [
+        "不延伸為直接冰敷、指定溫度或固定處理時長；不聲稱治癒、修復程度或取代就醫。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-moisturizer",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 2 項（含蘆薈或大豆的保濕產品）",
+      "finding_zh": "以外用保濕方向連到既有保濕節點。",
+      "limitations": [
+        "原文舉含蘆薈或大豆產品；不推廣為所有產品皆適用，也不新增成分療效關係。",
+        "此處保濕指外用照護，不把同頁補充飲水混為保濕功效；破皮或水泡另需適當評估。",
+        "僅引用 B1 need_hydration，保留原節點內容與審核狀態。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-uv-protection",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "開頭正文：先離開日曬；照護清單後的遮蔭、衣物與防曬段落",
+      "finding_zh": "支持避免再曝曬的照護方向。",
+      "limitations": [
+        "不將防曬照護轉為 HAS_TRIGGER、治療或修復已受損皮膚的承諾。",
+        "不指示把防曬產品塗在破皮、水泡或開放傷口；不是個人化用量處方。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-caution-blisters",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 5 項（Do not pop sunburn blisters）",
+      "finding_zh": "支持水泡處理的明確警語。",
+      "limitations": [
+        "不憑照片或水泡名稱自動判定燒傷分級；不把警語當作完整傷口處理流程。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-caution-worsening",
+      "source_id": "aad-sunburn-worsening-signs-2026",
+      "locator": "2024-05-21 新聞正文：第 5 項之後的 If your sunburn gets worse 段落",
+      "finding_zh": "官方衛教列出需要醫療注意的惡化表現。",
+      "limitations": [
+        "警訊用於提示評估，不以腫脹、膿液或其他單一症狀直接確診感染。",
+        "不是完整急診分流規則；沒有這些症狀不代表可排除嚴重曬傷。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-symptom-visible-lines",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "正文開頭：自然老化、visible lines 與 intrinsic aging 說明；How to prevent premature skin aging 引言",
+      "finding_zh": "支持外觀表現關係，不將所有線紋歸因於日曬。",
+      "limitations": [
+        "肌膚老化包含自然與外在因素，不能由線紋判定光老化、年齡或疾病。",
+        "HAS_SYMPTOM 在此用作既有圖譜的可能外觀表現，不把正常老化疾病化。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-care-uv-protection",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "11 ways to reduce premature skin aging：第 1 項（Protect your skin from the sun every day）",
+      "finding_zh": "支持預防性日常照護，不代表逆轉既有皺紋。",
+      "limitations": [
+        "預防提早老化不等於停止自然老化、保證改善皺紋或治療疾病。",
+        "只使用 RELEVANT_TO_CARE，不將照護建議改寫為單一成因關係。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-care-moisturizer",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "11 ways to reduce premature skin aging：第 10 項（Apply a facial moisturizer every day）",
+      "finding_zh": "支持外用保濕照護與外觀範圍。",
+      "limitations": [
+        "不聲稱增加膠原、永久消除皺紋、逆轉老化或所有保濕產品效果一致。",
+        "此邊限定臉部日常外用照護，不等同飲水效果；僅引用 B1 need_hydration。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-retinol-care-suitability-assessment",
+      "source_id": "aad-retinoid-retinol",
+      "locator": "文章最後的 retinol product 諮詢建議段落。",
+      "finding_zh": "此處明確指視黃醇產品的適用性評估。",
+      "limitations": [
+        "不是每人必須取得處方，也不是療效或診斷關係。",
+        "未將前文 tretinoin 的細胞更新、膠原、疤痕證據轉作視黃醇證據；不解除既有 renewal hold。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "視黃醇連到使用前適用性評估。",
+      "inverse_interpretation": "此評估提醒涉及視黃醇，並非評估後一律推薦視黃醇。"
+    },
+    {
+      "edge_id": "topic-a-retinol-caution-pregnancy",
+      "source_id": "aad-pregnancy-skin-care-2026",
+      "locator": "Ingredients to avoid during pregnancy 第一項，直接點名 retinol。",
+      "finding_zh": "可支持懷孕期間避免含視黃醇產品的提醒。",
+      "limitations": [
+        "原文將 adapalene 接在 retinol 例子之後，分類文字有歧義；不建立兩者同義、成分或商品身分映射。",
+        "只採孕期避用建議；不推論外用視黃醇與口服 isotretinoin 有相同暴露量、致畸風險或監測規範。",
+        "不據此判定已發生胎兒傷害，不擴充成哺乳或備孕停用時程。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "視黃醇連到孕期避用提醒。",
+      "inverse_interpretation": "此提醒關聯視黃醇；不由提醒反推任何人懷孕或有胎兒傷害。"
+    },
+    {
+      "edge_id": "topic-a-salicylic-caution-eyes-nose-mouth",
+      "source_id": "medlineplus-salicylic",
+      "locator": "How should this medicine be used? 眼鼻口接觸與不可吞服段落。",
+      "finding_zh": "支持外用水楊酸的接觸部位限制。",
+      "limitations": [
+        "限外用產品；不改寫為口服藥規則或急救流程，也未定義臉部安全距離。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "外用水楊酸連到眼鼻口接觸提醒。",
+      "inverse_interpretation": "此提醒涉及外用水楊酸，不表示已發生接觸或傷害。"
+    },
+    {
+      "edge_id": "topic-a-salicylic-caution-large-area-covering",
+      "source_id": "medlineplus-salicylic",
+      "locator": "How should this medicine be used? 大面積使用與繃帶、敷料覆蓋段落。",
+      "finding_zh": "保留醫師指示的例外，不把限制改成所有配方一律禁用。",
+      "limitations": [
+        "未提供安全面積、劑量或濃度門檻；不能用此關係批准大面積使用。",
+        "不推論特定貼片、洗劑或其他商品可互換；仍需依各產品標示與醫師指示。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "外用水楊酸連到使用範圍與覆蓋限制。",
+      "inverse_interpretation": "此限制涉及外用水楊酸，不表示已有過量或中毒。"
     }
   ],
   "deferred_items": [
@@ -663,13 +1699,63 @@
       "item": "痘疤與痤瘡 RELATED_CONCERN",
       "reason": "v1 已有兩種痘疤各自指向 concern_acne_vulgaris，禁止重複新增。",
       "work_package": "A2"
+    },
+    {
+      "topic": "毛孔外觀",
+      "reason": "本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。"
+    },
+    {
+      "topic": "嚴重痘痘程度分級",
+      "reason": "未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。"
+    },
+    {
+      "item": "日曬、曬傷與光老化的獨立 HAS_TRIGGER 關係",
+      "reason": "本批限定 9 條表現／照護／警語關係，不以防曬建議代替因果證據；未建立任何 HAS_TRIGGER 邊。後續如補入，需逐條核對直接成因段落與中心展開契約。",
+      "work_package": "A3"
+    },
+    {
+      "item": "光老化專屬診斷中心與色素斑分類",
+      "reason": "本批使用一般肌膚老化表現，未完成各種色素斑、日光性角化或其他病灶鑑別來源核對，不由外觀自動分類。",
+      "work_package": "A3"
+    },
+    {
+      "item": "防曬係數、用量、補擦頻率與特殊人群規則",
+      "reason": "本批不建立個人化產品操作與兒童等特殊人群規則；須補相應官方來源與適用範圍審核。",
+      "work_package": "A3"
+    },
+    {
+      "item": "曬傷藥物、嚴重程度及急診分流",
+      "reason": "原文部分提及用藥與水泡程度，但本批未核對個別禁忌、交互作用或完整分流條件，不新增藥物推薦、分級推斷與安全保證。",
+      "work_package": "A3"
+    },
+    {
+      "item": "維 A 類及其他抗老成分療效",
+      "reason": "屬 A4 分工且本批來源不構成產品／成分療效審核，不交叉新增。",
+      "work_package": "A4"
+    },
+    {
+      "item": "視黃醇促進表層更新、膠原、疤痕改善及固定使用頻率",
+      "reason": "AAD 歷史文章多處描述 tretinoin 或 retinoids 類別，不能整套轉為 retinol 證據；既有 retinol-has-function-surface-renewal hold 不解除。"
+    },
+    {
+      "item": "視黃醇防曬關係與既有 MAY_CAUSE、SUPPORT_WITH 遷移",
+      "reason": "這次不以 retinoids 類別段落直接新增 retinol 防曬關係，也不以新關係型別重複既有刺激或保濕邊；需另行審核。"
+    },
+    {
+      "item": "水楊酸疊擦與孕期濃度安全界線",
+      "reason": "本批未建立配方、劑型、濃度與暴露條件的完整證據；不把 MedlinePlus 所列 tretinoin 推成 retinol 的全面禁配，也不將 AAD 孕期高濃度提醒反推低濃度一律安全。"
+    },
+    {
+      "item": "已存在的水楊酸與視黃醇照護關係",
+      "reason": "既有疏通、去角質、乾燥刺激、破損皮膚、循序使用及保濕候選關係不重補；B 區保濕清潔圖不重做。"
     }
   ],
   "ownership": {
     "owner": "A",
     "cross_owner_targets": [
       "care_gentle_noncomedogenic_routine",
-      "need_hydration"
+      "need_hydration",
+      "symptom_burning_stinging"
     ],
     "existing_node_edits": [],
     "b_candidate_edits": []
@@ -684,6 +1770,18 @@
       {
         "path": "data/knowledge_audits/topic_a_pigment_source_proposals_2026-12-01.json",
         "sha256": "e6c61b630284117591938f33e20a2666b7bb20df77ee7bdb7f452b29759e8635"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_acne_extension_source_proposals_2026-12-01.json",
+        "sha256": "c0f848ff32ebc7737eb19c58f4d4d9e1200b759e0654365dafea999c9e95a36f"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_sun_aging_source_proposals_2026-12-01.json",
+        "sha256": "547d88f3c60cd9f7ae756d6eff71fe309e8f07f860de6ecf31de03ad1a139e6e"
+      },
+      {
+        "path": "data/knowledge_audits/topic_a_active_source_proposals_2026-12-01.json",
+        "sha256": "68b205df34958dbf51494916c3fc929e87050fa9787d7b342f96e41390733449"
       }
     ]
   }

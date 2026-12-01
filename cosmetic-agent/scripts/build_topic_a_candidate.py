@@ -23,6 +23,9 @@ OWNERSHIP = AUDITS / "topic_ownership_2026-12-01.json"
 PROPOSALS = (
     AUDITS / "topic_a_acne_source_proposals_2026-12-01.json",
     AUDITS / "topic_a_pigment_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_acne_extension_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_sun_aging_source_proposals_2026-12-01.json",
+    AUDITS / "topic_a_active_source_proposals_2026-12-01.json",
 )
 CANDIDATE = AUDITS / "topic_a_enrichment_candidate_2026-12-01.json"
 NORMALIZED = ROOT / "data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json"
@@ -119,7 +122,7 @@ def assemble(baseline, baseline_hash, ownership, proposals):
     return {
         "candidate_id": "kg-topic-a-enrichment-20261201", "review_status": "needs-review", "reviewer": None,
         "baseline_sha256": baseline_hash, "baseline_scope": "Pinned Git snapshot; reconcile live export before any import",
-        "purpose": "A1/A2/A3/A4 first evidence-backed delta; A5 remains an explicit verification handoff",
+        "purpose": "A1/A2/A3/A4 source-backed candidate graphs; A5 remains an explicit verification handoff",
         "not_importable_reason": "Source checking is not clinical approval; no approved writer patch or DB changes",
         "sources": sorted(sources.values(), key=lambda n: n["id"]),
         "existing_node_ids": sorted(endpoints & set(base_nodes)),
@@ -139,29 +142,39 @@ def document(candidate, baseline, ownership, report):
         "原始主資料與 B 區節點不修改；共用節點透過 ID 引用。來源限制隨 scope_limits 保存到候選邊 attributes，不只寫在說明文件。", "",
         "## 工作包", "", "| 工作包 | 本批候選關係 | 狀態與剩餘工作 |", "|---|---:|---|"]
     remaining = {
-        "A1": "痤瘡與黑頭第一批；出油、毛孔外觀仍待來源與關係設計。",
+        "A1": "已補丘疹、膿疱、深層痘痘表現與出油照護；毛孔外觀與嚴重度分級仍留缺口。",
         "A2": "痘印及凹凸痘疤第一批；廣泛色斑分類與更多成分證據仍待補。",
-        "A3": "引用 A2 的防曬照護關係；未新增日曬因果、曬後或老化圖。",
-        "A4": "水楊酸使用期間的保濕照護；不是水楊酸本身有保濕功效。其他活性成分待補。",
+        "A3": "已補曬傷與老化外觀的症狀、照護和警示；不宣稱逆齡或把照護改成因果。",
+        "A4": "已補視黃醇適用性／孕期提醒與外用水楊酸接觸／使用範圍限制；更新功效疑義仍保留。",
         "A5": "4 筆許可與 3 種成分已整理逐筆交接；許可現況尚未核實，沒有新增藥效或批准。",
     }
     for key in ("A1", "A2", "A3", "A4", "A5"):
         lines.append(f"| {key} {ownership['groups'][key]['title']} | {report['candidate_edges_by_package'][key]} | {remaining[key]} |")
-    lines += ["", "## 首批候選關係圖", "", "本圖只畫本批新增關係；所有線都待審核。共用節點仍由原負責人維護。", "", "```mermaid", "flowchart LR"]
-    ids = sorted({e[k] for e in candidate["proposed_edges"] for k in ("source", "target")})
-    aliases = {node_id: f"n{i}" for i, node_id in enumerate(ids)}
-    for node_id in ids:
-        name = nodes[node_id]["name"].replace('"', "＂")
-        lines.append(f'  {aliases[node_id]}["{name}"]')
-    for edge in candidate["proposed_edges"]:
-        lines.append(f'  {aliases[edge["source"]]} -->|"{edge["label"]}"| {aliases[edge["target"]]}')
-    lines += ["```", "", "## 新增關係與證據", "", "| 工作包 | 起點 | 關係 | 終點 | 來源 ID |", "|---|---|---|---|---|"]
+    lines += ["", "## 分主題候選關係圖", "", "各圖只畫候選關係；所有線都待審核。共用節點以同一 ID 引用，仍由原負責人維護。"]
+    for package in ("A1", "A2", "A3", "A4"):
+        package_edges = [e for e in candidate["proposed_edges"] if e["work_package"] == package]
+        ids = sorted({e[k] for e in package_edges for k in ("source", "target")})
+        aliases = {node_id: f"n{i}" for i, node_id in enumerate(ids)}
+        lines += ["", f"### {package} {ownership['groups'][package]['title']}", "", "```mermaid", "flowchart LR"]
+        for node_id in ids:
+            name = nodes[node_id]["name"].replace('"', "＂")
+            lines.append(f'  {aliases[node_id]}["{name}"]')
+        for edge in package_edges:
+            lines.append(f'  {aliases[edge["source"]]} -->|"{edge["label"]}"| {aliases[edge["target"]]}')
+        lines.append("```")
+    lines += ["", "## 新增關係與證據", "", "| 工作包 | 起點 | 關係 | 終點 | 來源 ID |", "|---|---|---|---|---|"]
     for edge in candidate["proposed_edges"]:
         lines.append(f'| {edge["work_package"]} | {nodes[edge["source"]]["name"]} | `{edge["relation"]}` | {nodes[edge["target"]]["name"]} | {", ".join(edge["source_ids"])} |')
     lines += ["", "## 來源與範圍", ""]
     for source in candidate["sources"]:
         lines.append(f'- `{source["id"]}`：[來源頁面]({source["url"]})，{source["title"]}。')
     lines += ["", "痘後色素防曬來源以中至較深膚色為主，並談到可見光；不把 UV 節點當成完整光防護，也未把防曬證據改造成日曬致病因果。痘印與凹凸痘疤保持區別。", "",
+        "新增外觀節點不作自動診斷；老化保濕不代表逆齡；retinoids／tretinoin 的作用不能直接套給 retinol。每條關係的適用限制均保存在 scope_limits。", "",
+        "## 尚待補件", ""]
+    for item in candidate["deferred_items"]:
+        title = item.get("topic") or item.get("item") or "待補項目"
+        lines.append(f"- **{title}**：{item.get('reason', '請見原始提案限制。')}")
+    lines += ["",
         "## 交付與後續", "",
         "- 分工契約：`data/knowledge_audits/topic_ownership_2026-12-01.json`，30 主題各分配一次，65 個既有節點各有一個維護者。",
         "- 可審查候選：`data/knowledge_audits/topic_a_enrichment_candidate_2026-12-01.json`。",
@@ -169,7 +182,7 @@ def document(candidate, baseline, ownership, report):
         "- A5 補件：`data/knowledge_audits/topic_a_drug_handoff_2026-12-01.json`。",
         "- 整合檢查：`data/knowledge_audits/topic_a_integration_2026-12-01.json`。",
         "- 重建入口：`python3 cosmetic-agent/scripts/build_topic_a_candidate.py --write`；只在來源或分工輸入變動時執行。",
-        "", "下一批先補 A1 剩餘照護缺口與 A4 成分證據，再擴 A3。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。", ""]
+        "", "下一批依上方補件清單核實毛孔外觀、藥品許可與成分證據；B 區維持已交付的分工。未通過來源核實或審核的項目保留缺口，不直接併入主資料。GPU／模型請求及正式 DB 寫入均為 0。", ""]
     return "\n".join(lines)
 
 
