@@ -1,5 +1,6 @@
 """Offline rendering contracts; the disposable CI rehearsal tests actual Cypher."""
 from copy import deepcopy
+import importlib.util
 from pathlib import Path
 import socket
 import sys
@@ -77,6 +78,28 @@ class RenderTests(unittest.TestCase):
         with self.assertRaises(ValueError): renderer.literal({"x`) DELETE n //": 1})
         with self.assertRaises(ValueError): renderer.literal(float("nan"))
         with self.assertRaises(ValueError): renderer.property_map({"value": ["x", 1]})
+
+    def test_all_ci_fixture_shapes_satisfy_writer_contract_offline(self):
+        path = Path(__file__).with_name("rehearse_knowledge_patch_recovery.py")
+        spec = importlib.util.spec_from_file_location("rehearsal_fixture_contract", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        cases = [(suffix, "mixed") for suffix in (
+            "committed", "modified", "foreign-edge", "rendered-committed", "rendered-atomic-error",
+            "rendered-reference-drift", "rendered-foreign-edge")]
+        cases += [("rendered-edges-only", "edges-only"), ("rendered-nodes-only", "nodes-only")]
+        for suffix, shape in cases:
+            with self.subTest(suffix=suffix, shape=shape):
+                data = module.synthetic_patch(suffix, shape=shape)
+                renderer.writer.validate(data)
+                incident = {edge[field] for edge in data["edges"] for field in ("source", "target")}
+                self.assertTrue({ref["id"] for ref in data["existing_node_references"]} <= incident)
+                if shape == "nodes-only":
+                    self.assertEqual(data["existing_node_references"], [])
+                    self.assertEqual(data["edges"], [])
+                elif shape == "edges-only":
+                    self.assertEqual(data["nodes"], [])
+        with self.assertRaises(ValueError): module.synthetic_patch("invalid", shape="typo")
 
 
 if __name__ == "__main__":
