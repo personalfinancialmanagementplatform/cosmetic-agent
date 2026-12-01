@@ -85,3 +85,11 @@
 ## GitHub 驗證
 
 程式提交 f51493e18202c0763635878538234b188964d375 已推送 knowledge/topic-a；[Platform validation](https://github.com/personalfinancialmanagementplatform/cosmetic-agent/actions/runs/46634969778) 全部成功，包含離線後端、前端建置、CPU 檢查與 mock-agent 測試，沒有執行學校 GPU 推論。後續僅補部署證據文件，無須重跑未變更程式的檢查。
+
+## 照片推論準備：尚未送出真實請求
+
+使用者已允許嘗試推論，本輪範圍限定為復用已就緒且不忙碌的遠端照片服務，以既有公開樣本送出一次請求、不並行、不自動重試。服務未啟動、失敗或逾時即停止；不以本輪驗證自行啟動／重啟模型。前端請求期限為 90 秒，模型生成的 `max_time=60` 不代表硬性取消 GPU 工作，逾時後不得補送。
+
+本機程序盤點發現目前 SSH 僅轉送 8010，8025 沒有 listener，不能把後端連通視為照片連通。遠端即時程序／健康狀態仍待 JupyterLab 查核；尚未執行推論，也未修改現有 SSH 或遠端模型程序。
+
+來源修正：`experiments/skin-vlm/photo_service.py` 原本在暖機失敗或輸出無效時最多進行兩次真實推論，現改為一次即停止並標示 failed。三項相關 mock 測試通過，涵蓋成功、無效輸出／缺少公開樣本、生成例外，明確檢查呼叫次數；測試期間阻擋 torch／transformers／vllm 匯入與 socket 連線，總期限 30 秒。此修正尚未套用遠端實際 serving source，不宣稱遠端已具備相同保護。
