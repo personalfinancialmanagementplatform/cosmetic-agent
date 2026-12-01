@@ -146,6 +146,19 @@ def rehearse_rendered_queries(driver, original):
     require(snapshot(driver) == original, "rendered recovery did not restore exact original")
     require(query_once(driver, scripts["rollback"])["state"] == "absent", "rendered repeat rollback not absent")
 
+    # Deliberately fail the final count assertion after CREATE, proving that a
+    # single statement cannot leave a partially committed synthetic batch.
+    data = synthetic_patch("rendered-atomic-error")
+    scripts = scripts_for(data)
+    broken = scripts["apply"].replace("edges_written = size(p.edges)", "edges_written = size(p.edges) + 1")
+    try:
+        query_once(driver, broken)
+    except Exception as error:
+        require("ArithmeticError" in str(getattr(error, "code", "")), "atomic assertion failed for unrelated reason")
+    else:
+        raise AssertionError("synthetic final count mismatch did not fail")
+    require(snapshot(driver) == original, "failed rendered statement left partial writes")
+
     data = synthetic_patch("rendered-reference-drift")
     scripts = scripts_for(data)
     write(driver, "MATCH (n:BlinkKGv1 {id:'fixture-existing-concern'}) SET n.description='later-reference-edit'")
@@ -279,6 +292,7 @@ def rehearse(config):
             "scenarios": ["committed-patch-recovery", "idempotent-absent", "property-drift-refused",
                           "foreign-relationship-refused", "dry-read-unchanged",
                           "rendered-atomic-apply-recovery", "rendered-repeat-apply-blocked",
+                          "rendered-final-assertion-atomic-rollback",
                           "rendered-reference-drift-blocked", "rendered-reference-only-edge",
                           "rendered-node-only", "rendered-foreign-dependency-blocked"],
             "production_database_access": False, "model_requests": 0,
