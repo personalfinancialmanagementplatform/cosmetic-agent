@@ -6,11 +6,12 @@ import type {
 
 import { API_ORIGIN } from "@/lib/api-origin";
 import { invalidateQuery, queryCached } from "@/lib/query-cache";
+import { fetchWithBodyDeadline, RequestDeadlineExceeded } from "@/lib/fetch-with-body-deadline";
 
 const API_BASE = API_ORIGIN;
 
 function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-  return fetch(input, { ...init, credentials: "include" });
+  return fetchWithBodyDeadline(input, { ...init, credentials: "include" }, { timeoutMs: 30_000 });
 }
 
 export class SkinTrackingApiError extends Error {
@@ -29,24 +30,15 @@ async function reportFetch(
   input: RequestInfo | URL,
   init: RequestInit = {}
 ): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REPORT_REQUEST_TIMEOUT_MS
-  );
-
   try {
-    return await apiFetch(input, { ...init, signal: controller.signal });
+    return await fetchWithBodyDeadline(input, { ...init, credentials: "include" }, {
+      timeoutMs: REPORT_REQUEST_TIMEOUT_MS,
+    });
   } catch (error) {
-    if (controller.signal.aborted) {
-      throw new SkinTrackingApiError(
-        408,
-        "Skin report request timed out"
-      );
+    if (error instanceof RequestDeadlineExceeded) {
+      throw new SkinTrackingApiError(408, "Skin report request timed out");
     }
     throw error;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
