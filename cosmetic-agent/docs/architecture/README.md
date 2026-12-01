@@ -2,6 +2,8 @@
 
 目前部署方向：Mac 前後端、學校 MI300X 訓練與推論、模型 API 經 SSH loopback forwarding。
 
+- [部署前 CI 故障原因與修復紀錄](CI_VALIDATION_2026-12-01.md)
+
 - [A 圖分工、首批候選關係圖與資料進度](TOPIC_A_PROGRESS_2026-12-01.md)
 
 - [GPU 用途與本批來源補齊](GPU_USAGE_AND_DATA_PROGRESS_2026-12-01.md)
