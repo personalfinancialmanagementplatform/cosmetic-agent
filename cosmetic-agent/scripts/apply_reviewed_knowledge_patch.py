@@ -5,7 +5,9 @@ Dry-run is the default. Writes require --apply and an exact patch-id
 acknowledgement. The patch stays inside the BlinkKGv1 namespace and every
 public edge must carry approved evidence metadata.
 Existing endpoints may be declared as read-only, approved references with exact
-property preconditions. CLI writes require a matching offline recovery receipt;
+property preconditions. A pending endpoint additionally requires an explicit,
+patch-only evidence review and a full property/label snapshot; its global review
+status is never changed. CLI writes require a matching offline recovery receipt;
 the separate recovery tool handles new-only committed batches.
 """
 
@@ -50,6 +52,11 @@ REFERENCE_STRING_PROPERTIES = {
     "knowledge_patch_id", "knowledge_patch_sha256",
 }
 REFERENCE_LIST_PROPERTIES = {"aliases", "source_ids"}
+REFERENCE_REVIEW_FIELDS = {
+    "scope", "reference_id", "reviewed_by", "reviewed_at", "source_ids",
+    "source_locator", "evidence_reference", "expected_properties_sha256",
+    "expected_labels", "edge_ids",
+}
 
 
 def patch_fingerprint(data: dict[str, Any]) -> str:
@@ -93,6 +100,62 @@ def edge_properties(edge: dict[str, Any], data: dict[str, Any]) -> dict[str, Any
     return {field: value for field, value in props.items() if value is not None}
 
 
+def reference_properties_fingerprint(properties: dict[str, Any]) -> str:
+    """Hash a complete properties(n) snapshot, not a projected field whitelist.
+
+    Callers must retain missing properties as missing: inserting null placeholders
+    changes this digest. It protects unrelated fields on a cross-owner reference.
+    """
+    return patch_fingerprint(properties)
+
+
+def _validate_reference_review(reference: dict[str, Any],
+                               source_ids: set[str] | None = None) -> dict[str, Any]:
+    review = reference.get("reference_review")
+    ref_id = reference["id"]
+    if not isinstance(review, dict) or set(review) != REFERENCE_REVIEW_FIELDS:
+        raise ValueError(f"reference {ref_id} requires a complete patch-only reference_review")
+    if review["scope"] != "patch-reference-only" or review["reference_id"] != ref_id:
+        raise ValueError(f"reference {ref_id} review scope or identity mismatch")
+    if (not isinstance(review["reviewed_by"], str)
+            or not review["reviewed_by"].startswith("AI evidence review:")
+            or not review["reviewed_by"].removeprefix("AI evidence review:").strip()):
+        raise ValueError(f"reference {ref_id} must identify AI evidence review, not clinical approval")
+    try:
+        if not isinstance(review["reviewed_at"], str):
+            raise ValueError("review date must be a string")
+        date.fromisoformat(review["reviewed_at"])
+    except ValueError as error:
+        raise ValueError(f"reference {ref_id} requires an ISO review date") from error
+    for field in ("source_locator", "evidence_reference"):
+        if not isinstance(review[field], str) or not review[field].strip():
+            raise ValueError(f"reference {ref_id} review requires {field}")
+    for field in ("source_ids", "edge_ids"):
+        value = review[field]
+        if (not isinstance(value, list) or not value
+                or not all(isinstance(item, str) and item.strip() and item == item.strip() for item in value)
+                or len(set(value)) != len(value)):
+            raise ValueError(f"reference {ref_id} review requires unique nonempty {field}")
+    if source_ids is not None and set(review["source_ids"]) - source_ids:
+        raise ValueError(f"reference {ref_id} review cites an unknown source")
+    digest = review["expected_properties_sha256"]
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(f"reference {ref_id} review requires a full properties SHA256")
+    labels = review["expected_labels"]
+    if (not isinstance(labels, list) or not labels
+            or not all(isinstance(label, str) and SAFE_TOKEN.fullmatch(label) for label in labels)
+            or len(set(labels)) != len(labels)
+            or "BlinkKGv1" not in labels
+            or set(labels) & set(ALLOWED_TYPES.values()) != {ALLOWED_TYPES[reference["type"]]}):
+        raise ValueError(f"reference {ref_id} review requires exact namespace/type labels")
+    expected = reference["expected_properties"]
+    if (expected.get("review_status") != "needs-review"
+            or expected.get("entity_type") != reference["type"]
+            or not expected.get("source_ids")):
+        raise ValueError(f"reference {ref_id} patch-only review requires pending identity and original sources")
+    return review
+
+
 def validate_reference_identity(reference: dict[str, Any], actual: dict[str, Any],
                                 labels: list[str] | None = None) -> None:
     """Check an already validated reference without changing any existing data."""
@@ -112,7 +175,15 @@ def validate_reference_identity(reference: dict[str, Any], actual: dict[str, Any
     for field in ("type", "entity_type"):
         if field in actual and actual[field] != expected_type:
             raise ValueError(f"reference {ref_id} {field} mismatch")
-    if actual.get("review_status") not in APPROVED_STATUSES | {"approved"}:
+    if "reference_review" in reference:
+        review = _validate_reference_review(reference)
+        if actual.get("review_status") != "needs-review":
+            raise ValueError(f"reference {ref_id} patch-only review no longer matches pending status")
+        if labels is None or sorted(labels) != sorted(review["expected_labels"]):
+            raise ValueError(f"reference {ref_id} full label snapshot mismatch")
+        if reference_properties_fingerprint(actual) != review["expected_properties_sha256"]:
+            raise ValueError(f"reference {ref_id} full property snapshot mismatch")
+    elif actual.get("review_status") not in APPROVED_STATUSES | {"approved"}:
         raise ValueError(f"reference {ref_id} is not approved")
     if "publication_status" in actual and actual["publication_status"] != "published":
         raise ValueError(f"reference {ref_id} is not published")
@@ -155,7 +226,8 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
     if node_ids & reference_ids:
         raise ValueError("new nodes overlap existing node references")
     for ref in existing_refs:
-        if set(ref) != {"id", "type", "expected_properties"}:
+        if set(ref) not in ({"id", "type", "expected_properties"},
+                            {"id", "type", "expected_properties", "reference_review"}):
             raise ValueError(f"reference {ref['id']} has unsupported fields")
         if not isinstance(ref["type"], str) or ref["type"] not in ALLOWED_TYPES:
             raise ValueError(f"reference {ref['id']} has unsupported type")
@@ -171,7 +243,9 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
                          and len(set(value)) == len(value))
             if not valid:
                 raise ValueError(f"reference {ref['id']} has invalid expected property: {field}")
-        if expected["review_status"] not in APPROVED_STATUSES | {"approved"}:
+        if "reference_review" in ref:
+            _validate_reference_review(ref, source_ids)
+        elif expected["review_status"] not in APPROVED_STATUSES | {"approved"}:
             raise ValueError(f"reference {ref['id']} is not approved")
         if "publication_status" in expected and expected["publication_status"] != "published":
             raise ValueError(f"reference {ref['id']} is not published")
@@ -231,6 +305,12 @@ def validate(data: dict[str, Any]) -> dict[str, Any]:
     used_endpoints = {edge[field] for edge in edges for field in ("source", "target")}
     if reference_ids - used_endpoints:
         raise ValueError("existing node references must be used by patch edges")
+    for ref in existing_refs:
+        if "reference_review" in ref:
+            incident_ids = {edge["id"] for edge in edges
+                            if ref["id"] in (edge["source"], edge["target"])}
+            if set(ref["reference_review"]["edge_ids"]) != incident_ids:
+                raise ValueError(f"reference {ref['id']} review must cover exactly this patch's incident edges")
     summary = {
         "patch_id": patch_id,
         "reviewed_at": reviewed_at,

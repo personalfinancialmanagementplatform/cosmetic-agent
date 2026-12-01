@@ -92,6 +92,107 @@ def write(driver, query, **parameters):
             tx.commit()
 
 
+def query_once(driver, query):
+    """Consume and commit one generated statement, without managed retries."""
+    with driver.session(database=DATABASE) as session:
+        with session.begin_transaction(timeout=10) as tx:
+            rows = [record.data() for record in tx.run(query)]
+            require(len(rows) == 1, "generated statement must return one explicit result")
+            tx.commit()
+            return rows[0]
+
+
+def public_export(snapshot_data):
+    """Match the Aura JSON export shape without any browser or production access."""
+    by_element = {node["element_id"]: node["properties"]["id"] for node in snapshot_data["nodes"]}
+    return [
+        {"kind": "node", "labels": node["labels"], "element_id": node["element_id"], "record": node["properties"]}
+        for node in snapshot_data["nodes"] if "BlinkKGv1" in node["labels"]
+    ] + [
+        {"kind": "edge", "labels": [], "element_id": edge["element_id"],
+         "record": {**edge["properties"], "source": by_element[edge["source"]],
+                    "target": by_element[edge["target"]], "relation": edge["type"]}}
+        for edge in snapshot_data["edges"]
+    ]
+
+
+def rehearse_rendered_queries(driver, original):
+    import render_reviewed_patch_cypher as renderer
+    import recover_reviewed_knowledge_patch as recovery
+
+    def scripts_for(data):
+        receipt = recovery.make_receipt(data, "127.0.0.1", DATABASE, port=17687, scheme="bolt")
+        return renderer.render_bundle(data, receipt, public_export(snapshot(driver)))
+
+    data = synthetic_patch("rendered-committed")
+    scripts = scripts_for(data)
+    result = query_once(driver, scripts["inspect"])
+    require(result["ready"] and result["database_writes"] == 0, "rendered inspect must be read-only and ready")
+    require(snapshot(driver) == original, "rendered inspect changed data")
+    result = query_once(driver, scripts["apply"])
+    require(result["state"] == "applied" and result["nodes_written"] == 2 and result["edges_written"] == 2,
+            "rendered apply did not commit the complete batch")
+    committed = snapshot(driver)
+    require_existing_preserved(committed, original)
+    require(recovery.recover(recovery.make_receipt(data, "127.0.0.1", DATABASE, port=17687, scheme="bolt"),
+                             {"NEO4J_URI": URI, "NEO4J_DATABASE": DATABASE,
+                              "NEO4J_USER": "neo4j", "NEO4J_PASSWORD": FIXTURE_PASSWORD})["state"] == "ready",
+            "rendered properties differ from actual writer/recovery contract")
+    result = query_once(driver, scripts["apply"])
+    require(result["state"] == "blocked" and result["database_writes"] == 0, "repeat apply must block")
+    require(snapshot(driver) == committed, "repeat apply changed data")
+    result = query_once(driver, scripts["rollback"])
+    require(result["state"] == "recovered" and result["database_writes"] == 4, "rendered rollback failed")
+    require(snapshot(driver) == original, "rendered recovery did not restore exact original")
+    require(query_once(driver, scripts["rollback"])["state"] == "absent", "rendered repeat rollback not absent")
+
+    data = synthetic_patch("rendered-reference-drift")
+    scripts = scripts_for(data)
+    write(driver, "MATCH (n:BlinkKGv1 {id:'fixture-existing-concern'}) SET n.description='later-reference-edit'")
+    changed = snapshot(driver)
+    result = query_once(driver, scripts["apply"])
+    require(result["state"] == "blocked" and result["database_writes"] == 0, "reference drift did not block whole batch")
+    require(snapshot(driver) == changed, "reference drift guard changed data")
+    write(driver, "MATCH (n:BlinkKGv1 {id:'fixture-existing-concern'}) SET n.description='Existing property must survive recovery'")
+    require(snapshot(driver) == original, "synthetic reference repair did not restore fixture")
+
+    data = synthetic_patch("rendered-edges-only")
+    data["nodes"] = []
+    data["existing_node_references"].append({
+        "id": "fixture-existing-need", "type": "CareNeed",
+        "expected_properties": {"name": "Existing fixture need", "review_status": "verified"}})
+    data["edges"] = [{"id": "fixture-rendered-edge-only", "source": "fixture-existing-concern",
+                      "target": "fixture-existing-need", "relation": "RELEVANT_TO_CARE",
+                      "source_ids": ["fixture-evidence"], "evidence_status": "verified",
+                      "evidence_reference": "Synthetic only", "source_locator": "Synthetic paragraph"}]
+    scripts = scripts_for(data)
+    result = query_once(driver, scripts["apply"])
+    require(result["nodes_written"] == 0 and result["edges_written"] == 1, "references-only edge apply failed")
+    require(query_once(driver, scripts["rollback"])["state"] == "recovered", "edge-only rollback failed")
+    require(snapshot(driver) == original, "edge-only recovery changed existing records")
+
+    data = synthetic_patch("rendered-nodes-only")
+    data["edges"] = []
+    scripts = scripts_for(data)
+    require(query_once(driver, scripts["apply"])["nodes_written"] == 2, "node-only apply failed")
+    require(query_once(driver, scripts["rollback"])["state"] == "recovered", "node-only rollback failed")
+    require(snapshot(driver) == original, "node-only recovery changed original")
+
+    data = synthetic_patch("rendered-foreign-edge")
+    scripts = scripts_for(data)
+    query_once(driver, scripts["apply"])
+    write(driver, "MATCH (x:FixtureExternal {id:'fixture-external'}), (n:BlinkKGv1 {id:$id}) "
+          "CREATE (x)-[:FIXTURE_FOREIGN {id:'rendered-foreign-edge'}]->(n)", id=data["nodes"][0]["id"])
+    foreign = snapshot(driver)
+    result = query_once(driver, scripts["rollback"])
+    require(result["state"] == "blocked" and result["database_writes"] == 0, "rendered foreign dependency not blocked")
+    require(snapshot(driver) == foreign, "rendered refusal changed later relationship")
+    # This is solely the explicitly disposable synthetic dependency created above.
+    write(driver, "MATCH ()-[r:FIXTURE_FOREIGN {id:'rendered-foreign-edge'}]->() DELETE r")
+    require(query_once(driver, scripts["rollback"])["state"] == "recovered", "synthetic dependency cleanup not recoverable")
+    require(snapshot(driver) == original, "rendered scenarios did not preserve original fixture")
+
+
 def require_existing_preserved(current, original):
     for kind in ("nodes", "edges"):
         actual = {record["element_id"]: record for record in current[kind]}
@@ -132,11 +233,12 @@ def rehearse(config):
                 entity_type:'SkinConcern', name:'Existing synthetic concern', review_status:'verified',
                 publication_status:'published', aliases:['Existing fixture alias'],
                 description:'Existing property must survive recovery'})
-            CREATE (n:BlinkKGv1:CareNeed {id:'fixture-existing-need', name:'Existing fixture need'})
+            CREATE (n:BlinkKGv1:CareNeed {id:'fixture-existing-need', name:'Existing fixture need', review_status:'verified'})
             CREATE (x:FixtureExternal {id:'fixture-external', marker:'outside BlinkKGv1 namespace'})
             CREATE (c)-[:FIXTURE_EXISTING {id:'fixture-existing-edge', marker:'preserve'}]->(n)
         """)
         original = snapshot(driver)
+        rehearse_rendered_queries(driver, original)
 
         data = synthetic_patch("committed")
         receipt = recovery.make_receipt(data, "127.0.0.1", DATABASE, port=17687, scheme="bolt")
@@ -175,7 +277,10 @@ def rehearse(config):
 
     return {"status": "passed", "scope": "disposable-ci-neo4j-synthetic-rehearsal-only",
             "scenarios": ["committed-patch-recovery", "idempotent-absent", "property-drift-refused",
-                          "foreign-relationship-refused", "dry-read-unchanged"],
+                          "foreign-relationship-refused", "dry-read-unchanged",
+                          "rendered-atomic-apply-recovery", "rendered-repeat-apply-blocked",
+                          "rendered-reference-drift-blocked", "rendered-reference-only-edge",
+                          "rendered-node-only", "rendered-foreign-dependency-blocked"],
             "production_database_access": False, "model_requests": 0,
             "retry_count": 0, "live_production_rollback_verified": False}
 
