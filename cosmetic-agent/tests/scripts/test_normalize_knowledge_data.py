@@ -7,16 +7,23 @@ import signal
 import socket
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-socket.socket = lambda *a, **k: (_ for _ in ()).throw(AssertionError("network prohibited"))
-socket.create_connection = socket.socket
-import normalize_knowledge_data as cleanup
-from audit_knowledge_neighborhood import seed, view, reviewed_graph
+with patch.object(socket, "socket", side_effect=AssertionError("network prohibited")), \
+     patch.object(socket, "create_connection", side_effect=AssertionError("network prohibited")):
+    import normalize_knowledge_data as cleanup
+    from audit_knowledge_neighborhood import seed, view, reviewed_graph
 
 
 class NormalizeKnowledgeTests(unittest.TestCase):
+    def setUp(self):
+        for name in ("socket", "create_connection"):
+            guard = patch.object(socket, name, side_effect=AssertionError("network prohibited"))
+            guard.start()
+            self.addCleanup(guard.stop)
+
     def test_candidate_normalization_retains_pending_state_and_existing_context(self):
         baseline = json.loads(cleanup.INPUT.read_text())
         baseline_hash = hashlib.sha256(cleanup.INPUT.read_bytes()).hexdigest()
