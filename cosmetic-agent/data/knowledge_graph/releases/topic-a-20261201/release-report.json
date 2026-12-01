@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "release_id": "topic-a-20261201",
+  "target": {
+    "host": "d0b78ab0.databases.neo4j.io",
+    "port": 7687,
+    "scheme": "neo4j+s",
+    "database": "neo4j"
+  },
+  "reviewed_at": "2026-12-01",
+  "reviewed_by": "AI evidence review: Codex official-source general-education review",
+  "clinical_approval": false,
+  "input_sha256": {
+    "baseline": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "candidate": "5bfba3198d043e65ab76f083b910f65ff3535880a7d23b8aaf9fe5078e887050",
+    "review": "00e3e44db9cb749a1eb751be369d356da3a648f380250f60203df6c7578ff675",
+    "ownership": "bf1d27d13013d3d3570ace5e1d2a1f9e1aeb3048e05560db5603a390e4dc7c46",
+    "export": "2df0099b4cc9543b9c08a8395fd176ddf7c1d8cae5cb8e09cc1a1e092bca0c14"
+  },
+  "new_node_count": 42,
+  "new_edge_count": 52,
+  "existing_nodes_modified": 0,
+  "b_nodes_modified": 0,
+  "database_writes": 0,
+  "model_requests": 0,
+  "production_import_complete": false,
+  "batches": [
+    {
+      "work_package": "A0",
+      "patch_id": "kg-topic-a-release-20261201-a0",
+      "reviewed_at": "2026-12-01",
+      "source_count": 14,
+      "node_count": 11,
+      "edge_count": 0,
+      "patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654",
+      "patch_file": "A0.patch.json",
+      "recovery_receipt_file": "A0.recovery.json"
+    },
+    {
+      "work_package": "A1",
+      "patch_id": "kg-topic-a-release-20261201-a1",
+      "reviewed_at": "2026-12-01",
+      "source_count": 11,
+      "node_count": 9,
+      "edge_count": 23,
+      "existing_node_reference_count": 12,
+      "patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+      "patch_file": "A1.patch.json",
+      "recovery_receipt_file": "A1.recovery.json"
+    },
+    {
+      "work_package": "A2",
+      "patch_id": "kg-topic-a-release-20261201-a2",
+      "reviewed_at": "2026-12-01",
+      "source_count": 12,
+      "node_count": 9,
+      "edge_count": 11,
+      "existing_node_reference_count": 4,
+      "patch_sha256": "16720ec6fd6b59c0d08ddcefdb746ca425a4ec786a8b1a268538aabe1541092d",
+      "patch_file": "A2.patch.json",
+      "recovery_receipt_file": "A2.recovery.json"
+    },
+    {
+      "work_package": "A3",
+      "patch_id": "kg-topic-a-release-20261201-a3",
+      "reviewed_at": "2026-12-01",
+      "source_count": 8,
+      "node_count": 6,
+      "edge_count": 10,
+      "existing_node_reference_count": 4,
+      "patch_sha256": "c5c2f198a6048dafeab53067479d358a091db826b66dfc1300c958ea2b138d16",
+      "patch_file": "A3.patch.json",
+      "recovery_receipt_file": "A3.recovery.json"
+    },
+    {
+      "work_package": "A4",
+      "patch_id": "kg-topic-a-release-20261201-a4",
+      "reviewed_at": "2026-12-01",
+      "source_count": 7,
+      "node_count": 4,
+      "edge_count": 5,
+      "existing_node_reference_count": 3,
+      "patch_sha256": "a87e3880476dc93149d43ada87a23bfc6cc9a860017668d9cc7463fadab8bcdc",
+      "patch_file": "A4.patch.json",
+      "recovery_receipt_file": "A4.recovery.json"
+    },
+    {
+      "work_package": "A5",
+      "patch_id": "kg-topic-a-release-20261201-a5",
+      "reviewed_at": "2026-12-01",
+      "source_count": 2,
+      "node_count": 3,
+      "edge_count": 3,
+      "existing_node_reference_count": 2,
+      "patch_sha256": "d1320298218989efc883f9ba124535ffae9d7890ed787d93d76e060fb9aedeea",
+      "patch_file": "A5.patch.json",
+      "recovery_receipt_file": "A5.recovery.json"
+    }
+  ],
+  "rollback_order": [
+    "A5",
+    "A4",
+    "A3",
+    "A2",
+    "A1",
+    "A0"
+  ],
+  "projected_state_file": "projected-state.json"
+}
