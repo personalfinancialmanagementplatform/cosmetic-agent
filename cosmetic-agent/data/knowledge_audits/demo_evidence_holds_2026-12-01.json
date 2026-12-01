@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "scope": "demo-only exclusions; original Git snapshot and live database unchanged",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "review_path": "evidence_gap_review_2026-12-01.json",
+  "review_sha256": "700159c4fd1215b521b6b2ee978cfcc61bfd8f46a78c70289f6db1ce0d51d9ba",
+  "cleansing_candidate_sha256": "bff6fc8ee7931cc3a892f7045cedae49d32f66e209a2de7816d424335a40082f",
+  "withheld_edges": [
+    {
+      "edge_id": "retinol-has-function-surface-renewal",
+      "reason_zh": "視黃醇 — HAS_FUNCTION → 幫助表層肌膚更新。 原引用不足以直接支持此關係，保留待審核。",
+      "gap_id": "evidence:retinol-function"
+    },
+    {
+      "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+      "reason_zh": "脂漏性皮膚炎 — RELEVANT_TO_CARE → 舒緩照護。 原引用不足以直接支持此關係，保留待審核。",
+      "gap_id": "evidence:seborrheic-care"
+    }
+  ],
+  "withheld_node_descriptions": [
+    "function_support_surface_skin_renewal"
+  ],
+  "clinical_approval": false,
+  "database_writes": 0
+}

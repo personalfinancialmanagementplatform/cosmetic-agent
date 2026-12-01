@@ -20,16 +20,20 @@ class FakeRepository:
             },
             "nodes": [
                 {"id": node_id, "type": "Ingredient", "name": "維他命C", "description": "抗氧化成分", "properties": {}},
-                {"id": "c1", "type": "SkinConcern", "name": "暗沉", "description": "", "properties": {}},
+                {"id": "c1", "type": "Function", "name": "抗氧化", "description": "", "properties": {}},
             ],
             "edges": [
                 {
                     "id": "e1",
                     "source": node_id,
                     "target": "c1",
-                    "relation": "SUITABLE_FOR_CONCERN",
-                    "relation_label": "照護關聯",
-                    "evidence_status": "needs-review",
+                    "relation": "HAS_FUNCTION",
+                    "relation_label": "主要作用",
+                    "evidence_status": "verified",
+                    "source_ids": ["fixture-source"],
+                    "source_locator": "page 1",
+                    "evidence_reference": "fixture-reference",
+                    "reviewed_at": "2026-11-30",
                     "properties": {},
                 }
             ],
@@ -62,7 +66,7 @@ class FakeTerraClient:
         self.calls.append(kwargs)
         return (
             "簡單說｜維他命C是常見的抗氧化成分。\n"
-            "重要關聯｜圖譜顯示它與暗沉照護有關。\n"
+            "重要關聯｜圖譜列有抗氧化功能。\n"
             "可以留意｜不同膚況仍要觀察使用感受。"
         )
 
@@ -77,7 +81,7 @@ class FakeResponse:
         return None
 
     def json(self):
-        return {"choices": [{"message": {"content": "簡單說｜維他命C與暗沉照護有關。"}}]}
+        return {"choices": [{"message": {"content": "簡單說｜維他命C有抗氧化功能。"}}]}
 
 
 class FakeTaideClient:
@@ -126,9 +130,10 @@ async def test_explain_uses_terra_by_default(monkeypatch):
     assert result["fallback"] is False
     assert result["provider"] == "terra"
     assert result["model"] == "gpt-5.6-terra"
+    # The positive provider fixture supplies a fully reviewed public relation.
     assert result["citations"]["node_ids"] == ["c1", "n1"]
     assert result["citations"]["edge_ids"] == ["e1"]
-    assert "資料提醒｜部分內容仍在整理確認中。" in result["explanation"]
+    assert "資料提醒｜部分內容仍在整理確認中。" not in result["explanation"]
     assert result["sections"][0]["title"] == "簡單說"
     assert all(len(item["content"]) <= 64 for item in result["sections"])
     assert FakeTerraClient.calls[0]["temperature"] == 0.15

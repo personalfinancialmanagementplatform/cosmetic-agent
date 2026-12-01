@@ -17,6 +17,7 @@ import httpx
 
 from app.clients.terra_completion_client import TerraCompletionClient
 from app.services.knowledge_async_work import KnowledgeReadGate
+from app.services.knowledge_graph_view import apply_graph_view
 from app.repositories.curated_overlay_query_repository import (
     CuratedOverlayQueryRepository,
     OverlayFirstCuratedRepository,
@@ -24,7 +25,7 @@ from app.repositories.curated_overlay_query_repository import (
 from app.repositories.knowledge_explorer_repository import KnowledgeExplorerRepository
 from app.repositories.knowledge_seed_repository import KnowledgeSeedRepository
 from app.repositories.reviewed_cloud_repository import (
-    ReviewedCloudRepository, NoRuntimeSeedRepository,
+    ReviewedCloudRepository, NoRuntimeSeedRepository, reviewed_graph,
 )
 
 
@@ -579,6 +580,13 @@ class KnowledgeExplorerService:
 
     @classmethod
     def _clean_model_text(cls, value: str, focus: str = "overview") -> str:
+        if not isinstance(value, str) or not value.strip() or len(value) > 16_000:
+            raise ValueError("invalid explanation text")
+        raw_text = value.strip()
+        if raw_text.startswith(("{", "[", "```")) or re.search(
+            r"\b(?:node_ids?|edge_ids?)\s*[=:]", raw_text, re.IGNORECASE
+        ):
+            raise ValueError("structured identifiers are not explanation prose")
         raw_lines = [
             re.sub(r"^[\s\-•*\d.、）)]+", "", re.sub(r"[ \t]+", " ", item)).strip()
             for item in str(value or "").replace("根據提供的資料，", "").splitlines()
@@ -745,6 +753,17 @@ class KnowledgeExplorerService:
             body = response.json()
         return body["choices"][0]["message"]["content"]
 
+    @staticmethod
+    def _explanation_graph(graph: dict[str, Any]) -> dict[str, Any]:
+        """Share the public evidence policy and the centre's visible profile."""
+        reviewed = reviewed_graph(graph)
+        # Reusing the public filter must not relabel JSON/seed data as Neo4j.
+        if "data_source" in graph:
+            reviewed["data_source"] = graph["data_source"]
+        else:
+            reviewed.pop("data_source", None)
+        return apply_graph_view(reviewed, expandable_edge_limit=12)
+
     async def explain(
         self,
         node_id: str,
@@ -755,9 +774,22 @@ class KnowledgeExplorerService:
         graph = await self._graph_gate.run(self.neighborhood, node_id, limit=12)
         if graph is None:
             return None
+        # Both public /explain and pipeline callers use this same evidence for
+        # the prompt, cache identity, fallback text and attached citations.
+        graph = self._explanation_graph(graph)
 
         safe_context = self._viewer_context(viewer_context)
         safe_focus = focus if focus in _EXPLANATION_FOCUSES else "overview"
+        if not graph.get("edges"):
+            # A centre description alone has not passed the relation review
+            # policy. Report the evidence gap without spending a model call.
+            minimal_graph = {**graph, "center": {**graph["center"], "description": ""}}
+            result = self._fallback(
+                minimal_graph, reason="no_reviewed_relations",
+                viewer_context=safe_context, focus=safe_focus,
+            )
+            result["grounding"] = {"scope": "insufficient_reviewed_evidence", "claim_verification": "not_performed"}
+            return result
 
         provider = explanation_provider()
         if provider == "invalid":
@@ -859,6 +891,8 @@ class KnowledgeExplorerService:
                 "explanation": explanation,
                 "sections": self._sections_from_text(explanation),
                 "citations": self._citations(graph),
+                # Supplied citations describe model context, not verified claims.
+                "grounding": {"scope": "supplied_graph_context", "claim_verification": "not_performed"},
                 "provider": public_provider,
                 "model": model,
                 "fallback": False,

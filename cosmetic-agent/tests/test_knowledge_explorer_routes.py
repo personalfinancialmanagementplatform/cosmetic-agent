@@ -12,8 +12,9 @@ class FakeService:
     def search(self, query, *, limit=12):
         return [{"id": "n1", "name": query, "type": "Ingredient", "description": "", "properties": {}}]
 
-    def neighborhood(self, node_id, *, limit=18):
-        return {"center": {"id": node_id}, "nodes": [], "edges": []}
+    def neighborhood(self, node_id, *, depth=1, limit=18):
+        center = {"id": node_id, "name": "測試成分", "type": "Ingredient", "properties": {}}
+        return {"center": center, "nodes": [center], "edges": []}
 
     def explore(self, query, *, depth=2, limit=60):
         return {
@@ -44,15 +45,15 @@ class FakePipeline:
     def __init__(self, *, fail=False):
         self.fail = fail
 
-    async def resolve_async(self, query, *, depth=1, limit=60):
+    async def resolve_async(self, query, *, depth=1, limit=60, category="all"):
         if self.fail:
             raise KnowledgeQueryUnavailable("knowledge_query_busy")
         return {
-            "center": {"id": "ingredient_hyaluronic_acid", "name": "玻尿酸"},
-            "nodes": [{"id": "ingredient_hyaluronic_acid", "name": "玻尿酸"}],
+            "center": {"id": "ingredient_hyaluronic_acid", "name": "玻尿酸", "type": "Ingredient"},
+            "nodes": [{"id": "ingredient_hyaluronic_acid", "name": "玻尿酸", "type": "Ingredient"}],
             "edges": [],
             "evidence": {"edge_ids": [], "source_ids": [], "statuses": []},
-            "resolution": {"query": query, "strategy": "exact-alias"},
+            "resolution": {"query": query, "strategy": "exact-alias", "category": category},
         }
 
     async def explain(self, graph):
