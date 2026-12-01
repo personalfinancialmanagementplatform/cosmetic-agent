@@ -15,7 +15,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import test_knowledge_interpreter_contract_offline as fixtures
+# Relative imports share one harness under pytest; script execution has no package.
+if __package__:
+    from . import test_knowledge_interpreter_contract_offline as fixtures
+else:
+    import test_knowledge_interpreter_contract_offline as fixtures
 
 
 def finish(coroutine):

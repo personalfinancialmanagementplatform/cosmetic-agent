@@ -36,5 +36,6 @@ opentelemetry-instrumentation-redis>=0.48b0,<1
 opentelemetry-instrumentation-psycopg>=0.48b0,<1
 
 # Tests
+jsonschema==4.23.0        # graph schema checks also run under backend pytest
 pytest>=8
 pytest-asyncio>=0.23
