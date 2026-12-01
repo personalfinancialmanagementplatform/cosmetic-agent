@@ -1,0 +1,163 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A5-topical-tretinoin-and-adapalene-use-precautions",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "medlineplus-tretinoin-topical",
+      "title": "Tretinoin Topical: MedlinePlus Drug Information",
+      "url": "https://medlineplus.gov/druginfo/meds/a682437.html",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "medlineplus-adapalene",
+      "title": "Adapalene: MedlinePlus Drug Information",
+      "url": "https://medlineplus.gov/druginfo/meds/a604001.html",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "drug_active_adapalene_curated",
+    "drug_active_tretinoin"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "warning_topical_tretinoin_avoid_sunburn_eczema",
+      "type": "SafetyWarning",
+      "name": "外用 Tretinoin 避免用於曬傷或濕疹部位",
+      "aliases": [
+        "外用 Tretinoin 曬傷與濕疹部位限制"
+      ],
+      "description": "外用 Tretinoin 的使用部位提醒；不外推為其他維 A 類成分或口服藥的共同規則。",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "owner": "A",
+      "work_package": "A5"
+    },
+    {
+      "id": "warning_adapalene_avoid_damaged_skin",
+      "type": "SafetyWarning",
+      "name": "外用 Adapalene 避免用於曬傷、破損或濕疹部位",
+      "aliases": [
+        "外用 Adapalene 受損皮膚使用限制"
+      ],
+      "description": "外用 Adapalene 的使用部位提醒；不能把痘痘直接當成破損皮膚，也不據此指定恢復用藥的時間。",
+      "source_ids": [
+        "medlineplus-adapalene"
+      ],
+      "owner": "A",
+      "work_package": "A5"
+    },
+    {
+      "id": "warning_topical_tretinoin_other_topicals_assessment",
+      "type": "SafetyWarning",
+      "name": "外用 Tretinoin 合併其他外用藥前先諮詢",
+      "aliases": [
+        "外用 Tretinoin 搭配外用藥需評估"
+      ],
+      "description": "使用外用 Tretinoin 時，合併其他外用藥需由醫師或藥師評估；不是永久禁止所有搭配，也不提供自行調整療程的方法。",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "owner": "A",
+      "work_package": "A5"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-topical-tretinoin-avoid-sunburn-eczema",
+      "source": "drug_active_tretinoin",
+      "target": "warning_topical_tretinoin_avoid_sunburn_eczema",
+      "relation": "REQUIRES_CAUTION",
+      "label": "外用部位限制",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "source_locator": "用法章節：外用步驟第 2 點，曬傷與濕疹部位提醒",
+      "evidence_reference": "來源提醒外用 Tretinoin 不要塗於曬傷或濕疹部位。",
+      "evidence_status": "needs-review",
+      "work_package": "A5"
+    },
+    {
+      "id": "topic-a-adapalene-avoid-damaged-skin",
+      "source": "drug_active_adapalene_curated",
+      "target": "warning_adapalene_avoid_damaged_skin",
+      "relation": "REQUIRES_CAUTION",
+      "label": "外用部位限制",
+      "source_ids": [
+        "medlineplus-adapalene"
+      ],
+      "source_locator": "用法章節：曬傷、破損及濕疹皮膚段落",
+      "evidence_reference": "來源提醒外用 Adapalene 不要塗於曬傷、破損或濕疹部位。",
+      "evidence_status": "needs-review",
+      "work_package": "A5"
+    },
+    {
+      "id": "topic-a-topical-tretinoin-other-topicals-assessment",
+      "source": "drug_active_tretinoin",
+      "target": "warning_topical_tretinoin_other_topicals_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "合併外用藥前諮詢",
+      "source_ids": [
+        "medlineplus-tretinoin-topical"
+      ],
+      "source_locator": "用法章節：其他外用藥段落；特殊注意事項：非處方藥品交互作用段落",
+      "evidence_reference": "來源要求使用外用 Tretinoin 時，合併其他外用藥先依醫療專業人員指示。",
+      "evidence_status": "needs-review",
+      "work_package": "A5"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-topical-tretinoin-avoid-sunburn-eczema",
+      "source_id": "medlineplus-tretinoin-topical",
+      "locator": "用法章節：外用步驟第 2 點，曬傷與濕疹部位提醒",
+      "finding_zh": "外用 Tretinoin 的使用步驟明列曬傷與濕疹部位限制。",
+      "limitations": [
+        "僅限外用 Tretinoin；不套用於視黃醇、口服 Isotretinoin 或 Adapalene。",
+        "不依痤瘡照片判定濕疹，也不提供自行調整用藥的指示。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-adapalene-avoid-damaged-skin",
+      "source_id": "medlineplus-adapalene",
+      "locator": "用法章節：曬傷、破損及濕疹皮膚段落",
+      "finding_zh": "外用 Adapalene 的用法章節明列曬傷、破損與濕疹部位限制。",
+      "limitations": [
+        "僅限外用 Adapalene；不與 Tretinoin、Isotretinoin 或視黃醇合併。",
+        "不推定痘痘等於破損皮膚；不自行指定恢復用藥時程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-topical-tretinoin-other-topicals-assessment",
+      "source_id": "medlineplus-tretinoin-topical",
+      "locator": "用法章節：其他外用藥段落；特殊注意事項：非處方藥品交互作用段落",
+      "finding_zh": "來源對合併其他外用藥要求先取得醫療專業人員指示，並特別列出部分非處方外用藥。",
+      "limitations": [
+        "僅限外用 Tretinoin；不把此提醒移植至視黃醇或 Adapalene。",
+        "不是永久禁止所有搭配；不新增通用酸類衝突表、濃度、劑量或療程。",
+        "美國藥物衛教不是台灣個別商品的藥證、濃度、劑型或核准現況證明。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷或用藥建議。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "topic": "藥品身分與台灣許可現況",
+      "reason": "本批僅補具名外用藥的使用注意，沒有核實台灣個別商品藥證，不變更既有許可交接或原資料審核狀態。"
+    },
+    {
+      "topic": "維 A 類成分與用藥途徑",
+      "reason": "視黃醇、外用 Tretinoin、口服 Isotretinoin 及 Adapalene 維持獨立身分；不補同義映射、互換關係或把口服 Tretinoin 頁面資料併入外用節點。"
+    }
+  ]
+}
