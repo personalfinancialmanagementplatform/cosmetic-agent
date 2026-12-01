@@ -67,13 +67,10 @@ def warm():
         sample=verified_public_sample()
         with LOCK:
             engine=SkinVLM(str(MODEL_PATH),ADAPTER_PATH)
-            for _ in range(2):
-                try:result=analyze_internal(engine,sample=sample)
-                except Exception as exc:
-                    logging.warning('Photo warmup inference failed (%s)',type(exc).__name__)
-                    continue
-                if successful_warmup(result,engine):break
-            else:raise RuntimeError('Public warmup did not yield a valid model envelope')
+            # Warmup is a real GPU request: failure must not trigger another one.
+            result=analyze_internal(engine,sample=sample)
+            if not successful_warmup(result,engine):
+                raise RuntimeError('Public warmup did not yield a valid model envelope')
             ENGINE=engine
             STATE.update(ready=True,warmup_complete=True)
         print('PHOTO_MODEL_READY',flush=True)
