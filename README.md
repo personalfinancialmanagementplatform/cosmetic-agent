@@ -3,10 +3,11 @@
 This repository stores the sanitized BLINK AI platform source used by the mobile/web frontend, backend agents, authentication, persistence, knowledge map, tests and deployment tooling.
 
 - Platform operations: [`PLATFORM_README.md`](PLATFORM_README.md)
+- Latest source/feature/data audit: [`2026-11-28 release audit`](cosmetic-agent/docs/architecture/RELEASE_AUDIT_2026-11-28.md)
 - Recovery architecture: [`cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md`](cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md)
 - Backup scope and exclusions: [`BACKUP_MANIFEST.md`](BACKUP_MANIFEST.md)
 
-## Verified on 2026-11-03
+## Historical verification on 2026-11-03
 
 - Semantic regression: **44/44 passed**
 - Human-language scenarios: **100/100 passed**

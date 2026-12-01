@@ -5,6 +5,11 @@
 
 ## 日常操作
 
+維護與診斷先使用離線模式：`bash ops/runtime/verify_platform.sh --offline`。
+它不讀正式設定、不連線、不推論；exit 2 表示線上驗收尚未執行。
+修復驗證 `bash ops/runtime/validate-platform.sh` 預設只有受限 mock，完整測試／build 留給 CI。
+下列 start／stop 是明確啟停操作，不能拿來反覆確認進度。GPU 安全限制見根目錄 `AGENTS.md`。
+
 從專案根目錄執行：
 
 ```bash

@@ -22,6 +22,7 @@ from app.services.knowledge_explorer_service import KnowledgeExplorerService
 from app.services.knowledge_graph_view import apply_graph_view
 from app.services.knowledge_retrieval_health import check_reranker_ready
 from app.services.knowledge_async_work import run_shielded_worker
+from app.services.knowledge_categories import KnowledgeCategoryMismatch, select_category_candidates
 from core.admission import (
     AdmissionFull,
     AdmissionTimeout,
@@ -205,6 +206,8 @@ class KnowledgeQueryPipeline:
         self.query_interpreter_model = (
             query_interpreter_model
             or os.getenv("KNOWLEDGE_QUERY_TERRA_MODEL", "").strip()
+            or os.getenv("KNOWLEDGE_TERRA_MODEL", "").strip()
+            or os.getenv("TERRA_MODEL", "").strip()
             or TerraCompletionClient.DEFAULT_MODEL
         )
         self.semantic_limit = max(1, min(int(semantic_limit), 30))
@@ -242,6 +245,7 @@ class KnowledgeQueryPipeline:
             query_interpreter_model=(
                 os.getenv("KNOWLEDGE_QUERY_TERRA_MODEL", "").strip()
                 or os.getenv("KNOWLEDGE_TERRA_MODEL", "").strip()
+                or os.getenv("TERRA_MODEL", "").strip()
                 or TerraCompletionClient.DEFAULT_MODEL
             ),
             semantic_limit=int(os.getenv("KNOWLEDGE_SEMANTIC_CANDIDATES", "12")),
@@ -448,45 +452,62 @@ class KnowledgeQueryPipeline:
         except Exception:
             logger.warning("knowledge query interpretation failed", exc_info=True)
             return empty
-        text = str(response or "").strip()
-        start = text.find("{")
-        end = text.rfind("}")
-        if start < 0 or end <= start:
+        # Accept only an object (optionally fenced), not an object extracted
+        # from prose/arrays. Broken output is unavailable parsing, not an
+        # authoritative out-of-scope decision.
+        if not isinstance(response, str) or len(response) > 8_000:
             return {**empty, "available": True}
+        text = response.strip()
+        if text.startswith("```json\n") and text.endswith("```"):
+            text = text[8:-3].strip()
+        elif text.startswith("```\n") and text.endswith("```"):
+            text = text[4:-3].strip()
         try:
-            payload = json.loads(text[start : end + 1])
+            payload = json.loads(text)
         except (TypeError, ValueError, json.JSONDecodeError):
             return {**empty, "available": True}
         if not isinstance(payload, dict):
             return {**empty, "available": True}
 
         raw_terms = payload.get("terms")
+        raw_intent = payload.get("intent")
+        raw_mode = payload.get("mode", "single")
+        if (
+            not isinstance(raw_terms, list)
+            or any(not isinstance(term, str) for term in raw_terms)
+            or not isinstance(raw_intent, str)
+            or not isinstance(raw_mode, str)
+        ):
+            return {**empty, "available": True}
+        intent = raw_intent.strip().lower()
+        mode = raw_mode.strip().lower()
+        if intent not in {"concern", "ingredient", "care", "drug", "unknown"} or mode not in {"single", "compare"}:
+            return {**empty, "available": True}
+
         result: list[str] = []
         seen: set[str] = set()
-        if isinstance(raw_terms, list):
-            for value in raw_terms:
-                if not isinstance(value, str):
-                    continue
-                term = " ".join(value.split())[:40]
-                key = normalize_lookup(term)
-                if not key or key in seen:
-                    continue
-                seen.add(key)
-                result.append(term)
-                if len(result) >= 4:
-                    break
+        for value in raw_terms:
+            term = " ".join(value.split())
+            key = normalize_lookup(term)
+            if not key or len(term) > 40:
+                return {**empty, "available": True}
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append(term)
+            if len(result) >= 4:
+                break
 
-        intent = str(payload.get("intent") or "unknown").strip().lower()
-        if intent not in {"concern", "ingredient", "care", "drug", "unknown"}:
-            intent = "unknown"
+        # A conjunction can connect symptoms to an ingredient without asking
+        # for comparison. Override single only for an explicit comparison cue.
         has_compare_marker = len(result) > 1 and any(
-            marker in query for marker in ("比較", "差別", "一樣", "不同", "還是", "跟", "和")
+            marker in query.casefold()
+            for marker in ("比較", "差別", "一樣", "不同", "還是", " vs ", " versus ")
         )
-        mode = str(payload.get("mode") or "single").strip().lower()
-        if mode not in {"single", "compare"}:
-            mode = "single"
         if has_compare_marker:
             mode = "compare"
+        if len(result) < 2:
+            mode = "single"
         primary_term = ""
         raw_primary = payload.get("primary_term")
         if isinstance(raw_primary, str):
@@ -546,6 +567,7 @@ class KnowledgeQueryPipeline:
         *,
         depth: int = 1,
         limit: int = 60,
+        category: str = "all",
     ) -> dict[str, Any] | None:
         clean_query = " ".join(str(query or "").split())[:160]
         if not clean_query:
@@ -648,16 +670,16 @@ class KnowledgeQueryPipeline:
                             continue
                         seen_candidate_ids.add(node_id)
                         semantic_hits.append((node, term_index, term))
-                    if semantic_hits:
-                        unresolved_terms = []
+                        if term in unresolved_terms:
+                            unresolved_terms.remove(term)
 
                 ranked_hits = exact_hits or semantic_hits
                 if ranked_hits:
                     intent_types = {
-                        "concern": {"SkinConcern", "Concern"},
-                        "ingredient": {"Ingredient"},
-                        "care": {"CareNeed", "Care"},
-                        "drug": {"Drug", "Medication"},
+                        "concern": {"SkinConcern", "Concern", "Symptom", "ConcernCategory"},
+                        "ingredient": {"Ingredient", "IngredientCategory"},
+                        "care": {"CareNeed", "Care", "Function"},
+                        "drug": {"Drug", "Medication", "DrugActiveIngredient", "DrugProduct"},
                     }
                     expected_types = intent_types.get(intent, set())
                     primary_key = normalize_lookup(primary_term)
@@ -715,6 +737,7 @@ class KnowledgeQueryPipeline:
                 intent=intent,
                 mode=str(interpretation.get("mode") or "single"),
             )
+        candidates = select_category_candidates(candidates, category, clean_query)
         center_id = str(candidates[0]["id"])
         canonical_name = str(candidates[0].get("name") or "").strip()
         candidate_entities = [
@@ -734,9 +757,13 @@ class KnowledgeQueryPipeline:
             raise KnowledgeQueryUnavailable("graph_lookup_unavailable") from exc
         if graph is None:
             return None
+        # Repository identity/type remains authoritative; never relabel a node
+        # to satisfy a requested search category.
+        select_category_candidates([graph["center"]], category, clean_query)
         result = self._filter_graph(graph)
         result["resolution"] = {
             "query": clean_query,
+            "category": category,
             "canonical_node_id": center_id,
             "matched_alias": candidates[0].get("matched_alias"),
             "strategy": strategy,
@@ -767,6 +794,7 @@ class KnowledgeQueryPipeline:
         *,
         depth: int = 1,
         limit: int = 60,
+        category: str = "all",
     ) -> dict[str, Any] | None:
         """Run blocking model/Neo4j I/O off-loop behind bounded FIFO admission."""
         ticket = None
@@ -779,8 +807,10 @@ class KnowledgeQueryPipeline:
                 self.resolve, query,
                 on_complete=ticket.release,
                 registry=self._worker_tasks,
-                depth=depth, limit=limit,
+                depth=depth, limit=limit, category=category,
             )
+        except KnowledgeCategoryMismatch:
+            raise
         except KnowledgeQueryNotResolved:
             # A normal, structured product outcome must reach the API route.
             # It is not an infrastructure failure and must not be wrapped as 503.
@@ -802,18 +832,35 @@ class KnowledgeQueryPipeline:
         result = await self.explorer.explain(str(graph["center"]["id"]))
         if result is None:
             raise KnowledgeQueryUnavailable("explanation_node_not_found")
+        if not isinstance(result, dict) or not isinstance(result.get("explanation"), str) or not result["explanation"].strip():
+            return self.explorer._fallback(graph, reason="invalid_explanation")
+        citations = result.get("citations")
+        if not isinstance(citations, dict) or any(
+            not isinstance(citations.get(key), list)
+            or any(not isinstance(value, str) or not value for value in citations[key])
+            for key in ("node_ids", "edge_ids")
+        ):
+            return self.explorer._fallback(graph, reason="invalid_explanation_citations")
+        center_id = str(graph["center"]["id"])
+        allowed_node_ids = {center_id, *(
+            str(node["id"]) for node in graph.get("nodes") or [] if node.get("id")
+        )}
         allowed_edge_ids = {
             str(edge.get("id"))
             for edge in graph.get("edges") or []
             if edge.get("id")
         }
-        cited_edge_ids = {
-            str(edge_id)
-            for edge_id in (result.get("citations") or {}).get("edge_ids") or []
-        }
-        if not cited_edge_ids.issubset(allowed_edge_ids):
+        cited_node_ids = set(citations["node_ids"])
+        cited_edge_ids = set(citations["edge_ids"])
+        if (
+            result.get("node_id") != center_id
+            or center_id not in cited_node_ids
+            or not cited_node_ids.issubset(allowed_node_ids)
+            or not cited_edge_ids.issubset(allowed_edge_ids)
+        ):
             return self.explorer._fallback(
                 graph,
                 reason="relation_policy_violation",
             )
+        # ID containment establishes provenance only, not entailment of prose.
         return result
