@@ -131,3 +131,7 @@ node --test --test-concurrency=1 --test-timeout=5000 \
 ```
 
 1 項通過，確認兩個 POST 的 payload、Bearer header、credentials、30 秒期限與逾時無 retry。沒有執行真實寫入或推論。
+
+## 主流程完成的遠端驗證
+
+三批修復均已備份並套用。膚況報告模型開關、日期／欄位 422、固定 500 訊息已部署；AUTH_STORAGE_BACKEND 與會員讀取來源均確認為 postgres。真實瀏覽器已確認簽到 10P、報告 0 筆空狀態、基本資料與偏好讀取、測驗題目、A 酸口服／外用地圖渲染。未虛構會員的膚況、偏好或人格答案。完整照片／對話模型、歷史資料復原與異地還原仍未驗收。程式提交 f51493e 的 GitHub Platform validation 已全部成功。
