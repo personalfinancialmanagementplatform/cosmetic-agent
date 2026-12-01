@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import ast
 import unittest
 from pathlib import Path
 
@@ -102,35 +103,66 @@ class OrchestratorContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = read_source(ORCHESTRATOR_FILE)
+        cls.tree = ast.parse(cls.source)
 
-    def assert_ordered(self, *needles: str) -> None:
-        positions = []
-        start = self.source.index("def _process_current_turn")
-        end = self.source.index("def _handle_new_input", start)
-        block = self.source[start:end]
-        for needle in needles:
-            try:
-                positions.append(block.index(needle))
-            except ValueError as error:
-                raise AssertionError(f"Root 流程缺少關鍵步驟：{needle}") from error
-        self.assertEqual(
-            positions,
-            sorted(positions),
-            msg=f"Root Agent 關鍵分流順序被改動：{needles}",
+    def unique_node(self, nodes, predicate, description):
+        matches = [node for node in nodes if predicate(node)]
+        self.assertEqual(len(matches), 1, f"預期唯一的 Root 流程節點：{description}")
+        return matches[0]
+
+    def method(self, name):
+        root = self.unique_node(
+            self.tree.body,
+            lambda node: isinstance(node, ast.ClassDef) and node.name == "RootAgentOrchestrator",
+            "RootAgentOrchestrator",
         )
+        return self.unique_node(
+            root.body, lambda node: isinstance(node, ast.FunctionDef) and node.name == name, name,
+        )
+
+    @staticmethod
+    def expression_matches(node, expression):
+        return ast.dump(node) == ast.dump(ast.parse(expression, mode="eval").body)
 
     def test_root_routing_priority_is_preserved(self) -> None:
-        self.assert_ordered(
-            "guard_input(user_input)",
-            'user_input.startswith("cycle_")',
-            "if self.state.is_waiting_skin_tracking:\n            return",
-            "self._is_experience_topic_switch(user_input)",
-            "looks_like_experience(user_input)",
-            "self.state.is_waiting_rank_feedback",
-            "self.state.is_waiting_confirm",
-            "if self.state.is_waiting_clarification:\n            normalized",
-            "return self._do_dispatch(self.state.intent)",
-        )
+        method = self.method("_process_current_turn")
+
+        def call(expression):
+            return self.unique_node(
+                ast.walk(method),
+                lambda node: isinstance(node, ast.Call) and self.expression_matches(node, expression),
+                expression,
+            )
+
+        def waiting_branch(flag, handler):
+            # Match the actual state-consuming branch, not an earlier assignment
+            # that resets stale state when switching to explicit consultation.
+            branch = self.unique_node(
+                method.body,
+                lambda node: isinstance(node, ast.If)
+                and self.expression_matches(node.test, f"self.state.{flag}"),
+                flag,
+            )
+            self.assertTrue(any(
+                isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and self.expression_matches(node.func, f"self.{handler}")
+                for statement in branch.body for node in ast.walk(statement)
+            ), f"{flag} 未交回 {handler}")
+            return branch
+
+        steps = [
+            call("guard_input(user_input)"),
+            call('user_input.startswith("cycle_")'),
+            waiting_branch("is_waiting_skin_tracking", "_handle_skin_tracking_input"),
+            call("self._is_experience_topic_switch(user_input)"),
+            call("looks_like_experience(user_input)"),
+            waiting_branch("is_waiting_rank_feedback", "_handle_rank_feedback_reply"),
+            waiting_branch("is_waiting_confirm", "_handle_confirm_reply"),
+            waiting_branch("is_waiting_clarification", "_handle_clarification_reply"),
+            call("self._do_dispatch(self.state.intent)"),
+        ]
+        positions = [node.lineno for node in steps]
+        self.assertEqual(positions, sorted(positions), "Root Agent 實際分支順序被改動")
 
     def test_skin_tracking_stays_a_priority_flow(self) -> None:
         self.assertIn(
@@ -147,11 +179,42 @@ class OrchestratorContracts(unittest.TestCase):
         self.assertIn("ignore_history=True", self.source)
 
     def test_knowledge_intent_calls_knowledge_agent(self) -> None:
-        start = self.source.index("def _dispatch")
-        end = self.source.index("def _handle_find_product", start)
-        dispatch = self.source[start:end]
-        self.assertIn("IntentType.KNOWLEDGE_QUERY", dispatch)
-        self.assertIn("knowledge_agent_run(", dispatch)
+        branch = self.unique_node(
+            ast.walk(self.method("_dispatch")),
+            lambda node: isinstance(node, ast.If) and self.expression_matches(
+                node.test, "intent.intent_type == IntentType.KNOWLEDGE_QUERY",
+            ),
+            "KNOWLEDGE_QUERY dispatch",
+        )
+        named_product = self.unique_node(
+            branch.body,
+            lambda node: isinstance(node, ast.If)
+            and self.expression_matches(node.test, "should_search_named_product(intent)"),
+            "named product evidence branch",
+        )
+        for statements in (branch.body, named_product.body):
+            # Require both paths to generate through the shared validation/error
+            # boundary; a call in a different intent or nested path is insufficient.
+            assignment = self.unique_node(
+                statements,
+                lambda node: isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
+                and self.expression_matches(node.value.func, "_run_knowledge_agent"),
+                "knowledge response wrapper call",
+            )
+            arguments = {item.arg: item.value for item in assignment.value.keywords}
+            self.assertTrue(self.expression_matches(arguments["user_query"], "intent.raw_query"))
+            self.assertTrue(self.expression_matches(arguments["parsed_intent"], "intent"))
+            self.assertIn("on_delta", arguments)
+
+        wrapper = self.unique_node(
+            self.tree.body,
+            lambda node: isinstance(node, ast.FunctionDef) and node.name == "_run_knowledge_agent",
+            "knowledge response wrapper",
+        )
+        self.assertTrue(any(
+            isinstance(node, ast.Call) and self.expression_matches(node.func, "knowledge_agent_run")
+            for node in ast.walk(wrapper)
+        ))
 
     def test_agent_monitoring_decorator_remains_enabled(self) -> None:
         self.assertIn(
