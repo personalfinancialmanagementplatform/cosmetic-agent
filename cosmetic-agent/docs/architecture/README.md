@@ -2,6 +2,8 @@
 
 目前部署方向：Mac 前後端、學校 MI300X 訓練與推論、模型 API 經 SSH loopback forwarding。
 
+- [A 圖分工、首批候選關係圖與資料進度](TOPIC_A_PROGRESS_2026-12-01.md)
+
 - [GPU 用途與本批來源補齊](GPU_USAGE_AND_DATA_PROGRESS_2026-12-01.md)
 
 - [完整知識圖譜 Schema：節點、關係、欄位、顯示值與正規化格式](KNOWLEDGE_GRAPH_SCHEMA.md)
