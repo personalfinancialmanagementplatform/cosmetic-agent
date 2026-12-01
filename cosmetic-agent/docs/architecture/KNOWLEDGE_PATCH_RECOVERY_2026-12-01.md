@@ -73,6 +73,10 @@ GitHub `Knowledge recovery rehearsal` 使用獨立 Neo4j 容器與合成資料�
 容器限 1 CPU、1 GiB，演練限 60 秒；不使用 GPU、不呼叫模型，也不建立 Aura 付費實例。
 最終驗證以該提交的 workflow 結果為準；隔離演練成功仍不等於正式庫已執行還原。
 
+`7b08ecd` 的[首次真實 Neo4j 隔離演練已通過](https://github.com/personalfinancialmanagementplatform/cosmetic-agent/actions/runs/46594573065)：
+提交後撤回、重複撤回、內容漂移拒絕、外來關係拒絕、只讀檢查不變，五個場景全部完成。
+之後補強明示 `:0` 連接埠必須拒絕的邊界；後續提交仍由同一專用 workflow 驗證。
+
 已看到的 Aura 排程快照為 2026-12-01 13:53 GMT+8；實際資料匯入前需再確認備份時點。
 先前的公開欄位 JSON 匯出是版本核對資料，不是完整 DB 備份。
 正式候選仍須處理 [實際版本差異](AURA_VERSION_AUDIT_2026-12-01.md)：11 個缺少的引用、3 個待審引用及發布狀態。
