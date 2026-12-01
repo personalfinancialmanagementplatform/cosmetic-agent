@@ -4,7 +4,11 @@ import signal
 from types import SimpleNamespace
 import unittest
 
-import test_chat_flow_regression_offline as fixtures
+# Relative imports share one harness under pytest; script execution has no package.
+if __package__:
+    from . import test_chat_flow_regression_offline as fixtures
+else:
+    import test_chat_flow_regression_offline as fixtures
 
 definitions = fixtures.definitions
 

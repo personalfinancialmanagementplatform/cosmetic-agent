@@ -7,8 +7,13 @@ import unittest
 from unittest.mock import patch
 
 from fastapi import HTTPException
-import test_knowledge_category_expansion_offline as route_harness
-import test_knowledge_grounding_contract_offline as async_harness
+# Relative imports share one harness under pytest; script execution has no package.
+if __package__:
+    from . import test_knowledge_category_expansion_offline as route_harness
+    from . import test_knowledge_grounding_contract_offline as async_harness
+else:
+    import test_knowledge_category_expansion_offline as route_harness
+    import test_knowledge_grounding_contract_offline as async_harness
 
 fixtures = route_harness.fixtures
 NAMES = {

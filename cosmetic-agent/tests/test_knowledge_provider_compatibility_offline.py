@@ -10,7 +10,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import test_knowledge_grounding_contract_offline as harness
+# Relative imports share one harness under pytest; script execution has no package.
+if __package__:
+    from . import test_knowledge_grounding_contract_offline as harness
+else:
+    import test_knowledge_grounding_contract_offline as harness
 
 NAMES = {
     "test_explain_uses_terra_by_default",

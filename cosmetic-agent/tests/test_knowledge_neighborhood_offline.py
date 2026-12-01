@@ -8,6 +8,7 @@ import signal
 import socket
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,10 +19,6 @@ spec.loader.exec_module(audit)
 
 def deny_network(*args, **kwargs):
     raise AssertionError("Network prohibited in neighborhood audit")
-
-
-socket.socket = deny_network
-socket.create_connection = deny_network
 
 
 def node(identifier, kind):
@@ -66,8 +63,15 @@ REPRESENTATIVE_CONTRACTS = {
 class NeighborhoodTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.repository = audit.seed.KnowledgeSeedRepository(audit.SNAPSHOT)
-        cls.report = audit.build_report()
+        with patch.object(socket, "socket", side_effect=deny_network), patch.object(socket, "create_connection", side_effect=deny_network):
+            cls.repository = audit.seed.KnowledgeSeedRepository(audit.SNAPSHOT)
+            cls.report = audit.build_report()
+
+    def setUp(self):
+        for name in ("socket", "create_connection"):
+            guard = patch.object(socket, name, side_effect=deny_network)
+            guard.start()
+            self.addCleanup(guard.stop)
 
     def assert_complete(self, result):
         ids = {n["id"] for n in result["nodes"]}
