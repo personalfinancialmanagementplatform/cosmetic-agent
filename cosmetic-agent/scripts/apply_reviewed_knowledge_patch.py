@@ -5,15 +5,18 @@ Dry-run is the default. Writes require --apply and an exact patch-id
 acknowledgement. The patch stays inside the BlinkKGv1 namespace and every
 public edge must carry approved evidence metadata.
 Existing endpoints may be declared as read-only, approved references with exact
-property preconditions. This tool does not implement post-commit DB rollback.
+property preconditions. CLI writes require a matching offline recovery receipt;
+the separate recovery tool handles new-only committed batches.
 """
 
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import hashlib
 from datetime import date
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any
@@ -47,6 +50,47 @@ REFERENCE_STRING_PROPERTIES = {
     "knowledge_patch_id", "knowledge_patch_sha256",
 }
 REFERENCE_LIST_PROPERTIES = {"aliases", "source_ids"}
+
+
+def patch_fingerprint(data: dict[str, Any]) -> str:
+    """Return the writer's canonical whole-patch digest without external access."""
+    return hashlib.sha256(json.dumps(
+        data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def _provenance(record: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    sources = {str(item["id"]): item for item in data["sources"]}
+    return {
+        "reviewed_at": str(data["reviewed_at"]),
+        "reviewed_by": data["reviewed_by"],
+        "knowledge_patch_id": str(data["patch_id"]),
+        "knowledge_patch_sha256": patch_fingerprint(data),
+        "evidence_urls": [sources[value]["url"] for value in record["source_ids"]],
+        "evidence_titles": [sources[value]["title"] for value in record["source_ids"]],
+    }
+
+
+def node_properties(node: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    """Pure expected persisted properties for a node from an already validated patch.
+
+    Neo4j does not store null-valued properties, so omit top-level None values.
+    The returned dictionary, including list fields, is independent of the input.
+    """
+    props = deepcopy(node)
+    props.update(
+        kg_id=node["id"], entity_type=node["type"], display_name=node["name"],
+        normalized_name=str(node["name"]).casefold(), review_status="verified",
+        **_provenance(node, data),
+    )
+    return {field: value for field, value in props.items() if value is not None}
+
+
+def edge_properties(edge: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    """Pure expected persisted edge properties; no status or schema inference."""
+    props = deepcopy(edge)
+    props.update(kg_edge_id=edge["id"], **_provenance(edge, data))
+    return {field: value for field, value in props.items() if value is not None}
 
 
 def validate_reference_identity(reference: dict[str, Any], actual: dict[str, Any],
@@ -204,9 +248,7 @@ def apply(data: dict[str, Any]) -> None:
     from app.repositories.knowledge_graph_repository import KnowledgeGraphRepository
 
     patch_id = str(data["patch_id"])
-    reviewed_at = str(data["reviewed_at"])
-    patch_hash = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
-    sources_by_id = {str(item["id"]): item for item in data["sources"]}
+    patch_hash = patch_fingerprint(data)
     graph = KnowledgeGraphRepository.from_env()
     try:
         with graph.session() as session:
@@ -275,21 +317,7 @@ def apply(data: dict[str, Any]) -> None:
                     for node in data["nodes"]:
                         if node["type"] != node_type:
                             continue
-                        props = dict(node)
-                        props.update(
-                            kg_id=node["id"],
-                            entity_type=node_type,
-                            display_name=node["name"],
-                            normalized_name=str(node["name"]).casefold(),
-                            review_status="verified",
-                            reviewed_at=reviewed_at,
-                            reviewed_by=data["reviewed_by"],
-                            knowledge_patch_id=patch_id,
-                            knowledge_patch_sha256=patch_hash,
-                            evidence_urls=[sources_by_id[value]["url"] for value in node["source_ids"]],
-                            evidence_titles=[sources_by_id[value]["title"] for value in node["source_ids"]],
-                        )
-                        rows.append({"id": node["id"], "props": props})
+                        rows.append({"id": node["id"], "props": node_properties(node, data)})
                     if not rows:
                         continue
                     query = f"""
@@ -307,22 +335,12 @@ def apply(data: dict[str, Any]) -> None:
                     for edge in data["edges"]:
                         if edge["relation"] != relation:
                             continue
-                        props = dict(edge)
-                        props.update(
-                            kg_edge_id=edge["id"],
-                            reviewed_at=reviewed_at,
-                            reviewed_by=data["reviewed_by"],
-                            knowledge_patch_id=patch_id,
-                            knowledge_patch_sha256=patch_hash,
-                            evidence_urls=[sources_by_id[value]["url"] for value in edge["source_ids"]],
-                            evidence_titles=[sources_by_id[value]["title"] for value in edge["source_ids"]],
-                        )
                         rows.append(
                             {
                                 "id": edge["id"],
                                 "source": edge["source"],
                                 "target": edge["target"],
-                                "props": props,
+                                "props": edge_properties(edge, data),
                             }
                         )
                     if not rows:
@@ -347,6 +365,7 @@ def main() -> int:
     parser.add_argument("patch", type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--acknowledge-patch", default="")
+    parser.add_argument("--recovery-receipt", type=Path)
     args = parser.parse_args()
 
     data = json.loads(args.patch.read_text(encoding="utf-8"))
@@ -354,10 +373,18 @@ def main() -> int:
     if args.apply:
         if args.acknowledge_patch != summary["patch_id"]:
             raise ValueError("--acknowledge-patch must exactly match patch_id")
+        if args.recovery_receipt is None:
+            raise ValueError("prepare --recovery-receipt before applying a new-only batch")
+        from recover_reviewed_knowledge_patch import read_json, validate_receipt, validate_config
+        receipt = validate_receipt(read_json(args.recovery_receipt))
+        if receipt["patch_sha256"] != patch_fingerprint(data):
+            raise ValueError("recovery receipt does not match the reviewed patch")
         from dotenv import load_dotenv
 
         root = Path(__file__).resolve().parents[1]
         load_dotenv(root / ".env")
+        validate_config(receipt, {key: os.getenv(key, "") for key in
+                                ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD", "NEO4J_DATABASE")})
         apply(data)
         summary["applied"] = True
     else:
