@@ -1,0 +1,107 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A1-severe-acne-assessment-and-A2-flat-post-acne-pigment-appearance",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-severe-acne-assessment-2026",
+      "title": "What can clear severe acne?",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-post_acne_pigmentation-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    }
+  ],
+  "existing_node_ids": [
+    "concern_severe_acne",
+    "concern_post_acne_pigmentation",
+    "warning_acne_persistent_or_deep_seek_assessment"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "symptom_flat_post_acne_pigmented_spot",
+      "type": "Symptom",
+      "name": "痘痘消退處的平坦色素印記",
+      "aliases": [
+        "痘後平坦色素印記"
+      ],
+      "description": "痘痘消退後原位置可能留下平坦的色素印記；外觀本身不能區分所有色素問題，也不代表凹凸痘疤。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-severe-acne-seek-assessment",
+      "source": "concern_severe_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "專業評估提醒",
+      "source_ids": [
+        "aad-severe-acne-assessment-2026"
+      ],
+      "source_locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+      "evidence_reference": "來源描述嚴重痘痘常見深層病灶且可能持續，並說明尋求皮膚科協助。",
+      "evidence_status": "needs-review",
+      "work_package": "A1"
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-flat-pigmented-spot",
+      "source": "concern_post_acne_pigmentation",
+      "target": "symptom_flat_post_acne_pigmented_spot",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "source_locator": "痘痘消退後可能出現平坦斑點章節；發炎後色素沉澱段落",
+      "evidence_reference": "痘痘消退處可能留下平坦色素印記；來源將發炎後色素沉澱列為常見例子。",
+      "evidence_status": "needs-review",
+      "work_package": "A2"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-severe-acne-seek-assessment",
+      "source_id": "aad-severe-acne-assessment-2026",
+      "locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+      "finding_zh": "來源支持嚴重痘痘尋求皮膚科協助，並描述常見深層病灶及持續困擾；沿用既有評估提醒節點。",
+      "limitations": [
+        "這是評估提醒，不以痘痘數量、深度、疼痛或持續時間建立自動嚴重度分級。",
+        "不把少數痘痘或一般黑白頭粉刺直接判成嚴重痘痘；不由照片確診。",
+        "不要求先等待固定週數才就醫，也不指定藥物、療程或保證療效。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-flat-pigmented-spot",
+      "source_id": "aad-post_acne_pigmentation-2026",
+      "locator": "痘痘消退後可能出現平坦斑點章節；發炎後色素沉澱段落",
+      "finding_zh": "來源描述痘痘消退原處的平坦色素印記，並區別其與凹凸疤痕；新增表現節點而非重建診斷。",
+      "limitations": [
+        "僅呈現可能外觀，不將所有平坦斑點或所有紅色痘印歸為色素沉澱。",
+        "不與肝斑、凹凸痘疤或色素減退合併；不單憑顏色或照片判斷病因。",
+        "不提供固定消退時間、治療藥物或保證消退效果。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表疾病確診。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "topic": "嚴重痘痘分級與直接照護",
+      "reason": "本批僅補專業評估提醒，未建立嚴重度量表或用藥流程；不為湊齊表現、照護、提醒三類而新增無直接來源支持的關係。"
+    }
+  ]
+}

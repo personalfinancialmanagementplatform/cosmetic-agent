@@ -19,6 +19,33 @@ class FakeEmbedder:
         return [0.1, 0.2, 0.3]
 
 
+def test_graph_only_never_constructs_or_calls_model_clients(monkeypatch):
+    from app.services import knowledge_query_pipeline as module
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Graph-only lookup must not contact or construct model clients")
+
+    monkeypatch.setenv("KNOWLEDGE_QUERY_RETRIEVAL_MODE", "graph-only")
+    monkeypatch.setenv("KNOWLEDGE_QUERY_LLM_ENABLED", "1")
+    monkeypatch.setenv("RERANKER_BASE_URL", "http://unused.invalid")
+    monkeypatch.setattr(module.EmbeddingClient, "from_env", forbidden)
+    monkeypatch.setattr(module.RerankerClient, "from_env", forbidden)
+    monkeypatch.setattr(module.TerraCompletionClient, "from_env", forbidden)
+    monkeypatch.setattr(module, "check_reranker_ready", forbidden)
+    node = {"id": "n1", "name": "玻尿酸", "type": "Ingredient", "properties": {}}
+    pipeline = KnowledgeQueryPipeline.from_env(FakeExplorer([node]))
+    assert pipeline.status()["accelerator_target"] is None
+    assert pipeline.resolve("玻尿酸")["center"]["id"] == "n1"
+    with pytest.raises(module.KnowledgeQueryNotResolved):
+        pipeline.resolve("unknown term")
+
+
+def test_invalid_retrieval_mode_fails_closed(monkeypatch):
+    monkeypatch.setenv("KNOWLEDGE_QUERY_RETRIEVAL_MODE", "typo")
+    with pytest.raises(ValueError, match="retrieval mode"):
+        KnowledgeQueryPipeline.from_env(FakeExplorer())
+
+
 class FailingEmbedder(FakeEmbedder):
     def embed_query(self, query):
         raise RuntimeError("offline")
@@ -210,7 +237,9 @@ async def test_explanation_is_rejected_if_citations_escape_allowlist():
     )
     explorer.explain_result = {
         "fallback": False,
-        "citations": {"edge_ids": ["not-allowed"]},
+        "node_id": "n1",
+        "explanation": "測試解說",
+        "citations": {"node_ids": ["n1", "target"], "edge_ids": ["not-allowed"]},
     }
     pipeline = KnowledgeQueryPipeline(
         explorer,

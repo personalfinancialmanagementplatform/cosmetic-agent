@@ -1,0 +1,709 @@
+/* Mobile record controls: native date input + focused face-region dock */
+.report-date-native {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-date-input,
+.record-date-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.report-date-input > span,
+.record-date-input > span {
+  color: #54413b;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.report-date-input input,
+.record-date-input input {
+  min-width: 146px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(105, 80, 70, 0.14);
+  border-radius: 12px;
+  background: #fffdf9;
+  color: #684f46;
+  font: 750 14px/1.2 inherit;
+  color-scheme: light;
+  box-shadow: none;
+}
+
+.report-date-input input:focus-visible,
+.record-date-input input:focus-visible {
+  outline: 3px solid rgba(144, 105, 158, 0.2);
+  outline-offset: 2px;
+  border-color: #9270a0;
+}
+
+.report-date-hint {
+  color: #94827c;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.record-date-native {
+  display: grid;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid rgba(105, 80, 70, 0.12);
+  border-radius: 16px;
+  background: #f7f3ed;
+  box-shadow: none;
+}
+
+.record-date-native-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(105, 80, 70, 0.09);
+}
+
+.record-date-native-meta > strong {
+  color: #87756f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.record-date-native-meta > span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.record-date-native-meta .has-record {
+  background: #eee6f1;
+  color: #785d86;
+}
+
+.record-date-native-meta .is-empty {
+  background: #f1ece7;
+  color: #8e7d76;
+}
+
+.history-record-card-focused {
+  position: relative;
+  padding-bottom: 98px;
+}
+
+.history-region-focus {
+  margin-top: 12px;
+  padding: 2px 0 12px;
+  border-bottom: 0;
+}
+
+.history-region-focus .history-region-title {
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 11px;
+}
+
+.history-region-focus .history-region-picture {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: #f3eee9;
+}
+
+.history-region-focus .history-region-title > div > small {
+  margin: 0 0 1px;
+  color: #9a8983;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.history-region-focus .history-region-title h4 {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.history-region-focus .history-region-title p {
+  margin: 2px 0 0;
+  color: #8f7e78;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.history-region-focus .history-region-state {
+  max-width: 76px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #eee6f1;
+  color: #765983;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.history-region-focus .history-issue-list,
+.history-region-focus .history-stable-message {
+  margin: 14px 0 0;
+}
+
+.history-region-focus .history-issue-row {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  min-height: 46px;
+  padding: 9px 2px;
+}
+
+.history-region-help {
+  margin: 6px 0 0;
+  color: #9a8983;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.history-region-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgba(91, 67, 60, 0.12);
+  border-radius: 20px;
+  background: rgba(255, 253, 249, 0.96);
+  box-shadow: 0 8px 24px rgba(78, 58, 54, 0.11);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.history-region-dock button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: #745d55;
+  font: 800 11px/1.15 inherit;
+  cursor: pointer;
+}
+
+.history-region-dock button.active {
+  background: #8f6ea0;
+  color: #ffffff;
+}
+
+.history-region-dock button:focus-visible {
+  outline: 3px solid rgba(143, 110, 160, 0.24);
+  outline-offset: 1px;
+}
+
+.history-region-dock-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #f4eee9;
+  overflow: hidden;
+}
+
+.history-region-dock-icon .history-region-illustration {
+  width: 28px;
+  height: 28px;
+}
+
+.history-region-dock button.active .history-region-dock-icon {
+  background: #fffaf5;
+}
+
+.care-report-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: #735f58;
+}
+
+.care-report-empty strong {
+  font-size: 15px;
+}
+
+.care-report-empty p {
+  margin: 5px 0 0;
+  color: #95847e;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .report-date-native {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: #f7f3ed;
+  }
+
+  .report-date-input {
+    gap: 8px;
+  }
+
+  .report-date-hint {
+    display: none;
+  }
+
+  .report-date-input input,
+  .record-date-input input {
+    min-width: 150px;
+    max-width: 168px;
+    height: 44px;
+  }
+
+  .record-date-native {
+    margin: 10px 0 12px;
+  }
+
+  .history-record-heading {
+    padding-top: 8px;
+  }
+
+  .history-record-heading h3 {
+    font-size: 19px;
+  }
+
+  .history-region-dock {
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: min(420px, calc(100% - 20px));
+    transform: translateX(-50%);
+  }
+}
+
+@media (min-width: 761px) {
+  .history-record-card-focused {
+    padding-bottom: 18px;
+  }
+
+  .history-region-dock {
+    position: sticky;
+    bottom: 12px;
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .history-region-dock {
+    width: calc(100% - 12px);
+    gap: 2px;
+    padding: 5px;
+  }
+
+  .history-region-dock button {
+    min-height: 60px;
+    font-size: 10px;
+  }
+
+  .history-region-focus .history-region-state {
+    max-width: 66px;
+  }
+}
+
+
+/* Analysis overview: compact mobile date navigator */
+.report-date-navigator {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.report-date-step,
+.report-date-current {
+  min-height: 48px;
+  border: 1px solid rgba(100, 75, 67, 0.12);
+  border-radius: 15px;
+  background: rgba(255, 253, 249, 0.9);
+  box-shadow: none;
+}
+
+.report-date-step {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #74594f;
+  font: 500 25px/1 inherit;
+  cursor: pointer;
+}
+
+.report-date-step:disabled {
+  color: #c8bdb8;
+  background: rgba(247, 243, 237, 0.72);
+  cursor: default;
+}
+
+.report-date-step:not(:disabled):active {
+  background: #eee5f1;
+  color: #795b88;
+}
+
+.report-date-current {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: #f7f3ed;
+}
+
+.report-date-current > span {
+  color: #8d7a74;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.report-date-current input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #59443d;
+  font: 800 14px/1.2 inherit;
+  text-align: right;
+  color-scheme: light;
+}
+
+.report-date-current input:focus-visible,
+.report-date-step:focus-visible {
+  outline: 3px solid rgba(143, 110, 160, 0.22);
+  outline-offset: 2px;
+}
+
+.report-empty-date {
+  margin-top: 10px;
+  padding: 28px 16px;
+  border: 1px solid rgba(100, 75, 67, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 253, 249, 0.78);
+  text-align: center;
+}
+
+.report-empty-date strong {
+  color: #5e4841;
+  font-size: 15px;
+}
+
+.report-empty-date p {
+  margin: 5px 0 0;
+  color: #94827c;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .report-date-navigator {
+    width: 100%;
+  }
+
+  .report-date-step,
+  .report-date-current {
+    min-height: 48px;
+  }
+}
+
+
+/* Keep the overview's primary actions within one phone viewport */
+@media (max-width: 760px) {
+  .report-ios-diary {
+    padding-bottom: 0;
+  }
+
+  .report-face-panel .report-face-map-wrap {
+    height: 164px !important;
+    min-height: 164px !important;
+    max-height: 164px !important;
+  }
+
+  .report-face-panel .face-map,
+  .report-face-panel .face-map-stage,
+  .report-face-panel .face-map-stage > img,
+  .report-face-panel .face-map-stage > svg {
+    width: 99px !important;
+    height: 164px !important;
+    max-width: 99px !important;
+    max-height: 164px !important;
+  }
+}
+
+
+/* Overview cleanup: one quiet type scale after removing the redundant summary */
+@media (max-width: 760px) {
+  .report-ios-diary .skin-workspace-tabs {
+    margin-top: 8px;
+  }
+
+  .report-ios-diary .skin-workspace-tab {
+    font-size: 14px;
+  }
+
+  .report-ios-diary .report-section-heading strong,
+  .report-ios-diary .report-date-current input,
+  .report-ios-diary .report-destination-button strong {
+    font-size: 13px;
+  }
+
+  .report-ios-diary .report-section-heading span,
+  .report-ios-diary .report-date-current > span,
+  .report-ios-diary .report-map-tag,
+  .report-ios-diary .report-region-switches button {
+    font-size: 11px;
+  }
+}
+
+
+/* Consistent face map + custom mobile date sheet */
+.report-date-current {
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  cursor: pointer;
+}
+
+.report-date-current > strong {
+  min-width: 0;
+  color: #59443d;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.report-date-current > svg {
+  width: 16px;
+  height: 16px;
+  color: #765c52;
+}
+
+.report-date-sheet-layer {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.report-date-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(52, 40, 36, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.report-date-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 460px);
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 1px solid rgba(91, 67, 60, 0.12);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: #fffdf9;
+  box-shadow: 0 -12px 36px rgba(64, 47, 42, 0.14);
+  animation: report-date-sheet-in 180ms ease-out;
+}
+
+.report-date-sheet > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 12px;
+}
+
+.report-date-sheet h2 {
+  margin: 0;
+  color: #523f39;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.report-date-sheet header p {
+  margin: 3px 0 0;
+  color: #95837d;
+  font-size: 11px;
+}
+
+.report-date-sheet header > button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f3eee9;
+  color: #725b53;
+  font: 500 22px/1 inherit;
+}
+
+.report-date-sheet-list {
+  display: grid;
+  gap: 6px;
+}
+
+.report-date-sheet-list > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: #f8f4ef;
+  color: #654f47;
+  text-align: left;
+}
+
+.report-date-sheet-list > button.active {
+  border-color: rgba(143, 110, 160, 0.24);
+  background: #eee6f1;
+  color: #6e507c;
+}
+
+.report-date-sheet-list > button > span:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.report-date-sheet-list strong {
+  font-size: 15px;
+}
+
+.report-date-sheet-list small,
+.report-date-sheet-list > button > span:last-child {
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.report-date-sheet-list small {
+  color: #94817a;
+}
+
+@keyframes report-date-sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 760px) {
+  .report-ios-diary {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 64px);
+  }
+
+  .report-ios-diary .report-overview-flow {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .report-ios-diary .report-face-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .report-ios-diary .report-face-panel .report-face-map-wrap {
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 164px !important;
+    max-height: none !important;
+  }
+
+  .report-ios-diary .report-section-heading span {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .report-ios-diary .report-action-row {
+    flex: 0 0 auto;
+    margin-top: 10px;
+  }
+}
+
+
+/* Leave the bottom actions fully inside the phone safe viewport */
+@media (max-width: 760px) {
+  .report-ios-diary {
+    min-height: calc(100svh - 82px);
+  }
+}
+
+
+/* Preserve a visible gap below the primary actions in captured phone viewports */
+@media (max-width: 760px) {
+  .report-ios-diary {
+    min-height: calc(100svh - 102px);
+  }
+}
+
+
+/* Use the same compact date trigger on history and care reports */
+.record-date-trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #59443d;
+  text-align: left;
+}
+
+.record-date-trigger > span:first-child {
+  color: #8d7a74;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.record-date-trigger > strong {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.record-date-trigger > span:last-child {
+  color: #846b61;
+  font-size: 16px;
+  text-align: center;
+}
+
+.record-date-trigger:focus-visible {
+  outline: 3px solid rgba(143, 110, 160, 0.22);
+  outline-offset: 2px;
+}

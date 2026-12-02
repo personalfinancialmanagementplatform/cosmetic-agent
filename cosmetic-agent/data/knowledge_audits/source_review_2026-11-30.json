@@ -1,0 +1,16 @@
+{
+  "scope": "Git snapshot evidence review; not a live database audit or clinical approval",
+  "checked_at": "2026-11-30",
+  "review_method": "Opened primary institution pages and compared the specific claim with the cited section; summaries only, no page copies",
+  "sources": [
+    {"id": "aad-acne-types-2023", "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts", "title": "How to treat different types of acne", "section": "Blackheads and whiteheads", "finding": "支持閉口粉刺外觀及堵塞機制；不把所有白色小粒一律當作粉刺。", "status": "claim_support_found"},
+    {"id": "nhs-acne-2026", "url": "https://www.nhs.uk/conditions/acne/", "title": "Acne", "section": "Types of acne spots; Things you can do to help with acne", "finding": "支持白頭外觀、溫和清潔、不致粉刺產品與避免擠壓；來源 ID 的年份不是已核實的發布年份。", "status": "claim_support_found"},
+    {"id": "aad-acne-treatment", "url": "https://www.aad.org/public/diseases/acne/derm-treat/treat", "title": "Acne: Diagnosis and treatment", "section": "Salicylic acid", "finding": "支持水楊酸疏通毛孔與去角質；不外推成任何含水楊酸商品都適合任何使用者。", "status": "claim_support_found"},
+    {"id": "medlineplus-salicylic-topical", "url": "https://medlineplus.gov/druginfo/meds/a607072.html", "title": "Salicylic Acid Topical", "section": "How should this medicine be used?", "finding": "支持初期可能乾燥刺激、遵循標示與避免用在破損或受刺激皮膚；藥品說明不可直接當所有化妝品配方的使用方式。", "status": "claim_support_found"},
+    {"id": "aad-dry-skin-care", "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin", "title": "Dermatologists' top tips for relieving dry skin", "section": "How to treat dry skin: Dermatologist tips for relief", "finding": "支持乾燥可伴脫屑及發癢、溫和清潔與保濕；症狀關係是可能表現，不能反推唯一診斷。", "status": "claim_support_found"},
+    {"id": "aad-seborrheic_dermatitis-2026", "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms", "title": "Seborrheic dermatitis: Signs and symptoms", "section": "Dry, flaky skin; Burning or itching", "finding": "直接支持脫屑和搔癢表現。既有 RELEVANT_TO_CARE→舒緩僅引用症狀頁，不足以只憑該定位認定具體照護建議已核實。", "status": "symptom_support_found_care_edge_needs_review"},
+    {"id": "aad-retinoid-retinol", "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol", "title": "Retinoid or retinol?", "section": "Retinoids are not a fad; Is a retinoid the right choice?", "finding": "文中分開 tretinoin、retinol 與 retinoids 類別；更新表層細胞段落直接主詞是 tretinoin。既有 retinol→更新功效需重新核對支持範圍，不能由類別敘述直接升格成特定成分宣稱。", "status": "specificity_review_required"},
+    {"id": "aad-rosacea-prevent", "url": "https://www.aad.org/public/diseases/rosacea/triggers/prevent", "title": "How to prevent rosacea flare-ups", "section": "Think sun protection", "finding": "支持酒糟照護中的防曬方向；保留個別誘因差異，不能因日曬／泛紅便診斷酒糟。", "status": "claim_support_found"}
+  ],
+  "limitations": ["Only these selected claims/pages were checked, not all 67 edges", "No human domain reviewer approval is asserted", "TFDA product licenses, current marketing status and region-specific drug rules remain unchecked", "Live graph version and actual active model remain unconfirmed"]
+}

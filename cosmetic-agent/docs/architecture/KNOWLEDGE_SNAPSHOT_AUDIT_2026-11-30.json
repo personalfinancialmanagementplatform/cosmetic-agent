@@ -1,0 +1,54 @@
+{
+  "scope": "Committed JSON snapshot only; live Neo4j has not been queried.",
+  "snapshot": "cosmetic-agent/data/knowledge_graph/v1/knowledge_map.json",
+  "sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "metadata": {
+    "dataset_id": "blink-knowledge-map",
+    "version": "2026-11-01-salicylic-expanded",
+    "source": "reviewed-public-neo4j-snapshot-plus-aad-curation",
+    "exported_at": "2026-11-01T10:54:55.009069+00:00",
+    "node_count": 60,
+    "edge_count": 61
+  },
+  "actual_nodes": 65,
+  "actual_edges": 67,
+  "node_types": {
+    "AliasTerm": 2,
+    "CareNeed": 6,
+    "SkinConcern": 23,
+    "Symptom": 5,
+    "DrugActiveIngredient": 3,
+    "DrugProduct": 4,
+    "Function": 5,
+    "Ingredient": 5,
+    "SafetyWarning": 7,
+    "Trigger": 5
+  },
+  "evidence_statuses": {
+    "verified": 60,
+    "official-regulatory": 7
+  },
+  "duplicate_node_ids": [],
+  "duplicate_edge_ids": [],
+  "missing_endpoints": [],
+  "orphan_nodes": [],
+  "ambiguous_aliases": [
+    {
+      "normalized_alias": "可能乾燥或刺激",
+      "node_ids": [
+        "warning_retinol_dryness_irritation",
+        "warning_salicylic_dryness_irritation"
+      ]
+    }
+  ],
+  "missing_edge_metadata": {
+    "evidence_status": [],
+    "evidence_reference": [],
+    "source_ids": [],
+    "source_locator": [],
+    "reviewed_at": []
+  },
+  "source_catalog_present": false,
+  "edges_with_embedded_evidence_urls": 41,
+  "needs_live_export_before_patch_planning": true
+}

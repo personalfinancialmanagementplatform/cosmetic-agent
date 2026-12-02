@@ -1,0 +1,893 @@
+/* =========================================================
+   整體膚況紀錄｜SKIN HISTORY
+   位於本週臉部地圖與綜合評估之間
+   需要往下捲動才會看到
+   ========================================================= */
+
+.overall-skin-diary {
+  /*
+    與上方兩張主卡保留明顯距離，
+    不會被擠進同一個首屏畫面。
+  */
+  padding: 54px 31px 31px;
+  scroll-margin-top: 35px;
+}
+
+/* Section 最上方的標題與選取摘要 */
+.overall-diary-heading {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 23px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 25px;
+}
+
+.overall-diary-heading > div:first-child > span {
+  color: var(--lavender-700);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+
+.overall-diary-heading h2 {
+  margin: 6px 0 7px;
+  color: var(--coffee-800);
+  font-size: 30px;
+}
+
+.overall-diary-heading p {
+  margin: 0;
+  color: var(--coffee-700);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 右上角目前選擇日期摘要 */
+.selected-range-summary {
+  min-width: 235px;
+  padding: 12px 15px;
+  display: grid;
+  gap: 4px;
+  border: 2px dashed var(--lavender-300);
+  border-radius: 15px;
+  background: rgba(238, 228, 241, .55);
+  text-align: right;
+}
+
+.selected-range-summary small {
+  color: var(--lavender-700);
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.selected-range-summary strong {
+  color: var(--coffee-800);
+  font-size: 14px;
+}
+
+.selected-range-summary span {
+  color: var(--coffee-500);
+  font-size: 10px;
+}
+
+/*
+  左側日曆、右側紀錄內容。
+  左欄保持精簡，右欄提供較多閱讀空間。
+*/
+.overall-diary-layout {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(270px, .36fr) minmax(0, .64fr);
+  gap: 23px;
+  align-items: start;
+}
+
+/*
+  將上方「日曆＋每日紀錄」和下方的整體保養方向分成兩個閱讀區塊。
+  虛線左右內縮，不碰到外框。
+*/
+.overall-diary-divider {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 64px);
+  height: 1px;
+  margin: 30px auto 24px;
+  border: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(142, 101, 155, .52) 0 7px,
+    transparent 7px 13px
+  );
+}
+
+/* =========================================================
+   左側｜日曆
+   ========================================================= */
+
+.overall-calendar-panel {
+  min-width: 0;
+  padding: 19px 18px;
+  border: 2px solid rgba(173, 141, 185, .24);
+  border-radius: 21px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(247, 241, 249, .8),
+      rgba(255, 253, 248, .86)
+    );
+}
+
+.skin-calendar-heading {
+  margin-bottom: 11px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.skin-calendar-heading strong {
+  color: var(--coffee-800);
+  font-size: 15px;
+}
+
+.skin-calendar-heading span {
+  color: var(--lavender-700);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/*
+  react-day-picker 外層。
+  使用 CSS variables 覆蓋官方顏色，
+  保持 BLINK AI 原本的配色。
+*/
+.blink-day-picker {
+  width: 100%;
+  margin: 0;
+
+  --rdp-accent-color: var(--lavender-700);
+  --rdp-accent-background-color: var(--lavender-150);
+  --rdp-day_button-border-radius: 12px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-height: 34px;
+  --rdp-selected-border: 2px solid white;
+  --rdp-today-color: var(--coffee-700);
+}
+
+/* 讓月份表格填滿日曆卡片 */
+.blink-day-picker .rdp-month {
+  width: 100%;
+}
+
+.blink-day-picker .rdp-month_grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+
+/* 月份標題 */
+.blink-day-picker .rdp-month_caption {
+  min-height: 42px;
+  color: var(--coffee-800);
+  font-size: 16px;
+  font-weight: 900;
+}
+
+/* 上一個月、下一個月 */
+.blink-day-picker .rdp-button_previous,
+.blink-day-picker .rdp-button_next {
+  width: 33px;
+  height: 33px;
+  border: 2px solid var(--lavender-300);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--lavender-700);
+  box-shadow: 0 3px 0 rgba(173, 141, 185, .18);
+}
+
+/* 星期名稱 */
+.blink-day-picker .rdp-weekday {
+  color: var(--coffee-500);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+/* 每一個日期按鈕 */
+.blink-day-picker .rdp-day_button {
+  position: relative;
+  color: var(--coffee-800);
+  font-size: 13px;
+  font-weight: 900;
+  transition: .15s ease;
+}
+
+.blink-day-picker .rdp-day_button:hover {
+  background: var(--mint-100);
+  transform: translateY(-1px);
+}
+
+/* 今天 */
+.blink-day-picker .rdp-today .rdp-day_button {
+  outline: 2px solid var(--coffee-300);
+  outline-offset: -2px;
+}
+
+/* 日期區間的開始與結束 */
+.blink-day-picker .rdp-range_start .rdp-day_button,
+.blink-day-picker .rdp-range_end .rdp-day_button {
+  border-color: white;
+  background: linear-gradient(
+    180deg,
+    var(--lavender-500),
+    var(--lavender-700)
+  );
+  color: white;
+  box-shadow:
+    0 3px 0 var(--lavender-900),
+    inset 0 2px 0 rgba(255, 255, 255, .28);
+}
+
+/* 日期區間中間 */
+.blink-day-picker .rdp-range_middle .rdp-day_button {
+  background: var(--lavender-150);
+  color: var(--lavender-900);
+}
+
+/*
+  有紀錄日期的愛心。
+  不使用額外圖片，直接用 CSS 產生。
+*/
+.blink-day-picker
+.calendar-recorded-day
+.rdp-day_button::after {
+  content: "♡";
+  position: absolute;
+  right: 1px;
+  top: -3px;
+  color: #d27994;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+/* 被選中的日期，愛心改成白色避免看不清楚 */
+.blink-day-picker
+.rdp-selected.calendar-recorded-day
+.rdp-day_button::after {
+  color: white;
+}
+
+/* 月份外的日期 */
+.blink-day-picker .rdp-outside {
+  opacity: .32;
+}
+
+/* 不可選日期 */
+.blink-day-picker .rdp-disabled {
+  opacity: .2;
+}
+
+.skin-calendar-legend {
+  margin-top: 13px;
+  padding-top: 11px;
+  display: flex;
+  justify-content: center;
+  gap: 17px;
+  border-top: 1px dashed var(--lavender-300);
+}
+
+.skin-calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--coffee-700);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.calendar-range-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 5px;
+  background: var(--lavender-300);
+}
+
+.calendar-heart {
+  color: #d27994;
+  font-size: 14px;
+  font-style: normal;
+}
+
+/* 日曆下方目前選取摘要 */
+.calendar-selection-summary {
+  margin-top: 15px;
+  padding: 12px 13px;
+  display: grid;
+  gap: 5px;
+  border: 2px dashed rgba(112, 170, 152, .34);
+  border-radius: 14px;
+  background: rgba(231, 245, 239, .6);
+  text-align: center;
+}
+
+.calendar-selection-summary span {
+  color: var(--mint-500);
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.calendar-selection-summary strong {
+  color: var(--coffee-800);
+  font-size: 12px;
+}
+
+.calendar-selection-summary small {
+  color: var(--coffee-500);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+/* =========================================================
+   右側｜日期切換與每日紀錄
+   ========================================================= */
+
+.history-list-panel {
+  min-width: 0;
+  display: grid;
+  gap: 15px;
+}
+
+/* 最上方最多五個日期切換按鈕 */
+.history-date-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  border: 2px solid rgba(173, 141, 185, .24);
+  border-radius: 15px;
+  background: rgba(255, 253, 248, .75);
+}
+
+.history-date-tabs button {
+  position: relative;
+  min-width: 0;
+  min-height: 45px;
+  padding: 7px 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-right: 1px solid rgba(173, 141, 185, .24);
+  background: transparent;
+  color: var(--coffee-700);
+  cursor: pointer;
+}
+
+.history-date-tabs button strong {
+  font-size: 11px;
+}
+
+.history-date-tabs button span {
+  font-size: 9px;
+}
+
+.history-date-tabs button i {
+  margin-left: 3px;
+  color: #d27994;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.history-date-tabs button.active i {
+  color: white;
+}
+
+/* 單一天的完整紀錄卡片 */
+.history-record-card {
+  padding: 19px;
+  border: 2px solid rgba(85, 63, 54, .1);
+  border-radius: 20px;
+  background: rgba(255, 253, 248, .72);
+}
+
+.history-record-heading {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-record-heading span {
+  color: var(--lavender-700);
+  font-size: 22px;      /* DAILY SKIN RECORD */
+  font-weight: 900;
+  font-family: "OCR A Std", "Share Tech Mono", "Courier New", monospace;
+  letter-spacing: 2.1px;
+  text-shadow: 1px 1px 0 rgba(212, 190, 220, .75);
+}
+
+.history-record-heading h3 {
+  margin: 5px 0 0;
+  color: var(--coffee-800);
+  font-size: 22px;
+}
+
+.history-record-heading h3 small { /* 星期幾 */
+  margin-left: 5px;
+  color: var(--coffee-500);
+  font-size: 16px;
+}
+
+.history-record-heading-icon {
+  width: 41px;
+  height: 41px;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 14px;
+  background: var(--lavender-150);
+  color: var(--lavender-700);
+  box-shadow: 0 3px 0 rgba(103, 79, 114, .13);
+}
+
+.history-record-heading-icon svg {
+  width: 20px;
+}
+
+/* 非診斷性的使用者觀察標籤 */
+.history-observation-tags {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(212, 190, 220, 0.48);
+  border-radius: 14px;
+  background: rgba(250, 247, 252, 0.88);
+}
+
+.history-observation-tags h4 {
+  margin: 0 0 8px;
+  color: var(--coffee-700);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.history-observation-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.history-observation-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid rgba(151, 112, 168, 0.24);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--coffee-700);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* 四個臉部區域 */
+.history-region-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.history-region-card {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 2px solid rgba(212, 190, 220, .34);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 250, 250, .9), rgba(246, 239, 249, .76));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
+
+.history-region-card.is-stable {
+  border-color: rgba(212, 190, 220, .34);
+  background: linear-gradient(135deg, rgba(255, 251, 250, .9), rgba(243, 238, 248, .76));
+}
+
+.history-region-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-region-title > span {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 13px;
+  background: rgba(255, 253, 248, .82);
+  color: var(--lavender-900);
+  box-shadow: 0 2px 0 rgba(103, 79, 114, .12);
+  overflow: hidden;
+}
+
+.history-region-card.is-stable
+.history-region-title > span {
+  background: rgba(255, 253, 248, .82);
+  color: var(--lavender-900);
+}
+
+.history-region-illustration { width: 36px; height: 36px; }
+.history-region-star-point {
+  fill: rgba(255, 255, 255, .16);
+  stroke: var(--lavender-500);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.history-region-star-center { fill: var(--lavender-500); }
+.history-region-illustration.is-t_zone .point-top,
+.history-region-illustration.is-left_cheek .point-left,
+.history-region-illustration.is-right_cheek .point-right,
+.history-region-illustration.is-chin .point-bottom {
+  fill: #d9bddf;
+  stroke: var(--lavender-700);
+}
+
+.history-region-title h4 {
+  margin: 0 0 2px;
+  color: var(--coffee-800);
+  font-size: 16px;   /* 臉部區塊標題*/
+}
+
+.history-region-title small {
+  color: var(--coffee-500);
+  font-size: 10px;
+}
+
+/* 有狀況時的條列內容 */
+.history-region-card ul {
+  margin: 10px 0 0;
+  padding-left: 17px;
+  color: var(--coffee-700);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.history-region-card li + li {
+  margin-top: 3px;
+}
+
+/* 狀態穩定時的自然文字 */
+.history-stable-message {
+  margin: 10px 0 0;
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  color: var(--coffee-700);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.history-stable-message i {
+  color: var(--mint-500);
+  font-size: 14px;
+  font-style: normal;
+}
+
+/* =========================================================
+   日期區段整體保養方向
+   ========================================================= */
+
+.history-care-summary {
+  padding: 17px 18px;
+  border: 2px solid rgba(112, 170, 152, .25);
+  border-radius: 19px;
+
+/* 移除原本整塊淡綠色底色 */
+  background: transparent;
+}
+
+.history-care-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.history-care-icon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 13px;
+  background: var(--mint-200);
+  color: var(--mint-500);
+  box-shadow: 0 3px 0 rgba(112, 170, 152, .17);
+  font-size: 18px;
+}
+
+.history-care-heading h3 {
+  margin: 0 0 3px;
+  color: var(--mint-500);
+  font-size: 17px;
+}
+
+.history-care-heading p {
+  margin: 0;
+  color: var(--coffee-500);
+  font-size: 12px;
+}
+
+.history-care-tips {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.history-care-tip-card {
+  min-width: 0;
+  min-height: 132px;
+  padding: 15px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  border: 1px solid rgba(112, 170, 152, .24);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .7);
+  box-shadow: 0 3px 0 rgba(112, 170, 152, .08);
+}
+
+.history-care-tip-index {
+  color: var(--mint-500);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+
+.history-care-tip-copy {
+  min-width: 0;
+  color: var(--coffee-700);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.history-care-tip-copy strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--coffee-800);
+  font-size: 15px;
+}
+
+.history-care-tip-copy p {
+  margin: 0;
+}
+
+.history-product-recommendations {
+  margin-top: 18px;
+  padding-top: 17px;
+  border-top: 1px dashed rgba(112, 170, 152, .38);
+}
+
+.history-product-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.history-product-heading span {
+  color: var(--lavender-700);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+
+.history-product-heading h4 {
+  margin: 3px 0 0;
+  color: var(--coffee-800);
+  font-size: 20px;
+}
+
+.history-product-heading p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--coffee-500);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.history-product-grid {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.history-product-card {
+  min-width: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(173, 141, 185, .3);
+  border-radius: 17px;
+  background: rgba(255, 253, 248, .88);
+  box-shadow: 0 4px 0 rgba(173, 141, 185, .1);
+}
+
+.history-product-card.is-loading {
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  color: var(--coffee-500);
+}
+
+.history-product-meta,
+.history-product-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.history-product-meta span {
+  color: var(--lavender-700);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+
+.history-product-meta small {
+  color: var(--coffee-500);
+  font-size: 11px;
+}
+
+.history-product-card h5 {
+  margin: 9px 0 7px;
+  color: var(--coffee-800);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.history-product-card > p {
+  margin: 0;
+  color: var(--coffee-700);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.history-product-ingredients {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.history-product-ingredients span {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: var(--mint-100);
+  color: var(--coffee-700);
+  font-size: 11px;
+}
+
+.history-product-footer {
+  margin-top: auto;
+  padding-top: 13px;
+}
+
+.history-product-footer strong {
+  color: var(--coffee-800);
+  font-size: 15px;
+}
+
+.history-product-footer span {
+  color: var(--mint-500);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.history-product-empty,
+.history-product-exclusions {
+  margin: 12px 0 0;
+  color: var(--coffee-500);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.history-care-summary > small {
+  margin-top: 13px;
+  padding-top: 10px;
+  display: block;
+  border-top: 1px dashed rgba(112, 170, 152, .35);
+  color: var(--coffee-500);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 沒有紀錄時 */
+.history-empty-state {
+  min-height: 340px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 13px;
+  border: 2px dashed var(--lavender-300);
+  border-radius: 20px;
+  background: rgba(255, 253, 248, .66);
+  text-align: center;
+}
+
+.history-empty-icon {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 18px;
+  background: var(--lavender-150);
+  color: #d27994;
+  box-shadow: 0 4px 0 rgba(103, 79, 114, .15);
+  font-size: 25px;
+}
+
+.history-empty-state h3 {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 16px;
+}
+
+.history-empty-state p {
+  margin: 5px 0 0;
+  color: var(--coffee-500);
+  font-size: 11px;
+}
+
+/* =========================================================
+   下方綜合評估
+   ========================================================= */
+
+.conclusion-card {
+  padding: 30px 32px;
+  display: grid;
+  grid-template-columns: 68px 1fr auto;
+  align-items: center;
+  gap: 20px;
+
+}
+
+.conclusion-badge {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 20px;
+  background: var(--coffee-700);
+  color: white;
+  box-shadow: 0 5px 0 var(--coffee-950);
+}
+
+.conclusion-badge svg {
+  width: 29px;
+}
+
+.conclusion-card span {
+  color: var(--lavender-700);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.conclusion-card h2 {
+  margin: 6px 0;
+  font-size: 20px;
+}
+
+.conclusion-card p {
+  margin: 0;
+  color: var(--coffee-700);
+  font-size: 13px;
+}

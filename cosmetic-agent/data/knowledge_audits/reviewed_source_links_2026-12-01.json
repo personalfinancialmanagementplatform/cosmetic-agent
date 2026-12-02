@@ -1,0 +1,101 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "source-link-reconciliation",
+  "sources": [
+    {
+      "id": "aad_dry_skin_care",
+      "title": "Dermatologists' top tips for relieving dry skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+      "checked_sections": [
+        "What skin care products are best for dry skin? — 乳霜／軟膏成分清單中的甘油、玻尿酸",
+        "Moisturizer relieves dry skin — 乾燥時使用保濕產品的段落"
+      ],
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad_facial_redness_2026",
+      "title": "10 reasons your face is red",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/facial-redness",
+      "checked_sections": [
+        "前言與不同原因的條列：泛紅可能有多種原因",
+        "When to see a board-certified dermatologist — 正確診斷的重要性"
+      ],
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad_pick_moisturizer_2026",
+      "title": "How to pick the right moisturizer for your skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/pick-moisturizer",
+      "checked_sections": [
+        "First, know your emollient options — 保濕產品、減少水分流失及柔潤作用",
+        "Pay attention to certain ingredients — 神經醯胺與玻尿酸的保濕敘述"
+      ],
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad_rosacea_care",
+      "title": "7 rosacea skin care tips dermatologists recommend",
+      "url": "https://www.aad.org/public/diseases/rosacea/triggers/tips",
+      "checked_sections": [
+        "第1點：選擇適合酒糟、較不刺激的產品",
+        "第3點：溫和清潔",
+        "第4點：清潔後保濕",
+        "第5點：全年防曬"
+      ],
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad_rosacea_symptoms_2026",
+      "title": "Rosacea: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+      "checked_sections": [
+        "Redness/violet color lasts longer",
+        "Acne-like breakouts",
+        "Visible blood vessels",
+        "Burning, stinging, or both"
+      ],
+      "method": "automated-source-check"
+    },
+    {
+      "id": "aad_rosacea_triggers_2026",
+      "title": "Triggers could be causing your rosacea flare-ups",
+      "url": "https://www.aad.org/public/diseases/rosacea/triggers/find",
+      "checked_sections": [
+        "前言：誘因因人而異",
+        "Step 1: Discover what could be triggering your rosacea — 日曬、高溫、酒精及辛辣食物清單",
+        "Step 2: Confirm your triggers — 記錄個人誘因"
+      ],
+      "method": "automated-source-check"
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "tfda_acne_medicines_2026",
+      "reason": "outside_requested_scope_not_checked"
+    },
+    {
+      "id": "tfda_drug_licenses_36",
+      "reason": "outside_requested_scope_not_checked"
+    }
+  ],
+  "reviewer": {
+    "name": "Codex independent agent",
+    "agent_id": "/root/chat_fix",
+    "is_human": false,
+    "is_medical_reviewer": false
+  },
+  "method_details": "Matched baseline edge evidence_reference/source_locator text to official AAD page titles and sections, then opened and checked the original www.aad.org pages. URLs were not inferred from source IDs. Search returned a staging-domain copy for the moisturizer article; the corresponding public www.aad.org page was opened and its matching sections verified before inclusion.",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "limitations": [
+    "Only six AAD source links and their listed locators were reconciled; this does not reapprove all linked graph claims or ontology relation wording.",
+    "Existing node and edge evidence/publication statuses are unchanged; no needs-review item was promoted.",
+    "The rosacea symptoms locator describing irritation corresponds to the current burning/stinging section; symptom visibility can differ by skin tone and is not a diagnostic rule.",
+    "The source ID suffix 2026 is not asserted to be the page publication date.",
+    "No TFDA product license, approval, availability or marketing status was searched or verified."
+  ],
+  "mutations": {
+    "formal_snapshot_changed": false,
+    "candidate_status_changed": false,
+    "database_written": false
+  }
+}

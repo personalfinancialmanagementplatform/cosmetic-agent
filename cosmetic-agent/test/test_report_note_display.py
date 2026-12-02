@@ -103,7 +103,8 @@ def test_model_error_and_empty_note_do_not_block_report():
     assert llm.calls == []
 
 
-def test_unlocked_report_includes_display_note_without_changing_stored_note():
+def test_unlocked_report_includes_display_note_without_changing_stored_note(monkeypatch):
+    monkeypatch.setenv("SKIN_REPORT_SYNC_LLM", "1")
     records = _example_records()
     original = copy.deepcopy(records)
 
@@ -114,7 +115,8 @@ def test_unlocked_report_includes_display_note_without_changing_stored_note():
         def query(self, user_id, date_from, date_to):
             return records
 
-    result = SkinRecordService(Store(), FakeLLM(_example_reply())).current_report("user-1")
+    llm = FakeLLM(_example_reply())
+    result = SkinRecordService(Store(), llm).current_report("user-1")
 
     assert result["eligibility"]["eligible"] is True
     assert result["eligibility"]["days_needed"] == 0
@@ -123,3 +125,4 @@ def test_unlocked_report_includes_display_note_without_changing_stored_note():
     assert result["records"][1]["display_note"] == "痘疤已持續一個禮拜，仍然明顯"
     assert [item["note"] for item in result["records"]] == [item["note"] for item in original]
     assert records == original
+    assert llm.calls
