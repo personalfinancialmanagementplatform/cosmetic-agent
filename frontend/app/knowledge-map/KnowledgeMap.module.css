@@ -1091,3 +1091,14 @@
     transition: none;
   }
 }
+
+@media (min-width: 791px) {
+  .page {
+    width: min(1311.111111px, 100%);
+    background: transparent;
+  }
+
+  .header {
+    margin-inline: 0;
+  }
+}
