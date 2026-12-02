@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverMemberAuthOrigin } from "@/lib/api-origin";
 import { PhotoRequestError, PhotoRequestGate, photoModelOrigin, readPhotoJson } from "@/lib/photo-request-limits";
+import { photoCors, photoOriginAllowed, photoPreflight } from "@/lib/photo-origin-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +75,7 @@ const upstreamErrors: Record<number, readonly string[]> = {
   503: ["model_starting", "inference_unavailable", "sample_unavailable"],
 };
 
-export async function GET(request?: NextRequest) {
+async function readHealth(request?: NextRequest) {
   if (!service) return json({ ready: false, error: "inference_unavailable" }, 503);
   const release = healthGate.enter();
   if (!release) return json({ ready: false, error: "inference_unavailable" }, 503);
@@ -91,16 +92,9 @@ export async function GET(request?: NextRequest) {
   finally { release(); }
 }
 
-export async function POST(request: NextRequest) {
-  // The browser sends to its own origin; cookies never reach the model service.
-  const origin = request.headers.get("origin");
-  let originMatches = false;
-  try {
-    const url = new URL(origin || "");
-    originMatches = url.origin === origin && url.protocol === request.nextUrl.protocol &&
-      ["http:", "https:"].includes(url.protocol) && url.host === (request.headers.get("host") || "").toLowerCase();
-  } catch { /* Missing or malformed Origin is rejected. */ }
-  if (!originMatches) {
+async function analyzePhoto(request: NextRequest) {
+  // Hosted API cookies stay on the API domain and never reach the model service.
+  if (!photoOriginAllowed(request)) {
     void request.body?.cancel().catch(() => {});
     return json({ error: "origin_not_allowed" }, 403);
   }
@@ -124,7 +118,8 @@ export async function POST(request: NextRequest) {
       const auth = await fetch(serverMemberAuthOrigin() + "/api/auth/session", {
         headers, cache: "no-store", redirect: "error", signal,
       });
-      if (auth.status === 401 || auth.status === 403) { void auth.body?.cancel().catch(() => {}); return json({ error: "login_required" }, 401); }
+      if (auth.status === 401) { void auth.body?.cancel().catch(() => {}); return json({ error: "login_required" }, 401); }
+      if (auth.status === 403) { void auth.body?.cancel().catch(() => {}); return json({ error: "access_denied" }, 403); }
       if (!auth.ok) { void auth.body?.cancel().catch(() => {}); return json({ error: "auth_unavailable" }, 503); }
       const payload = await upstreamJson(auth, signal, 16384, 10000);
       const account = payload.account || payload;
@@ -179,4 +174,19 @@ export async function POST(request: NextRequest) {
     void request.body?.cancel().catch(() => {});
     release();
   }
+}
+
+export async function GET(request?: NextRequest) {
+  if (request?.headers.get("origin") && !photoOriginAllowed(request)) {
+    return photoCors(json({ ready: false, error: "origin_not_allowed" }, 403), request);
+  }
+  return photoCors(await readHealth(request), request);
+}
+
+export async function POST(request: NextRequest) {
+  return photoCors(await analyzePhoto(request), request);
+}
+
+export function OPTIONS(request: NextRequest) {
+  return photoPreflight(request);
 }

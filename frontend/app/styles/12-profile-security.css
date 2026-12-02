@@ -1,0 +1,638 @@
+/* Basic profile: linked login providers and password controls */
+.account-inline-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 22px;
+  padding-top: 8px;
+}
+
+.account-inline-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  align-items: start;
+  gap: 24px;
+}
+
+.account-inline-row > span,
+.account-password-form label > span {
+  color: var(--brown, #654d43);
+  font-weight: 800;
+}
+
+.account-provider-list {
+  display: grid;
+  gap: 10px;
+}
+
+.provider-link-button {
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 2px solid #cdb097;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--brown, #654d43);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(139, 102, 78, 0.18);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.provider-link-button:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 6px 0 rgba(139, 102, 78, 0.2);
+}
+
+.provider-link-button.bound {
+  border-color: #79bda9;
+  background: #e7f5f0;
+  color: #397a63;
+  cursor: default;
+  box-shadow: none;
+}
+
+.account-password-area,
+.password-verification-step {
+  display: grid;
+  gap: 14px;
+}
+
+.password-toggle-button {
+  justify-self: start;
+}
+
+.account-password-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px dashed rgba(101, 77, 67, 0.3);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.account-password-form label {
+  display: grid;
+  gap: 7px;
+}
+
+.account-password-form input {
+  width: 100%;
+}
+
+.text-button {
+  width: fit-content;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #8e659d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.forgot-password-button {
+  display: inline-block;
+  margin-top: 18px;
+}
+
+.account-inline-message,
+.account-security-error,
+.account-security-success {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.account-security-error {
+  color: #b43e57;
+}
+
+.account-security-success {
+  color: #397a63;
+}
+
+@media (max-width: 720px) {
+  .account-inline-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* BLINK account security refresh: soft lavender, aligned with profile fields */
+.account-security-panel {
+  gap: 14px;
+  padding-top: 0;
+}
+
+.account-security-panel .account-inline-row {
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.account-security-panel .account-inline-row > span {
+  padding-top: 14px;
+  color: var(--coffee-700);
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.account-security-panel .account-password-area {
+  display: grid;
+  gap: 12px;
+}
+
+.account-security-panel .account-username-control {
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 7px 5px 15px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid rgba(85, 63, 54, .17);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .86);
+}
+
+.account-security-panel .account-username-value {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--coffee-800);
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-security-panel .password-toggle-button {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(173, 141, 185, .38);
+  border-radius: 10px;
+  background: var(--lavender-150);
+  color: var(--lavender-900);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.account-security-panel .password-toggle-button:hover {
+  border-color: var(--lavender-500);
+  background: #e7d9ec;
+  transform: translateY(-1px);
+}
+
+.account-security-panel .password-toggle-button:focus-visible,
+.account-security-panel .provider-link-card:focus-visible {
+  outline: 3px solid rgba(173, 141, 185, .24);
+  outline-offset: 2px;
+}
+
+.account-security-panel .account-provider-list {
+  display: grid;
+  gap: 8px;
+}
+
+.account-security-panel .provider-link-card {
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 12px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid rgba(85, 63, 54, .17);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .82);
+  color: var(--coffee-800);
+  font: inherit;
+  text-align: left;
+}
+
+button.provider-link-card {
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+button.provider-link-card:hover {
+  border-color: var(--lavender-500);
+  background: rgba(238, 228, 241, .52);
+  transform: translateY(-1px);
+}
+
+.account-security-panel .provider-link-card.bound {
+  cursor: default;
+}
+
+.account-security-panel .provider-brand-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.account-security-panel .provider-brand-mark img {
+  width: 36px;
+  height: 36px;
+  display: block;
+  object-fit: contain;
+}
+
+.account-security-panel .provider-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-security-panel .provider-status {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--lavender-150);
+  color: var(--lavender-700);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-security-panel .account-password-form {
+  margin-top: 2px;
+  border-color: rgba(173, 141, 185, .38);
+  background: rgba(238, 228, 241, .34);
+}
+
+.account-security-panel .account-security-success {
+  color: var(--lavender-700);
+}
+
+@media (max-width: 720px) {
+  .account-security-panel .account-inline-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .account-security-panel .account-inline-row > span {
+    padding-top: 0;
+  }
+
+  .account-security-panel .account-username-control {
+    padding-left: 13px;
+  }
+}
+
+.account-security-panel .account-password-form .secondary-btn,
+.account-security-panel .account-password-form .primary-btn {
+  width: fit-content;
+  min-width: 148px;
+  min-height: 42px;
+  justify-self: start;
+  padding: 0 16px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.account-security-panel .account-password-form .secondary-btn {
+  border: 1px solid rgba(173, 141, 185, .48);
+  background: rgba(255, 255, 255, .9);
+  color: var(--lavender-900);
+}
+
+.account-security-panel .account-password-form .primary-btn {
+  border: 1px solid var(--lavender-700);
+  background: var(--lavender-700);
+  color: #fff;
+}
+
+.account-security-panel .account-password-form .secondary-btn:hover,
+.account-security-panel .account-password-form .primary-btn:hover {
+  transform: translateY(-1px);
+}
+
+.account-security-panel .account-password-form .secondary-btn:hover {
+  border-color: var(--lavender-500);
+  background: var(--lavender-150);
+}
+
+.account-security-panel .account-password-form .text-button {
+  color: var(--lavender-700);
+  font-size: 12px;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.account-security-panel .account-password-form .text-button:hover {
+  text-decoration: underline;
+}
+
+.account-security-panel .account-password-form button:disabled {
+  cursor: wait;
+  opacity: .58;
+}
+
+@media (max-width: 520px) {
+  .account-security-panel .account-password-form .secondary-btn,
+  .account-security-panel .account-password-form .primary-btn {
+    width: 100%;
+  }
+}
+
+
+/* Account security: compact verification badge and password dialog */
+.profile-email-control {
+  position: relative;
+  width: 100%;
+}
+
+.profile-email-control input {
+  width: 100%;
+  padding-right: 52px;
+}
+
+.profile-email-verified {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 2px solid rgba(255, 255, 255, .92);
+  border-radius: 999px;
+  background: #a7cfbd;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(91, 132, 112, .2);
+}
+
+.profile-email-verified svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.7;
+}
+
+.profile-email-feedback {
+  grid-column: 2;
+  margin: -6px 0 0;
+  color: #9a7b66;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.profile-email-feedback.error {
+  color: #b43e57;
+}
+
+.account-security-panel .password-toggle-button {
+  min-height: 32px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: .01em;
+}
+
+.password-toggle-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.account-security-panel .provider-link-card {
+  min-height: 50px;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+}
+
+.account-security-panel .provider-brand-mark,
+.account-security-panel .provider-brand-mark img {
+  width: 30px;
+  height: 30px;
+}
+
+.account-security-panel .provider-brand-mark {
+  border-radius: 9px;
+}
+
+.account-password-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(68, 50, 64, .3);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: account-modal-fade-in .18s ease-out both;
+}
+
+.account-password-modal {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 24px;
+  border: 2px solid #fff;
+  outline: 2px solid var(--lavender-300);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(248, 227, 236, .9), transparent 39%),
+    var(--paper);
+  box-shadow: 0 24px 70px rgba(71, 54, 69, .28);
+  animation: account-modal-pop-in .2s ease-out both;
+}
+
+.account-password-modal-header {
+  display: grid;
+  grid-template-columns: 40px 1fr 30px;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-password-modal-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--lavender-150);
+  color: var(--lavender-700);
+}
+
+.account-password-modal-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.account-password-modal-header small {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--lavender-700);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.account-password-modal-header h2 {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.account-password-modal-close {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--coffee-500);
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+
+.account-password-modal-close:hover {
+  background: var(--lavender-150);
+  color: var(--lavender-900);
+  transform: rotate(4deg);
+}
+
+.account-password-modal-copy {
+  margin: 14px 0 0;
+  color: #816e66;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.account-password-modal .account-password-form {
+  margin: 18px 0 0;
+  padding: 0;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.account-password-modal .account-password-form label {
+  gap: 6px;
+}
+
+.account-password-modal .account-password-form label > span {
+  color: var(--coffee-700);
+  font-size: 12px;
+}
+
+.account-password-modal .account-password-form input {
+  height: 44px;
+  padding: 0 13px;
+  border-width: 1.5px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .9);
+  font-size: 14px;
+}
+
+.account-password-modal .password-verification-step {
+  gap: 10px;
+}
+
+.account-password-modal .account-password-form .secondary-btn,
+.account-password-modal .account-password-form .primary-btn {
+  width: fit-content;
+  min-width: 112px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.account-password-modal .account-password-form .text-button {
+  width: fit-content;
+  padding: 3px 1px;
+}
+
+.account-password-modal .account-security-error,
+.account-password-modal .account-security-success {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-radius: 11px;
+  font-size: 12px;
+}
+
+@keyframes account-modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes account-modal-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 720px) {
+  .profile-email-feedback {
+    grid-column: 1;
+    margin-top: -4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .account-password-modal-backdrop {
+    padding: 14px;
+  }
+
+  .account-password-modal {
+    max-height: calc(100vh - 28px);
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .account-password-modal-header {
+    grid-template-columns: 36px 1fr 28px;
+    gap: 10px;
+  }
+
+  .account-password-modal-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .account-password-modal-header h2 {
+    font-size: 18px;
+  }
+
+  .account-password-modal .account-password-form .secondary-btn,
+  .account-password-modal .account-password-form .primary-btn {
+    width: fit-content;
+    min-width: 108px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-password-modal-backdrop,
+  .account-password-modal {
+    animation: none;
+  }
+}

@@ -3,13 +3,59 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      extended_validation:
+        description: Run the existing extended CPU/build/capacity suite on the GitHub runner
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: platform-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  source-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      PYTHON_DOTENV_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install lightweight test and style dependencies
+        run: |
+          python -m pip install --require-hashes -r cosmetic-agent/requirements-cleanup-offline.lock
+          python -m pip install ruff==0.14.10
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+      - name: Repository ownership and targeted credential checks
+        run: python cosmetic-agent/scripts/check_repository_layout.py
+      - name: Python static checks and formatting (refactored scope)
+        working-directory: cosmetic-agent
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Frontend lint, formatting and incremental strict boundary
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck -- --incremental false
+          npm run typecheck:strict
+      - name: Bounded regressions with external services blocked
+        run: |
+          python cosmetic-agent/scripts/verify_cleanup_offline.py
+          npm --prefix frontend run test:cleanup
+
   offline-and-capacity:
+    if: github.event_name == 'workflow_dispatch' && inputs.extended_validation
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,8 +75,36 @@ jobs:
           uv pip install --python cosmetic-agent/.venv/bin/python --require-hashes -r cosmetic-agent/requirements-full.lock
           npm ci --prefix frontend
           chmod +x ops/runtime/*.sh
+      - name: Bounded authentication transport regression (mock only)
+        run: npm --prefix frontend run test:deployment
+      - name: Recovery API transport deadlines (mock only)
+        run: npm --prefix frontend run test:recovery
+      - name: Existing chat, knowledge and photo fixes (mock only)
+        run: |
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_chat_flow_regression_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_chat_next_flow_offline.py
+          npm --prefix frontend run test:feature-fixes
+      - name: Knowledge data and interpretation contracts (offline only)
+        run: |
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_neighborhood_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_interpreter_contract_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_grounding_contract_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_provider_compatibility_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_category_expansion_offline.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/tests/test_knowledge_legacy_fixtures_offline.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_preview_reviewed_knowledge_patch.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_export_public_knowledge_snapshot.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_build_knowledge_demo.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_normalize_knowledge_data.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_build_knowledge_schema.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_validate_knowledge_data.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_knowledge_source_resolution.py
+          timeout 15s cosmetic-agent/.venv/bin/python cosmetic-agent/tests/scripts/test_topic_a_candidate.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/scripts/build_knowledge_schema.py
+          cosmetic-agent/.venv/bin/python cosmetic-agent/scripts/validate_knowledge_data.py
+          npm --prefix frontend run test:knowledge-data
       - name: Offline tests and production frontend build
-        run: ops/runtime/validate-platform.sh
+        run: ops/runtime/validate-platform.sh --full-ci
       - name: Frozen image data and training integrity checks (CPU)
         run: |
           python -m venv .runtime/venvs/skin-data-checks

@@ -30,6 +30,7 @@ from app.security.request_guard import (
     RateLimitRule,
     RedisFixedWindowLimiter,
 )
+from app.security.session_csrf import session_csrf_rejection
 from app.security.chat_guard import (
     ChatConcurrentRequest,
     ChatGuard,
@@ -89,6 +90,7 @@ from tools.auth.oauth_onboarding import (
     build_onboarding_url,
     verify_onboarding_token,
 )
+from tools.auth.oauth_origin import is_local_oauth_request, local_oauth_callback_url
 from tools.auth.password_reset import (
     InvalidPasswordResetCodeError,
     PasswordResetError,
@@ -240,7 +242,20 @@ SESSION_TRUSTED_ORIGINS = _origins_from_env("SESSION_TRUSTED_ORIGINS")
 CORS_ALLOW_ORIGINS = _origins_from_env("CORS_ALLOW_ORIGINS")
 @app.middleware("http")
 async def reject_cross_site_session_requests(request: Request, call_next):
-    return JSONResponse(status_code=403, content={"detail": "Cross-site request blocked"}) if (request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.cookies.get(SESSION_COOKIE_NAME) and (request.headers.get("sec-fetch-site", "").lower() == "cross-site" or ((origin := request.headers.get("origin", "").rstrip("/")) and origin not in SESSION_TRUSTED_ORIGINS))) else await call_next(request)
+    rejection = session_csrf_rejection(
+        method=request.method,
+        has_session_cookie=bool(request.cookies.get(SESSION_COOKIE_NAME)),
+        origin=request.headers.get("origin", ""),
+        fetch_site=request.headers.get("sec-fetch-site", ""),
+        trusted_origins=SESSION_TRUSTED_ORIGINS,
+    )
+    if rejection is not None:
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Cross-site request blocked", "code": rejection},
+            headers={"Cache-Control": "no-store"},
+        )
+    return await call_next(request)
 
 
 _API_RATE_LIMITER = RedisFixedWindowLimiter()
@@ -758,10 +773,7 @@ def _require_auth_session(
 
 
 def _is_local_oauth_request(request: Request) -> bool:
-    return (request.url.hostname or "").lower() in {
-        "localhost",
-        "127.0.0.1",
-    }
+    return is_local_oauth_request(request)
 
 
 def _is_loopback_url(value: str) -> bool:
@@ -803,11 +815,7 @@ def _local_frontend_url(path: str) -> str:
 
 def _oauth_callback_url(request: Request, provider: str) -> str:
     if _is_local_oauth_request(request):
-        local_api_origin = os.getenv(
-            "LOCAL_API_ORIGIN",
-            "http://localhost:8010",
-        ).strip().rstrip("/")
-        return f"{local_api_origin}/api/auth/{provider}/callback"
+        return local_oauth_callback_url(provider)
 
     return _public_or_fallback(
         os.getenv(f"{provider.upper()}_CALLBACK_URL", ""),

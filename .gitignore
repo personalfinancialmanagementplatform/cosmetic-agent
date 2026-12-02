@@ -33,6 +33,9 @@ user-data/
 *.tar.gz
 *.tgz
 *.zip
+!/output/knowledge-graph-2026-12-01/BLINK_圖譜文件與資料_2026-12-01.zip
+!/output/knowledge-graph-2026-12-01/BLINK_A圖譜審查包_2026-12-01.zip
+/tmp/
 
 # Model weights and generated research artifacts
 *.bin
@@ -75,3 +78,10 @@ playwright-report/
 *.rej
 *.bak
 frontend/app/knowledge-map/kq-build-*/
+
+# Retired experiment snapshots; recover from Git history instead of copying back.
+/ops/p-sys1*/
+/ops/*-benchmark/
+/ops/8000-vs-8200-capacity/
+/ops/manual-fix-*/
+/crawler.zip

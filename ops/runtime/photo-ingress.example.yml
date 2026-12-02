@@ -1,0 +1,14 @@
+# Merge ONLY the ingress rules into the existing tunnel configuration.
+# Keep existing tunnel credentials and unrelated routes. This is NOT deployed.
+# The specific photo rule must precede the catch-all API backend rule.
+ingress:
+  - hostname: api.blinkai.tw
+    path: ^/api/skin-photo/?$
+    service: http://127.0.0.1:3000
+  - hostname: api.blinkai.tw
+    service: http://127.0.0.1:8010
+  - hostname: www.blinkai.tw
+    service: http://127.0.0.1:3000
+  - hostname: blinkai.tw
+    service: http://127.0.0.1:3000
+  - service: http_status:404

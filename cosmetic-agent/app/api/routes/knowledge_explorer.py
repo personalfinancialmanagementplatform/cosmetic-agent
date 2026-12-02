@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from threading import Lock
 from typing import Callable, Literal
 
@@ -11,7 +12,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.repositories.knowledge_explorer_repository import KnowledgeExplorerRepository
 from app.services.knowledge_explorer_service import KnowledgeExplorerService, env_enabled
-from app.services.knowledge_async_work import KnowledgeReadBusy
+from app.services.knowledge_async_work import KnowledgeReadBusy, KnowledgeReadGate
+from app.services.knowledge_categories import KnowledgeCategoryMismatch
+from app.services.knowledge_graph_view import apply_graph_view
+from app.repositories.reviewed_cloud_repository import reviewed_graph
 from app.services.knowledge_query_pipeline import (
     KnowledgeQueryNotResolved,
     KnowledgeQueryPipeline,
@@ -89,6 +93,7 @@ _INGREDIENT_QUESTION_MARKERS = (
 
 
 class KnowledgeQueryRequest(BaseModel):
+    category: Literal["all", "ingredient", "concern", "care", "drug"] = "all"
     query: str = Field(min_length=1, max_length=160)
     depth: int = Field(default=1, ge=1, le=2)
     limit: int = Field(default=60, ge=1, le=120)
@@ -97,7 +102,7 @@ class KnowledgeQueryRequest(BaseModel):
 
 
 # knowledge query route round 8
-_COMPARE_MARKERS = ("比較", "差別", "不同", "哪裡不同", "一樣嗎", "和", "跟", "與", "vs", "VS")
+_COMPARE_MARKERS = ("比較", "差別", "不同", "哪裡不同", "一樣", "還是", "vs", "versus")
 _URGENT_MARKERS = (
     "呼吸困難", "喘不過氣", "呼吸不到", "臉腫", "喉嚨腫", "流膿", "發燒",
     "皮膚癌", "黑色素瘤", "是不是癌", "直接診斷",
@@ -126,9 +131,16 @@ def _urgent_medical_query(value: str) -> bool:
 
 
 def _canonical_single_query(value: str) -> str:
+    # Keep multi-entity compatibility/safety questions intact for the parser.
+    if len(_mentioned_comparison_terms(value)) > 1:
+        return value
     compact = _compact_query(value)
-    if "bha" in compact or "salicylicacid" in compact:
+    if compact in {"bha", "salicylicacid"}:
         return "BHA"
+    if "bha" in compact or "salicylicacid" in compact:
+        # Do not discard compatibility partners or symptoms in a full question,
+        # including ones outside the small deterministic comparison vocabulary.
+        return value
     if any(marker in compact for marker in ("乾肌", "繃繃", "洗後緊繃", "洗完很緊", "起皮")):
         return "乾燥脫皮"
     if "洗完" in compact and any(marker in compact for marker in ("緊", "繃")):
@@ -141,10 +153,8 @@ def _canonical_single_query(value: str) -> str:
 # knowledge query route round 11
 
 
-def _comparison_terms(value: str) -> list[str]:
+def _mentioned_comparison_terms(value: str) -> list[str]:
     compact = _compact_query(value)
-    if not any(marker.casefold() in compact for marker in _COMPARE_MARKERS):
-        return []
     terms: list[str] = []
     if any(marker in compact for marker in ("水楊酸", "bha", "salicylicacid")):
         terms.append("BHA")
@@ -153,7 +163,15 @@ def _comparison_terms(value: str) -> list[str]:
         terms.append("A酸")
     if any(marker in compact for marker in ("a醇", "retinol", "視黃醇")):
         terms.append("retinol")
-    return list(dict.fromkeys(terms)) if len(terms) >= 2 else []
+    return list(dict.fromkeys(terms))
+
+
+def _comparison_terms(value: str) -> list[str]:
+    compact = _compact_query(value)
+    if not any(marker.casefold() in compact for marker in _COMPARE_MARKERS):
+        return []
+    terms = _mentioned_comparison_terms(value)
+    return terms if len(terms) >= 2 else []
 
 
 def _merge_comparison_graphs(graphs: list[dict], original_query: str) -> dict:
@@ -202,6 +220,34 @@ def _merge_comparison_graphs(graphs: list[dict], original_query: str) -> dict:
     return merged
 
 
+def _public_node_graph(graph: dict, *, limit: int) -> dict:
+    """Project a repository result without any text/semantic model invocation."""
+    reviewed = reviewed_graph(graph)
+    if "data_source" in graph:
+        reviewed["data_source"] = graph["data_source"]
+    else:
+        reviewed.pop("data_source", None)
+    result = apply_graph_view(reviewed, expandable_edge_limit=limit)
+    source_count = len(graph.get("edges") or [])
+    visible_count = len(result.get("edges") or [])
+    empty_reason = None
+    if not visible_count:
+        empty_reason = (
+            "no_relations" if not source_count else
+            "no_reviewed_relations" if not reviewed.get("edges") else
+            "no_visible_relations"
+        )
+    result["expansion"] = {
+        "strategy": "node-id",
+        "source_edge_count": source_count,
+        "filtered_edge_count": max(0, source_count - visible_count),
+        "empty_reason": empty_reason,
+        "limit": limit,
+        "policy": "reviewed-public-direct-neighbors-and-view-profile",
+    }
+    return result
+
+
 def create_knowledge_explorer_router(
     service_provider: Callable[[], KnowledgeExplorerService] = _default_service_provider,
     query_pipeline_provider: Callable[[], KnowledgeQueryPipeline] = (
@@ -210,8 +256,10 @@ def create_knowledge_explorer_router(
     ingredient_repository_provider: Callable[[], KnowledgeExplorerRepository] = (
         _default_ingredient_repository_provider
     ),
+    node_read_gate: KnowledgeReadGate | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/knowledge", tags=["knowledge-explorer"])
+    node_read_gate = node_read_gate or KnowledgeReadGate(concurrency=2, wait_seconds=0.25)
 
     @router.get("/status")
     async def knowledge_status():
@@ -297,9 +345,23 @@ def create_knowledge_explorer_router(
     ):
         _require_feature()
         service = service_provider()
-        graph = await run_in_threadpool(service.neighborhood, node_id, limit=limit)
+        safe_limit = max(1, min(int(limit), 30))
+
+        def expand_node():
+            graph = service.neighborhood(node_id, depth=1, limit=safe_limit)
+            return None if graph is None else _public_node_graph(graph, limit=safe_limit)
+
+        try:
+            # Cancellation must not release a running DB worker's permit early.
+            graph = await asyncio.wait_for(node_read_gate.run(expand_node), timeout=10.0)
+        except KnowledgeReadBusy as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_node_busy", "retryable": True}) from exc
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_node_timeout", "retryable": False}) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_node_backend_unavailable", "retryable": True}) from exc
         if graph is None:
-            raise HTTPException(status_code=404, detail="Knowledge node not found")
+            raise HTTPException(status_code=404, detail={"code": "knowledge_node_not_found"})
         return {"ok": True, **graph}
 
     @router.post("/explain")
@@ -346,7 +408,7 @@ def create_knowledge_explorer_router(
             )
         try:
             pipeline = query_pipeline_provider()
-            comparison_terms = _comparison_terms(payload.query)
+            comparison_terms = _comparison_terms(payload.query) if payload.category == "all" else []
             if comparison_terms:
                 comparison_graphs = [
                     await pipeline.resolve_async(
@@ -358,11 +420,12 @@ def create_knowledge_explorer_router(
                 ]
                 graph = _merge_comparison_graphs(comparison_graphs, payload.query)
             else:
-                canonical_query = _canonical_single_query(payload.query)
+                canonical_query = _canonical_single_query(payload.query) if payload.category == "all" else payload.query
                 graph = await pipeline.resolve_async(
                     canonical_query,
                     depth=payload.depth,
                     limit=payload.limit,
+                    category=payload.category,
                 )
                 if canonical_query != payload.query and isinstance(graph, dict):
                     resolution = dict(graph.get("resolution") or {})
@@ -373,6 +436,11 @@ def create_knowledge_explorer_router(
                         }
                     )
                     graph["resolution"] = resolution
+        except KnowledgeCategoryMismatch as exc:
+            raise HTTPException(status_code=422, detail={
+                "code": "knowledge_category_mismatch", "category": exc.category,
+                "query": payload.query, "candidate_entities": exc.candidate_entities,
+            }) from exc
         except KnowledgeQueryNotResolved as exc:
             not_resolved_status = (
                 status.HTTP_422_UNPROCESSABLE_ENTITY
@@ -383,7 +451,7 @@ def create_knowledge_explorer_router(
                 status_code=not_resolved_status,
                 detail={
                     "code": exc.code,
-                    "query": exc.query,
+                    "query": payload.query,
                     "suggestions": exc.terms,
                     "intent": exc.intent,
                     "mode": exc.mode,
@@ -400,6 +468,7 @@ def create_knowledge_explorer_router(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Knowledge term not resolved",
             )
+        graph["resolution"] = {**(graph.get("resolution") or {}), "category": payload.category}
         viewer_context = (
             payload.viewer_context.model_dump(exclude_none=True)
             if payload.viewer_context is not None

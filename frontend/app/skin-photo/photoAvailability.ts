@@ -1,4 +1,4 @@
-export type PhotoAvailabilityStatus = "unknown" | "ready" | "unavailable" | "login_required" | "auth_unavailable";
+export type PhotoAvailabilityStatus = "unknown" | "ready" | "busy" | "unavailable" | "login_required" | "auth_unavailable" | "origin_not_allowed" | "access_denied";
 export type PhotoAvailability = { status: PhotoAvailabilityStatus; checking: boolean };
 type HealthResponse = { status: number; ok: boolean; json(): Promise<unknown> };
 type Timer = ReturnType<typeof setTimeout> | number;
@@ -13,10 +13,14 @@ type Options = {
 };
 
 export function classifyPhotoAvailability(status: number, payload: unknown): PhotoAvailabilityStatus {
-  const body = payload && typeof payload === "object" ? payload as { error?: unknown; ready?: unknown } : {};
-  if (status === 401 || status === 403 || body.error === "login_required") return "login_required";
+  const body = payload && typeof payload === "object" ? payload as { error?: unknown; ready?: unknown; busy?: unknown; failed?: unknown } : {};
+  if (body.error === "origin_not_allowed") return "origin_not_allowed";
+  if (status === 401 || body.error === "login_required") return "login_required";
+  if (status === 403 || body.error === "access_denied") return "access_denied";
   if (body.error === "auth_unavailable") return "auth_unavailable";
-  return status >= 200 && status < 300 && body.ready === true ? "ready" : "unavailable";
+  if (body.error === "busy") return "busy";
+  if (status >= 200 && status < 300 && body.ready === true && body.failed !== true) return body.busy === true ? "busy" : "ready";
+  return "unavailable";
 }
 
 /** One bounded GET, with retries only while visible, online, and unavailable. */
@@ -38,7 +42,7 @@ export function createPhotoAvailabilityMonitor(onChange: (state: PhotoAvailabili
   function publish(state: PhotoAvailability) { if (!stopped) { last = state; onChange(state); } }
   function schedule() {
     clearRetry();
-    if (!stopped && visible() && online() && ["unknown", "unavailable"].includes(last.status)) {
+    if (!stopped && visible() && online() && ["unknown", "unavailable", "busy"].includes(last.status)) {
       retry = setTimer(() => { retry = null; void check(); }, retryMs);
     }
   }
@@ -69,7 +73,7 @@ export function createPhotoAvailabilityMonitor(onChange: (state: PhotoAvailabili
       try {
         const response = await fetcher(controller.signal);
         // An unauthenticated HTML response must not become a model outage.
-        const payload = response.status === 401 || response.status === 403 ? null : await response.json();
+        const payload = response.status === 401 ? null : await response.json().catch(() => null);
         finish({ status: classifyPhotoAvailability(response.status, payload), checking: false });
       } catch { finish({ status: "unavailable", checking: false }); }
     })();

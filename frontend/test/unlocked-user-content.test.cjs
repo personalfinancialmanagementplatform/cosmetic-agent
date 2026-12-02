@@ -1,3 +1,4 @@
+const { readStyles } = require("../tests/read-styles.cjs");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -47,7 +48,7 @@ test("legacy API lock and eligibility fields remain type-compatible", () => {
 });
 
 test("product lock styling is gone while security and operation locks remain", () => {
-  const css = read("app/globals.css");
+  const css = readStyles("app/globals.css");
   const accountSecurity = read("components/AccountSecurityPanel.tsx");
   const daily = read("app/daily-checkin/page.tsx");
 

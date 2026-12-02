@@ -1,0 +1,253 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "evidence-gap-source-review",
+  "reviewer": {
+    "name": "Codex independent agent /root/chat_fix",
+    "kind": "automated-agent",
+    "human_review": false,
+    "medical_review": false
+  },
+  "status": "automated_evidence_review_complete",
+  "snapshot": {
+    "path": "data/knowledge_graph/v1/knowledge_map.json",
+    "sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901"
+  },
+  "backlog_path": "data/knowledge_audits/knowledge_gap_backlog_2026-11-30.json",
+  "method": "Read exact baseline claims and independently browse the cited official pages and a relevant original research abstract; distinguish source-subject specificity from plausible mechanism.",
+  "authority_limits": {
+    "formal_approval": false,
+    "snapshot_modified": false,
+    "policy_modified": false,
+    "database_writes": false,
+    "model_requests": 0,
+    "publication_authorized_by_this_report": false
+  },
+  "items": [
+    {
+      "gap_id": "evidence:retinol-function",
+      "priority": "P0",
+      "edge_id": "retinol-has-function-surface-renewal",
+      "original": {
+        "id": "retinol-has-function-surface-renewal",
+        "source": "ingredient_retinol",
+        "target": "function_support_surface_skin_renewal",
+        "relation": "HAS_FUNCTION",
+        "evidence_status": "verified",
+        "evidence_reference": "AAD retinoid and retinol guidance",
+        "source_ids": [
+          "aad-retinoid-retinol"
+        ],
+        "source_locator": "AAD: retinoids spur faster turnover of surface skin cells"
+      },
+      "original_claim": "視黃醇 — HAS_FUNCTION → 幫助表層肌膚更新。",
+      "associated_node_claim": {
+        "node_id": "function_support_surface_skin_renewal",
+        "description": "視黃醇類成分可加快表層肌膚細胞更新；實際感受會因配方、用法與膚況而異。",
+        "incident_edge_ids": [
+          "retinol-has-function-surface-renewal"
+        ]
+      },
+      "decision": "original_citation_subject_mismatch_quarantine_recommended",
+      "supported_scope": "原 AAD 頁可支持視黃醇用於膚色不均、色素與膚質相關保養；不能把前段 tretinoin 的細胞更新敘述直接歸到 retinol。",
+      "sources": [
+        {
+          "id": "aad-retinoid-retinol",
+          "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol",
+          "title": "Retinoid or retinol?",
+          "locator": "Retinoids are not a fad; paragraphs beginning with the 1971 tretinoin account, followed by the separate retinol paragraph",
+          "observed_subject": "tretinoin in the turnover paragraph; retinol in the later paragraph",
+          "finding": "更新敘述承接 tretinoin；後續 retinol 段沒有直接宣稱表層更新速度。",
+          "supports_original_claim": false
+        },
+        {
+          "id": "pubmed-27261203",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/27261203/",
+          "title": "Molecular basis of retinol anti-ageing properties in naturally aged human skin in vivo",
+          "locator": "Abstract: Methods, Results; Figure 1 caption",
+          "source_kind": "original_research_abstract_on_NLM",
+          "doi": "10.1111/ics.12348",
+          "study_scope": {
+            "participants": 12,
+            "age_years": "76 ± 6",
+            "site": "sun-protected buttock skin",
+            "retinol_concentration": "0.4%",
+            "duration_days": 7
+          },
+          "finding": "研究觀察到角質形成細胞增殖及表皮厚度增加，提供受限機制證據。",
+          "supports_original_claim": "indirect_only",
+          "limits": "所讀摘要與圖說沒有直接測定表層細胞更新時間；不能把這組條件泛化為所有濃度、臉部產品或所有人皆有相同效果。未查閱全文，亦未作系統性文獻評估。"
+        }
+      ],
+      "directionality": {
+        "forward": "目前來源不足以讓視黃醇指向廣泛表層更新功效。",
+        "reverse": "不能由表層更新需求反推應使用視黃醇，更不能把 retinol 與 tretinoin 視為同一成分或同義詞。"
+      },
+      "proposed_actions": [
+        {
+          "action": "quarantine_exact_edge",
+          "edge_id": "retinol-has-function-surface-renewal",
+          "reason": "直接來源主詞不符；現有 verified 標記與 backlog needs-review 不一致。"
+        },
+        {
+          "action": "quarantine_associated_function_claim",
+          "node_id": "function_support_surface_skin_renewal",
+          "reason": "描述也重複同一未被直接支持的主張；只隱藏邊仍可能透過節點搜尋、解說或摘要曝露。",
+          "scope": "精準隔離此節點或移除其未證實描述；不刪除 ingredient_retinol，亦不影響其他已另行評估的 retinol 邊。"
+        },
+        {
+          "action": "optional_separate_narrow_candidate",
+          "candidate_claim": "視黃醇用於改善膚色不均與膚質的保養。",
+          "source_url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol",
+          "locator": "Retinoids are not a fad; the separate retinol paragraph",
+          "status": "needs-review",
+          "constraints": [
+            "與原表層更新 Function 分開建候選，不把改名當作同一主張已核實。",
+            "先確認現有 Function 名稱與別名，避免新增重複節點。",
+            "如一定要保留細胞更新機制，另找直接測量該結果的 retinol 研究並標記人群、配方與測量條件。"
+          ]
+        }
+      ],
+      "acceptance_before_publication": [
+        "原邊與節點描述在 query、node expansion、explain、Demo 中均不作公開已核實功效呈現。",
+        "若採替代候選，來源明確對應 retinol 本身；不得借用 tretinoin 主張。",
+        "保留 automated review 與正式審查的不同狀態；沒有人工或領域審核紀錄就不填 approved。"
+      ],
+      "backlog_resolution": "Remain open; actionable quarantine is identified, no formal publication repair applied.",
+      "disposition": "hold_from_public_evidence",
+      "publication_hold": {
+        "edge_id": "retinol-has-function-surface-renewal",
+        "reason": "original_citation_subject_mismatch_quarantine_recommended",
+        "formal_snapshot_mutation": false,
+        "also_hold_node_description_ids": [
+          "function_support_surface_skin_renewal"
+        ]
+      }
+    },
+    {
+      "gap_id": "evidence:seborrheic-care",
+      "priority": "P1",
+      "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+      "original": {
+        "id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "need_soothing",
+        "relation": "RELEVANT_TO_CARE",
+        "evidence_status": "verified",
+        "evidence_reference": "American Academy of Dermatology — Seborrheic dermatitis: Signs and symptoms",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+      },
+      "original_claim": "脂漏性皮膚炎 — RELEVANT_TO_CARE → 舒緩照護。",
+      "target_node_status": {
+        "id": "need_soothing",
+        "review_status": "needs-review",
+        "description": ""
+      },
+      "decision": "direct_alternative_sources_found_narrow_candidate_recommended",
+      "supported_scope": "照護可包含減少刺激的溫和清潔；治療頁支持適當照護有助安撫受刺激皮膚。自我照護頁明確對青少年與成人，不應套用到嬰兒。",
+      "sources": [
+        {
+          "id": "aad-seborrheic_dermatitis-2026",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "title": "Seborrheic dermatitis: Signs and symptoms",
+          "locator": "What are the signs and symptoms of seborrheic dermatitis?; Dry, flaky skin; Burning or itching",
+          "finding": "可支持表現與部位，不能只從有搔癢推論任意舒緩照護皆有效。",
+          "supports_original_care_claim": false
+        },
+        {
+          "id": "aad-seborrheic-dermatitis-treatment",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-treatment",
+          "title": "Seborrheic dermatitis: Diagnosis and treatment",
+          "locator": "How do dermatologists treat seborrheic dermatitis? > Skin care",
+          "finding": "適當照護有助受刺激皮膚；產品選擇可由皮膚科醫師建議。",
+          "supports_narrow_care_direction": true
+        },
+        {
+          "id": "aad-seborrheic-dermatitis-self-care",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care",
+          "title": "Seborrheic dermatitis: Self-care",
+          "locator": "Teenager/adult scope paragraph and self-care tip 1 (gentle washing), including fragrance-free cleanser and moisturizer bullets",
+          "finding": "青少年與成人照護包括溫和、無香精清潔並降低刺激。",
+          "supports_narrow_care_direction": true
+        }
+      ],
+      "directionality": {
+        "forward": "對已知脂漏性皮膚炎的青少年或成人，溫和無香精清潔可作照護方向之一。",
+        "reverse": "由溫和清潔或舒緩需求不能診斷脂漏性皮膚炎；同一照護方向可適用其他情境。"
+      },
+      "not_supported": [
+        "任何標示舒緩的產品均能治療或治癒脂漏性皮膚炎。",
+        "只有照護就可取代個別診斷及治療。",
+        "把青少年與成人頁面建議直接擴及嬰兒。"
+      ],
+      "proposed_actions": [
+        {
+          "action": "retain_original_edge_in_quarantine",
+          "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+          "reason": "原症狀引用不足，且 need_soothing 本身 needs-review；不可只換 URL 就視同節點與邊均獲批准。"
+        },
+        {
+          "action": "prepare_separate_candidate_edge",
+          "candidate": {
+            "id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+            "source": "concern_seborrheic_dermatitis",
+            "target": "care_gentle_fragrance_free_cleansing",
+            "relation": "RELEVANT_TO_CARE",
+            "relation_label": "照護方向",
+            "evidence_status": "needs-review",
+            "source_ids": [
+              "aad-seborrheic-dermatitis-self-care",
+              "aad-seborrheic-dermatitis-treatment"
+            ],
+            "evidence_urls": [
+              "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care",
+              "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-treatment"
+            ],
+            "source_locator": "Self-care tip 1, teenagers/adults; Diagnosis and treatment > Skin care",
+            "claim": "青少年或成人的脂漏性皮膚炎照護可包含溫和無香精清潔，避免額外刺激。",
+            "limitations": [
+              "照護方向而非診斷或治癒承諾",
+              "不替代個別治療",
+              "不延伸至嬰兒"
+            ]
+          },
+          "target_exists_in_baseline": true,
+          "same_source_target_relation_exists_in_baseline": false,
+          "reason": "重用明確既有 CareNeed，避免把泛稱舒緩節點全域改義。"
+        },
+        {
+          "action": "preserve_existing_node_provenance",
+          "node_ids": [
+            "concern_seborrheic_dermatitis",
+            "care_gentle_fragrance_free_cleansing",
+            "need_soothing"
+          ],
+          "reason": "新來源屬候選關係的證據，不覆蓋原有症狀或乾燥肌節點來源，也不升級 need_soothing。"
+        }
+      ],
+      "acceptance_before_publication": [
+        "候選兩端 ID/type 存在且關係方向正確；先保持 needs-review 並與正式資料分離。",
+        "公開來源索引包含兩個新 source ID 與精準章節；頂層與 properties 若有重複證據欄位須同步。",
+        "雙向 UI 對照皆呈現照護方向，不由照護選項反推疾病，也不產生治療效能保證。",
+        "未完成正式審查前，Demo 明示「來源已自動核對／尚非正式發布」。"
+      ],
+      "backlog_resolution": "Source specificity gap can be addressed by the narrow candidate; formal publication and review remain pending.",
+      "disposition": "hold_from_public_evidence",
+      "publication_hold": {
+        "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+        "reason": "direct_alternative_sources_found_narrow_candidate_recommended",
+        "formal_snapshot_mutation": false
+      }
+    }
+  ],
+  "validation": {
+    "reviewed_gap_count": 2,
+    "read_only_primary_program": true,
+    "real_model_validation": false,
+    "formal_snapshot_changed": false,
+    "note": "Artifact consistency checks only; no inference, server, database, or application tests."
+  },
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901"
+}
