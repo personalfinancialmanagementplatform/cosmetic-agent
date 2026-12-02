@@ -17001,6 +17001,7 @@ body {
   .main-content:has(.skin-photo-page),
   .main-content:has(.daily-page),
   .main-content:has(.knowledge-map-page),
+  .main-content:has([data-knowledge-map]),
   .main-content:has(.tomods-page),
   .main-content.chat-main-content {
     background-color: #f6fcf9 !important;
@@ -17503,3 +17504,38 @@ body {
 
 /* 2026-11-05 center mobile journal weekday */
 @media(max-width:790px){.report-detail-page .five-day-journal-date{align-items:center;text-align:center}}
+
+@media (min-width: 791px) {
+  .main-content > .skin-photo-page {
+    width: min(1311.111111px, 100%);
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .pure-chat-page .chat-panel-header .chat-assistant {
+    display: none;
+  }
+
+  .pure-chat-page .chat-panel-header .end-chat-button {
+    margin-inline-start: auto;
+  }
+
+  .login-page .login-window:has(> .login-form:only-child) {
+    width: min(620px, 100%);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-page .login-window > .login-form:only-child {
+    padding: 44px clamp(12px, 4vw, 48px) 30px;
+  }
+
+  .login-form > .login-mode-switch {
+    margin-bottom: 16px;
+  }
+
+  .login-form > .login-provider-actions + .text-button {
+    display: block;
+    width: fit-content;
+    margin: 18px auto 0;
+  }
+}
