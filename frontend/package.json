@@ -7,8 +7,16 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:deployment": "node --test --test-concurrency=1 --test-timeout=5000 tests/member-auth-proxy.mjs",
+    "test:feature-fixes": "node --test --test-concurrency=1 --test-timeout=5000 tests/chat-request-flow.mjs tests/knowledge-request-flow.mjs tests/photo-origin-routing.mjs tests/photo-availability.mjs",
+    "test:knowledge-data": "node --test --test-concurrency=1 --test-timeout=5000 tests/knowledge_neighborhood.mjs tests/knowledge-demo.mjs tests/knowledge-demo-ui.mjs tests/knowledge-demo-shell.mjs",
     "test:contracts": "node tests/source-contracts.mjs && node tests/photo-request-limits.mjs && node tests/photo-route.mjs && node tests/photo-csp.mjs && node tests/face-regions.mjs && node tests/photo-capture-quality.mjs && node tests/photo-camera-lifecycle.mjs && node tests/photo-public-examples.mjs && node tests/photo-availability.mjs && node tests/runtime-health.mjs && node tests/recommendation-truthfulness.mjs",
-    "test:smoke": "node tests/http-smoke.mjs"
+    "test:smoke": "node tests/http-smoke.mjs",
+    "test:recovery": "node --test --test-concurrency=1 --test-timeout=5000 tests/preferences-transport.mjs tests/fetch-with-body-deadline.mjs",
+    "lint": "eslint app components hooks lib --max-warnings=0",
+    "typecheck:strict": "tsc --project tsconfig.strict.json",
+    "format:check": "prettier --check app/page.tsx app/chat/page.tsx app/products/page.tsx components/chat components/home hooks lib/chat lib/home-carousel.ts eslint.config.mjs tsconfig.strict.json",
+    "test:cleanup": "node --test --test-concurrency=1 --test-timeout=5000 tests/home-carousel.mjs tests/chat-request-flow.mjs tests/chat-performance.mjs tests/recommendation-truthfulness.mjs tests/source-contracts.mjs test/unlocked-user-content.test.cjs tests/legacy-entry-routes.mjs tests/chat-entry.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",
@@ -24,6 +32,10 @@
     "@types/node": "20.17.30",
     "@types/react": "18.3.20",
     "@types/react-dom": "18.3.6",
-    "typescript": "5.8.3"
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.6.2",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.74.0"
   }
 }

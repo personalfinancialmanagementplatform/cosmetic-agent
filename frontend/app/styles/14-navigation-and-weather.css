@@ -1,0 +1,944 @@
+/* Conversation navigation action feedback. */
+.conversation-new-button {
+  width: calc(100% - 10px);
+  margin: 0 5px 8px;
+  border: 1px solid rgba(173, 141, 185, 0.48);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  color: #725746;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+}
+
+.conversation-new-button:hover,
+.conversation-new-button:focus-visible {
+  border-color: var(--lavender-500);
+  background: rgba(255, 253, 248, 0.98);
+  color: #725746;
+  outline: none;
+}
+
+.conversation-new-button:active {
+  transform: translateY(2px) scale(0.99);
+  box-shadow: inset 0 2px 5px rgba(114, 87, 70, 0.18);
+}
+
+.conversation-new-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.conversation-action-error {
+  margin: 0 5px 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: #fff0f3;
+  color: #8f294c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.conversation-action-error button {
+  margin-top: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+
+.chat-navigation-error {
+  margin: 6px 0 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(181, 48, 88, 0.18);
+  border-radius: 8px;
+  background: #fff0f3;
+  color: #8f294c;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.end-chat-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+}
+
+/* Conversation history: topic, last activity, and current selection. */
+.conversation-inline-panel .conversation-item {
+  height: auto;
+  min-height: 76px;
+}
+.conversation-inline-panel .conversation-item-open {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 8px;
+}
+.conversation-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: #736679;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.conversation-inline-panel .conversation-item.is-active {
+  background: #faf4ff;
+  border: 3px solid #8d679d;
+  transform: translateX(5px);
+  box-shadow: inset 6px 0 0 #765085, 0 5px 0 #c7add4, 0 8px 16px rgba(91, 57, 105, 0.18);
+}
+.conversation-inline-panel .conversation-item.is-active .conversation-item-title {
+  color: #573665;
+  font-weight: 700;
+}
+.conversation-current-badge {
+  border-radius: 6px;
+  background: #785486;
+  color: #fff;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+.conversation-context-rename {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  color: var(--coffee-800);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
+}
+.conversation-context-rename-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  color: var(--lavender-700);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.conversation-context-rename:hover,
+.conversation-context-rename:focus-visible {
+  color: var(--coffee-800);
+  border-color: var(--lavender-300);
+  background: var(--lavender-150);
+  outline: none;
+  transform: translateY(-1px);
+}
+.chat-message-time {
+  position: absolute;
+  right: 2px;
+  bottom: -22px;
+  display: block;
+  color: #776c7c;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  min-width: max-content;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chat-bubble { position: relative; }
+.chat-row:has(.chat-message-time) { margin-bottom: 24px; }
+.chat-message-time { text-align: right; }
+
+.chat-date-divider {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 18px;
+}
+
+.chat-date-divider > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 14px;
+  border: 1px solid rgba(164, 205, 193, 0.48);
+  border-radius: 999px;
+  background: rgba(208, 235, 226, 0.92);
+  color: #725746;
+  box-shadow: 0 2px 0 rgba(103, 79, 114, 0.08);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Prevent iPhone Safari from zooming the page when the chat field is focused. */
+@media (max-width: 790px) {
+  .chat-input-form textarea,
+  .chat-input-form textarea:focus {
+    font-size: 18px;
+  }
+}
+
+.conversation-limit-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(180, 145, 64, 0.38);
+  border-radius: 14px;
+  background: rgba(255, 249, 229, 0.96);
+  color: #674f16;
+  box-shadow: 0 8px 24px rgba(77, 60, 20, 0.08);
+}
+
+.conversation-limit-notice.is-blocked {
+  border-color: rgba(163, 68, 75, 0.34);
+  background: rgba(255, 239, 240, 0.98);
+  color: #852f3a;
+}
+
+.conversation-limit-notice strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.conversation-limit-notice p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.conversation-limit-notice button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: #852f3a;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.conversation-limit-notice button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.chat-input-form textarea:disabled {
+  cursor: not-allowed;
+  color: rgba(65, 54, 57, 0.58);
+  background: rgba(248, 244, 244, 0.96);
+}
+
+.chat-send-button:disabled,
+.quick-reply-option:disabled,
+.quick-reply-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  .conversation-limit-notice {
+    align-items: flex-start;
+  }
+
+  .conversation-limit-notice button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* AI conversation avatar image */
+.chat-avatar,
+.message-avatar,
+.chat-message.assistant > span {
+  overflow: hidden;
+  padding: 0;
+  background: #fff;
+}
+
+.chat-avatar img,
+.message-avatar img,
+.chat-message.assistant > span img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.chat-product-title {
+  display: inline-block;
+  margin: 0.3rem 0 0.1rem;
+  color: var(--coffee-800);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+}
+
+.chat-message-emphasis {
+  color: #a14f3f;
+  font-weight: 700;
+}
+
+.chat-message-link {
+  color: #637a7b;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-message-link:hover {
+  color: #526a6a;
+}
+
+/* Product cards use the diary palette instead of the global red copy accents. */
+.product-recommendation-response .product-recommendation-card .chat-product-title,
+.product-recommendation-response .product-recommendation-card .chat-message-emphasis {
+  color: var(--coffee-800) !important;
+}
+
+.product-recommendation-response .product-recommendation-card .chat-message-link {
+  color: #637a7b !important;
+}
+
+.product-recommendation-response .product-recommendation-card .chat-message-link:hover {
+  color: #526a6a !important;
+}
+
+
+/* MOBILE VIEWPORT NORMALIZATION — 2026-09-29
+ * Keep desktop's 90% visual scale, but use the real dynamic viewport on phones.
+ * This prevents Safari toolbar changes from leaving blank space below the drawer.
+ */
+@media (max-width: 790px) {
+  html {
+    zoom: 100%;
+  }
+
+  body,
+  .app-shell {
+    width: 100%;
+    min-height: 100dvh;
+  }
+
+  body::before,
+  body::after {
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .mobile-app-bar {
+    right: 0;
+    width: 100%;
+  }
+
+  .mobile-sidebar-backdrop {
+    width: 100%;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    top: 0 !important;
+    bottom: auto !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden;
+  }
+
+  .sidebar-chat-section,
+  .conversation-inline-panel {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .conversation-inline-panel .conversation-list {
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sidebar .sidebar-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  .main-content {
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      );
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+    min-height:
+      calc(
+        100dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+  }
+}
+
+
+/* BLINK HOME WEATHER GLANCE */
+.home-hero {
+  position: relative;
+}
+
+.hero-weather {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: 70px;
+  width: 390px;
+  transform: translateY(-50%);
+  color: var(--coffee-800);
+  text-align: left;
+}
+
+.hero-weather-primary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.hero-weather-icon {
+  color: #c79b37;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.hero-weather-primary strong {
+  margin-left: 2px;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.hero-weather-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 18px;
+  color: #6f5a4f;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.hero-weather p {
+  margin: 13px 0 0;
+  color: #87699b;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.hero-weather-loading p,
+.hero-weather-unavailable p {
+  margin-top: 0;
+  text-align: right;
+}
+
+@media (max-width: 1250px) and (min-width: 791px) {
+  .hero-weather {
+    right: 32px;
+    width: 275px;
+  }
+
+  .hero-weather-primary {
+    font-size: 15px;
+  }
+
+  .hero-weather-icon {
+    font-size: 27px;
+  }
+
+  .hero-weather-primary strong {
+    font-size: 38px;
+  }
+
+  .hero-weather-details {
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .hero-weather p {
+    display: none;
+  }
+}
+
+
+.conversation-load-more {
+  width: calc(100% - 10px);
+  margin: 8px 5px 2px;
+  padding: 8px 10px;
+  border: 1px solid rgba(173, 141, 185, 0.42);
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.86);
+  color: #725746;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.conversation-load-more:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.conversation-result-count {
+  margin: 5px 0 1px;
+  color: rgba(114, 87, 70, 0.7);
+  font-size: 11px;
+  text-align: center;
+}
+
+
+
+/* BLINK SKIN WORKSPACE TABS */
+.skin-workspace-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(520px, 100%);
+  margin: 0 0 28px;
+  padding: 6px;
+  border: 1.5px solid rgba(173, 141, 185, .5);
+  border-radius: 22px;
+  background: rgba(255, 253, 248, .86);
+  box-shadow: 0 10px 24px rgba(71, 54, 69, .1);
+  backdrop-filter: blur(12px);
+}
+.skin-workspace-tabs-wide {
+  width: 100%;
+}
+
+
+.skin-workspace-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--coffee-700);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-decoration: none;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.skin-workspace-tab svg {
+  width: 20px;
+  height: 20px;
+}
+
+.skin-workspace-tab:hover {
+  background: rgba(238, 228, 241, .7);
+  transform: translateY(-1px);
+}
+
+.skin-workspace-tab.is-active {
+  color: var(--white);
+  border-color: rgba(103, 79, 114, .18);
+  background: linear-gradient(135deg, var(--lavender-700), var(--lavender-500));
+  box-shadow: 0 5px 0 rgba(103, 79, 114, .2), 0 12px 22px rgba(103, 79, 114, .2);
+}
+
+.skin-workspace-tab.is-active:hover {
+  background: linear-gradient(135deg, var(--lavender-700), var(--lavender-500));
+}
+
+.record-page .composer-panel,
+.report-page .report-grid {
+  margin-top: 0;
+}
+/* END BLINK SKIN WORKSPACE TABS */
+
+/* Skin report: single primary action above the report cards. */
+.skin-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 18px;
+}
+
+.skin-report-entry-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 1px solid rgba(103, 79, 114, .18);
+  border-radius: 18px;
+  color: var(--white);
+  background: linear-gradient(135deg, var(--lavender-700), var(--lavender-500));
+  box-shadow: 0 5px 0 rgba(103, 79, 114, .2), 0 12px 22px rgba(103, 79, 114, .2);
+  font-weight: 900;
+  letter-spacing: .03em;
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.skin-report-entry-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 0 rgba(103, 79, 114, .2), 0 14px 24px rgba(103, 79, 114, .22);
+}
+
+.skin-report-entry-link:focus-visible {
+  outline: 3px solid rgba(172, 218, 207, .72);
+  outline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+  .skin-report-actions {
+    margin-bottom: 14px;
+  }
+
+  .skin-report-entry-link {
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 16px;
+  }
+}
+
+
+/* BLINK HOME WEATHER CARD — approved split layout */
+.home-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(390px, .92fr);
+  align-items: stretch;
+  gap: 18px;
+}
+
+.home-hero-layout .home-greeting-card {
+  min-height: 295px;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.home-weather-card.hero-weather {
+  position: relative;
+  inset: auto;
+  width: auto;
+  min-width: 0;
+  min-height: 295px;
+  padding: 28px 30px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transform: none;
+  overflow: hidden;
+  color: var(--coffee-800);
+  text-align: left;
+}
+
+.home-weather-location {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.home-weather-location svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.home-weather-chevron {
+  margin-top: -4px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.home-weather-current {
+  position: relative;
+  z-index: 2;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.home-weather-current .hero-weather-icon {
+  flex: 0 0 auto;
+  color: #eba20c;
+  font-size: 48px;
+  line-height: .85;
+}
+
+.home-weather-current strong {
+  font-size: clamp(40px, 3.1vw, 54px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.06em;
+}
+
+.home-weather-condition {
+  font-size: clamp(17px, 1.35vw, 22px);
+  font-weight: 900;
+  letter-spacing: .02em;
+}
+
+.home-weather-metrics {
+  position: relative;
+  z-index: 2;
+  margin-top: 17px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.home-weather-metric {
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(112, 170, 152, .1);
+  border-radius: 17px;
+  background: rgba(247, 248, 244, .78);
+}
+
+.home-weather-metric svg {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: #9a9692;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.home-weather-metric span {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.home-weather-metric b {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.home-weather-metric strong {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.12;
+}
+
+.home-weather-advice {
+  position: relative;
+  z-index: 2;
+  margin-top: 13px;
+  min-height: 80px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 2px solid #c68be8;
+  border-radius: 19px;
+  background: transparent;
+}
+
+
+.home-weather-advice-copy {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.home-weather-advice-copy > b {
+  width: fit-content;
+  padding: 4px 12px;
+  border: 1.5px solid #c68be8;
+  border-radius: 999px;
+  background: rgba(246, 233, 251, .76);
+  color: var(--coffee-800);
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.home-weather-card .home-weather-advice p {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 15px;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.home-weather-state {
+  align-items: center;
+  color: var(--lavender-700);
+}
+
+.home-weather-state p {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 1180px) {
+  .home-hero-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(340px, .9fr);
+  }
+
+  .home-hero-layout .home-greeting-card {
+    padding-inline: 32px;
+  }
+
+  .home-weather-card.hero-weather {
+    padding-inline: 22px;
+  }
+
+  .home-weather-current .hero-weather-icon {
+    font-size: 42px;
+  }
+
+  .home-weather-current strong {
+    font-size: 44px;
+  }
+
+  .home-weather-condition {
+    font-size: 17px;
+  }
+
+  .home-weather-metric {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+
+  .home-weather-metric svg {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 960px) {
+  .home-hero-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .home-weather-card.hero-weather {
+    min-height: 0;
+  }
+
+  .home-weather-current {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-weather-card.hero-weather {
+    padding: 24px 18px 20px;
+  }
+
+  .home-weather-current {
+    gap: 9px;
+  }
+
+  .home-weather-current .hero-weather-icon,
+  .home-weather-current strong {
+    font-size: 38px;
+  }
+
+  .home-weather-condition {
+    font-size: 16px;
+  }
+
+  .home-weather-metrics {
+    gap: 6px;
+  }
+
+  .home-weather-metric {
+    min-height: 65px;
+    padding: 8px 5px;
+    gap: 5px;
+  }
+
+  .home-weather-metric svg {
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .home-weather-metric b {
+    font-size: 11px;
+  }
+
+  .home-weather-metric strong {
+    font-size: 17px;
+  }
+
+  .home-weather-advice {
+    padding-inline: 12px;
+    gap: 9px;
+  }
+
+}

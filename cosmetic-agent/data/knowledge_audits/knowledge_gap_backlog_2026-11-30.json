@@ -1,0 +1,366 @@
+{
+  "checked_at": "2026-11-30",
+  "scope": "Git snapshot and current source; no live assertions",
+  "snapshot_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "items": [
+    {
+      "gap_id": "policy:concern_open_comedones-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_open_comedones-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_open_comedones",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_acne_papules-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_acne_papules-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_acne_papules",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_acne_pustules-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_acne_pustules",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_acne_nodules-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_acne_nodules",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_cystic_acne-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_cystic_acne",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_severe_acne-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_severe_acne-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_severe_acne",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_post_acne_pigmentation",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_atrophic_acne_scars",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+      "node_ids": [
+        "concern_raised_acne_scars",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_rosacea_flushing-related_concern-concern_rosacea",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+      "node_ids": [
+        "concern_rosacea_flushing",
+        "concern_rosacea"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_papulopustular_rosacea-related_concern-concern_rosacea",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+      "node_ids": [
+        "concern_papulopustular_rosacea",
+        "concern_rosacea"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_ocular_rosacea-related_concern-concern_rosacea",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+      "node_ids": [
+        "concern_ocular_rosacea",
+        "concern_rosacea"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:concern_rhinophyma-related_concern-concern_rosacea",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "concern_rhinophyma-related_concern-concern_rosacea",
+      "node_ids": [
+        "concern_rhinophyma",
+        "concern_rosacea"
+      ],
+      "current_relation": "RELATED_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:salicylic-concern-whiteheads",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "salicylic-concern-whiteheads",
+      "node_ids": [
+        "ingredient_salicylic_acid_curated",
+        "concern_closed_comedones"
+      ],
+      "current_relation": "SUITABLE_FOR_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:salicylic-concern-blackheads",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "salicylic-concern-blackheads",
+      "node_ids": [
+        "ingredient_salicylic_acid_curated",
+        "concern_open_comedones"
+      ],
+      "current_relation": "SUITABLE_FOR_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:salicylic-concern-acne",
+      "priority": "P1",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "salicylic-concern-acne",
+      "node_ids": [
+        "ingredient_salicylic_acid_curated",
+        "concern_acne_vulgaris"
+      ],
+      "current_relation": "SUITABLE_FOR_CONCERN",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:retinol-may-cause-dryness-irritation",
+      "priority": "P0",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "retinol-may-cause-dryness-irritation",
+      "node_ids": [
+        "ingredient_retinol",
+        "warning_retinol_dryness_irritation"
+      ],
+      "current_relation": "MAY_CAUSE",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "policy:retinol-support-with-hydration",
+      "priority": "P0",
+      "kind": "schema-policy-mismatch",
+      "edge_id": "retinol-support-with-hydration",
+      "node_ids": [
+        "ingredient_retinol",
+        "need_hydration"
+      ],
+      "current_relation": "SUPPORT_WITH",
+      "status": "needs-review",
+      "next_action": "依逐筆審查表核對來源、端點與方向；候選尚未批准，不擴大公開白名單或自動遷移。",
+      "acceptance": "兩端作為中心各測正反向與證據；警告不得顯示成功效；不新增來源未支持的邊",
+      "automated_review_path": "relation_migration_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "evidence:seborrheic-care",
+      "priority": "P1",
+      "kind": "evidence-specificity",
+      "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+      "status": "public-code-hold-implemented-live-unconfirmed",
+      "next_action": "已在後端公開篩選與demo精準隔離原邊；需部署後驗收。替代候選另審查，不因舊verified標記移除隔離。",
+      "automated_review_path": "evidence_gap_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "evidence:retinol-function",
+      "priority": "P0",
+      "kind": "evidence-specificity",
+      "edge_id": "retinol-has-function-surface-renewal",
+      "status": "public-code-hold-implemented-live-unconfirmed",
+      "next_action": "已在後端公開篩選與demo精準隔離原邊；需部署後驗收。替代候選另審查，不因舊verified標記移除隔離。",
+      "automated_review_path": "evidence_gap_review_2026-12-01.json"
+    },
+    {
+      "gap_id": "data:shared-symptoms",
+      "priority": "P1",
+      "kind": "candidate-data",
+      "candidate_path": "symptom_enrichment_candidate_2026-11-30.json",
+      "status": "needs-review",
+      "next_action": "2節點4關係已自動核對來源並建立分離預覽；仍需領域審查及正式baseline對照，才可匯入。",
+      "automated_source_review": "symptom_enrichment_source_review_2026-12-01.json",
+      "preview": "frontend/public/knowledge-demo/candidate-preview.html"
+    },
+    {
+      "gap_id": "data:metadata-counts",
+      "priority": "P2",
+      "kind": "metadata",
+      "status": "open",
+      "next_action": "下一次正式匯出重新計數與版本，不以修改Git快照數字冒充正式匯出"
+    },
+    {
+      "gap_id": "deployment:live-baseline",
+      "priority": "P0",
+      "kind": "deployment-identity",
+      "status": "unconfirmed",
+      "next_action": "確認正式service設定的source mode與database；有唯讀公開匯出後核對hash/namespace/schema"
+    },
+    {
+      "gap_id": "quality:live-model",
+      "priority": "P0",
+      "kind": "model-quality",
+      "status": "not-run",
+      "next_action": "確認正式model/endpoint/既有狀態後，先單一解析案例，無並行與重試；逐句人工比對語意，mock不可取代"
+    },
+    {
+      "gap_id": "ui:category-navigation",
+      "priority": "P1",
+      "kind": "capability-gap",
+      "status": "implemented-offline-validated",
+      "next_action": "部署後驗收實際瀏覽器：分類限制中心型別、ID逐層展開、載入關係清單與來源；不自動呼叫解說模型。",
+      "implementation": [
+        "frontend/app/knowledge-map/page.tsx",
+        "cosmetic-agent/app/services/knowledge_categories.py",
+        "cosmetic-agent/app/api/routes/knowledge_explorer.py"
+      ],
+      "validation": "離線分類/展開15項與前端相關mock測試通過；頁面/AppShell範圍TypeScript整合通過。尚未驗收實際瀏覽器或正式站。"
+    },
+    {
+      "gap_id": "data:seborrheic-cleansing",
+      "priority": "P1",
+      "kind": "candidate-data",
+      "candidate_path": "seborrheic_cleansing_candidate_2026-12-01.json",
+      "status": "needs-review",
+      "next_action": "已自動核對直接來源並加入分離預覽；限定青少年/成人，保留反向非診斷語意，待正式baseline核對與審查。"
+    },
+    {
+      "gap_id": "evidence:tfda-acne-source-provenance",
+      "priority": "P1",
+      "kind": "evidence-provenance",
+      "status": "new-source-candidates-reviewed-original-unrestored",
+      "automated_review_path": "tfda_acne_source_review_2026-12-01.json",
+      "next_action": "審查逐邊新source-ID mapping；不得把新文件冒充原source。定位驗孕時間範圍需限縮，核心安全提醒仍保留。"
+    },
+    {
+      "gap_id": "evidence:tfda-individual-licenses",
+      "priority": "P1",
+      "kind": "regulatory-record-verification",
+      "status": "dataset-entry-restored-records-unverified",
+      "automated_review_path": "tfda_license_source_review_2026-12-01.json",
+      "next_action": "官方資料集入口已加demo，4筆產品維持未核實；只在官方單筆查詢可用時按完整字號核對現況，禁止以找到資料集冒充產品核實。"
+    }
+  ],
+  "domain_review_completed": false,
+  "database_writes": 0,
+  "updated_at": "2026-12-01"
+}

@@ -1,0 +1,310 @@
+{
+  "proposal_id": "topic-a-pigment-and-sun-20261201",
+  "checked_at": "2026-12-01",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "automated_reviewer": "Codex independent agent /root/chat_fix",
+  "human_or_medical_approval": false,
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "scope": [
+    "A2 痘後色素與痘疤",
+    "A3 防曬相關照護"
+  ],
+  "sources": [
+    {
+      "id": "aad-fade-dark-spots-2025",
+      "title": "How to fade dark spots in darker skin tones",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": false
+    },
+    {
+      "id": "aad-post_acne_pigmentation-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-atrophic_acne_scars-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-raised_acne_scars-2026",
+      "title": "Acne scars: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": true
+    },
+    {
+      "id": "aad-acne-scars-consultation-treatment",
+      "title": "Acne scars: Consultation and treatment",
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/treatment",
+      "checked_at": "2026-12-01",
+      "source_id_reused_from_v1": false
+    }
+  ],
+  "existing_node_ids": [
+    "concern_post_acne_pigmentation",
+    "concern_atrophic_acne_scars",
+    "concern_raised_acne_scars",
+    "need_uv_protection"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "safety_flat_acne_marks_not_scars",
+      "type": "SafetyWarning",
+      "name": "平坦痘印與凹凸痘疤不同",
+      "aliases": [
+        "痘印不等於痘疤"
+      ],
+      "description": "痘痘消退後的平坦色素印記通常不是凹凸疤痕；不可只憑名稱或照片混為同一情況。",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ]
+    },
+    {
+      "id": "safety_acne_scar_treatment_individual_assessment",
+      "type": "SafetyWarning",
+      "name": "痘疤治療需依類型個別評估",
+      "aliases": [
+        "痘疤治療先評估"
+      ],
+      "description": "若考慮痘疤治療，需先由皮膚科評估疤痕類型及個別情況；不是每個人都需要治療。",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ]
+    },
+    {
+      "id": "symptom_depressed_skin_surface",
+      "type": "Symptom",
+      "name": "皮膚表面凹陷",
+      "aliases": [
+        "表面凹陷"
+      ],
+      "description": "皮膚表面低於周圍的凹陷表現；單憑此表現不能確診痘疤或決定處置。",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ]
+    },
+    {
+      "id": "symptom_raised_scar_tissue",
+      "type": "Symptom",
+      "name": "疤痕組織凸起",
+      "aliases": [
+        "疤痕表面隆起"
+      ],
+      "description": "疤痕組織高於周圍皮膚的表現；不可將所有凸起都判定為痘疤。",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ]
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+      "source": "concern_post_acne_pigmentation",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-fade-dark-spots-2025"
+      ],
+      "evidence_reference": "防曬是色素沉澱照護的一環。",
+      "source_locator": "What causes hyperpigmentation? (pimple clears); What treatments do dermatologists recommend for hyperpigmentation? (sunscreen paragraph)",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": [
+        "A3"
+      ]
+    },
+    {
+      "id": "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+      "source": "concern_post_acne_pigmentation",
+      "target": "safety_flat_acne_marks_not_scars",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀注意",
+      "source_ids": [
+        "aad-post_acne_pigmentation-2026"
+      ],
+      "evidence_reference": "痘後平坦色素印記通常不同於凹凸疤痕。",
+      "source_locator": "Flat spots can appear after acne clears; Post-inflammatory hyperpigmentation (PIH)",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": []
+    },
+    {
+      "id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
+      "source": "concern_atrophic_acne_scars",
+      "target": "symptom_depressed_skin_surface",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-atrophic_acne_scars-2026"
+      ],
+      "evidence_reference": "凹陷型痘疤可有皮膚表面凹陷。",
+      "source_locator": "Depressed acne scars; Ice pick scars; Rolling scars; Boxcar scars",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": []
+    },
+    {
+      "id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+      "source": "concern_raised_acne_scars",
+      "target": "symptom_raised_scar_tissue",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-raised_acne_scars-2026"
+      ],
+      "evidence_reference": "凸起型痘疤可有高於皮膚的疤痕組織。",
+      "source_locator": "Raised acne scars; Hypertrophic scar; Keloid; Papular scar",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": []
+    },
+    {
+      "id": "topic-a-atrophic-scars-requires-caution-individual-assessment",
+      "source": "concern_atrophic_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "治療評估提醒",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": []
+    },
+    {
+      "id": "topic-a-raised-scars-requires-caution-individual-assessment",
+      "source": "concern_raised_acne_scars",
+      "target": "safety_acne_scar_treatment_individual_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "治療評估提醒",
+      "source_ids": [
+        "aad-acne-scars-consultation-treatment"
+      ],
+      "evidence_reference": "痘疤治療需考慮疤痕類型與個人情況。",
+      "source_locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "evidence_status": "needs-review",
+      "work_package": "A2",
+      "related_work_packages": []
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-relevant-to-care-uv-protection",
+      "source_id": "aad-fade-dark-spots-2025",
+      "locator": "What causes hyperpigmentation? (pimple clears); What treatments do dermatologists recommend for hyperpigmentation? (sunscreen paragraph)",
+      "finding_zh": "頁面明列痘後色素問題及防曬照護。",
+      "limitations": [
+        "來源主要針對中等至較深膚色；包含日光可見光防護，不能把 UV 防護等同完整光防護。",
+        "不保證消退、不治療凹凸痘疤；need_uv_protection 原待審核狀態不因新增來源升級。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-post-acne-pigmentation-requires-caution-flat-marks-not-scars",
+      "source_id": "aad-post_acne_pigmentation-2026",
+      "locator": "Flat spots can appear after acne clears; Post-inflammatory hyperpigmentation (PIH)",
+      "finding_zh": "支持平坦色素印記與疤痕區分。",
+      "limitations": [
+        "不把所有紅色印記歸為色素沉澱；不提供僅憑照片的診斷。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-atrophic-scars-has-symptom-depressed-surface",
+      "source_id": "aad-atrophic_acne_scars-2026",
+      "locator": "Depressed acne scars; Ice pick scars; Rolling scars; Boxcar scars",
+      "finding_zh": "來源描述不同凹陷型態。",
+      "limitations": [
+        "凹陷形態不是痘疤的唯一診斷依據；不新增個別治療參數。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-raised-scars-has-symptom-raised-scar-tissue",
+      "source_id": "aad-raised_acne_scars-2026",
+      "locator": "Raised acne scars; Hypertrophic scar; Keloid; Papular scar",
+      "finding_zh": "來源列出凸起疤痕類型。",
+      "limitations": [
+        "不是所有凸起都是痘疤；不把所有凸疤視為蟹足腫。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-atrophic-scars-requires-caution-individual-assessment",
+      "source_id": "aad-acne-scars-consultation-treatment",
+      "locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "finding_zh": "需辨認類型後個別規劃。",
+      "limitations": [
+        "這是評估提醒，不是每個人都要治療，也不推論保養成分能填平凹洞。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    },
+    {
+      "edge_id": "topic-a-raised-scars-requires-caution-individual-assessment",
+      "source_id": "aad-acne-scars-consultation-treatment",
+      "locator": "Opening individualized-treatment paragraph; What happens during an acne scar consultation with a dermatologist?; How do dermatologists treat acne scars?",
+      "finding_zh": "評估提醒適用不同痘疤類型。",
+      "limitations": [
+        "不把凹疤療法直接套在凸疤；不給處置、濃度、劑量或療程參數。"
+      ],
+      "forward_interpretation": "從中心呈現來源所支持的照護、可能表現或評估提醒。",
+      "reverse_interpretation": "僅供回到相關中心，不由症狀、照護或提醒反推疾病確診。"
+    }
+  ],
+  "deferred_items": [
+    {
+      "item": "痘後色素沉澱 HAS_TRIGGER 日曬",
+      "existing_node_id": "trigger_sunlight",
+      "reason": "防護及可見光相關色斑證據不直接等於日曬形成痘後色沉的普遍原因；本輪不建立因果邊。",
+      "work_package": "A3"
+    },
+    {
+      "item": "新增日曬節點或重建防曬需求",
+      "reason": "已有 trigger_sunlight 與 need_uv_protection；本輪沒有必要新增。",
+      "work_package": "A3"
+    },
+    {
+      "item": "成分適用或痘疤醫療處置",
+      "reason": "不從一般衛教擴充成分適用、不加入處置參數；須另行審核。",
+      "work_package": "A2"
+    },
+    {
+      "item": "痘疤與痤瘡 RELATED_CONCERN",
+      "reason": "v1 已有兩種痘疤各自指向 concern_acne_vulgaris，禁止重複新增。",
+      "work_package": "A2"
+    }
+  ],
+  "validation": {
+    "official_pages_read": 3,
+    "source_id_entries": 5,
+    "source_id_note": "3 個症狀頁 source ID 各自沿用 v1；相同 URL 不自行合併來源身份。",
+    "candidate_files_checked": [
+      "seborrheic_cleansing_candidate_2026-12-01.json",
+      "symptom_enrichment_candidate_2026-11-30.json"
+    ],
+    "proposed_node_count": 4,
+    "proposed_edge_count": 6,
+    "duplicate_ids": 0,
+    "duplicate_triples": 0,
+    "dangling_endpoints": 0,
+    "new_name_or_alias_exact_normalized_collisions": 0,
+    "snapshot_modified": false,
+    "models_or_services_started": false,
+    "database_writes": false
+  }
+}

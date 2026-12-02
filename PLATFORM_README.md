@@ -5,6 +5,11 @@
 
 ## 日常操作
 
+維護與診斷先使用離線模式：`bash ops/runtime/verify_platform.sh --offline`。
+它不讀正式設定、不連線、不推論；exit 2 表示線上驗收尚未執行。
+修復驗證 `bash ops/runtime/validate-platform.sh` 預設只有受限 mock，完整測試／build 留給 GitHub Actions 的手動 `extended_validation`；一般 push／PR 只執行輕量品質與隔離回歸。
+下列 start／stop 是明確啟停操作，不能拿來反覆確認進度。GPU 安全限制見根目錄 `AGENTS.md`。
+
 從專案根目錄執行：
 
 ```bash
@@ -31,6 +36,7 @@ TAIDE 與舊 router 預設停用。模型埠不可直接公開，也不要用臨
 - 部署與 SSH 通道：[ops/runtime/SPLIT_DEPLOYMENT.md](ops/runtime/SPLIT_DEPLOYMENT.md)
 - 架構入口：[cosmetic-agent/docs/architecture/README.md](cosmetic-agent/docs/architecture/README.md)
 - 最新交付與驗收：[cosmetic-agent/docs/architecture/PLATFORM_DELIVERY_PLAN.md](cosmetic-agent/docs/architecture/PLATFORM_DELIVERY_PLAN.md)
+- CI 與 Vercel 模型誤部署修復：[cosmetic-agent/docs/architecture/CI_VALIDATION_2026-12-01.md](cosmetic-agent/docs/architecture/CI_VALIDATION_2026-12-01.md)
 - 容器重置復原：[cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md](cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md)
 - 模型版本與校驗：[ops/runtime/models.manifest.json](ops/runtime/models.manifest.json)
 

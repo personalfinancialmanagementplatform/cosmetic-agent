@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from datetime import date as Date
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.services.skin_record_service import SkinRecordService
 
@@ -32,12 +33,35 @@ class SkinRecordPatch(BaseModel):
 
 class FrontendSkinRecord(BaseModel):
     recordDate: Optional[str] = None
-    region: str
-    conditions: list[str]
-    severity: int
+    region: str = Field(min_length=1)
+    conditions: list[str] = Field(min_length=1)
+    severity: int = Field(ge=1, le=5)
     notes: str = ""
     user_id: Optional[str] = None
     session_id: Optional[str] = None
+
+    @field_validator("recordDate")
+    @classmethod
+    def valid_record_date(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        if Date.fromisoformat(value).isoformat() != value:
+            raise ValueError("recordDate must use YYYY-MM-DD")
+        return value
+
+    @field_validator("region")
+    @classmethod
+    def nonempty_region(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("region must not be blank")
+        return value.strip()
+
+    @field_validator("conditions")
+    @classmethod
+    def nonempty_conditions(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() for value in values):
+            raise ValueError("conditions must not contain blank values")
+        return [value.strip() for value in values]
 
 
 def create_skin_record_router(
@@ -124,8 +148,11 @@ def create_skin_record_router(
         user_id = owner_resolver(request, user_id)
         try:
             eligibility = service.eligibility(user_id=user_id)
+        except HTTPException:
+            raise
         except Exception as error:
-            raise HTTPException(500, f"資格查詢失敗：{error}") from error
+            logging.getLogger(__name__).error("Skin report eligibility failed (%s)", type(error).__name__)
+            raise HTTPException(500, "資格查詢暫時無法完成") from None
         eligibility = {**eligibility, "eligible": True, "days_needed": 0}
         text, report = service.build_current_report(user_id=user_id)
         return {
@@ -150,7 +177,12 @@ def create_skin_record_router(
                 record_date=req.recordDate,
             )
             return {"ok": True, **result}
+        except HTTPException:
+            raise
+        except ValidationError:
+            raise HTTPException(422, "膚況紀錄欄位格式不正確") from None
         except Exception as error:
-            raise HTTPException(500, f"存檔失敗：{error}") from error
+            logging.getLogger(__name__).error("Skin record save failed (%s)", type(error).__name__)
+            raise HTTPException(500, "存檔暫時無法完成") from None
 
     return router

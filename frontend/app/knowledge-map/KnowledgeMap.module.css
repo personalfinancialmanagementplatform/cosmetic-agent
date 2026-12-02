@@ -16,6 +16,65 @@
   overflow: hidden;
 }
 
+.page.resultMode { overflow-y: auto; }
+.page .workspace { min-height: 320px; }
+
+.requestNotice,
+.demoNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6eee1;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.requestNotice button,
+.demoNotice button,
+.cancelRequest,
+.nodeActions button,
+.relationshipList button {
+  padding: 5px 8px;
+  border: 1px solid #d4c4d9;
+  border-radius: 8px;
+  background: #fffdf9;
+  color: #58443e;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cancelRequest { margin-top: 8px; font-size: 12px; }
+.nodeActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12px; }
+.evidenceDetail { display: grid; gap: 4px; margin-top: 8px; font-size: 11px; overflow-wrap: anywhere; }
+.relationshipList {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  z-index: 8;
+  width: min(360px, calc(100% - 24px));
+  max-height: 48%;
+  overflow: auto;
+  padding: 8px 12px;
+  border: 1px solid #d4c4d9;
+  border-radius: 12px;
+  background: rgba(255, 253, 249, 0.97);
+  font-size: 12px;
+}
+.relationshipList summary { cursor: pointer; font-weight: 700; }
+.relationshipList p { color: #6f5a54; line-height: 1.5; }
+.relationshipList ol { padding-left: 20px; }
+.relationshipList li { margin: 8px 0; }
+.relationshipList button { margin: 2px; }
+.relationshipList .relationEvidence { border: 0; color: #785887; }
+.relationshipList nav { display: flex; justify-content: space-between; align-items: center; }
+.graphPopover { max-height: 45%; overflow-y: auto; }
+.graphPopover p.fullSummary { display: block; overflow: visible; -webkit-line-clamp: unset; white-space: pre-line; }
+.page button:disabled { cursor: default; opacity: 0.55; }
+
 .header {
   position: relative;
   z-index: 10;

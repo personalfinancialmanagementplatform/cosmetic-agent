@@ -1,0 +1,275 @@
+{
+  "assignment_version": "2026-12-01",
+  "baseline_commit": "916ca9ff6673994ca33a9fb86c04d23e14ca5a61",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "scope": "coordination-only-not-medical-taxonomy",
+  "groups": {
+    "A1": {
+      "title": "痤瘡與出油",
+      "topic_numbers": [
+        1,
+        12,
+        13
+      ],
+      "node_ids": [
+        "concern_acne_vulgaris",
+        "concern_closed_comedones",
+        "concern_open_comedones",
+        "concern_acne_papules",
+        "concern_acne_pustules",
+        "concern_acne_nodules",
+        "concern_cystic_acne",
+        "concern_severe_acne",
+        "trigger_clogged_hair_follicle",
+        "warning_do_not_pick_comedones",
+        "symptom_skin_colored_white_bumps"
+      ]
+    },
+    "A2": {
+      "title": "痘後變化與色素",
+      "topic_numbers": [
+        2,
+        3,
+        14
+      ],
+      "node_ids": [
+        "concern_post_acne_pigmentation",
+        "concern_atrophic_acne_scars",
+        "concern_raised_acne_scars"
+      ]
+    },
+    "A3": {
+      "title": "日曬與老化",
+      "topic_numbers": [
+        15,
+        16,
+        19
+      ],
+      "node_ids": [
+        "need_uv_protection",
+        "trigger_sunlight"
+      ]
+    },
+    "A4": {
+      "title": "活性成分",
+      "topic_numbers": [
+        20,
+        24,
+        25,
+        27
+      ],
+      "node_ids": [
+        "ingredient_salicylic_acid_curated",
+        "ingredient_retinol",
+        "function_unclog_pores",
+        "function_exfoliate_dead_skin",
+        "function_support_surface_skin_renewal",
+        "warning_salicylic_dryness_irritation",
+        "warning_salicylic_avoid_broken_skin",
+        "warning_retinol_dryness_irritation",
+        "care_salicylic_follow_label_gradually"
+      ]
+    },
+    "A5": {
+      "title": "藥品與身分查核",
+      "topic_numbers": [
+        29,
+        30
+      ],
+      "node_ids": [
+        "alias_query_a_acid",
+        "alias_query_pishuang",
+        "drug_active_adapalene_curated",
+        "drug_active_isotretinoin",
+        "drug_active_tretinoin",
+        "drug_product_191d433ca0b8",
+        "drug_product_98210806dd83",
+        "drug_product_ad2e52339885",
+        "drug_product_fc0aafe88fb3",
+        "safety_isotretinoin_medical_supervision_pregnancy"
+      ]
+    },
+    "B1": {
+      "title": "乾燥與保濕",
+      "topic_numbers": [
+        4,
+        17,
+        26
+      ],
+      "node_ids": [
+        "concern_dry_flaky_skin",
+        "need_hydration",
+        "need_soothing",
+        "ingredient_ceramide",
+        "ingredient_glycerin",
+        "ingredient_hyaluronic_acid",
+        "function_emollient",
+        "function_hydration"
+      ]
+    },
+    "B2": {
+      "title": "酒糟與泛紅",
+      "topic_numbers": [
+        5,
+        11
+      ],
+      "node_ids": [
+        "concern_rosacea",
+        "concern_facial_redness",
+        "concern_recurrent_facial_redness",
+        "concern_rosacea_flushing",
+        "concern_papulopustular_rosacea",
+        "concern_ocular_rosacea",
+        "concern_rhinophyma",
+        "symptom_acne_like_breakouts",
+        "symptom_burning_stinging",
+        "symptom_visible_blood_vessels",
+        "safety_facial_redness_not_diagnosis",
+        "safety_rosacea_triggers_vary_by_person",
+        "trigger_alcohol",
+        "trigger_heat",
+        "trigger_spicy_food"
+      ]
+    },
+    "B3": {
+      "title": "接觸刺激與過敏",
+      "topic_numbers": [
+        6,
+        7,
+        21,
+        28
+      ],
+      "node_ids": [
+        "concern_allergic_contact_dermatitis",
+        "concern_irritant_contact_dermatitis"
+      ]
+    },
+    "B4": {
+      "title": "其他皮膚炎",
+      "topic_numbers": [
+        8,
+        9,
+        10
+      ],
+      "node_ids": [
+        "concern_atopic_dermatitis",
+        "concern_seborrheic_dermatitis",
+        "concern_perioral_dermatitis"
+      ]
+    },
+    "B5": {
+      "title": "清潔與使用情境",
+      "topic_numbers": [
+        18,
+        22,
+        23
+      ],
+      "node_ids": [
+        "care_gentle_noncomedogenic_routine",
+        "care_gentle_fragrance_free_cleansing"
+      ]
+    }
+  },
+  "node_owners": {
+    "concern_acne_vulgaris": "A",
+    "concern_closed_comedones": "A",
+    "concern_open_comedones": "A",
+    "concern_acne_papules": "A",
+    "concern_acne_pustules": "A",
+    "concern_acne_nodules": "A",
+    "concern_cystic_acne": "A",
+    "concern_severe_acne": "A",
+    "trigger_clogged_hair_follicle": "A",
+    "warning_do_not_pick_comedones": "A",
+    "symptom_skin_colored_white_bumps": "A",
+    "concern_post_acne_pigmentation": "A",
+    "concern_atrophic_acne_scars": "A",
+    "concern_raised_acne_scars": "A",
+    "need_uv_protection": "A",
+    "trigger_sunlight": "A",
+    "ingredient_salicylic_acid_curated": "A",
+    "ingredient_retinol": "A",
+    "function_unclog_pores": "A",
+    "function_exfoliate_dead_skin": "A",
+    "function_support_surface_skin_renewal": "A",
+    "warning_salicylic_dryness_irritation": "A",
+    "warning_salicylic_avoid_broken_skin": "A",
+    "warning_retinol_dryness_irritation": "A",
+    "care_salicylic_follow_label_gradually": "A",
+    "alias_query_a_acid": "A",
+    "alias_query_pishuang": "A",
+    "drug_active_adapalene_curated": "A",
+    "drug_active_isotretinoin": "A",
+    "drug_active_tretinoin": "A",
+    "drug_product_191d433ca0b8": "A",
+    "drug_product_98210806dd83": "A",
+    "drug_product_ad2e52339885": "A",
+    "drug_product_fc0aafe88fb3": "A",
+    "safety_isotretinoin_medical_supervision_pregnancy": "A",
+    "concern_dry_flaky_skin": "B",
+    "need_hydration": "B",
+    "need_soothing": "B",
+    "ingredient_ceramide": "B",
+    "ingredient_glycerin": "B",
+    "ingredient_hyaluronic_acid": "B",
+    "function_emollient": "B",
+    "function_hydration": "B",
+    "concern_rosacea": "B",
+    "concern_facial_redness": "B",
+    "concern_recurrent_facial_redness": "B",
+    "concern_rosacea_flushing": "B",
+    "concern_papulopustular_rosacea": "B",
+    "concern_ocular_rosacea": "B",
+    "concern_rhinophyma": "B",
+    "symptom_acne_like_breakouts": "B",
+    "symptom_burning_stinging": "B",
+    "symptom_visible_blood_vessels": "B",
+    "safety_facial_redness_not_diagnosis": "B",
+    "safety_rosacea_triggers_vary_by_person": "B",
+    "trigger_alcohol": "B",
+    "trigger_heat": "B",
+    "trigger_spicy_food": "B",
+    "concern_allergic_contact_dermatitis": "B",
+    "concern_irritant_contact_dermatitis": "B",
+    "concern_atopic_dermatitis": "B",
+    "concern_seborrheic_dermatitis": "B",
+    "concern_perioral_dermatitis": "B",
+    "care_gentle_noncomedogenic_routine": "B",
+    "care_gentle_fragrance_free_cleansing": "B"
+  },
+  "rules": {
+    "existing_node_edit": "only assigned owner; cross-owner references are allowed",
+    "edge_owner": "owner of source node",
+    "new_node": "register owner and work package in candidate; reject existing or proposed ID collisions",
+    "shared_source": "reuse existing source ID; do not merge IDs based on URL alone",
+    "candidate_state": "needs-review; no production writes"
+  },
+  "b_candidate_node_ids": [
+    "symptom_visible_flaking",
+    "symptom_skin_itching"
+  ],
+  "reserved_candidate_nodes": [
+    {
+      "id": "symptom_visible_flaking",
+      "name": "可見脫屑",
+      "aliases": [
+        "皮膚表面脫屑",
+        "可見皮屑"
+      ],
+      "owner": "B",
+      "source_path": "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+      "source_sha256": "7fcdd2eaf8105b1a398d174dd9c92d9fc33558b9ff9f894a00086f9e719c2087"
+    },
+    {
+      "id": "symptom_skin_itching",
+      "name": "皮膚搔癢",
+      "aliases": [
+        "皮膚發癢",
+        "皮膚癢"
+      ],
+      "owner": "B",
+      "source_path": "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+      "source_sha256": "7fcdd2eaf8105b1a398d174dd9c92d9fc33558b9ff9f894a00086f9e719c2087"
+    }
+  ]
+}

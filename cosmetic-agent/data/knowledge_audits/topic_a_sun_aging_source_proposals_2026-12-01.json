@@ -1,0 +1,447 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "A3 日曬與老化：小批一般照護、外觀表現及警語；只新增 A 所有的節點與起點關係，B 節點僅引用。",
+  "owner": "A",
+  "work_package": "A3",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-sunburn-care-2026",
+      "title": "How to treat sunburn",
+      "url": "https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-sunburn-worsening-signs-2026",
+      "title": "How to treat a sunburn",
+      "url": "https://www.aad.org/news/how-to-treat-a-sunburn",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-premature-skin-aging-prevention-2026",
+      "title": "11 ways to reduce premature skin aging",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/reduce-premature-aging-skin",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "need_hydration",
+    "need_uv_protection",
+    "symptom_burning_stinging",
+    "trigger_sunlight"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "concern_sunburn",
+      "type": "SkinConcern",
+      "name": "曬傷",
+      "aliases": [
+        "日曬灼傷"
+      ],
+      "description": "日曬後皮膚受傷的知識主題；不由單一症狀或照片自行確診、判定程度。",
+      "source_ids": [
+        "aad-sunburn-care-2026",
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    },
+    {
+      "id": "concern_skin_aging_appearance",
+      "type": "SkinConcern",
+      "name": "肌膚老化表現",
+      "aliases": [
+        "皮膚老化",
+        "肌膚老化"
+      ],
+      "description": "涵蓋自然老化與環境相關的外觀變化；不是疾病診斷，也不等同於所有變化都由日曬造成。",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    },
+    {
+      "id": "symptom_visible_skin_lines",
+      "type": "Symptom",
+      "name": "肌膚可見細紋與皺紋",
+      "aliases": [
+        "細紋",
+        "皺紋"
+      ],
+      "description": "可見線紋的外觀描述；不能單憑線紋判斷成因或個人老化程度。",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    },
+    {
+      "id": "care_cool_sunburned_skin",
+      "type": "CareNeed",
+      "name": "曬傷後溫和降溫",
+      "aliases": [
+        "曬傷後涼水舒緩"
+      ],
+      "description": "曬傷後以涼水沐浴等方式舒緩不適的照護方向，不代表冰敷或治癒承諾。",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    },
+    {
+      "id": "warning_sunburn_do_not_pop_blisters",
+      "type": "SafetyWarning",
+      "name": "曬傷水泡勿自行挑破",
+      "aliases": [
+        "曬傷水泡不要刺破"
+      ],
+      "description": "曬傷出現水泡時避免自行挑破；此警語不取代傷口評估。",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    },
+    {
+      "id": "warning_sunburn_worsening_seek_care",
+      "type": "SafetyWarning",
+      "name": "曬傷惡化或伴全身不適宜就醫",
+      "aliases": [
+        "曬傷惡化需醫療評估"
+      ],
+      "description": "曬傷惡化或出現高燒、畏寒、噁心、膿液等警訊時，應尋求醫療評估。",
+      "source_ids": [
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "owner": "A",
+      "work_package": "A3",
+      "review_status": "needs-review"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-sunburn-symptom-stinging",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "symptom_burning_stinging",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "原文描述曬傷皮膚可有刺痛；此邊只表示可能的不適。",
+      "source_locator": "開頭正文：曬後皮膚刺痛與先離開日曬的段落（清單前）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-care-cooling",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "care_cool_sunburned_skin",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "涼水沐浴可用於曬傷後舒緩疼痛。",
+      "source_locator": "How to treat sunburn：照護清單第 1 項（cool baths or showers）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-care-moisturizer",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "保濕產品是曬傷後舒緩照護選項之一。",
+      "source_locator": "How to treat sunburn：照護清單第 2 項（含蘆薈或大豆的保濕產品）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-care-uv-protection",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "曬傷後先離開日曬；日常防護可結合遮蔭與衣物。",
+      "source_locator": "開頭正文：先離開日曬；照護清單後的遮蔭、衣物與防曬段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-caution-blisters",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "warning_sunburn_do_not_pop_blisters",
+      "relation": "REQUIRES_CAUTION",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "evidence_reference": "曬傷水泡不宜自行挑破。",
+      "source_locator": "How to treat sunburn：照護清單第 5 項（Do not pop sunburn blisters）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-caution-worsening",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_sunburn",
+      "target": "warning_sunburn_worsening_seek_care",
+      "relation": "REQUIRES_CAUTION",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-sunburn-worsening-signs-2026"
+      ],
+      "evidence_reference": "曬傷惡化，或伴高燒、畏寒、噁心、皮膚膿液或腫脹，宜尋求醫療評估。",
+      "source_locator": "2024-05-21 新聞正文：第 5 項之後的 If your sunburn gets worse 段落",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-aging-symptom-visible-lines",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "symptom_visible_skin_lines",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "自然老化可出現可見線紋與皺紋增加。",
+      "source_locator": "正文開頭：自然老化、visible lines 與 intrinsic aging 說明；How to prevent premature skin aging 引言",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-aging-care-uv-protection",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "每日防曬是減少提早老化的照護方向。",
+      "source_locator": "11 ways to reduce premature skin aging：第 1 項（Protect your skin from the sun every day）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-aging-care-moisturizer",
+      "owner": "A",
+      "work_package": "A3",
+      "source": "concern_skin_aging_appearance",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-premature-skin-aging-prevention-2026"
+      ],
+      "evidence_reference": "每日臉部保濕可幫助保留肌膚水分，改善外觀。",
+      "source_locator": "11 ways to reduce premature skin aging：第 10 項（Apply a facial moisturizer every day）",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-sunburn-excess-solar-uv",
+      "source": "concern_sunburn",
+      "target": "trigger_sunlight",
+      "relation": "HAS_TRIGGER",
+      "label": "過量日曬紫外線暴露",
+      "source_ids": [
+        "aad-sunburn-care-2026"
+      ],
+      "source_locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "evidence_reference": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "evidence_status": "needs-review",
+      "work_package": "A3"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-sunburn-symptom-stinging",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "開頭正文：曬後皮膚刺痛與先離開日曬的段落（清單前）",
+      "finding_zh": "直接支持刺痛這一表現，沿用既有廣義症狀節點。",
+      "limitations": [
+        "既有症狀名稱為「灼熱或刺痛」，本來源核對的是刺痛部分，不推論所有患者兩者皆有。",
+        "症狀不具特異性，不由刺痛反推曬傷或排除其他原因；不修改 B2 症狀內容。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-cooling",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 1 項（cool baths or showers）",
+      "finding_zh": "支持溫和降溫作為舒緩照護方向。",
+      "limitations": [
+        "不延伸為直接冰敷、指定溫度或固定處理時長；不聲稱治癒、修復程度或取代就醫。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-moisturizer",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 2 項（含蘆薈或大豆的保濕產品）",
+      "finding_zh": "以外用保濕方向連到既有保濕節點。",
+      "limitations": [
+        "原文舉含蘆薈或大豆產品；不推廣為所有產品皆適用，也不新增成分療效關係。",
+        "此處保濕指外用照護，不把同頁補充飲水混為保濕功效；破皮或水泡另需適當評估。",
+        "僅引用 B1 need_hydration，保留原節點內容與審核狀態。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-care-uv-protection",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "開頭正文：先離開日曬；照護清單後的遮蔭、衣物與防曬段落",
+      "finding_zh": "支持避免再曝曬的照護方向。",
+      "limitations": [
+        "不將防曬照護轉為 HAS_TRIGGER、治療或修復已受損皮膚的承諾。",
+        "不指示把防曬產品塗在破皮、水泡或開放傷口；不是個人化用量處方。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-caution-blisters",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "How to treat sunburn：照護清單第 5 項（Do not pop sunburn blisters）",
+      "finding_zh": "支持水泡處理的明確警語。",
+      "limitations": [
+        "不憑照片或水泡名稱自動判定燒傷分級；不把警語當作完整傷口處理流程。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-caution-worsening",
+      "source_id": "aad-sunburn-worsening-signs-2026",
+      "locator": "2024-05-21 新聞正文：第 5 項之後的 If your sunburn gets worse 段落",
+      "finding_zh": "官方衛教列出需要醫療注意的惡化表現。",
+      "limitations": [
+        "警訊用於提示評估，不以腫脹、膿液或其他單一症狀直接確診感染。",
+        "不是完整急診分流規則；沒有這些症狀不代表可排除嚴重曬傷。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-symptom-visible-lines",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "正文開頭：自然老化、visible lines 與 intrinsic aging 說明；How to prevent premature skin aging 引言",
+      "finding_zh": "支持外觀表現關係，不將所有線紋歸因於日曬。",
+      "limitations": [
+        "肌膚老化包含自然與外在因素，不能由線紋判定光老化、年齡或疾病。",
+        "HAS_SYMPTOM 在此用作既有圖譜的可能外觀表現，不把正常老化疾病化。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-care-uv-protection",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "11 ways to reduce premature skin aging：第 1 項（Protect your skin from the sun every day）",
+      "finding_zh": "支持預防性日常照護，不代表逆轉既有皺紋。",
+      "limitations": [
+        "預防提早老化不等於停止自然老化、保證改善皺紋或治療疾病。",
+        "只使用 RELEVANT_TO_CARE，不將照護建議改寫為單一成因關係。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-aging-care-moisturizer",
+      "source_id": "aad-premature-skin-aging-prevention-2026",
+      "locator": "11 ways to reduce premature skin aging：第 10 項（Apply a facial moisturizer every day）",
+      "finding_zh": "支持外用保濕照護與外觀範圍。",
+      "limitations": [
+        "不聲稱增加膠原、永久消除皺紋、逆轉老化或所有保濕產品效果一致。",
+        "此邊限定臉部日常外用照護，不等同飲水效果；僅引用 B1 need_hydration。",
+        "官方原文核對不等於臨床批准；維持 needs-review，reviewer 為 null。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-sunburn-excess-solar-uv",
+      "source_id": "aad-sunburn-care-2026",
+      "locator": "照護清單後、醫師諮詢段落前的曬傷成因說明",
+      "finding_zh": "皮膚接受過量來自太陽的紫外線暴露可造成曬傷。",
+      "limitations": [
+        "只描述過量日曬 UV 暴露，不是任何日曬必然曬傷；不涵蓋人工 UV 源。",
+        "不建立安全曝曬分鐘數、個人劑量、嚴重程度或照片診斷。",
+        "來源核對不是臨床審核；反向關聯不代表曝曬者一定曬傷。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "item": "一般老化與光老化的因果界線",
+      "reason": "已直接核實並新增曬傷的過量日曬 UV 關係。一般老化同時涵蓋自然老化，不能直接等同光老化；保留一般老化中心，不新增日曬造成所有老化的因果邊。",
+      "work_package": "A3"
+    },
+    {
+      "item": "光老化專屬診斷中心與色素斑分類",
+      "reason": "本批使用一般肌膚老化表現，未完成各種色素斑、日光性角化或其他病灶鑑別來源核對，不由外觀自動分類。",
+      "work_package": "A3"
+    },
+    {
+      "item": "防曬係數、用量、補擦頻率與特殊人群規則",
+      "reason": "本批不建立個人化產品操作與兒童等特殊人群規則；須補相應官方來源與適用範圍審核。",
+      "work_package": "A3"
+    },
+    {
+      "item": "曬傷藥物、嚴重程度及急診分流",
+      "reason": "原文部分提及用藥與水泡程度，但本批未核對個別禁忌、交互作用或完整分流條件，不新增藥物推薦、分級推斷與安全保證。",
+      "work_package": "A3"
+    },
+    {
+      "item": "維 A 類及其他抗老成分療效",
+      "reason": "屬 A4 分工且本批來源不構成產品／成分療效審核，不交叉新增。",
+      "work_package": "A4"
+    }
+  ],
+  "source_id_notes": [
+    "三個來源 ID 為本批頁面身分；2026 是核對批次，不是頁面出版年。",
+    "AAD 曬傷衛教頁標示更新 2024-05-20；同題新聞發布 2024-05-21；老化頁標示更新 2021-02-24。兩個曬傷頁分開記錄，不混用定位。",
+    "只核對上述三個官方頁面的直接敘述，不把頁面參考文獻視為已另行全文驗證。"
+  ],
+  "inventory_inputs": [
+    "data/knowledge_audits/topic_ownership_2026-12-01.json",
+    "data/knowledge_graph/v1/knowledge_map.json",
+    "data/knowledge_audits/topic_a_acne_source_proposals_2026-12-01.json",
+    "data/knowledge_audits/topic_a_pigment_source_proposals_2026-12-01.json",
+    "data/knowledge_audits/topic_a_acne_extension_source_proposals_2026-12-01.json",
+    "scripts/knowledge_data_sources.py",
+    "scripts/build_topic_a_candidate.py"
+  ],
+  "execution": {
+    "new_nodes": 6,
+    "new_edges": 9,
+    "official_pages_read": 3,
+    "existing_node_edits": [],
+    "b_candidate_edits": [],
+    "model_or_gpu_calls": 0,
+    "service_starts": 0,
+    "database_writes": 0,
+    "tests_run": 0,
+    "publication": "candidate-only; not approved or imported"
+  }
+}

@@ -1,0 +1,593 @@
+/* =========================================================
+   BLINK AI
+   SIDEBAR INLINE CONVERSATION - FINAL
+========================================================= */
+
+
+/* =========================================================
+   Conversation Section
+
+   與上面 nav-list 的 gap: 13px 對齊
+========================================================= */
+
+.sidebar-chat-section {
+  width: 100%;
+  min-width: 0;
+
+  margin-top: 13px;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   對話紀錄 Toggle
+========================================================= */
+
+/* =========================================================
+   對話紀錄 Toggle
+========================================================= */
+
+.sidebar-chat-toggle {
+  width: 100%;
+  min-width: 0;
+
+  min-height: 54px;
+
+  margin: 0;
+
+  padding:
+    9px
+    13px;
+
+  box-sizing: border-box;
+
+  appearance: none;
+
+  font: inherit;
+
+  text-align: left;
+
+  cursor: pointer;
+}
+
+
+/* =========================================================
+   未展開狀態
+
+   必須把：
+   .nav-item
+   .nav-item.is-active
+
+   原本可能帶進來的背景、外框與陰影
+   全部明確蓋掉。
+
+   最後會跟圖片二上面的選單一樣：
+   沒有整張卡片底色。
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"],
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"] {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    transparent !important;
+
+  background-image:
+    none !important;
+
+  border-color:
+    transparent !important;
+
+  outline:
+    0 !important;
+
+  box-shadow:
+    none !important;
+
+  opacity:
+    1 !important;
+
+  transform:
+    translateX(
+      3px
+    );
+}
+
+/* =========================================================
+   對話紀錄｜未展開 Hover
+
+   Hover 時比照上方 nav-item 的設計：
+   白色底
+   Lavender 外框
+   淡陰影
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    rgba(
+      255,
+      253,
+      248,
+      0.96
+    ) !important;
+
+  background-image:
+    none !important;
+
+  border:
+    2px
+    solid
+    var(--lavender-300) !important;
+
+  border-radius:
+    18px !important;
+
+  box-shadow:
+    0
+    4px
+    0
+    rgba(
+      173,
+      141,
+      185,
+      0.14
+    ),
+    0
+    10px
+    18px
+    rgba(
+      71,
+      54,
+      69,
+      0.06
+    ) !important;
+
+  opacity:
+    1 !important;
+
+  transform:
+    translate(
+      3px,
+      -1px
+    ) !important;
+}
+
+
+/* =========================================================
+   Hover Icon
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
+.nav-icon,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
+.nav-icon {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.96
+    ) !important;
+
+  box-shadow:
+    inset
+    0
+    -3px
+    0
+    rgba(
+      173,
+      141,
+      185,
+      0.13
+    ),
+    0
+    3px
+    8px
+    rgba(
+      103,
+      79,
+      114,
+      0.06
+    ) !important;
+}
+
+
+/* =========================================================
+   Hover Label
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
+.sidebar-chat-toggle-label,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
+.sidebar-chat-toggle-label {
+  color:
+    var(--coffee-800) !important;
+}
+
+
+/* =========================================================
+   Hover Arrow
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]:hover
+.sidebar-chat-toggle-arrow,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]:hover
+.sidebar-chat-toggle-arrow {
+  color:
+    var(--coffee-500) !important;
+
+  opacity:
+    0.72 !important;
+}
+
+/* =========================================================
+   未展開 Icon
+
+   跟上面其他選單的白色 icon 一樣
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]
+.nav-icon,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
+.nav-icon {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.76
+    ) !important;
+
+  box-shadow:
+    inset
+    0
+    -3px
+    0
+    rgba(
+      173,
+      141,
+      185,
+      0.11
+    ) !important;
+}
+
+
+/* =========================================================
+   未展開文字
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]
+.sidebar-chat-toggle-label,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
+.sidebar-chat-toggle-label {
+  color:
+    var(--coffee-800) !important;
+}
+
+
+/* =========================================================
+   未展開箭頭
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="false"]
+.sidebar-chat-toggle-arrow,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="false"]
+.sidebar-chat-toggle-arrow {
+  color:
+    var(--coffee-500) !important;
+
+  opacity:
+    0.58 !important;
+}
+
+
+/* =========================================================
+   展開狀態
+
+   點開之後才變灰色卡片。
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="true"],
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"] {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    rgba(
+      235,
+      234,
+      234,
+      0.88
+    ) !important;
+
+  background-image:
+    none !important;
+
+  border-color:
+    transparent !important;
+
+  outline:
+    0 !important;
+
+  box-shadow:
+    none !important;
+
+  opacity:
+    1 !important;
+
+  transform:
+    translateX(
+      3px
+    );
+}
+
+
+/* =========================================================
+   展開 Icon
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="true"]
+.nav-icon,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
+.nav-icon {
+  color:
+    var(--coffee-800) !important;
+
+  background:
+    rgba(
+      255,
+      255,
+      255,
+      0.88
+    ) !important;
+
+  box-shadow:
+    inset
+    0
+    -3px
+    0
+    rgba(
+      173,
+      141,
+      185,
+      0.1
+    ) !important;
+}
+
+
+/* =========================================================
+   展開文字
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="true"]
+.sidebar-chat-toggle-label,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
+.sidebar-chat-toggle-label {
+  color:
+    var(--coffee-800) !important;
+}
+
+
+/* =========================================================
+   展開箭頭
+========================================================= */
+
+.nav-item.sidebar-chat-toggle[aria-expanded="true"]
+.sidebar-chat-toggle-arrow,
+.nav-item.sidebar-chat-toggle.is-active[aria-expanded="true"]
+.sidebar-chat-toggle-arrow {
+  color:
+    var(--coffee-500) !important;
+
+  opacity:
+    0.7 !important;
+}
+
+
+/* =========================================================
+   Chat Toggle Icon
+========================================================= */
+
+.sidebar-chat-toggle-icon {
+  flex-shrink: 0;
+}
+
+
+/* =========================================================
+   Chat Toggle Label
+========================================================= */
+
+.sidebar-chat-toggle-label {
+  min-width: 0;
+
+  overflow: hidden;
+
+  text-overflow:
+    ellipsis;
+
+  white-space:
+    nowrap;
+}
+
+
+/* =========================================================
+   Chat Toggle Arrow
+========================================================= */
+
+.sidebar-chat-toggle-arrow {
+  display: grid;
+
+  place-items: center;
+
+  transition:
+    transform
+    180ms ease;
+}
+
+
+/* 展開後箭頭轉向 */
+
+.sidebar-chat-toggle-arrow.is-open,
+.nav-arrow.is-open {
+  transform:
+    rotate(
+      90deg
+    );
+}
+
+
+/* =========================================================
+   Inline Conversation Panel
+
+   對話紀錄 ↓ 新對話
+
+   這裡從原本 8px 改成 13px，
+   跟上面 nav-list 的間距一致。
+========================================================= */
+
+.conversation-inline-panel {
+  width: 100%;
+  min-width: 0;
+
+  margin-top: 13px;
+
+  padding: 0;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   Conversation List
+========================================================= */
+
+.conversation-inline-panel
+.conversation-list {
+  width: 100%;
+  min-width: 0;
+
+  max-height: 270px;
+
+  margin: 0;
+
+  padding:
+    0
+    1px
+    4px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 10px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  box-sizing: border-box;
+
+  scrollbar-width: thin;
+
+  scrollbar-color:
+    rgba(
+      173,
+      141,
+      185,
+      0.5
+    )
+    transparent;
+}
+
+
+/* =========================================================
+   Scrollbar
+========================================================= */
+
+.conversation-inline-panel
+.conversation-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+
+.conversation-inline-panel
+.conversation-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+.conversation-inline-panel
+.conversation-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+
+  background:
+    rgba(
+      173,
+      141,
+      185,
+      0.5
+    );
+}
+
+
+/* =========================================================
+   Empty State
+========================================================= */
+
+.conversation-inline-panel
+.conversation-empty {
+  width: 100%;
+
+  margin: 0;
+
+  padding:
+    13px
+    14px;
+
+  box-sizing: border-box;
+
+  border:
+    1.5px
+    dashed
+    rgba(
+      173,
+      141,
+      185,
+      0.46
+    );
+
+  border-radius: 16px;
+
+  background:
+    rgba(
+      255,
+      253,
+      248,
+      0.62
+    );
+
+  color:
+    var(--coffee-500);
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  line-height: 1.5;
+
+  text-align: center;
+}

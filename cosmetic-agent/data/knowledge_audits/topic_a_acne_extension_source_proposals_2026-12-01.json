@@ -1,0 +1,395 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A1-lesion-features-and-oily-skin-second-batch",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-acne-types-2023",
+      "title": "How to treat different types of acne",
+      "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-acne-signs-symptoms-2026",
+      "title": "Acne: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-oily-skin-care-2024",
+      "title": "How to control oily skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "care_gentle_noncomedogenic_routine",
+    "concern_acne_nodules",
+    "concern_acne_papules",
+    "concern_acne_pustules",
+    "concern_cystic_acne",
+    "need_hydration",
+    "need_uv_protection",
+    "warning_do_not_pick_comedones"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "symptom_small_red_firm_bumps",
+      "type": "Symptom",
+      "name": "紅色偏硬的小凸起",
+      "aliases": [
+        "紅色硬小凸起"
+      ],
+      "description": "丘疹可能出現的表現。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "owner": "A",
+      "work_package": "A1"
+    },
+    {
+      "id": "symptom_yellow_white_pustule_center",
+      "type": "Symptom",
+      "name": "痘痘中央可見黃白色膿頭",
+      "aliases": [
+        "黃白色膿頭"
+      ],
+      "description": "膿疱可能出現的表現。",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "owner": "A",
+      "work_package": "A1"
+    },
+    {
+      "id": "symptom_deep_tender_acne_bumps",
+      "type": "Symptom",
+      "name": "深層痘痘壓痛或疼痛",
+      "aliases": [
+        "深層痘痘疼痛"
+      ],
+      "description": "深層結節或囊腫可能出現的感受。",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "owner": "A",
+      "work_package": "A1"
+    },
+    {
+      "id": "concern_oily_skin_appearance",
+      "type": "SkinConcern",
+      "name": "肌膚出油與油光",
+      "aliases": [
+        "出油",
+        "油光困擾"
+      ],
+      "description": "出油困擾的照護主題；不是痤瘡或缺水診斷。",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "owner": "A",
+      "work_package": "A1"
+    },
+    {
+      "id": "symptom_surface_oily_shine",
+      "type": "Symptom",
+      "name": "皮膚表面油亮",
+      "aliases": [
+        "表面油光"
+      ],
+      "description": "油性皮膚可能有的外觀。",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "owner": "A",
+      "work_package": "A1"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-papules-red-firm-bumps",
+      "work_package": "A1",
+      "source": "concern_acne_papules",
+      "target": "symptom_small_red_firm_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "丘疹可呈紅色小凸起，觸感偏硬。",
+      "source_locator": "Early pimples",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-pustules-yellow-white-center",
+      "work_package": "A1",
+      "source": "concern_acne_pustules",
+      "target": "symptom_yellow_white_pustule_center",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "膿疱中央可見黃色或白色。",
+      "source_locator": "Pus-filled pimples",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-pustules-no-picking",
+      "work_package": "A1",
+      "source": "concern_acne_pustules",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "擠壓膿疱可能使痘痘惡化。",
+      "source_locator": "Treating pustules",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-nodules-deep-tenderness",
+      "work_package": "A1",
+      "source": "concern_acne_nodules",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+      "source_locator": "Acne nodule or cyst",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-nodules-seek-assessment",
+      "work_package": "A1",
+      "source": "concern_acne_nodules",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "深層痘痘需皮膚科協助評估。",
+      "source_locator": "Acne nodules and cysts",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-cysts-deep-tenderness",
+      "work_package": "A1",
+      "source": "concern_cystic_acne",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-acne-signs-symptoms-2026"
+      ],
+      "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+      "source_locator": "Acne nodule or cyst",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-cysts-seek-assessment",
+      "work_package": "A1",
+      "source": "concern_cystic_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀／照護提醒",
+      "source_ids": [
+        "aad-acne-types-2023"
+      ],
+      "evidence_reference": "深層痘痘需皮膚科協助評估。",
+      "source_locator": "Acne nodules and cysts",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-oily-skin-shine",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "symptom_surface_oily_shine",
+      "relation": "HAS_SYMPTOM",
+      "label": "常見表現",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "油光是此照護主題的可見困擾。",
+      "source_locator": "How to control oily skin: opening",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-oily-skin-hydration",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "出油的皮膚仍需適當保濕。",
+      "source_locator": "10 do’s and don’ts: item 5",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-oily-skin-gentle-routine",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "溫和清潔並選擇不致粉刺標示產品。",
+      "source_locator": "10 do’s and don’ts: items 1–3",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-oily-skin-sun-protection",
+      "work_package": "A1",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-oily-skin-care-2024"
+      ],
+      "evidence_reference": "戶外仍需要防曬。",
+      "source_locator": "10 do’s and don’ts: item 6",
+      "evidence_status": "needs-review"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-papules-red-firm-bumps",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Early pimples",
+      "finding_zh": "丘疹可呈紅色小凸起，觸感偏硬。",
+      "limitations": [
+        "外觀不專屬痤瘡；不以顏色自動判定發炎程度。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-pustules-yellow-white-center",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Pus-filled pimples",
+      "finding_zh": "膿疱中央可見黃色或白色。",
+      "limitations": [
+        "不是所有白色凸起都有膿；不得與白頭粉刺合併。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-pustules-no-picking",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Treating pustules",
+      "finding_zh": "擠壓膿疱可能使痘痘惡化。",
+      "limitations": [
+        "僅為避免擠壓提醒；沒有提供自行處理膿液的操作。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-nodules-deep-tenderness",
+      "source_id": "aad-acne-signs-symptoms-2026",
+      "locator": "Acne nodule or cyst",
+      "finding_zh": "深層結節、囊腫可能壓痛或疼痛。",
+      "limitations": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-nodules-seek-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Acne nodules and cysts",
+      "finding_zh": "深層痘痘需皮膚科協助評估。",
+      "limitations": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-cysts-deep-tenderness",
+      "source_id": "aad-acne-signs-symptoms-2026",
+      "locator": "Acne nodule or cyst",
+      "finding_zh": "深層結節、囊腫可能壓痛或疼痛。",
+      "limitations": [
+        "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-cysts-seek-assessment",
+      "source_id": "aad-acne-types-2023",
+      "locator": "Acne nodules and cysts",
+      "finding_zh": "深層痘痘需皮膚科協助評估。",
+      "limitations": [
+        "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-shine",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "How to control oily skin: opening",
+      "finding_zh": "油光是此照護主題的可見困擾。",
+      "limitations": [
+        "油光不是精確皮脂量測，也不等於痤瘡、缺水或固定膚質。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-hydration",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: item 5",
+      "finding_zh": "出油的皮膚仍需適當保濕。",
+      "limitations": [
+        "這是保養方向，不推論每位出油者都有缺水問題；產品須個別適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-gentle-routine",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: items 1–3",
+      "finding_zh": "溫和清潔並選擇不致粉刺標示產品。",
+      "limitations": [
+        "引用共用照護節點，不改寫B的清潔方法；標示不保證每人適用。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-oily-skin-sun-protection",
+      "source_id": "aad-oily-skin-care-2024",
+      "locator": "10 do’s and don’ts: item 6",
+      "finding_zh": "戶外仍需要防曬。",
+      "limitations": [
+        "不把防曬當控油治療或以某一成分保證不致粉刺。",
+        "來源核對不是臨床審核；此關係維持待審核，不用來由外觀確診。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "topic": "嚴重痘痘程度分級",
+      "reason": "未建立經核實的嚴重度量表；不把痘痘數量或照片外觀自動當成分級。"
+    }
+  ],
+  "resolved_items": [
+    {
+      "topic": "毛孔外觀來源存取",
+      "resolved_at": "2026-12-01",
+      "proposal_path": "data/knowledge_audits/topic_a_pores_source_proposals_2026-12-01.json",
+      "previous_reason": "本次毛孔專頁未成功讀取，不以出油或粉刺資料推定永久縮小毛孔效果。",
+      "resolution": "官方頁本批已讀取；照護候選仍待審，不宣稱永久縮毛孔。"
+    }
+  ]
+}
