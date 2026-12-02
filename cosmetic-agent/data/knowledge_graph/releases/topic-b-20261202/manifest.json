@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "release_id": "topic-b-b1-b4-20261202",
+  "owner": "B",
+  "work_packages": ["B1", "B4"],
+  "target": {
+    "host": "d0b78ab0.databases.neo4j.io",
+    "port": 7687,
+    "scheme": "neo4j+s",
+    "database": "neo4j",
+    "namespace": "BlinkKGv1"
+  },
+  "reviewed_at": "2026-12-02",
+  "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+  "clinical_approval": false,
+  "input_sha256": {
+    "baseline_v1": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "symptom_candidate": "4401fd3aa31c77bb681f672ea543aa4ede64e31a1e94a72ed07b8206a422e46a",
+    "cleansing_candidate": "9a878a7b183f15134364e2180fdc6f18ee7ecb364d166ba4cfa7ca2feda8c4f0",
+    "symptom_source_review": "053b238fef29b866df2d58a8ed4657b5753df4c16640ef61e60dd991d28e7684",
+    "cleansing_source_review": "bff6fc8ee7931cc3a892f7045cedae49d32f66e209a2de7816d424335a40082f",
+    "topic_a_manifest": "cbc1b17bd6caa72ac2432cbc3bfe89c76a128f101b57a771a2217670bcb4adb1"
+  },
+  "patch_id": "kg-topic-b-b1-b4-20261202",
+  "patch_file": "B1-B4.patch.json",
+  "patch_sha256": "c3c69205f0b792c5e91c535991e579fb571fc4e71c18fc3ee5fa7fa8fef905d9",
+  "recovery_receipt_file": "B1-B4.recovery.json",
+  "recovery_receipt_file_sha256": "b9c6195a5ce5558d50697b7b1b6a578cd6cf6d84fb6ee206de615746e75f4010",
+  "new_node_count": 5,
+  "new_edge_count": 5,
+  "existing_nodes_modified": 0,
+  "existing_edges_modified": 0,
+  "status": "prepared-offline",
+  "production_import_complete": false,
+  "live_readback_verified": false,
+  "database_writes": 0,
+  "model_requests": 0
+}

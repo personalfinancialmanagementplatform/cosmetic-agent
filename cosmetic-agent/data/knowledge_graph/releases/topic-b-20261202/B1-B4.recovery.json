@@ -1,0 +1,723 @@
+{
+  "format": "blink-new-only-recovery-v1",
+  "target": {
+    "host": "d0b78ab0.databases.neo4j.io",
+    "port": 7687,
+    "scheme": "neo4j+s",
+    "database": "neo4j"
+  },
+  "patch": {
+    "patch_id": "kg-topic-b-b1-b4-20261202",
+    "review_status": "approved",
+    "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+    "reviewed_at": "2026-12-02",
+    "review_scope": "general-education",
+    "clinical_approval": false,
+    "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "candidate_sha256s": {
+      "kg-symptom-enrichment-20261130.json": "4401fd3aa31c77bb681f672ea543aa4ede64e31a1e94a72ed07b8206a422e46a",
+      "kg-seborrheic-cleansing-20261201.json": "9a878a7b183f15134364e2180fdc6f18ee7ecb364d166ba4cfa7ca2feda8c4f0"
+    },
+    "owner": "B",
+    "work_packages": [
+      "B1",
+      "B4"
+    ],
+    "sources": [
+      {
+        "id": "aad-dry-skin-care",
+        "title": "Dermatologists' top tips for relieving dry skin",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+      },
+      {
+        "id": "aad-seborrheic_dermatitis-2026",
+        "title": "Seborrheic dermatitis: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+      },
+      {
+        "id": "aad-seborrheic-dermatitis-self-care",
+        "title": "Seborrheic dermatitis: Self-care",
+        "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "concern_dry_flaky_skin",
+        "type": "SkinConcern",
+        "name": "乾燥脫皮",
+        "short_label": "乾燥脫皮",
+        "aliases": [
+          "乾燥肌",
+          "皮膚乾燥",
+          "臉很乾",
+          "臉好乾",
+          "乾到脫皮",
+          "缺水脫皮",
+          "起皮",
+          "脫屑",
+          "皮膚緊繃",
+          "洗完臉很緊繃",
+          "乾肌",
+          "緊繃",
+          "繃繃",
+          "繃繃的",
+          "起屑",
+          "洗後緊繃",
+          "洗完很緊",
+          "洗後很緊"
+        ],
+        "description": "皮膚感到緊繃、粗糙或出現脫屑的常見膚況；可先從溫和清潔與保濕照護開始。",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_seborrheic_dermatitis",
+        "type": "SkinConcern",
+        "name": "脂漏性皮膚炎",
+        "short_label": "脂漏性皮膚炎",
+        "aliases": [
+          "脂漏",
+          "鼻翼脫屑",
+          "頭皮屑伴泛紅"
+        ],
+        "description": "常出現在頭皮、眉毛、鼻翼等部位，可能有脫屑、泛紅或搔癢；需和其他皮膚炎區分。",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "care_gentle_fragrance_free_cleansing",
+        "type": "CareNeed",
+        "name": "溫和無香精清潔",
+        "short_label": "溫和無香精清潔",
+        "aliases": [
+          "溫和洗臉",
+          "溫和潔面",
+          "無香精清潔",
+          "乾燥肌清潔"
+        ],
+        "description": "乾燥或敏弱時可選擇溫和、無香精的清潔產品，並避免過度清潔與搓揉。",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_visible_flaking",
+        "type": "Symptom",
+        "name": "可見脫屑",
+        "short_label": "可見脫屑",
+        "aliases": [
+          "皮膚表面脫屑",
+          "可見皮屑"
+        ],
+        "description": "皮膚表面可見的脫屑表現，可與不同膚況同時出現；不是疾病診斷。",
+        "source_ids": [
+          "aad-dry-skin-care",
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_skin_itching",
+        "type": "Symptom",
+        "name": "皮膚搔癢",
+        "short_label": "皮膚搔癢",
+        "aliases": [
+          "皮膚發癢",
+          "皮膚癢"
+        ],
+        "description": "搔癢是可能伴隨多種膚況的主觀感受；不能單憑此症狀判定疾病。",
+        "source_ids": [
+          "aad-dry-skin-care",
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      }
+    ],
+    "edges": [
+      {
+        "id": "dry-flaky-skin-has-symptom-visible-flaking",
+        "source": "concern_dry_flaky_skin",
+        "target": "symptom_visible_flaking",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "evidence_reference": "AAD 乾燥肌照護頁描述乾燥肌可能有可見脫屑；此為可能表現，不能單憑症狀診斷。",
+        "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+        "scope_limits": [
+          "一般衛教；可見脫屑也可能出現在其他膚況。"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "dry-flaky-skin-has-symptom-itching",
+        "source": "concern_dry_flaky_skin",
+        "target": "symptom_skin_itching",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "evidence_reference": "AAD 乾燥肌照護頁描述乾燥肌可能發癢；此為可能表現，不能單憑症狀診斷。",
+        "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+        "scope_limits": [
+          "一般衛教；搔癢也可能出現在其他膚況。"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "seborrheic-has-symptom-visible-flaking",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "symptom_visible_flaking",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎症狀頁列有乾燥、脫屑皮膚；此為可能表現。",
+        "source_locator": "What are the signs and symptoms? — Dry, flaky skin",
+        "scope_limits": [
+          "一般衛教；不可用脫屑反推脂漏性皮膚炎診斷。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "seborrheic-has-symptom-itching",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "symptom_skin_itching",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎症狀頁列有搔癢；此為可能表現。",
+        "source_locator": "What are the signs and symptoms? — Burning or itching",
+        "scope_limits": [
+          "一般衛教；不可用搔癢反推脂漏性皮膚炎診斷。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "care_gentle_fragrance_free_cleansing",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-seborrheic-dermatitis-self-care"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎自我照護頁對青少年與成人建議溫和、無香精的清潔方式。",
+        "source_locator": "Self-care tip 1 — teenagers and adults",
+        "scope_limits": [
+          "限青少年與成人；不延伸至嬰兒。",
+          "一般照護方向，不代替個別診療或保證治癒。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      }
+    ]
+  },
+  "patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+  "nodes": [
+    {
+      "id": "concern_dry_flaky_skin",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_dry_flaky_skin",
+        "type": "SkinConcern",
+        "name": "乾燥脫皮",
+        "short_label": "乾燥脫皮",
+        "aliases": [
+          "乾燥肌",
+          "皮膚乾燥",
+          "臉很乾",
+          "臉好乾",
+          "乾到脫皮",
+          "缺水脫皮",
+          "起皮",
+          "脫屑",
+          "皮膚緊繃",
+          "洗完臉很緊繃",
+          "乾肌",
+          "緊繃",
+          "繃繃",
+          "繃繃的",
+          "起屑",
+          "洗後緊繃",
+          "洗完很緊",
+          "洗後很緊"
+        ],
+        "description": "皮膚感到緊繃、粗糙或出現脫屑的常見膚況；可先從溫和清潔與保濕照護開始。",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_dry_flaky_skin",
+        "entity_type": "SkinConcern",
+        "display_name": "乾燥脫皮",
+        "normalized_name": "乾燥脫皮",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin"
+        ]
+      }
+    },
+    {
+      "id": "concern_seborrheic_dermatitis",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_seborrheic_dermatitis",
+        "type": "SkinConcern",
+        "name": "脂漏性皮膚炎",
+        "short_label": "脂漏性皮膚炎",
+        "aliases": [
+          "脂漏",
+          "鼻翼脫屑",
+          "頭皮屑伴泛紅"
+        ],
+        "description": "常出現在頭皮、眉毛、鼻翼等部位，可能有脫屑、泛紅或搔癢；需和其他皮膚炎區分。",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_seborrheic_dermatitis",
+        "entity_type": "SkinConcern",
+        "display_name": "脂漏性皮膚炎",
+        "normalized_name": "脂漏性皮膚炎",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "evidence_titles": [
+          "Seborrheic dermatitis: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "care_gentle_fragrance_free_cleansing",
+      "labels": [
+        "BlinkKGv1",
+        "CareNeed"
+      ],
+      "properties": {
+        "id": "care_gentle_fragrance_free_cleansing",
+        "type": "CareNeed",
+        "name": "溫和無香精清潔",
+        "short_label": "溫和無香精清潔",
+        "aliases": [
+          "溫和洗臉",
+          "溫和潔面",
+          "無香精清潔",
+          "乾燥肌清潔"
+        ],
+        "description": "乾燥或敏弱時可選擇溫和、無香精的清潔產品，並避免過度清潔與搓揉。",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "care_gentle_fragrance_free_cleansing",
+        "entity_type": "CareNeed",
+        "display_name": "溫和無香精清潔",
+        "normalized_name": "溫和無香精清潔",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin"
+        ]
+      }
+    },
+    {
+      "id": "symptom_visible_flaking",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_visible_flaking",
+        "type": "Symptom",
+        "name": "可見脫屑",
+        "short_label": "可見脫屑",
+        "aliases": [
+          "皮膚表面脫屑",
+          "可見皮屑"
+        ],
+        "description": "皮膚表面可見的脫屑表現，可與不同膚況同時出現；不是疾病診斷。",
+        "source_ids": [
+          "aad-dry-skin-care",
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_visible_flaking",
+        "entity_type": "Symptom",
+        "display_name": "可見脫屑",
+        "normalized_name": "可見脫屑",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin",
+          "Seborrheic dermatitis: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "symptom_skin_itching",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_skin_itching",
+        "type": "Symptom",
+        "name": "皮膚搔癢",
+        "short_label": "皮膚搔癢",
+        "aliases": [
+          "皮膚發癢",
+          "皮膚癢"
+        ],
+        "description": "搔癢是可能伴隨多種膚況的主觀感受；不能單憑此症狀判定疾病。",
+        "source_ids": [
+          "aad-dry-skin-care",
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_skin_itching",
+        "entity_type": "Symptom",
+        "display_name": "皮膚搔癢",
+        "normalized_name": "皮膚搔癢",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin",
+          "Seborrheic dermatitis: Signs and symptoms"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "dry-flaky-skin-has-symptom-visible-flaking",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "dry-flaky-skin-has-symptom-visible-flaking",
+        "source": "concern_dry_flaky_skin",
+        "target": "symptom_visible_flaking",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "evidence_reference": "AAD 乾燥肌照護頁描述乾燥肌可能有可見脫屑；此為可能表現，不能單憑症狀診斷。",
+        "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+        "scope_limits": [
+          "一般衛教；可見脫屑也可能出現在其他膚況。"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "dry-flaky-skin-has-symptom-visible-flaking",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin"
+        ]
+      }
+    },
+    {
+      "id": "dry-flaky-skin-has-symptom-itching",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "dry-flaky-skin-has-symptom-itching",
+        "source": "concern_dry_flaky_skin",
+        "target": "symptom_skin_itching",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-dry-skin-care"
+        ],
+        "evidence_reference": "AAD 乾燥肌照護頁描述乾燥肌可能發癢；此為可能表現，不能單憑症狀診斷。",
+        "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+        "scope_limits": [
+          "一般衛教；搔癢也可能出現在其他膚況。"
+        ],
+        "owner": "B",
+        "work_package": "B1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "dry-flaky-skin-has-symptom-itching",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+        ],
+        "evidence_titles": [
+          "Dermatologists' top tips for relieving dry skin"
+        ]
+      }
+    },
+    {
+      "id": "seborrheic-has-symptom-visible-flaking",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "seborrheic-has-symptom-visible-flaking",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "symptom_visible_flaking",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎症狀頁列有乾燥、脫屑皮膚；此為可能表現。",
+        "source_locator": "What are the signs and symptoms? — Dry, flaky skin",
+        "scope_limits": [
+          "一般衛教；不可用脫屑反推脂漏性皮膚炎診斷。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "seborrheic-has-symptom-visible-flaking",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "evidence_titles": [
+          "Seborrheic dermatitis: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "seborrheic-has-symptom-itching",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "seborrheic-has-symptom-itching",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "symptom_skin_itching",
+        "relation": "HAS_SYMPTOM",
+        "label": "可能表現",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎症狀頁列有搔癢；此為可能表現。",
+        "source_locator": "What are the signs and symptoms? — Burning or itching",
+        "scope_limits": [
+          "一般衛教；不可用搔癢反推脂漏性皮膚炎診斷。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "seborrheic-has-symptom-itching",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "evidence_titles": [
+          "Seborrheic dermatitis: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+        "source": "concern_seborrheic_dermatitis",
+        "target": "care_gentle_fragrance_free_cleansing",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-seborrheic-dermatitis-self-care"
+        ],
+        "evidence_reference": "AAD 脂漏性皮膚炎自我照護頁對青少年與成人建議溫和、無香精的清潔方式。",
+        "source_locator": "Self-care tip 1 — teenagers and adults",
+        "scope_limits": [
+          "限青少年與成人；不延伸至嬰兒。",
+          "一般照護方向，不代替個別診療或保證治癒。"
+        ],
+        "owner": "B",
+        "work_package": "B4",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+        "reviewed_at": "2026-12-02",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
+        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care"
+        ],
+        "evidence_titles": [
+          "Seborrheic dermatitis: Self-care"
+        ]
+      }
+    }
+  ],
+  "scope": "new-only patch; no existing-node edits, whole-database restore, or approval promotion",
+  "receipt_sha256": "2b992506d20813d25931ffc9cdfc4252bf6a27fefd3e903afee374d08c29259c"
+}

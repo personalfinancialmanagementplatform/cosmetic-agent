@@ -7,6 +7,7 @@
 - [離線會員、報告與表單邊界驗收](OFFLINE_FUNCTION_AUDIT_2026-12-01.md)
 
 - [A 區正式匯入已完成：42 節點、52 關係、B 不變與回讀證據](TOPIC_A_PRODUCTION_RELEASE_2026-12-01.md)
+- [B1／B4 五條關係：正式批次準備與離線驗證](TOPIC_B_B1_B4_RELEASE_2026-12-02.md)
 
 - [部署前 CI 故障原因與修復紀錄](CI_VALIDATION_2026-12-01.md)
 
