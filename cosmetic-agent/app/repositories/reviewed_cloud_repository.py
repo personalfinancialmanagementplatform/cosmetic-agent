@@ -43,11 +43,26 @@ def reviewed_graph(graph: dict[str, Any] | None) -> dict[str, Any] | None:
     center_id = str(result["center"]["id"])
     nodes = {str(node["id"]): node for node in result.get("nodes") or []}
     nodes[center_id] = result["center"]
+    # Exact legacy claims held after source review on 2026-12-01. A verified
+    # flag alone cannot rehabilitate these records. Review evidence_gap_review
+    # before removing a hold; unrelated ingredient/care relations stay eligible.
+    evidence_holds = {
+        ("retinol-has-function-surface-renewal", "ingredient_retinol", "HAS_FUNCTION", "function_support_surface_skin_renewal"),
+        ("concern_seborrheic_dermatitis-relevant_to_care-need_soothing", "concern_seborrheic_dermatitis", "RELEVANT_TO_CARE", "need_soothing"),
+    }
+    held_description = nodes.get("function_support_surface_skin_renewal")
+    if held_description is not None:
+        held_description["description"] = ""
+        # Some adapters retain the raw description in properties as well.
+        if isinstance(held_description.get("properties"), dict):
+            held_description["properties"].pop("description", None)
     selected = []
     seen = set()
     for edge in result.get("edges") or []:
         source = str(edge.get("source") or edge.get("source_id") or "")
         target = str(edge.get("target") or edge.get("target_id") or "")
+        if (edge.get("id"), source, edge.get("relation"), target) in evidence_holds:
+            continue
         sources = edge.get("source_ids")
         if not isinstance(sources, list) or not sources or not all(
             isinstance(value, str) and value.strip() for value in sources
@@ -123,6 +138,10 @@ class ReviewedCloudRepository:
             if not spelling:
                 continue
             for node in self._repository.curated_search(spelling, limit=30):
+                # This legacy function's only claim is under an evidence hold;
+                # do not leak its old description through the search endpoint.
+                if str(node.get("id")) == "function_support_surface_skin_renewal":
+                    continue
                 found.setdefault(str(node["id"]), node)
         ranked = sorted(found.values(), key=lambda n: (
             not is_exact(query, n), str(n.get("name") or ""), str(n["id"]),

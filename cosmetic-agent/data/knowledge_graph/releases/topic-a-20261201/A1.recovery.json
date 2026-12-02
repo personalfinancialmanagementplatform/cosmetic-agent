@@ -1,0 +1,2459 @@
+{
+  "format": "blink-new-only-recovery-v1",
+  "target": {
+    "host": "d0b78ab0.databases.neo4j.io",
+    "port": 7687,
+    "scheme": "neo4j+s",
+    "database": "neo4j"
+  },
+  "patch": {
+    "patch_id": "kg-topic-a-release-20261201-a1",
+    "review_status": "approved",
+    "reviewed_by": "AI evidence review: Codex official-source general-education review",
+    "reviewed_at": "2026-12-01",
+    "review_scope": "general-education",
+    "clinical_approval": false,
+    "candidate_sha256": "5bfba3198d043e65ab76f083b910f65ff3535880a7d23b8aaf9fe5078e887050",
+    "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "evidence_review_sha256": "00e3e44db9cb749a1eb751be369d356da3a648f380250f60203df6c7578ff675",
+    "owner": "A",
+    "work_package": "A1",
+    "sources": [
+      {
+        "id": "aad-acne-moisturizer-2026",
+        "title": "Moisturizer: Why you may need it if you have acne",
+        "url": "https://www.aad.org/public/diseases/acne/skin-care/moisturizer"
+      },
+      {
+        "id": "aad-acne-signs-symptoms-2026",
+        "title": "Acne: Signs and symptoms",
+        "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+      },
+      {
+        "id": "aad-acne-skin-care-tips-2026",
+        "title": "Acne: Tips for managing",
+        "url": "https://www.aad.org/public/diseases/acne/skin-care/tips"
+      },
+      {
+        "id": "aad-acne-types-2023",
+        "title": "How to treat different types of acne",
+        "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+      },
+      {
+        "id": "aad-fade-dark-spots-2025",
+        "title": "How to fade dark spots in darker skin tones",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots"
+      },
+      {
+        "id": "aad-melasma-self-care-news-2023",
+        "title": "How to make melasma less noticeable",
+        "url": "https://www.aad.org/news/make-melasma-less-noticeable"
+      },
+      {
+        "id": "aad-oily-skin-care-2024",
+        "title": "How to control oily skin",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+      },
+      {
+        "id": "aad-premature-skin-aging-prevention-2026",
+        "title": "11 ways to reduce premature skin aging",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/reduce-premature-aging-skin"
+      },
+      {
+        "id": "aad-severe-acne-assessment-2026",
+        "title": "What can clear severe acne?",
+        "url": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne"
+      },
+      {
+        "id": "aad-sunburn-care-2026",
+        "title": "How to treat sunburn",
+        "url": "https://www.aad.org/public/everyday-care/injured-skin/burns/treat-sunburn"
+      },
+      {
+        "id": "aad-visible-pores-care-2026",
+        "title": "What can treat large facial pores?",
+        "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "concern_oily_skin_appearance",
+        "type": "SkinConcern",
+        "name": "肌膚出油與油光",
+        "aliases": [
+          "出油",
+          "油光困擾"
+        ],
+        "description": "出油困擾的照護主題；不是痤瘡或缺水診斷。",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "concern_visible_facial_pores",
+        "type": "SkinConcern",
+        "name": "臉部毛孔明顯",
+        "aliases": [
+          "毛孔粗大",
+          "毛孔外觀",
+          "毛孔明顯"
+        ],
+        "description": "描述毛孔可見程度的外觀困擾，不等同痤瘡診斷或客觀孔徑量測。",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_dark_pore_openings",
+        "type": "Symptom",
+        "name": "毛孔開口可見深色小點",
+        "aliases": [
+          "毛孔開口深色小點"
+        ],
+        "description": "黑頭粉刺可在毛孔開口呈現深色小點；深色不等於髒污，也不能單憑深色外觀確診。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_deep_tender_acne_bumps",
+        "type": "Symptom",
+        "name": "深層痘痘壓痛或疼痛",
+        "aliases": [
+          "深層痘痘疼痛"
+        ],
+        "description": "深層結節或囊腫可能出現的感受。",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_small_red_firm_bumps",
+        "type": "Symptom",
+        "name": "紅色偏硬的小凸起",
+        "aliases": [
+          "紅色硬小凸起"
+        ],
+        "description": "丘疹可能出現的表現。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_surface_oily_shine",
+        "type": "Symptom",
+        "name": "皮膚表面油亮",
+        "aliases": [
+          "表面油光"
+        ],
+        "description": "油性皮膚可能有的外觀。",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "symptom_yellow_white_pustule_center",
+        "type": "Symptom",
+        "name": "痘痘中央可見黃白色膿頭",
+        "aliases": [
+          "黃白色膿頭"
+        ],
+        "description": "膿疱可能出現的表現。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "warning_acne_persistent_or_deep_seek_assessment",
+        "type": "SafetyWarning",
+        "name": "持續或深層痘痘宜尋求評估",
+        "aliases": [
+          "痘痘持續未改善宜就醫評估"
+        ],
+        "description": "痘痘持續未改善或出現深層病灶時，宜尋求皮膚科評估；不以圖譜判定病灶類型或指定用藥。",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      },
+      {
+        "id": "warning_pore_exfoliation_suitability",
+        "type": "SafetyWarning",
+        "name": "毛孔照護去角質前先評估適用性",
+        "aliases": [
+          "毛孔去角質適用性"
+        ],
+        "description": "去角質可能刺激或傷害皮膚；不確定是否適用時尋求皮膚科評估。",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published"
+      }
+    ],
+    "edges": [
+      {
+        "id": "topic-a-acne-care-gentle-routine",
+        "source": "concern_acne_vulgaris",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-acne-skin-care-tips-2026",
+          "aad-acne-moisturizer-2026"
+        ],
+        "evidence_reference": "治療期間採溫和清潔；保濕產品可選不易堵塞毛孔的標示。",
+        "source_locator": "AAD 痤瘡照護頁：清潔與產品選擇項目；保濕頁：痘肌產品選擇段落",
+        "scope_limits": [
+          "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-acne-caution-no-picking",
+        "source": "concern_acne_vulgaris",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "evidence_reference": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+        "source_locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+        "scope_limits": [
+          "風險提醒，不表示每次觸碰都造成疤痕。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-acne-caution-persistent-deep-assessment",
+        "source": "concern_acne_vulgaris",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "evidence_reference": "痘痘持續未改善，或出現深層病灶時，宜尋求皮膚科評估。",
+        "source_locator": "AAD 病灶種類頁：持續粉刺與深層結節囊腫段落；痤瘡照護頁：結尾專業協助段落",
+        "scope_limits": [
+          "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-acne-trigger-clogging",
+        "source": "concern_acne_vulgaris",
+        "target": "trigger_clogged_hair_follicle",
+        "relation": "HAS_TRIGGER",
+        "label": "形成機制",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+        "source_locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+        "scope_limits": [
+          "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-cysts-deep-tenderness",
+        "source": "concern_cystic_acne",
+        "target": "symptom_deep_tender_acne_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+        "source_locator": "Acne nodule or cyst",
+        "scope_limits": [
+          "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-cysts-seek-assessment",
+        "source": "concern_cystic_acne",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "深層痘痘需皮膚科協助評估。",
+        "source_locator": "Acne nodules and cysts",
+        "scope_limits": [
+          "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-nodules-deep-tenderness",
+        "source": "concern_acne_nodules",
+        "target": "symptom_deep_tender_acne_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+        "source_locator": "Acne nodule or cyst",
+        "scope_limits": [
+          "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-nodules-seek-assessment",
+        "source": "concern_acne_nodules",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "深層痘痘需皮膚科協助評估。",
+        "source_locator": "Acne nodules and cysts",
+        "scope_limits": [
+          "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-oily-skin-gentle-routine",
+        "source": "concern_oily_skin_appearance",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "溫和清潔並選擇不致粉刺標示產品。",
+        "source_locator": "10 do’s and don’ts: items 1–3",
+        "scope_limits": [
+          "引用共用照護節點，不改寫B的清潔方法；標示不保證每人適用。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-oily-skin-hydration",
+        "source": "concern_oily_skin_appearance",
+        "target": "need_hydration",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "出油的皮膚仍需適當保濕。",
+        "source_locator": "10 do’s and don’ts: item 5",
+        "scope_limits": [
+          "這是保養方向，不推論每位出油者都有缺水問題；產品須個別適用。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-oily-skin-shine",
+        "source": "concern_oily_skin_appearance",
+        "target": "symptom_surface_oily_shine",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "油光是此照護主題的可見困擾。",
+        "source_locator": "How to control oily skin: opening",
+        "scope_limits": [
+          "油光不是精確皮脂量測，也不等於痤瘡、缺水或固定膚質。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-oily-skin-sun-protection",
+        "source": "concern_oily_skin_appearance",
+        "target": "need_uv_protection",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "戶外仍需要防曬。",
+        "source_locator": "10 do’s and don’ts: item 6",
+        "scope_limits": [
+          "不把防曬當控油治療或以某一成分保證不致粉刺。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-open-comedones-caution-no-picking",
+        "source": "concern_open_comedones",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026",
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "黑頭的深色不是髒污，不應用力刷磨；粉刺照護也應避免摳擠。",
+        "source_locator": "AAD 病灶種類頁：黑頭不是髒污與避免刷磨；痤瘡照護頁：避免摳擠項目; Acne: Signs and symptoms / Blackhead: squeezing warning",
+        "scope_limits": [
+          "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-open-comedones-dark-pore-points",
+        "source": "concern_open_comedones",
+        "target": "symptom_dark_pore_openings",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見症狀",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+        "source_locator": "AAD 病灶種類頁：黑頭深色小點段落",
+        "scope_limits": [
+          "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-open-comedones-trigger-clogging",
+        "source": "concern_open_comedones",
+        "target": "trigger_clogged_hair_follicle",
+        "relation": "HAS_TRIGGER",
+        "label": "形成機制",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+        "source_locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+        "scope_limits": [
+          "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-papules-red-firm-bumps",
+        "source": "concern_acne_papules",
+        "target": "symptom_small_red_firm_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "丘疹可呈紅色小凸起，觸感偏硬。",
+        "source_locator": "Early pimples",
+        "scope_limits": [
+          "外觀不專屬痤瘡；不以顏色自動判定發炎程度。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-pustules-no-picking",
+        "source": "concern_acne_pustules",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "擠壓膿疱可能使痘痘惡化。",
+        "source_locator": "Treating pustules",
+        "scope_limits": [
+          "僅為避免擠壓提醒；沒有提供自行處理膿液的操作。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-pustules-yellow-white-center",
+        "source": "concern_acne_pustules",
+        "target": "symptom_yellow_white_pustule_center",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "膿疱中央可見黃色或白色。",
+        "source_locator": "Pus-filled pimples",
+        "scope_limits": [
+          "不是所有白色凸起都有膿；不得與白頭粉刺合併。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-severe-acne-seek-assessment",
+        "source": "concern_severe_acne",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "專業評估提醒",
+        "source_ids": [
+          "aad-severe-acne-assessment-2026"
+        ],
+        "source_locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+        "evidence_reference": "來源描述嚴重痘痘常見深層病灶且可能持續，並說明尋求皮膚科協助。",
+        "scope_limits": [
+          "這是評估提醒，不以痘痘數量、深度、疼痛或持續時間建立自動嚴重度分級。",
+          "不把少數痘痘或一般黑白頭粉刺直接判成嚴重痘痘；不由照片確診。",
+          "不要求先等待固定週數才就醫，也不指定藥物、療程或保證療效。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表疾病確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-visible-pores-exfoliation-assessment",
+        "source": "concern_visible_facial_pores",
+        "target": "warning_pore_exfoliation_suitability",
+        "relation": "REQUIRES_CAUTION",
+        "label": "去角質適用性提醒",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "去角質章節",
+        "evidence_reference": "去角質須避免傷害；不確定是否適合時可請皮膚科評估。",
+        "scope_limits": [
+          "沒有指定頻率、濃度或操作方法；不保證毛孔縮小。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-visible-pores-gentle-care",
+        "source": "concern_visible_facial_pores",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "不致粉刺產品及溫和清潔章節",
+        "evidence_reference": "毛孔外觀照護可包含溫和清潔及不致粉刺產品。",
+        "scope_limits": [
+          "引用 B 共用照護節點，不更改其定義；標示不保證每人適用。",
+          "不支持永久縮毛孔、立即見效或量化療效。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-visible-pores-no-picking",
+        "source": "concern_visible_facial_pores",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "避免摳抓擠壓",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "溫和對待皮膚章節",
+        "evidence_reference": "摳抓、擠壓毛孔可能刺激皮膚，使毛孔更明顯。",
+        "scope_limits": [
+          "引用既有避免摳抓節點；本邊不延伸支持該節點其他痘疤敘述。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      },
+      {
+        "id": "topic-a-visible-pores-sun-protection",
+        "source": "concern_visible_facial_pores",
+        "target": "need_uv_protection",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "日常防曬章節",
+        "evidence_reference": "防曬是毛孔外觀照護方向之一，目的是減少日曬傷害。",
+        "scope_limits": [
+          "不把防曬描述為直接縮小毛孔或保證改善。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true
+      }
+    ],
+    "existing_node_references": [
+      {
+        "id": "care_gentle_noncomedogenic_routine",
+        "type": "CareNeed",
+        "expected_properties": {
+          "aliases": [
+            "溫和清潔",
+            "不致粉刺保養"
+          ],
+          "reviewed_at": "2026-10-31",
+          "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+          "normalized_name": "溫和清潔與不致粉刺保養",
+          "kg_id": "care_gentle_noncomedogenic_routine",
+          "display_name": "溫和清潔與不致粉刺保養",
+          "source_ids": [
+            "nhs-acne-2026"
+          ],
+          "entity_type": "CareNeed",
+          "name": "溫和清潔與不致粉刺保養",
+          "review_status": "verified"
+        }
+      },
+      {
+        "id": "concern_acne_nodules",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "結節型痘痘",
+          "aliases": [
+            "深層硬痘",
+            "結節痘"
+          ],
+          "source_ids": [
+            "aad-acne_nodules-2026",
+            "aad-acne-types-2023"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_acne_nodules",
+          "entity_type": "SkinConcern",
+          "display_name": "結節型痘痘",
+          "normalized_name": "結節型痘痘",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_acne_papules",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "發炎性丘疹",
+          "aliases": [
+            "丘疹型痘痘",
+            "紅色小痘痘"
+          ],
+          "source_ids": [
+            "aad-acne_papules-2026"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_acne_papules",
+          "entity_type": "SkinConcern",
+          "display_name": "發炎性丘疹",
+          "normalized_name": "發炎性丘疹",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_acne_pustules",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "膿疱型痘痘",
+          "aliases": [
+            "膿頭痘痘",
+            "膿疱"
+          ],
+          "source_ids": [
+            "aad-acne_pustules-2026"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_acne_pustules",
+          "entity_type": "SkinConcern",
+          "display_name": "膿疱型痘痘",
+          "normalized_name": "膿疱型痘痘",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_acne_vulgaris",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "痘痘（尋常性痤瘡）",
+          "aliases": [
+            "痘痘",
+            "青春痘",
+            "痤瘡"
+          ],
+          "source_ids": [
+            "aad-acne_vulgaris-2026",
+            "aad-acne-signs-symptoms-2026",
+            "aad-acne-types-2023"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_acne_vulgaris",
+          "entity_type": "SkinConcern",
+          "display_name": "痘痘（尋常性痤瘡）",
+          "normalized_name": "痘痘（尋常性痤瘡）",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_cystic_acne",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "囊腫型痘痘",
+          "aliases": [
+            "囊腫痘",
+            "囊腫性痤瘡"
+          ],
+          "source_ids": [
+            "aad-cystic_acne-2026"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_cystic_acne",
+          "entity_type": "SkinConcern",
+          "display_name": "囊腫型痘痘",
+          "normalized_name": "囊腫型痘痘",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_open_comedones",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "黑頭粉刺",
+          "aliases": [
+            "開放性粉刺",
+            "黑頭"
+          ],
+          "source_ids": [
+            "aad-open_comedones-2026"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_open_comedones",
+          "entity_type": "SkinConcern",
+          "display_name": "黑頭粉刺",
+          "normalized_name": "黑頭粉刺",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "concern_severe_acne",
+        "type": "SkinConcern",
+        "expected_properties": {
+          "name": "嚴重痘痘",
+          "aliases": [
+            "嚴重痤瘡"
+          ],
+          "source_ids": [
+            "aad-severe_acne-2026"
+          ],
+          "review_status": "verified",
+          "publication_status": "published",
+          "kg_id": "concern_severe_acne",
+          "entity_type": "SkinConcern",
+          "display_name": "嚴重痘痘",
+          "normalized_name": "嚴重痘痘",
+          "reviewed_at": "2026-12-01",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "knowledge_patch_id": "kg-topic-a-release-20261201-a0",
+          "knowledge_patch_sha256": "a55c875004e94bf0e385a86be41ef9b721ba52e2b184010b5ee905de29f7c654"
+        }
+      },
+      {
+        "id": "need_hydration",
+        "type": "CareNeed",
+        "expected_properties": {
+          "source_ids": [
+            "care_pathway_ontology_v1"
+          ],
+          "aliases": [
+            "保濕",
+            "補水",
+            "乾燥保養",
+            "缺水保養",
+            "想保濕",
+            "保濕需求"
+          ],
+          "entity_type": "CareNeed",
+          "name": "保濕",
+          "normalized_name": "hydration",
+          "kg_id": "need_hydration",
+          "review_status": "needs-review",
+          "display_name": "保濕"
+        },
+        "reference_review": {
+          "scope": "patch-reference-only",
+          "reference_id": "need_hydration",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "reviewed_at": "2026-12-01",
+          "source_ids": [
+            "aad-acne-moisturizer-2026",
+            "aad-oily-skin-care-2024",
+            "aad-premature-skin-aging-prevention-2026",
+            "aad-sunburn-care-2026"
+          ],
+          "source_locator": "Acne moisturizer: treatment dryness/tolerance and moisture trapping; oily skin item 5; premature aging item 10; sunburn item 2",
+          "evidence_reference": "在本批只引用日常外用保濕照護這個概念；各中心是否適用仍由個別邊的來源和限制界定。；B1 節點所有屬性、來源、needs-review 與未指定發布狀態均保持原值。；不批准其他 B 關係，不推論喝水、補充品或所有保濕產品都適用。；曬傷邊只採來源所述類型產品作照護方向，不宣稱適用開放傷口或所有配方。",
+          "expected_properties_sha256": "afd0964394ba213fba398c52cee1a29a3a4c5e56b5b5903a973cd30d6b2354b3",
+          "expected_labels": [
+            "BlinkKGv1",
+            "CareNeed"
+          ],
+          "edge_ids": [
+            "topic-a-oily-skin-hydration"
+          ]
+        }
+      },
+      {
+        "id": "need_uv_protection",
+        "type": "CareNeed",
+        "expected_properties": {
+          "source_ids": [
+            "care_pathway_ontology_v1"
+          ],
+          "aliases": [
+            "防曬",
+            "抗紫外線",
+            "UV防護",
+            "光防護"
+          ],
+          "entity_type": "CareNeed",
+          "name": "防曬",
+          "normalized_name": "uv_protection",
+          "kg_id": "need_uv_protection",
+          "review_status": "needs-review",
+          "display_name": "防曬"
+        },
+        "reference_review": {
+          "scope": "patch-reference-only",
+          "reference_id": "need_uv_protection",
+          "reviewed_by": "AI evidence review: Codex official-source general-education review",
+          "reviewed_at": "2026-12-01",
+          "source_ids": [
+            "aad-oily-skin-care-2024",
+            "aad-visible-pores-care-2026",
+            "aad-fade-dark-spots-2025",
+            "aad-melasma-self-care-news-2023",
+            "aad-premature-skin-aging-prevention-2026",
+            "aad-sunburn-care-2026"
+          ],
+          "source_locator": "Oily skin item 6; pores daily sunscreen; dark spots sunscreen section; melasma tip 1 (UV) distinct from tip 2 (visible light); aging item 1; sunburn shade/clothing/sunscreen",
+          "evidence_reference": "在本批只引用減少日光紫外線暴露的防護概念，與肝斑專屬日光可見光防護維持不同概念。；既有節點及 needs-review 原值不修改；原 alias 光防護不可推導成已覆蓋所有可見光。；不新增防曬係數、補擦時程、劑量、濃度或特殊人群規則。；不保證縮小毛孔、消除色斑、治癒曬傷或逆轉自然老化。",
+          "expected_properties_sha256": "dc13242b161fe70db14fd51bdc31614c8c3696c0e82881d96a03f6bc7bced088",
+          "expected_labels": [
+            "BlinkKGv1",
+            "CareNeed"
+          ],
+          "edge_ids": [
+            "topic-a-oily-skin-sun-protection",
+            "topic-a-visible-pores-sun-protection"
+          ]
+        }
+      },
+      {
+        "id": "trigger_clogged_hair_follicle",
+        "type": "Trigger",
+        "expected_properties": {
+          "aliases": [
+            "毛孔堵塞",
+            "角質與皮脂堆積"
+          ],
+          "reviewed_at": "2026-10-31",
+          "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+          "normalized_name": "毛囊被皮脂與老廢角質堵塞",
+          "kg_id": "trigger_clogged_hair_follicle",
+          "display_name": "毛囊被皮脂與老廢角質堵塞",
+          "source_ids": [
+            "aad-acne-types-2023",
+            "nhs-acne-2026"
+          ],
+          "entity_type": "Trigger",
+          "name": "毛囊被皮脂與老廢角質堵塞",
+          "review_status": "verified"
+        }
+      },
+      {
+        "id": "warning_do_not_pick_comedones",
+        "type": "SafetyWarning",
+        "expected_properties": {
+          "aliases": [
+            "不要擠粉刺",
+            "避免摳抓"
+          ],
+          "reviewed_at": "2026-10-31",
+          "knowledge_patch_id": "kg-curated-closed-comedones-v1",
+          "normalized_name": "避免摳抓或擠壓",
+          "kg_id": "warning_do_not_pick_comedones",
+          "display_name": "避免摳抓或擠壓",
+          "source_ids": [
+            "aad-acne-types-2023",
+            "nhs-acne-2026"
+          ],
+          "entity_type": "SafetyWarning",
+          "name": "避免摳抓或擠壓",
+          "review_status": "verified"
+        }
+      }
+    ]
+  },
+  "patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+  "nodes": [
+    {
+      "id": "concern_oily_skin_appearance",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_oily_skin_appearance",
+        "type": "SkinConcern",
+        "name": "肌膚出油與油光",
+        "aliases": [
+          "出油",
+          "油光困擾"
+        ],
+        "description": "出油困擾的照護主題；不是痤瘡或缺水診斷。",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_oily_skin_appearance",
+        "entity_type": "SkinConcern",
+        "display_name": "肌膚出油與油光",
+        "normalized_name": "肌膚出油與油光",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "concern_visible_facial_pores",
+      "labels": [
+        "BlinkKGv1",
+        "SkinConcern"
+      ],
+      "properties": {
+        "id": "concern_visible_facial_pores",
+        "type": "SkinConcern",
+        "name": "臉部毛孔明顯",
+        "aliases": [
+          "毛孔粗大",
+          "毛孔外觀",
+          "毛孔明顯"
+        ],
+        "description": "描述毛孔可見程度的外觀困擾，不等同痤瘡診斷或客觀孔徑量測。",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "concern_visible_facial_pores",
+        "entity_type": "SkinConcern",
+        "display_name": "臉部毛孔明顯",
+        "normalized_name": "臉部毛孔明顯",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    },
+    {
+      "id": "symptom_dark_pore_openings",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_dark_pore_openings",
+        "type": "Symptom",
+        "name": "毛孔開口可見深色小點",
+        "aliases": [
+          "毛孔開口深色小點"
+        ],
+        "description": "黑頭粉刺可在毛孔開口呈現深色小點；深色不等於髒污，也不能單憑深色外觀確診。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_dark_pore_openings",
+        "entity_type": "Symptom",
+        "display_name": "毛孔開口可見深色小點",
+        "normalized_name": "毛孔開口可見深色小點",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "symptom_deep_tender_acne_bumps",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_deep_tender_acne_bumps",
+        "type": "Symptom",
+        "name": "深層痘痘壓痛或疼痛",
+        "aliases": [
+          "深層痘痘疼痛"
+        ],
+        "description": "深層結節或囊腫可能出現的感受。",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_deep_tender_acne_bumps",
+        "entity_type": "Symptom",
+        "display_name": "深層痘痘壓痛或疼痛",
+        "normalized_name": "深層痘痘壓痛或疼痛",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ],
+        "evidence_titles": [
+          "Acne: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "symptom_small_red_firm_bumps",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_small_red_firm_bumps",
+        "type": "Symptom",
+        "name": "紅色偏硬的小凸起",
+        "aliases": [
+          "紅色硬小凸起"
+        ],
+        "description": "丘疹可能出現的表現。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_small_red_firm_bumps",
+        "entity_type": "Symptom",
+        "display_name": "紅色偏硬的小凸起",
+        "normalized_name": "紅色偏硬的小凸起",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "symptom_surface_oily_shine",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_surface_oily_shine",
+        "type": "Symptom",
+        "name": "皮膚表面油亮",
+        "aliases": [
+          "表面油光"
+        ],
+        "description": "油性皮膚可能有的外觀。",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_surface_oily_shine",
+        "entity_type": "Symptom",
+        "display_name": "皮膚表面油亮",
+        "normalized_name": "皮膚表面油亮",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "symptom_yellow_white_pustule_center",
+      "labels": [
+        "BlinkKGv1",
+        "Symptom"
+      ],
+      "properties": {
+        "id": "symptom_yellow_white_pustule_center",
+        "type": "Symptom",
+        "name": "痘痘中央可見黃白色膿頭",
+        "aliases": [
+          "黃白色膿頭"
+        ],
+        "description": "膿疱可能出現的表現。",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "symptom_yellow_white_pustule_center",
+        "entity_type": "Symptom",
+        "display_name": "痘痘中央可見黃白色膿頭",
+        "normalized_name": "痘痘中央可見黃白色膿頭",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "warning_acne_persistent_or_deep_seek_assessment",
+      "labels": [
+        "BlinkKGv1",
+        "SafetyWarning"
+      ],
+      "properties": {
+        "id": "warning_acne_persistent_or_deep_seek_assessment",
+        "type": "SafetyWarning",
+        "name": "持續或深層痘痘宜尋求評估",
+        "aliases": [
+          "痘痘持續未改善宜就醫評估"
+        ],
+        "description": "痘痘持續未改善或出現深層病灶時，宜尋求皮膚科評估；不以圖譜判定病灶類型或指定用藥。",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "warning_acne_persistent_or_deep_seek_assessment",
+        "entity_type": "SafetyWarning",
+        "display_name": "持續或深層痘痘宜尋求評估",
+        "normalized_name": "持續或深層痘痘宜尋求評估",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "https://www.aad.org/public/diseases/acne/skin-care/tips"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne",
+          "Acne: Tips for managing"
+        ]
+      }
+    },
+    {
+      "id": "warning_pore_exfoliation_suitability",
+      "labels": [
+        "BlinkKGv1",
+        "SafetyWarning"
+      ],
+      "properties": {
+        "id": "warning_pore_exfoliation_suitability",
+        "type": "SafetyWarning",
+        "name": "毛孔照護去角質前先評估適用性",
+        "aliases": [
+          "毛孔去角質適用性"
+        ],
+        "description": "去角質可能刺激或傷害皮膚；不確定是否適用時尋求皮膚科評估。",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "kg_id": "warning_pore_exfoliation_suitability",
+        "entity_type": "SafetyWarning",
+        "display_name": "毛孔照護去角質前先評估適用性",
+        "normalized_name": "毛孔照護去角質前先評估適用性",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "topic-a-acne-care-gentle-routine",
+      "source": "concern_acne_vulgaris",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-acne-care-gentle-routine",
+        "source": "concern_acne_vulgaris",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-acne-skin-care-tips-2026",
+          "aad-acne-moisturizer-2026"
+        ],
+        "evidence_reference": "治療期間採溫和清潔；保濕產品可選不易堵塞毛孔的標示。",
+        "source_locator": "AAD 痤瘡照護頁：清潔與產品選擇項目；保濕頁：痘肌產品選擇段落",
+        "scope_limits": [
+          "一般照護不取代治療；不保證標示不致粉刺的產品對每人都適用。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-acne-care-gentle-routine",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/skin-care/tips",
+          "https://www.aad.org/public/diseases/acne/skin-care/moisturizer"
+        ],
+        "evidence_titles": [
+          "Acne: Tips for managing",
+          "Moisturizer: Why you may need it if you have acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-caution-no-picking",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-acne-caution-no-picking",
+        "source": "concern_acne_vulgaris",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "evidence_reference": "摳抓或擠壓痘痘可能延長恢復並增加疤痕、色素沉澱風險。",
+        "source_locator": "AAD 痤瘡照護頁：避免手部接觸與摳擠項目",
+        "scope_limits": [
+          "風險提醒，不表示每次觸碰都造成疤痕。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-acne-caution-no-picking",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/skin-care/tips"
+        ],
+        "evidence_titles": [
+          "Acne: Tips for managing"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-caution-persistent-deep-assessment",
+      "source": "concern_acne_vulgaris",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-acne-caution-persistent-deep-assessment",
+        "source": "concern_acne_vulgaris",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026"
+        ],
+        "evidence_reference": "痘痘持續未改善，或出現深層病灶時，宜尋求皮膚科評估。",
+        "source_locator": "AAD 病灶種類頁：持續粉刺與深層結節囊腫段落；痤瘡照護頁：結尾專業協助段落",
+        "scope_limits": [
+          "不憑圖譜判斷結節囊腫；不提供固定等待期限，較深病灶不應因一般觀察期而延誤評估。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-acne-caution-persistent-deep-assessment",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "https://www.aad.org/public/diseases/acne/skin-care/tips"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne",
+          "Acne: Tips for managing"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-acne-trigger-clogging",
+      "source": "concern_acne_vulgaris",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "properties": {
+        "id": "topic-a-acne-trigger-clogging",
+        "source": "concern_acne_vulgaris",
+        "target": "trigger_clogged_hair_follicle",
+        "relation": "HAS_TRIGGER",
+        "label": "形成機制",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "痤瘡中的粉刺病灶可由皮脂與老廢角質等堵塞毛孔形成。",
+        "source_locator": "AAD 病灶種類頁：黑頭與白頭粉刺形成段落",
+        "scope_limits": [
+          "限定粉刺形成機制；不是所有痤瘡的唯一原因，也不能由堵塞推定診斷。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-acne-trigger-clogging",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-cysts-deep-tenderness",
+      "source": "concern_cystic_acne",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-cysts-deep-tenderness",
+        "source": "concern_cystic_acne",
+        "target": "symptom_deep_tender_acne_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+        "source_locator": "Acne nodule or cyst",
+        "scope_limits": [
+          "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-cysts-deep-tenderness",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ],
+        "evidence_titles": [
+          "Acne: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-cysts-seek-assessment",
+      "source": "concern_cystic_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-cysts-seek-assessment",
+        "source": "concern_cystic_acne",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "深層痘痘需皮膚科協助評估。",
+        "source_locator": "Acne nodules and cysts",
+        "scope_limits": [
+          "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-cysts-seek-assessment",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-nodules-deep-tenderness",
+      "source": "concern_acne_nodules",
+      "target": "symptom_deep_tender_acne_bumps",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-nodules-deep-tenderness",
+        "source": "concern_acne_nodules",
+        "target": "symptom_deep_tender_acne_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "深層結節、囊腫可能壓痛或疼痛。",
+        "source_locator": "Acne nodule or cyst",
+        "scope_limits": [
+          "共同疼痛表現不代表兩種病灶相同，不能由疼痛自行分類。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-nodules-deep-tenderness",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ],
+        "evidence_titles": [
+          "Acne: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-nodules-seek-assessment",
+      "source": "concern_acne_nodules",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-nodules-seek-assessment",
+        "source": "concern_acne_nodules",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "深層痘痘需皮膚科協助評估。",
+        "source_locator": "Acne nodules and cysts",
+        "scope_limits": [
+          "不建議等待固定週數才處理深層病灶；不指定治療藥物。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-nodules-seek-assessment",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-oily-skin-gentle-routine",
+      "source": "concern_oily_skin_appearance",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-oily-skin-gentle-routine",
+        "source": "concern_oily_skin_appearance",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "溫和清潔並選擇不致粉刺標示產品。",
+        "source_locator": "10 do’s and don’ts: items 1–3",
+        "scope_limits": [
+          "引用共用照護節點，不改寫B的清潔方法；標示不保證每人適用。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-oily-skin-gentle-routine",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-oily-skin-hydration",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_hydration",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-oily-skin-hydration",
+        "source": "concern_oily_skin_appearance",
+        "target": "need_hydration",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "出油的皮膚仍需適當保濕。",
+        "source_locator": "10 do’s and don’ts: item 5",
+        "scope_limits": [
+          "這是保養方向，不推論每位出油者都有缺水問題；產品須個別適用。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-oily-skin-hydration",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-oily-skin-shine",
+      "source": "concern_oily_skin_appearance",
+      "target": "symptom_surface_oily_shine",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-oily-skin-shine",
+        "source": "concern_oily_skin_appearance",
+        "target": "symptom_surface_oily_shine",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "油光是此照護主題的可見困擾。",
+        "source_locator": "How to control oily skin: opening",
+        "scope_limits": [
+          "油光不是精確皮脂量測，也不等於痤瘡、缺水或固定膚質。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-oily-skin-shine",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-oily-skin-sun-protection",
+      "source": "concern_oily_skin_appearance",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-oily-skin-sun-protection",
+        "source": "concern_oily_skin_appearance",
+        "target": "need_uv_protection",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-oily-skin-care-2024"
+        ],
+        "evidence_reference": "戶外仍需要防曬。",
+        "source_locator": "10 do’s and don’ts: item 6",
+        "scope_limits": [
+          "不把防曬當控油治療或以某一成分保證不致粉刺。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-oily-skin-sun-protection",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin"
+        ],
+        "evidence_titles": [
+          "How to control oily skin"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-caution-no-picking",
+      "source": "concern_open_comedones",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-open-comedones-caution-no-picking",
+        "source": "concern_open_comedones",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "使用／判讀注意",
+        "source_ids": [
+          "aad-acne-types-2023",
+          "aad-acne-skin-care-tips-2026",
+          "aad-acne-signs-symptoms-2026"
+        ],
+        "evidence_reference": "黑頭的深色不是髒污，不應用力刷磨；粉刺照護也應避免摳擠。",
+        "source_locator": "AAD 病灶種類頁：黑頭不是髒污與避免刷磨；痤瘡照護頁：避免摳擠項目; Acne: Signs and symptoms / Blackhead: squeezing warning",
+        "scope_limits": [
+          "刷磨警告由黑頭段落支持；摳擠警告為痤瘡一般照護，不擴大成居家擠粉刺操作指示。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-open-comedones-caution-no-picking",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+          "https://www.aad.org/public/diseases/acne/skin-care/tips",
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne",
+          "Acne: Tips for managing",
+          "Acne: Signs and symptoms"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-dark-pore-points",
+      "source": "concern_open_comedones",
+      "target": "symptom_dark_pore_openings",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-open-comedones-dark-pore-points",
+        "source": "concern_open_comedones",
+        "target": "symptom_dark_pore_openings",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見症狀",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "毛孔堵塞但開口保持開放時，可見深色小點；深色不等於髒污。",
+        "source_locator": "AAD 病灶種類頁：黑頭深色小點段落",
+        "scope_limits": [
+          "外觀提示不能單獨確診；不將所有深色斑點當成黑頭。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-open-comedones-dark-pore-points",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-open-comedones-trigger-clogging",
+      "source": "concern_open_comedones",
+      "target": "trigger_clogged_hair_follicle",
+      "relation": "HAS_TRIGGER",
+      "properties": {
+        "id": "topic-a-open-comedones-trigger-clogging",
+        "source": "concern_open_comedones",
+        "target": "trigger_clogged_hair_follicle",
+        "relation": "HAS_TRIGGER",
+        "label": "形成機制",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "黑頭屬毛孔堵塞而開口仍開放的粉刺病灶。",
+        "source_locator": "AAD 病灶種類頁：粉刺形成與毛孔仍開放的黑頭段落",
+        "scope_limits": [
+          "保留開口仍開放的條件；不是所有堵塞都形成黑頭。",
+          "自動原文核對不等於臨床批准；本批限一般衛教用途。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-open-comedones-trigger-clogging",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-papules-red-firm-bumps",
+      "source": "concern_acne_papules",
+      "target": "symptom_small_red_firm_bumps",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-papules-red-firm-bumps",
+        "source": "concern_acne_papules",
+        "target": "symptom_small_red_firm_bumps",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "丘疹可呈紅色小凸起，觸感偏硬。",
+        "source_locator": "Early pimples",
+        "scope_limits": [
+          "外觀不專屬痤瘡；不以顏色自動判定發炎程度。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-papules-red-firm-bumps",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-pustules-no-picking",
+      "source": "concern_acne_pustules",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-pustules-no-picking",
+        "source": "concern_acne_pustules",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "判讀／照護提醒",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "擠壓膿疱可能使痘痘惡化。",
+        "source_locator": "Treating pustules",
+        "scope_limits": [
+          "僅為避免擠壓提醒；沒有提供自行處理膿液的操作。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-pustules-no-picking",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-pustules-yellow-white-center",
+      "source": "concern_acne_pustules",
+      "target": "symptom_yellow_white_pustule_center",
+      "relation": "HAS_SYMPTOM",
+      "properties": {
+        "id": "topic-a-pustules-yellow-white-center",
+        "source": "concern_acne_pustules",
+        "target": "symptom_yellow_white_pustule_center",
+        "relation": "HAS_SYMPTOM",
+        "label": "常見表現",
+        "source_ids": [
+          "aad-acne-types-2023"
+        ],
+        "evidence_reference": "膿疱中央可見黃色或白色。",
+        "source_locator": "Pus-filled pimples",
+        "scope_limits": [
+          "不是所有白色凸起都有膿；不得與白頭粉刺合併。",
+          "來源核對不是臨床審核；此關係限一般衛教用途，不用來由外觀確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-pustules-yellow-white-center",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ],
+        "evidence_titles": [
+          "How to treat different types of acne"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-severe-acne-seek-assessment",
+      "source": "concern_severe_acne",
+      "target": "warning_acne_persistent_or_deep_seek_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-severe-acne-seek-assessment",
+        "source": "concern_severe_acne",
+        "target": "warning_acne_persistent_or_deep_seek_assessment",
+        "relation": "REQUIRES_CAUTION",
+        "label": "專業評估提醒",
+        "source_ids": [
+          "aad-severe-acne-assessment-2026"
+        ],
+        "source_locator": "嚴重痘痘定義章節：深層病灶與持續困擾段落；皮膚科治療章節開頭",
+        "evidence_reference": "來源描述嚴重痘痘常見深層病灶且可能持續，並說明尋求皮膚科協助。",
+        "scope_limits": [
+          "這是評估提醒，不以痘痘數量、深度、疼痛或持續時間建立自動嚴重度分級。",
+          "不把少數痘痘或一般黑白頭粉刺直接判成嚴重痘痘；不由照片確診。",
+          "不要求先等待固定週數才就醫，也不指定藥物、療程或保證療效。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表疾病確診。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-severe-acne-seek-assessment",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne"
+        ],
+        "evidence_titles": [
+          "What can clear severe acne?"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-visible-pores-exfoliation-assessment",
+      "source": "concern_visible_facial_pores",
+      "target": "warning_pore_exfoliation_suitability",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-visible-pores-exfoliation-assessment",
+        "source": "concern_visible_facial_pores",
+        "target": "warning_pore_exfoliation_suitability",
+        "relation": "REQUIRES_CAUTION",
+        "label": "去角質適用性提醒",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "去角質章節",
+        "evidence_reference": "去角質須避免傷害；不確定是否適合時可請皮膚科評估。",
+        "scope_limits": [
+          "沒有指定頻率、濃度或操作方法；不保證毛孔縮小。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-visible-pores-exfoliation-assessment",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-visible-pores-gentle-care",
+      "source": "concern_visible_facial_pores",
+      "target": "care_gentle_noncomedogenic_routine",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-visible-pores-gentle-care",
+        "source": "concern_visible_facial_pores",
+        "target": "care_gentle_noncomedogenic_routine",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "不致粉刺產品及溫和清潔章節",
+        "evidence_reference": "毛孔外觀照護可包含溫和清潔及不致粉刺產品。",
+        "scope_limits": [
+          "引用 B 共用照護節點，不更改其定義；標示不保證每人適用。",
+          "不支持永久縮毛孔、立即見效或量化療效。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-visible-pores-gentle-care",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-visible-pores-no-picking",
+      "source": "concern_visible_facial_pores",
+      "target": "warning_do_not_pick_comedones",
+      "relation": "REQUIRES_CAUTION",
+      "properties": {
+        "id": "topic-a-visible-pores-no-picking",
+        "source": "concern_visible_facial_pores",
+        "target": "warning_do_not_pick_comedones",
+        "relation": "REQUIRES_CAUTION",
+        "label": "避免摳抓擠壓",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "溫和對待皮膚章節",
+        "evidence_reference": "摳抓、擠壓毛孔可能刺激皮膚，使毛孔更明顯。",
+        "scope_limits": [
+          "引用既有避免摳抓節點；本邊不延伸支持該節點其他痘疤敘述。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-visible-pores-no-picking",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    },
+    {
+      "id": "topic-a-visible-pores-sun-protection",
+      "source": "concern_visible_facial_pores",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "properties": {
+        "id": "topic-a-visible-pores-sun-protection",
+        "source": "concern_visible_facial_pores",
+        "target": "need_uv_protection",
+        "relation": "RELEVANT_TO_CARE",
+        "label": "照護方向",
+        "source_ids": [
+          "aad-visible-pores-care-2026"
+        ],
+        "source_locator": "日常防曬章節",
+        "evidence_reference": "防曬是毛孔外觀照護方向之一，目的是減少日曬傷害。",
+        "scope_limits": [
+          "不把防曬描述為直接縮小毛孔或保證改善。",
+          "來源核對不是臨床審核；限一般衛教用途，反向關聯不代表診斷。"
+        ],
+        "owner": "A",
+        "work_package": "A1",
+        "clinical_approval": false,
+        "review_scope": "general-education",
+        "review_status": "verified",
+        "publication_status": "published",
+        "evidence_status": "verified",
+        "user_visible": true,
+        "kg_edge_id": "topic-a-visible-pores-sun-protection",
+        "reviewed_at": "2026-12-01",
+        "reviewed_by": "AI evidence review: Codex official-source general-education review",
+        "knowledge_patch_id": "kg-topic-a-release-20261201-a1",
+        "knowledge_patch_sha256": "1b4189ce478cec49bdcfc68ff014eb0379b46509f13944910cce56a76d92c48a",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/face/treat-large-pores"
+        ],
+        "evidence_titles": [
+          "What can treat large facial pores?"
+        ]
+      }
+    }
+  ],
+  "scope": "new-only patch; no existing-node edits, whole-database restore, or approval promotion",
+  "receipt_sha256": "cab4678155dc6b847e1cb46aa05c1de15e22253834ba273a64639855e2c76440"
+}

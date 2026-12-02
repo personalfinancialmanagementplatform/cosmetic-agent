@@ -4,7 +4,10 @@ import {
   browserMemberAuthUrl,
 } from "@/lib/api-origin";
 
+import { fetchWithBodyDeadline } from "@/lib/fetch-with-body-deadline";
+
 const DIRECT_API_BASE = API_ORIGIN;
+const ACCOUNT_TIMEOUT_MS = 15_000;
 
 function accountApiBase(): string {
   return browserMemberAuthBase();
@@ -55,14 +58,14 @@ async function accountRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${accountApiBase()}${path}`, {
+  const response = await fetchWithBodyDeadline(`${accountApiBase()}${path}`, {
     ...init,
     credentials: "include",
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
       ...init.headers,
     },
-  });
+  }, { timeoutMs: ACCOUNT_TIMEOUT_MS });
 
   if (!response.ok) {
     throw new Error(await readError(response));
@@ -74,12 +77,12 @@ async function publicAuthRequest<T>(
   path: string,
   body: Record<string, string>,
 ): Promise<T> {
-  const response = await fetch(`${DIRECT_API_BASE}${path}`, {
+  const response = await fetchWithBodyDeadline(`${DIRECT_API_BASE}${path}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  });
+  }, { timeoutMs: ACCOUNT_TIMEOUT_MS });
 
   if (!response.ok) {
     throw new Error(await readError(response));

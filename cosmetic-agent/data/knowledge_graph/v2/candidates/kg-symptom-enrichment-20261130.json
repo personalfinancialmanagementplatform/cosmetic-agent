@@ -1,0 +1,255 @@
+{
+  "metadata": {
+    "schema_version": "2.0",
+    "source_path": "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+    "source_sha256": "7fcdd2eaf8105b1a398d174dd9c92d9fc33558b9ff9f894a00086f9e719c2087",
+    "node_count": 4,
+    "edge_count": 4,
+    "source_count": 2,
+    "normalization_scope": "local-normalized-data-not-live-import-or-approval",
+    "origin_metadata": {
+      "candidate_id": "kg-symptom-enrichment-20261130",
+      "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "reviewer": null,
+      "existing_node_ids": [
+        "concern_dry_flaky_skin",
+        "concern_seborrheic_dermatitis"
+      ],
+      "proposed_node_ids": [
+        "symptom_visible_flaking",
+        "symptom_skin_itching"
+      ],
+      "proposed_edge_ids": [
+        "dry-flaky-skin-has-symptom-visible-flaking",
+        "dry-flaky-skin-has-symptom-itching",
+        "seborrheic-has-symptom-visible-flaking",
+        "seborrheic-has-symptom-itching"
+      ]
+    },
+    "source_reported_counts": {}
+  },
+  "nodes": [
+    {
+      "aliases": [
+        "乾燥肌",
+        "皮膚乾燥",
+        "臉很乾",
+        "臉好乾",
+        "乾到脫皮",
+        "缺水脫皮",
+        "起皮",
+        "脫屑",
+        "皮膚緊繃",
+        "洗完臉很緊繃",
+        "乾肌",
+        "緊繃",
+        "繃繃",
+        "繃繃的",
+        "起屑",
+        "洗後緊繃",
+        "洗完很緊",
+        "洗後很緊"
+      ],
+      "source_ids": [
+        "aad-dry-skin-care"
+      ],
+      "reviewed_at": "2026-11-02",
+      "description": "皮膚感到緊繃、粗糙或出現脫屑的常見膚況；可先從溫和清潔與保濕照護開始。",
+      "type": "SkinConcern",
+      "name": "乾燥脫皮",
+      "id": "concern_dry_flaky_skin",
+      "review_status": "verified",
+      "publication_status": "published",
+      "attributes": {
+        "short_label": "乾燥脫皮",
+        "evidence_titles": [
+          "American Academy of Dermatology — Dermatologists' top tips for relieving dry skin"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+        ],
+        "knowledge_patch_id": "kg-common-gaps-v1",
+        "normalized_name": "乾燥脫皮",
+        "name_en": "Dry and flaky skin"
+      }
+    },
+    {
+      "id": "concern_seborrheic_dermatitis",
+      "type": "SkinConcern",
+      "name": "脂漏性皮膚炎",
+      "aliases": [
+        "脂漏",
+        "鼻翼脫屑",
+        "頭皮屑伴泛紅"
+      ],
+      "description": "常出現在頭皮、眉毛、鼻翼等部位，可能有脫屑、泛紅或搔癢；需和其他皮膚炎區分。",
+      "source_ids": [
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "review_status": "verified",
+      "publication_status": "published",
+      "reviewed_at": "2026-11-01",
+      "attributes": {
+        "short_label": "脂漏性皮膚炎",
+        "normalized_name": "seborrheic_dermatitis",
+        "evidence_titles": [
+          "American Academy of Dermatology — Seborrheic dermatitis: Signs and symptoms"
+        ],
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+        ],
+        "status": "active"
+      }
+    },
+    {
+      "id": "symptom_visible_flaking",
+      "type": "Symptom",
+      "name": "可見脫屑",
+      "aliases": [
+        "皮膚表面脫屑",
+        "可見皮屑"
+      ],
+      "description": "皮膚表面可見的脫屑表現，可與不同膚況同時出現；不是疾病診斷。",
+      "source_ids": [
+        "aad-dry-skin-care",
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {}
+    },
+    {
+      "id": "symptom_skin_itching",
+      "type": "Symptom",
+      "name": "皮膚搔癢",
+      "aliases": [
+        "皮膚發癢",
+        "皮膚癢"
+      ],
+      "description": "搔癢是可能伴隨多種膚況的主觀感受；不能單憑此症狀判定疾病。",
+      "source_ids": [
+        "aad-dry-skin-care",
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "review_status": "needs-review",
+      "publication_status": "draft",
+      "attributes": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "dry-flaky-skin-has-symptom-visible-flaking",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-dry-skin-care"
+      ],
+      "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現"
+      }
+    },
+    {
+      "id": "dry-flaky-skin-has-symptom-itching",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-dry-skin-care"
+      ],
+      "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現"
+      }
+    },
+    {
+      "id": "seborrheic-has-symptom-visible-flaking",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "source_locator": "What are the signs and symptoms? — Dry, flaky skin",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現"
+      }
+    },
+    {
+      "id": "seborrheic-has-symptom-itching",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "source_ids": [
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "source_locator": "What are the signs and symptoms? — Burning or itching",
+      "evidence_status": "needs-review",
+      "attributes": {
+        "label": "可能表現"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "aad-dry-skin-care",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "title": "American Academy of Dermatology — Dermatologists' top tips for relieving dry skin",
+          "observed_in": "concern_dry_flaky_skin"
+        },
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "title": "American Academy of Dermatology — Dermatologists' top tips for relieving dry skin",
+          "observed_in": "care_gentle_fragrance_free_cleansing"
+        },
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "title": "American Academy of Dermatology — Dermatologists' top tips for relieving dry skin",
+          "observed_in": "dry-flaky-skin-needs-hydration"
+        },
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "title": "American Academy of Dermatology — Dermatologists' top tips for relieving dry skin",
+          "observed_in": "dry-flaky-skin-needs-gentle-cleansing"
+        },
+        {
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "title": "Dermatologists' top tips for relieving dry skin",
+          "observed_in": "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    },
+    {
+      "id": "aad-seborrheic_dermatitis-2026",
+      "references": [
+        {
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "title": "American Academy of Dermatology — Seborrheic dermatitis: Signs and symptoms",
+          "observed_in": "concern_seborrheic_dermatitis"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "title": "American Academy of Dermatology — Seborrheic dermatitis: Signs and symptoms",
+          "observed_in": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+        },
+        {
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "title": "Seborrheic dermatitis: Signs and symptoms",
+          "observed_in": "data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+          "verification_scope": "candidate-source-reference-not-publication-approval"
+        }
+      ],
+      "resolution_status": "linked"
+    }
+  ]
+}

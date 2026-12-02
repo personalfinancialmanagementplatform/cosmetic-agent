@@ -1,0 +1,226 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A4-retinol-and-salicylic-use-precautions-source-proposals",
+  "owner": "A",
+  "work_package": "A4",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-retinoid-retinol",
+      "title": "Retinoid or retinol?",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-pregnancy-skin-care-2026",
+      "title": "Dermatologist-approved pregnancy skin care",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/pregnancy-skin-care",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "medlineplus-salicylic",
+      "title": "Salicylic Acid Topical",
+      "url": "https://medlineplus.gov/druginfo/meds/a607072.html",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "ingredient_retinol",
+    "ingredient_salicylic_acid_curated"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "care_retinol_suitability_assessment",
+      "type": "CareNeed",
+      "name": "使用視黃醇前評估適用性",
+      "aliases": ["A醇使用前諮詢皮膚科"],
+      "description": "考慮視黃醇產品時，可先向皮膚科確認是否適合自己的皮膚。",
+      "source_ids": ["aad-retinoid-retinol"],
+      "owner": "A",
+      "work_package": "A4"
+    },
+    {
+      "id": "warning_retinol_avoid_during_pregnancy",
+      "type": "SafetyWarning",
+      "name": "懷孕期間避免含視黃醇產品",
+      "aliases": ["孕期避免A醇保養品"],
+      "description": "AAD 建議懷孕期間避免含視黃醇的保養品；個別暴露疑問應與醫師討論。",
+      "source_ids": ["aad-pregnancy-skin-care-2026"],
+      "owner": "A",
+      "work_package": "A4"
+    },
+    {
+      "id": "warning_salicylic_avoid_eyes_nose_mouth",
+      "type": "SafetyWarning",
+      "name": "外用水楊酸避免接觸眼鼻口",
+      "aliases": ["水楊酸避免眼鼻口接觸"],
+      "description": "外用水楊酸應避免進入眼睛、鼻子或口腔，也不可吞服。",
+      "source_ids": ["medlineplus-salicylic"],
+      "owner": "A",
+      "work_package": "A4"
+    },
+    {
+      "id": "warning_salicylic_large_area_or_covering_requires_advice",
+      "type": "SafetyWarning",
+      "name": "水楊酸大面積使用或覆蓋需醫師指示",
+      "aliases": ["水楊酸勿自行大面積塗用或覆蓋"],
+      "description": "外用水楊酸只用於需處理部位；未經醫師指示，不應大面積使用或以繃帶、敷料覆蓋塗藥部位。",
+      "source_ids": ["medlineplus-salicylic"],
+      "owner": "A",
+      "work_package": "A4"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-retinol-care-suitability-assessment",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_retinol",
+      "target": "care_retinol_suitability_assessment",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "使用前適用性評估",
+      "source_ids": ["aad-retinoid-retinol"],
+      "evidence_reference": "原文結尾直接針對考慮使用 retinol 產品者，建議諮詢皮膚科確認適用性。",
+      "source_locator": "Retinoid or retinol?：Related AAD resources 前最後一段，直接提及 retinol product；頁面更新日 2021-05-25。",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-retinol-caution-pregnancy",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_retinol",
+      "target": "warning_retinol_avoid_during_pregnancy",
+      "relation": "REQUIRES_CAUTION",
+      "label": "孕期避用提醒",
+      "source_ids": ["aad-pregnancy-skin-care-2026"],
+      "evidence_reference": "孕期避用清單明列含 retinol 的非處方保養品。",
+      "source_locator": "Ingredients to avoid during pregnancy：Retinoids 第一項中直接提及含 retinol 的非處方保養品；頁面更新日 2025-06-26。",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-salicylic-caution-eyes-nose-mouth",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "warning_salicylic_avoid_eyes_nose_mouth",
+      "relation": "REQUIRES_CAUTION",
+      "label": "避免眼鼻口接觸",
+      "source_ids": ["medlineplus-salicylic"],
+      "evidence_reference": "外用水楊酸的使用說明要求避免眼鼻口接觸與吞服。",
+      "source_locator": "How should this medicine be used?：首次小範圍使用說明後、破損皮膚警告前的眼鼻口與吞服段落；頁面修訂日 2023-10-15。",
+      "evidence_status": "needs-review"
+    },
+    {
+      "id": "topic-a-salicylic-caution-large-area-covering",
+      "owner": "A",
+      "work_package": "A4",
+      "source": "ingredient_salicylic_acid_curated",
+      "target": "warning_salicylic_large_area_or_covering_requires_advice",
+      "relation": "REQUIRES_CAUTION",
+      "label": "使用範圍與覆蓋限制",
+      "source_ids": ["medlineplus-salicylic"],
+      "evidence_reference": "大面積使用或在塗藥部位加繃帶、敷料覆蓋，須有醫師指示。",
+      "source_locator": "How should this medicine be used?：破損皮膚警告後的 affected areas、large areas、bandage or dressing 段落；頁面修訂日 2023-10-15。",
+      "evidence_status": "needs-review"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-retinol-care-suitability-assessment",
+      "source_id": "aad-retinoid-retinol",
+      "locator": "文章最後的 retinol product 諮詢建議段落。",
+      "finding_zh": "此處明確指視黃醇產品的適用性評估。",
+      "limitations": [
+        "不是每人必須取得處方，也不是療效或診斷關係。",
+        "未將前文 tretinoin 的細胞更新、膠原、疤痕證據轉作視黃醇證據；不解除既有 renewal hold。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "視黃醇連到使用前適用性評估。",
+      "inverse_interpretation": "此評估提醒涉及視黃醇，並非評估後一律推薦視黃醇。"
+    },
+    {
+      "edge_id": "topic-a-retinol-caution-pregnancy",
+      "source_id": "aad-pregnancy-skin-care-2026",
+      "locator": "Ingredients to avoid during pregnancy 第一項，直接點名 retinol。",
+      "finding_zh": "可支持懷孕期間避免含視黃醇產品的提醒。",
+      "limitations": [
+        "原文將 adapalene 接在 retinol 例子之後，分類文字有歧義；不建立兩者同義、成分或商品身分映射。",
+        "只採孕期避用建議；不推論外用視黃醇與口服 isotretinoin 有相同暴露量、致畸風險或監測規範。",
+        "不據此判定已發生胎兒傷害，不擴充成哺乳或備孕停用時程。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "視黃醇連到孕期避用提醒。",
+      "inverse_interpretation": "此提醒關聯視黃醇；不由提醒反推任何人懷孕或有胎兒傷害。"
+    },
+    {
+      "edge_id": "topic-a-salicylic-caution-eyes-nose-mouth",
+      "source_id": "medlineplus-salicylic",
+      "locator": "How should this medicine be used? 眼鼻口接觸與不可吞服段落。",
+      "finding_zh": "支持外用水楊酸的接觸部位限制。",
+      "limitations": [
+        "限外用產品；不改寫為口服藥規則或急救流程，也未定義臉部安全距離。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "外用水楊酸連到眼鼻口接觸提醒。",
+      "inverse_interpretation": "此提醒涉及外用水楊酸，不表示已發生接觸或傷害。"
+    },
+    {
+      "edge_id": "topic-a-salicylic-caution-large-area-covering",
+      "source_id": "medlineplus-salicylic",
+      "locator": "How should this medicine be used? 大面積使用與繃帶、敷料覆蓋段落。",
+      "finding_zh": "保留醫師指示的例外，不把限制改成所有配方一律禁用。",
+      "limitations": [
+        "未提供安全面積、劑量或濃度門檻；不能用此關係批准大面積使用。",
+        "不推論特定貼片、洗劑或其他商品可互換；仍需依各產品標示與醫師指示。",
+        "原文核對不等於臨床批准；維持 needs-review。"
+      ],
+      "forward_interpretation": "外用水楊酸連到使用範圍與覆蓋限制。",
+      "inverse_interpretation": "此限制涉及外用水楊酸，不表示已有過量或中毒。"
+    }
+  ],
+  "deferred_items": [
+    {
+      "item": "視黃醇促進表層更新、膠原、疤痕改善及固定使用頻率",
+      "reason": "AAD 歷史文章多處描述 tretinoin 或 retinoids 類別，不能整套轉為 retinol 證據；既有 retinol-has-function-surface-renewal hold 不解除。"
+    },
+    {
+      "item": "視黃醇防曬關係與既有 MAY_CAUSE、SUPPORT_WITH 遷移",
+      "reason": "這次不以 retinoids 類別段落直接新增 retinol 防曬關係，也不以新關係型別重複既有刺激或保濕邊；需另行審核。"
+    },
+    {
+      "item": "水楊酸疊擦與孕期濃度安全界線",
+      "reason": "本批未建立配方、劑型、濃度與暴露條件的完整證據；不把 MedlinePlus 所列 tretinoin 推成 retinol 的全面禁配，也不將 AAD 孕期高濃度提醒反推低濃度一律安全。"
+    },
+    {
+      "item": "已存在的水楊酸與視黃醇照護關係",
+      "reason": "既有疏通、去角質、乾燥刺激、破損皮膚、循序使用及保濕候選關係不重補；B 區保濕清潔圖不重做。"
+    }
+  ],
+  "source_id_notes": [
+    "aad-retinoid-retinol 與 medlineplus-salicylic 沿用既有 ID；不改寫原節點、邊或來源目錄。",
+    "新 aad-pregnancy-skin-care-2026 的年份表示查核批次，不是文章發表年份。",
+    "MedlinePlus 為 NIH/NLM 官方平台，頁面藥品內容標示 AHFS/ASHP；這是用藥衛教來源，不是 NIH 原創臨床試驗。"
+  ],
+  "inventory_inputs": [
+    "data/knowledge_graph/v1/knowledge_map.json",
+    "data/knowledge_audits/topic_ownership_2026-12-01.json",
+    "data/knowledge_audits/topic_a_acne_source_proposals_2026-12-01.json",
+    "data/knowledge_audits/topic_a_pigment_source_proposals_2026-12-01.json",
+    "data/knowledge_audits/demo_evidence_holds_2026-12-01.json",
+    "scripts/build_topic_a_candidate.py"
+  ],
+  "execution": {
+    "official_pages_read": 3,
+    "official_aad_pages_read": 2,
+    "official_nih_medlineplus_pages_read": 1,
+    "model_requests": 0,
+    "database_writes": 0,
+    "services_started": 0,
+    "generated_artifacts_rebuilt": false,
+    "tests_run": false
+  }
+}

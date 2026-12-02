@@ -1,0 +1,1031 @@
+{
+  "schema_version": 1,
+  "report_id": "topic-a-license-records-2026-12-01",
+  "source_id": "tfda-drug-licenses-36-snapshot-20261201",
+  "source_url": "https://data.fda.gov.tw/data/opendata/export/36/csv",
+  "retrieved_at": "2026-12-01",
+  "checked_at": "2026-12-01",
+  "retrieved_at_basis": "caller-declared retrieval date; offline tool performs no download",
+  "archive": {
+    "sha256": "592a7300d978601f12962d1c90d9fb438c8a80ec8baab848467ec3b8b8f78f1e",
+    "bytes": 10109015,
+    "csv_member": "36_2.csv",
+    "csv_bytes": 44595150,
+    "csv_data_rows": 72146,
+    "complete_csv_scanned": true
+  },
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "review_status": "needs-review",
+  "clinical_approval": false,
+  "scope": "four exact-license public records in a local official-export snapshot; not live verification",
+  "records": [
+    {
+      "node_id": "drug_product_191d433ca0b8",
+      "csv_row": 57102,
+      "fields": {
+        "license_number": "衛署藥製字第013105號",
+        "name": "優皮爽水溶性軟膏",
+        "name_en": "UPISON CREAM",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2030/09/30",
+        "issue_date": "1977/08/10",
+        "record_updated_at": "2025/04/23",
+        "active_ingredient_text": "HYDROCORTISONE ACETATE;;UREA",
+        "dosage_form": "軟膏劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "壽元化學工業股份有限公司",
+        "manufacturer": "壽元化學工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。 "
+      },
+      "date_values_iso": {
+        "cancellation_date": null,
+        "expiry_date": "2030-09-30",
+        "issue_date": "1977-08-10",
+        "record_updated_at": "2025-04-23"
+      },
+      "identity_match": "exact_full_license_number_unique_in_complete_snapshot",
+      "comparisons": [
+        {
+          "field": "license_number",
+          "comparison": "exact_raw_value",
+          "expected_old": "衛署藥製字第013105號",
+          "source_checked_value": "衛署藥製字第013105號",
+          "matches_baseline": true
+        },
+        {
+          "field": "name",
+          "comparison": "exact_raw_value",
+          "expected_old": "優皮爽水溶性軟膏",
+          "source_checked_value": "優皮爽水溶性軟膏",
+          "matches_baseline": true
+        },
+        {
+          "field": "name_en",
+          "comparison": "exact_membership_in_baseline_aliases",
+          "expected_old": [
+            "優皮爽水溶性軟膏",
+            "UPISON CREAM",
+            "衛署藥製字第013105號"
+          ],
+          "source_checked_value": "UPISON CREAM",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_status",
+          "comparison": "exact_raw_value",
+          "expected_old": "",
+          "source_checked_value": "",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2030/09/30",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1977/08/10",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2025/04/23",
+          "matches_baseline": false
+        },
+        {
+          "field": "active_ingredient_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "HYDROCORTISONE ACETATE;;UREA",
+          "source_checked_value": "HYDROCORTISONE ACETATE;;UREA",
+          "matches_baseline": true
+        },
+        {
+          "field": "dosage_form",
+          "comparison": "exact_raw_value",
+          "expected_old": "軟膏劑",
+          "source_checked_value": "軟膏劑",
+          "matches_baseline": true
+        },
+        {
+          "field": "drug_category",
+          "comparison": "exact_raw_value",
+          "expected_old": "醫師藥師藥劑生指示藥品",
+          "source_checked_value": "醫師藥師藥劑生指示藥品",
+          "matches_baseline": true
+        },
+        {
+          "field": "license_holder",
+          "comparison": "exact_raw_value",
+          "expected_old": "壽元化學工業股份有限公司",
+          "source_checked_value": "壽元化學工業股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer",
+          "comparison": "exact_raw_value",
+          "expected_old": "壽元化學工業股份有限公司",
+          "source_checked_value": "壽元化學工業股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer_country",
+          "comparison": "exact_raw_value",
+          "expected_old": "TW",
+          "source_checked_value": "TW",
+          "matches_baseline": true
+        },
+        {
+          "field": "approved_indication_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。",
+          "source_checked_value": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。 ",
+          "matches_baseline": false
+        }
+      ],
+      "differences": [
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2030/09/30",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1977/08/10",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2025/04/23",
+          "matches_baseline": false
+        },
+        {
+          "field": "approved_indication_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。",
+          "source_checked_value": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。 ",
+          "matches_baseline": false
+        }
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "current_license_status": "unknown_not_live_verified",
+      "expiry_date_comparison": "not_expired_relative_to_checked_date",
+      "expiry_date_comparison_is_live_status": false,
+      "blank_cancellation_means_current_valid": false,
+      "baseline_review_status": "needs-review"
+    },
+    {
+      "node_id": "drug_product_ad2e52339885",
+      "csv_row": 16868,
+      "fields": {
+        "license_number": "衛署藥製字第030465號",
+        "name": "怡皮爽液（貝皮質醇）",
+        "name_en": "EPISONE SOLUTION (BETAMETHASONE)",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2029/11/24",
+        "issue_date": "1987/11/24",
+        "record_updated_at": "2025/01/23",
+        "active_ingredient_text": "BETAMETHASONE (AS VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "寶齡富錦生技股份有限公司",
+        "manufacturer": "寶齡富錦生技股份有限公司平鎮廠",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎"
+      },
+      "date_values_iso": {
+        "cancellation_date": null,
+        "expiry_date": "2029-11-24",
+        "issue_date": "1987-11-24",
+        "record_updated_at": "2025-01-23"
+      },
+      "identity_match": "exact_full_license_number_unique_in_complete_snapshot",
+      "comparisons": [
+        {
+          "field": "license_number",
+          "comparison": "exact_raw_value",
+          "expected_old": "衛署藥製字第030465號",
+          "source_checked_value": "衛署藥製字第030465號",
+          "matches_baseline": true
+        },
+        {
+          "field": "name",
+          "comparison": "exact_raw_value",
+          "expected_old": "怡皮爽液（貝皮質醇）",
+          "source_checked_value": "怡皮爽液（貝皮質醇）",
+          "matches_baseline": true
+        },
+        {
+          "field": "name_en",
+          "comparison": "exact_membership_in_baseline_aliases",
+          "expected_old": [
+            "怡皮爽液（貝皮質醇）",
+            "EPISONE SOLUTION (BETAMETHASONE)",
+            "衛署藥製字第030465號"
+          ],
+          "source_checked_value": "EPISONE SOLUTION (BETAMETHASONE)",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_status",
+          "comparison": "exact_raw_value",
+          "expected_old": "",
+          "source_checked_value": "",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2029/11/24",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1987/11/24",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2025/01/23",
+          "matches_baseline": false
+        },
+        {
+          "field": "active_ingredient_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "BETAMETHASONE (AS VALERATE)",
+          "source_checked_value": "BETAMETHASONE (AS VALERATE)",
+          "matches_baseline": true
+        },
+        {
+          "field": "dosage_form",
+          "comparison": "exact_raw_value",
+          "expected_old": "外用液劑",
+          "source_checked_value": "外用液劑",
+          "matches_baseline": true
+        },
+        {
+          "field": "drug_category",
+          "comparison": "exact_raw_value",
+          "expected_old": "須由醫師處方使用",
+          "source_checked_value": "須由醫師處方使用",
+          "matches_baseline": true
+        },
+        {
+          "field": "license_holder",
+          "comparison": "exact_raw_value",
+          "expected_old": "寶齡富錦生技股份有限公司",
+          "source_checked_value": "寶齡富錦生技股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer",
+          "comparison": "exact_raw_value",
+          "expected_old": "寶齡富錦生技股份有限公司平鎮廠",
+          "source_checked_value": "寶齡富錦生技股份有限公司平鎮廠",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer_country",
+          "comparison": "exact_raw_value",
+          "expected_old": "TW",
+          "source_checked_value": "TW",
+          "matches_baseline": true
+        },
+        {
+          "field": "approved_indication_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎",
+          "source_checked_value": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎",
+          "matches_baseline": true
+        }
+      ],
+      "differences": [
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2029/11/24",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1987/11/24",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2025/01/23",
+          "matches_baseline": false
+        }
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "current_license_status": "unknown_not_live_verified",
+      "expiry_date_comparison": "not_expired_relative_to_checked_date",
+      "expiry_date_comparison_is_live_status": false,
+      "blank_cancellation_means_current_valid": false,
+      "baseline_review_status": "needs-review"
+    },
+    {
+      "node_id": "drug_product_98210806dd83",
+      "csv_row": 38443,
+      "fields": {
+        "license_number": "衛署藥製字第034569號",
+        "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+        "name_en": "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2031/11/09",
+        "issue_date": "1991/11/09",
+        "record_updated_at": "2026/09/09",
+        "active_ingredient_text": "BETAMETHASONE (17-VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "杏輝藥品工業股份有限公司",
+        "manufacturer": "杏輝藥品工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療頭皮部嚴重發炎。"
+      },
+      "date_values_iso": {
+        "cancellation_date": null,
+        "expiry_date": "2031-11-09",
+        "issue_date": "1991-11-09",
+        "record_updated_at": "2026-09-09"
+      },
+      "identity_match": "exact_full_license_number_unique_in_complete_snapshot",
+      "comparisons": [
+        {
+          "field": "license_number",
+          "comparison": "exact_raw_value",
+          "expected_old": "衛署藥製字第034569號",
+          "source_checked_value": "衛署藥製字第034569號",
+          "matches_baseline": true
+        },
+        {
+          "field": "name",
+          "comparison": "exact_raw_value",
+          "expected_old": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+          "source_checked_value": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+          "matches_baseline": true
+        },
+        {
+          "field": "name_en",
+          "comparison": "exact_membership_in_baseline_aliases",
+          "expected_old": [
+            "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+            "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+            "衛署藥製字第034569號"
+          ],
+          "source_checked_value": "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_status",
+          "comparison": "exact_raw_value",
+          "expected_old": "",
+          "source_checked_value": "",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2031/11/09",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1991/11/09",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2026/09/09",
+          "matches_baseline": false
+        },
+        {
+          "field": "active_ingredient_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "BETAMETHASONE (17-VALERATE)",
+          "source_checked_value": "BETAMETHASONE (17-VALERATE)",
+          "matches_baseline": true
+        },
+        {
+          "field": "dosage_form",
+          "comparison": "exact_raw_value",
+          "expected_old": "外用液劑",
+          "source_checked_value": "外用液劑",
+          "matches_baseline": true
+        },
+        {
+          "field": "drug_category",
+          "comparison": "exact_raw_value",
+          "expected_old": "須由醫師處方使用",
+          "source_checked_value": "須由醫師處方使用",
+          "matches_baseline": true
+        },
+        {
+          "field": "license_holder",
+          "comparison": "exact_raw_value",
+          "expected_old": "杏輝藥品工業股份有限公司",
+          "source_checked_value": "杏輝藥品工業股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer",
+          "comparison": "exact_raw_value",
+          "expected_old": "杏輝藥品工業股份有限公司",
+          "source_checked_value": "杏輝藥品工業股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer_country",
+          "comparison": "exact_raw_value",
+          "expected_old": "TW",
+          "source_checked_value": "TW",
+          "matches_baseline": true
+        },
+        {
+          "field": "approved_indication_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "治療頭皮部嚴重發炎。",
+          "source_checked_value": "治療頭皮部嚴重發炎。",
+          "matches_baseline": true
+        }
+      ],
+      "differences": [
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2031/11/09",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1991/11/09",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2026/09/09",
+          "matches_baseline": false
+        }
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "current_license_status": "unknown_not_live_verified",
+      "expiry_date_comparison": "not_expired_relative_to_checked_date",
+      "expiry_date_comparison_is_live_status": false,
+      "blank_cancellation_means_current_valid": false,
+      "baseline_review_status": "needs-review"
+    },
+    {
+      "node_id": "drug_product_fc0aafe88fb3",
+      "csv_row": 49829,
+      "fields": {
+        "license_number": "衛署藥製字第042648號",
+        "name": "〝生達〞皮爽能粉劑",
+        "name_en": "MICO-S POWDER \"STANDARD\"",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2028/10/30",
+        "issue_date": "1999/02/02",
+        "record_updated_at": "2023/04/19",
+        "active_ingredient_text": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+        "dosage_form": "外用粉劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "生達化學製藥股份有限公司",
+        "manufacturer": "生達化學製藥股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。"
+      },
+      "date_values_iso": {
+        "cancellation_date": null,
+        "expiry_date": "2028-10-30",
+        "issue_date": "1999-02-02",
+        "record_updated_at": "2023-04-19"
+      },
+      "identity_match": "exact_full_license_number_unique_in_complete_snapshot",
+      "comparisons": [
+        {
+          "field": "license_number",
+          "comparison": "exact_raw_value",
+          "expected_old": "衛署藥製字第042648號",
+          "source_checked_value": "衛署藥製字第042648號",
+          "matches_baseline": true
+        },
+        {
+          "field": "name",
+          "comparison": "exact_raw_value",
+          "expected_old": "〝生達〞皮爽能粉劑",
+          "source_checked_value": "〝生達〞皮爽能粉劑",
+          "matches_baseline": true
+        },
+        {
+          "field": "name_en",
+          "comparison": "exact_membership_in_baseline_aliases",
+          "expected_old": [
+            "〝生達〞皮爽能粉劑",
+            "MICO-S POWDER \"STANDARD\"",
+            "衛署藥製字第042648號"
+          ],
+          "source_checked_value": "MICO-S POWDER \"STANDARD\"",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_status",
+          "comparison": "exact_raw_value",
+          "expected_old": "",
+          "source_checked_value": "",
+          "matches_baseline": true
+        },
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2028/10/30",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1999/02/02",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2023/04/19",
+          "matches_baseline": false
+        },
+        {
+          "field": "active_ingredient_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+          "source_checked_value": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+          "matches_baseline": true
+        },
+        {
+          "field": "dosage_form",
+          "comparison": "exact_raw_value",
+          "expected_old": "外用粉劑",
+          "source_checked_value": "外用粉劑",
+          "matches_baseline": true
+        },
+        {
+          "field": "drug_category",
+          "comparison": "exact_raw_value",
+          "expected_old": "醫師藥師藥劑生指示藥品",
+          "source_checked_value": "醫師藥師藥劑生指示藥品",
+          "matches_baseline": true
+        },
+        {
+          "field": "license_holder",
+          "comparison": "exact_raw_value",
+          "expected_old": "生達化學製藥股份有限公司",
+          "source_checked_value": "生達化學製藥股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer",
+          "comparison": "exact_raw_value",
+          "expected_old": "生達化學製藥股份有限公司",
+          "source_checked_value": "生達化學製藥股份有限公司",
+          "matches_baseline": true
+        },
+        {
+          "field": "manufacturer_country",
+          "comparison": "exact_raw_value",
+          "expected_old": "TW",
+          "source_checked_value": "TW",
+          "matches_baseline": true
+        },
+        {
+          "field": "approved_indication_text",
+          "comparison": "exact_raw_value",
+          "expected_old": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。",
+          "source_checked_value": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。",
+          "matches_baseline": true
+        }
+      ],
+      "differences": [
+        {
+          "field": "cancellation_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "cancellation_reason",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "",
+          "matches_baseline": false
+        },
+        {
+          "field": "expiry_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2028/10/30",
+          "matches_baseline": false
+        },
+        {
+          "field": "issue_date",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "1999/02/02",
+          "matches_baseline": false
+        },
+        {
+          "field": "record_updated_at",
+          "comparison": "exact_raw_value",
+          "expected_old": null,
+          "source_checked_value": "2023/04/19",
+          "matches_baseline": false
+        }
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "current_license_status": "unknown_not_live_verified",
+      "expiry_date_comparison": "not_expired_relative_to_checked_date",
+      "expiry_date_comparison_is_live_status": false,
+      "blank_cancellation_means_current_valid": false,
+      "baseline_review_status": "needs-review"
+    }
+  ],
+  "candidate_node_updates": [
+    {
+      "node_id": "drug_product_191d433ca0b8",
+      "expected_baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "expected_old": {
+        "license_number": "衛署藥製字第013105號",
+        "name": "優皮爽水溶性軟膏",
+        "cancellation_status": "",
+        "cancellation_date": null,
+        "cancellation_reason": null,
+        "expiry_date": null,
+        "issue_date": null,
+        "record_updated_at": null,
+        "active_ingredient_text": "HYDROCORTISONE ACETATE;;UREA",
+        "dosage_form": "軟膏劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "壽元化學工業股份有限公司",
+        "manufacturer": "壽元化學工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。"
+      },
+      "expected_old_aliases": [
+        "優皮爽水溶性軟膏",
+        "UPISON CREAM",
+        "衛署藥製字第013105號"
+      ],
+      "expected_old_review_status": "needs-review",
+      "source_checked_values": {
+        "license_number": "衛署藥製字第013105號",
+        "name": "優皮爽水溶性軟膏",
+        "name_en": "UPISON CREAM",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2030/09/30",
+        "issue_date": "1977/08/10",
+        "record_updated_at": "2025/04/23",
+        "active_ingredient_text": "HYDROCORTISONE ACETATE;;UREA",
+        "dosage_form": "軟膏劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "壽元化學工業股份有限公司",
+        "manufacturer": "壽元化學工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。 "
+      },
+      "changed_fields": [
+        "cancellation_date",
+        "cancellation_reason",
+        "expiry_date",
+        "issue_date",
+        "record_updated_at",
+        "approved_indication_text"
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "application_allowed": false
+    },
+    {
+      "node_id": "drug_product_ad2e52339885",
+      "expected_baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "expected_old": {
+        "license_number": "衛署藥製字第030465號",
+        "name": "怡皮爽液（貝皮質醇）",
+        "cancellation_status": "",
+        "cancellation_date": null,
+        "cancellation_reason": null,
+        "expiry_date": null,
+        "issue_date": null,
+        "record_updated_at": null,
+        "active_ingredient_text": "BETAMETHASONE (AS VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "寶齡富錦生技股份有限公司",
+        "manufacturer": "寶齡富錦生技股份有限公司平鎮廠",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎"
+      },
+      "expected_old_aliases": [
+        "怡皮爽液（貝皮質醇）",
+        "EPISONE SOLUTION (BETAMETHASONE)",
+        "衛署藥製字第030465號"
+      ],
+      "expected_old_review_status": "needs-review",
+      "source_checked_values": {
+        "license_number": "衛署藥製字第030465號",
+        "name": "怡皮爽液（貝皮質醇）",
+        "name_en": "EPISONE SOLUTION (BETAMETHASONE)",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2029/11/24",
+        "issue_date": "1987/11/24",
+        "record_updated_at": "2025/01/23",
+        "active_ingredient_text": "BETAMETHASONE (AS VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "寶齡富錦生技股份有限公司",
+        "manufacturer": "寶齡富錦生技股份有限公司平鎮廠",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎"
+      },
+      "changed_fields": [
+        "cancellation_date",
+        "cancellation_reason",
+        "expiry_date",
+        "issue_date",
+        "record_updated_at"
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "application_allowed": false
+    },
+    {
+      "node_id": "drug_product_98210806dd83",
+      "expected_baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "expected_old": {
+        "license_number": "衛署藥製字第034569號",
+        "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+        "cancellation_status": "",
+        "cancellation_date": null,
+        "cancellation_reason": null,
+        "expiry_date": null,
+        "issue_date": null,
+        "record_updated_at": null,
+        "active_ingredient_text": "BETAMETHASONE (17-VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "杏輝藥品工業股份有限公司",
+        "manufacturer": "杏輝藥品工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療頭皮部嚴重發炎。"
+      },
+      "expected_old_aliases": [
+        "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+        "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+        "衛署藥製字第034569號"
+      ],
+      "expected_old_review_status": "needs-review",
+      "source_checked_values": {
+        "license_number": "衛署藥製字第034569號",
+        "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+        "name_en": "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2031/11/09",
+        "issue_date": "1991/11/09",
+        "record_updated_at": "2026/09/09",
+        "active_ingredient_text": "BETAMETHASONE (17-VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "license_holder": "杏輝藥品工業股份有限公司",
+        "manufacturer": "杏輝藥品工業股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療頭皮部嚴重發炎。"
+      },
+      "changed_fields": [
+        "cancellation_date",
+        "cancellation_reason",
+        "expiry_date",
+        "issue_date",
+        "record_updated_at"
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "application_allowed": false
+    },
+    {
+      "node_id": "drug_product_fc0aafe88fb3",
+      "expected_baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+      "expected_old": {
+        "license_number": "衛署藥製字第042648號",
+        "name": "〝生達〞皮爽能粉劑",
+        "cancellation_status": "",
+        "cancellation_date": null,
+        "cancellation_reason": null,
+        "expiry_date": null,
+        "issue_date": null,
+        "record_updated_at": null,
+        "active_ingredient_text": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+        "dosage_form": "外用粉劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "生達化學製藥股份有限公司",
+        "manufacturer": "生達化學製藥股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。"
+      },
+      "expected_old_aliases": [
+        "〝生達〞皮爽能粉劑",
+        "MICO-S POWDER \"STANDARD\"",
+        "衛署藥製字第042648號"
+      ],
+      "expected_old_review_status": "needs-review",
+      "source_checked_values": {
+        "license_number": "衛署藥製字第042648號",
+        "name": "〝生達〞皮爽能粉劑",
+        "name_en": "MICO-S POWDER \"STANDARD\"",
+        "cancellation_status": "",
+        "cancellation_date": "",
+        "cancellation_reason": "",
+        "expiry_date": "2028/10/30",
+        "issue_date": "1999/02/02",
+        "record_updated_at": "2023/04/19",
+        "active_ingredient_text": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+        "dosage_form": "外用粉劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "license_holder": "生達化學製藥股份有限公司",
+        "manufacturer": "生達化學製藥股份有限公司",
+        "manufacturer_country": "TW",
+        "approved_indication_text": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。"
+      },
+      "changed_fields": [
+        "cancellation_date",
+        "cancellation_reason",
+        "expiry_date",
+        "issue_date",
+        "record_updated_at"
+      ],
+      "review_status": "needs-review",
+      "clinical_approval": false,
+      "application_allowed": false
+    }
+  ],
+  "limits": {
+    "maximum_archive_bytes": 16777216,
+    "maximum_csv_bytes": 67108864,
+    "maximum_rows": 100000,
+    "maximum_field_bytes": 524288,
+    "maximum_seconds": 15,
+    "network_requests": 0,
+    "model_requests": 0,
+    "database_writes": 0,
+    "baseline_or_handoff_changes": 0,
+    "status_promotion_allowed": false,
+    "original_historical_source_restored": false,
+    "same_ingredient_or_similar_name_means_same_product": false
+  }
+}

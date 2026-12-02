@@ -34,7 +34,20 @@ def _load_seed(path: str) -> dict[str, Any]:
         # missing local overlay must not disable live read-only exploration.
         return {"metadata": {}, "nodes": [], "edges": []}
     with seed_path.open(encoding="utf-8") as handle:
-        return json.load(handle)
+        data = json.load(handle)
+    if data.get("metadata", {}).get("schema_version") == "2.0":
+        # Canonical storage puts non-core fields in attributes. Keep the
+        # established repository/API shape for callers and lookup aliases.
+        for collection in ("nodes", "edges"):
+            hydrated = []
+            for record in data[collection]:
+                attributes = record.get("attributes")
+                if not isinstance(attributes, dict):
+                    raise ValueError("v2 knowledge records require attributes objects")
+                hydrated.append({**attributes, **{key: value for key, value in record.items() if key != "attributes"}})
+            data[collection] = hydrated
+        data["metadata"] = {**data["metadata"].get("origin_metadata", {}), **data["metadata"]}
+    return data
 
 
 def _serialize_node(node: dict[str, Any], *, matched_alias: str | None = None) -> dict[str, Any]:
@@ -178,8 +191,6 @@ class KnowledgeSeedRepository:
                 if edge_id not in selected_edge_ids:
                     selected_edges.append(dict(edge))
                     selected_edge_ids.add(edge_id)
-                    if len(selected_edges) >= safe_limit:
-                        break
                 neighbor = (
                     str(edge["target"])
                     if str(edge["source"]) == current
@@ -188,6 +199,10 @@ class KnowledgeSeedRepository:
                 if neighbor not in distances:
                     distances[neighbor] = distances[current] + 1
                     queue.append(neighbor)
+                # Include both endpoints of the final selected edge before
+                # stopping; otherwise a bounded neighborhood has a dangling edge.
+                if len(selected_edges) >= safe_limit:
+                    break
         ordered_ids = [center_id] + sorted(
             (node_id for node_id in distances if node_id != center_id),
             key=lambda item: (distances[item], str(self.nodes[item].get("name") or "")),

@@ -63,27 +63,27 @@ class TunnelTests(unittest.TestCase):
 
     def test_only_the_explicit_authorized_nonconfirming_master_tuple_is_accepted(self):
         good = [
-            'ssh -M -S /tmp/control -NT4 -p 30892 root@140.119.24.206',
-            '/usr/bin/ssh -M -S/tmp/control -N -T -p30892 root@140.119.24.206',
-            'ssh -oControlMaster=yes -oPort=30892 -lroot 140.119.24.206',
+            'ssh -M -S /tmp/control -NT4 -p 31276 root@140.119.24.206',
+            '/usr/bin/ssh -M -S/tmp/control -N -T -p31276 root@140.119.24.206',
+            'ssh -oControlMaster=yes -oPort=31276 -lroot 140.119.24.206',
         ]
         for command in good:
             with self.subTest(command=command):self.assertTrue(tunnel.explicit_master_target(command))
         bad = [
-            'ssh -M -p22 root@140.119.24.206', 'ssh -M -p30892 root@elsewhere.example',
-            'ssh -M -p30892 user@140.119.24.206', 'ssh -M -p30892 http://140.119.24.206:31484/lab',
-            'ssh -MM -p30892 root@140.119.24.206', 'ssh -oControlMaster=ask -p30892 root@140.119.24.206',
-            'ssh -M -oControlMaster=autoask -p30892 root@140.119.24.206',
-            'ssh -M -oHostName=elsewhere.example -p30892 root@140.119.24.206',
-            'ssh -M -Jother-host -p30892 root@140.119.24.206',
-            'ssh -p30892 root@140.119.24.206',  # Unknown config might be ask mode.
+            'ssh -M -p22 root@140.119.24.206', 'ssh -M -p31276 root@elsewhere.example',
+            'ssh -M -p31276 user@140.119.24.206', 'ssh -M -p31276 http://140.119.24.206:31484/lab',
+            'ssh -MM -p31276 root@140.119.24.206', 'ssh -oControlMaster=ask -p31276 root@140.119.24.206',
+            'ssh -M -oControlMaster=autoask -p31276 root@140.119.24.206',
+            'ssh -M -oHostName=elsewhere.example -p31276 root@140.119.24.206',
+            'ssh -M -Jother-host -p31276 root@140.119.24.206',
+            'ssh -p31276 root@140.119.24.206',  # Unknown config might be ask mode.
         ]
         for command in bad:
             with self.subTest(command=command):self.assertFalse(tunnel.explicit_master_target(command))
 
     def fake_master(self, command=None, peer=None):
-        command = command or 'ssh -M -S /tmp/control -NT4 -p30892 root@140.119.24.206'
-        peer = peer or 'n127.0.0.1:51000->140.119.24.206:30892\n'
+        command = command or 'ssh -M -S /tmp/control -NT4 -p31276 root@140.119.24.206'
+        peer = peer or 'n127.0.0.1:51000->140.119.24.206:31276\n'
         def run(argv, **kwargs):
             if '-O' in argv:return completed(stderr='Master running (pid=123)\n')
             if argv[0] == tunnel.PS and 'uid=,comm=' in argv:return completed(stdout=str(os.getuid()) + ' /usr/bin/ssh\n')
@@ -98,7 +98,7 @@ class TunnelTests(unittest.TestCase):
                     patch.object(tunnel, 'run', side_effect=self.fake_master()):
                 self.assertEqual(tunnel.verified_master(path), 123)
             with patch.object(tunnel, 'lsof_path', return_value='/usr/sbin/lsof'), \
-                    patch.object(tunnel, 'run', side_effect=self.fake_master(peer='n127.0.0.1:51000->192.0.2.1:30892\n')):
+                    patch.object(tunnel, 'run', side_effect=self.fake_master(peer='n127.0.0.1:51000->192.0.2.1:31276\n')):
                 with self.assertRaisesRegex(tunnel.TunnelError, 'tcp_peer_unverified'):
                     tunnel.verified_master(path)
             with patch.object(tunnel, 'run', return_value=completed(255, stderr='stale socket')) as run:

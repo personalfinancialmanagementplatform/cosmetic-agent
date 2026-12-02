@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import test from 'node:test';
+const ts = createRequire(import.meta.url)('typescript');
+const code = ts.transpileModule(readFileSync(new URL('../lib/chat-entry.ts', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS}}).outputText;
+function reload() { const ctx={exports:{}}; vm.runInNewContext(code,ctx); return ctx.exports.claimChatEntry; }
+function storage() { const m=new Map(); return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}; }
+test('remount and stale entry URL cannot submit the same conversation again',()=>{
+ const s=storage(); assert.equal(reload()(s,'user','chat','entry'),true);
+ assert.equal(reload()(s,'user','chat','entry'),false);
+ assert.equal(reload()(s,'user','chat','different stale message'),false);
+});
+test('a new conversation and another user can each submit once',()=>{
+ const s=storage(), claim=reload(); assert.equal(claim(s,'a','one','text'),true);
+ assert.equal(claim(s,'a','two','text'),true); assert.equal(claim(s,'b','one','text'),true);
+});
+test('unavailable storage cannot trigger unprotected automatic requests',()=>{
+ assert.equal(reload()({getItem(){throw Error('unavailable')}},'a','one','text'),false);
+});

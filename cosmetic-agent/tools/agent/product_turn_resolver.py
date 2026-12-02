@@ -304,6 +304,7 @@ def resolve_product_turn(
             route="product_search",
             reason="vague_product_request",
             clarify=True,
+            patch=patch,
         )
 
     return _result(route="unresolved", reason="needs_semantic_parser", parser=True)
