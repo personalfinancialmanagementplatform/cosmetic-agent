@@ -33,11 +33,15 @@ function rig(fetcher) {
   });
   return { monitor, timer, changes, state };
 }
-assert.equal(classifyPhotoAvailability(200, { ready: true, busy: true }), 'ready');
+assert.equal(classifyPhotoAvailability(200, { ready: true, busy: true }), 'busy');
 for (const body of [{ ready: false }, { ready: 'true' }, null]) assert.equal(classifyPhotoAvailability(200, body), 'unavailable');
 assert.equal(classifyPhotoAvailability(503, { ready: true }), 'unavailable');
 assert.equal(classifyPhotoAvailability(401, null), 'login_required');
-assert.equal(classifyPhotoAvailability(403, { ready: true }), 'login_required');
+assert.equal(classifyPhotoAvailability(403, { ready: true }), 'access_denied');
+assert.equal(classifyPhotoAvailability(403, { error: 'origin_not_allowed' }), 'origin_not_allowed');
+assert.equal(classifyPhotoAvailability(403, { error: 'login_required' }), 'login_required');
+assert.equal(classifyPhotoAvailability(429, { error: 'busy' }), 'busy');
+assert.equal(classifyPhotoAvailability(200, { ready: true, failed: true }), 'unavailable');
 assert.equal(classifyPhotoAvailability(503, { error: 'auth_unavailable' }), 'auth_unavailable');
 
 let resolveFetch;
@@ -116,7 +120,7 @@ function pageRig({ canAnalyze = true, health = { status: 'ready', checking: fals
   const timer = clock();
   const context = {
     busy: false, preparing: false, canAnalyze, image: state.image, note: state.note, mounted: { current: true }, request: { current: null }, AbortController, Error, TypeError,
-    photoApiUrl: 'https://api.blinkai.tw/api/skin-photo',
+    photoApiUrl: 'https://api.blinkai.tw/api/skin-photo', classifyPhotoAvailability,
     navigator: { onLine: true }, window: { setTimeout: timer.setTimer, clearTimeout: timer.clearTimer },
     availabilityMonitor: { current: { check: async () => { state.healthChecks += 1; return typeof health === 'function' ? await health() : health; }, setStatus: status => state.statuses.push(status) } },
     stopCamera() { state.stopCalls += 1; }, setBusy() {}, setError(value) { state.error = value; }, setReport(value) { state.report = value; },
@@ -133,6 +137,11 @@ for (const sample of [false, true]) {
   assert.equal(down.state.posts.length, 0); assert.equal(down.state.stopCalls, 0);
   assert.equal(down.state.preview, 'existing-preview'); assert.equal(down.state.image, 'synthetic-original');
   assert.equal(down.state.note, 'keep-note'); assert.equal(down.state.report, 'previous-report');
+}
+for (const sample of [false, true]) {
+  const occupied = pageRig({ health: { status: 'busy', checking: false } }); await occupied.context.testAnalyze(sample);
+  assert.equal(occupied.state.posts.length, 0, 'Busy preflight must not send uploaded or sample photos');
+  assert.equal(occupied.state.image, 'synthetic-original'); assert.equal(occupied.state.note, 'keep-note');
 }
 const restored = pageRig(); assert.equal(restored.state.posts.length, 0, 'Readiness changes cannot automatically send a photo');
 await restored.context.testAnalyze(); assert.equal(restored.state.posts.length, 1);
@@ -151,6 +160,18 @@ const unauth = pageRig({ post: { status: 401, ok: false, json: () => Promise.rej
 await unauth.context.testAnalyze(); assert.deepEqual(unauth.state.statuses, ['login_required']); assert.match(unauth.state.error, /登入/);
 const authDown = pageRig({ post: response(503, { error: 'auth_unavailable' }) }); await authDown.context.testAnalyze();
 assert.deepEqual(authDown.state.statuses, ['auth_unavailable']);
+for (const [status, body, expected] of [[403, {error:'origin_not_allowed'}, 'origin_not_allowed'], [403, {}, 'access_denied'], [429, {error:'busy'}, 'busy']]) {
+  const denied = pageRig({ post: response(status, body) }); await denied.context.testAnalyze();
+  assert.deepEqual(denied.state.statuses, [expected]); assert.equal(denied.state.posts.length, 1);
+  assert.doesNotMatch(denied.state.error, /請先登入/);
+}
+const occupied = rig((_, count) => Promise.resolve(response(200, {ready:true,busy:count===1})));
+assert.equal((await occupied.monitor.check()).status, 'busy');
+await occupied.timer.advance(30000); assert.equal(occupied.changes.at(-1).status, 'ready');
+assert.equal(occupied.state.calls, 2, 'Busy recovery only checks health, never sends an image'); occupied.monitor.dispose();
+const forbidden = rig(() => Promise.resolve(response(403, {error:'origin_not_allowed'})));
+assert.equal((await forbidden.monitor.check()).status, 'origin_not_allowed');
+await forbidden.timer.advance(60000); assert.equal(forbidden.state.calls, 1, 'Origin configuration errors do not auto-retry'); forbidden.monitor.dispose();
 assert.match(page, /disabled=\{busy \|\| preparing \|\| !canAnalyze\}/);
 assert.match(page, /window\.removeEventListener\("offline", offline\)/);
 assert.match(page, /monitor\.dispose\(\)/);

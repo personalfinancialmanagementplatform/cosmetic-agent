@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   usePathname,
   useRouter,
+  useSearchParams,
 } from "next/navigation";
 
 import type {
@@ -13,6 +14,7 @@ import type {
 } from "react";
 
 import {
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -193,7 +195,39 @@ function formatConversationTime(value?: string): string {
 App Shell
 ========================================================= */
 
-export function AppShell({
+function isKnowledgeDemoShell(pathname: string | null, search: string): boolean {
+  return pathname === "/knowledge-map" && new URLSearchParams(search).get("demo") === "1";
+}
+
+function RouteAwareAppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  if (isKnowledgeDemoShell(pathname, search?.toString() ?? "")) {
+    // Do not mount the member shell: neither its effects nor cached private UI
+    // belong in this fixed-data demonstration. Protected routes remain unchanged.
+    return (
+      <div style={{ height: "100dvh", overflowY: "auto" }}>
+        <nav aria-label="固定資料示範導覽" style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", padding: "8px 16px", fontSize: 12 }}>
+          <span>固定資料示範・不讀取會員與對話紀錄</span>
+          <a href="/knowledge-map">返回一般知識地圖</a>
+          <a href="/">返回首頁</a>
+        </nav>
+        <main>{children}</main>
+      </div>
+    );
+  }
+  return <MemberAppShell>{children}</MemberAppShell>;
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<main aria-busy="true">正在載入頁面…</main>}>
+      <RouteAwareAppShell>{children}</RouteAwareAppShell>
+    </Suspense>
+  );
+}
+
+function MemberAppShell({
   children,
 }: {
   children: ReactNode;
@@ -401,7 +435,6 @@ const [currentUserId, setCurrentUserId] = useState("");
       false,
     );
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pathname,
   ]);
@@ -586,7 +619,6 @@ const unsubscribeFromLogout = subscribeToLogout(() => { setCurrentUserId(""); se
 unsubscribeFromLogout();
     };
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* =======================================================
@@ -1194,7 +1226,6 @@ async function handleLogout() {    try {      await logoutCurrentSession();    }
       );
     };
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     conversationOpen,
   ]);

@@ -2,6 +2,7 @@
 import os
 import sys
 from neo4j import GraphDatabase
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 # 確保引用路徑
 base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
@@ -48,8 +49,10 @@ class RiskRuleTool:
             for rec in records:
                 warn_msg = f"⚠️ 【圖譜硬核防禦 - {rec['level'].upper()} 風險】 {rec['description']}！藥師極其嚴肅建議：{rec['recommendation']}。"
                 warnings_found.append(warn_msg)
-        except Exception as e:
-            print(f"❌ [Risk Tool Error] 執行圖譜強規則追蹤失敗: {e}")
+        except Exception as error:
+            # An unavailable risk lookup must never look like a successful
+            # lookup with no warnings (including partially consumed results).
+            raise KnowledgeServiceUnavailable("graph_search_unavailable") from error
             
         return warnings_found
 

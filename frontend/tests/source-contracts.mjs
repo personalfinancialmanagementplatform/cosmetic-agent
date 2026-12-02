@@ -1,14 +1,15 @@
+import { readStyles } from "./read-styles.cjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-const home = read("app/page.tsx");
+const home = read("app/page.tsx") + read("hooks/use-home-weather.ts");
 assert.doesNotMatch(home, /navigator\.geolocation/, "首頁不得要求定位權限");
 assert.match(home, /latitude: "25\.0330"/, "首頁天氣應固定使用臺北預設座標");
 assert.match(home, /location: "臺北市"/, "首頁天氣應明確顯示臺北市");
 
-const globalCss = read("app/globals.css");
+const globalCss = readStyles("app/globals.css");
 const mobileCss = read("app/mobile-overrides.css");
 assert.doesNotMatch(
   globalCss + mobileCss,
@@ -57,7 +58,7 @@ assert.match(
 );
 assert.match(
   knowledgeMapPage,
-  /setGraph\(nextGraph\);\s*setSelectedId\(null\);/,
+  /setGraph\(nextGraph\);\s*(?:setRelationPage\(0\);\s*)?setSelectedId\(null\);/,
   "knowledge-map queries must start with no relationship popover selected",
 );
 assert.match(
@@ -80,10 +81,10 @@ assert.match(
   /\/api\/v1\/profile[\s\S]*?viewer_context/,
   "knowledge explanation must use the signed-in viewer profile when available",
 );
-assert.doesNotMatch(
+assert.match(
   knowledgeMapPage,
-  /查看資料來源|個資料來源|來源定位|最近審核/,
-  "knowledge detail must keep internal evidence metadata out of the visitor UI",
+  /selectedEdge \? \([\s\S]*?styles\.evidenceDetail[\s\S]*?selectedEdge\.evidenceReference/,
+  "knowledge detail exposes source evidence when a relationship is explicitly selected",
 );
 assert.doesNotMatch(
   knowledgeMapPage,
@@ -92,8 +93,8 @@ assert.doesNotMatch(
 );
 assert.match(
   knowledgeMapPage,
-  /explanationSections\[0\]\?\.content[\s\S]*?slice\(0, 88\)/,
-  "knowledge-map must reduce long explanations to a concise popover summary",
+  /className=\{styles\.fullSummary\}[\s\S]*?popoverSummary/,
+  "knowledge-map keeps the complete requested explanation in a scrollable summary",
 );
 assert.match(
   knowledgeMapPage,
@@ -125,10 +126,10 @@ assert.match(
   /點選圈圈，直接查看關係摘要/,
   "knowledge-map graph must explain its direct-on-canvas interaction",
 );
-assert.doesNotMatch(
+assert.match(
   knowledgeMapPage,
-  /圖中關係|relationSummary/,
-  "knowledge-map must not repeat graph edges in a relationship strip",
+  /全部關係（\{loadedEdges\.length\}）[\s\S]*?已載入關係分頁/,
+  "knowledge-map makes relationships outside the animation budget accessible through pagination",
 );
 assert.match(
   knowledgeMapPage,

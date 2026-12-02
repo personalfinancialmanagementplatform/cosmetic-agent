@@ -176,24 +176,24 @@ class StartupWarmup(unittest.TestCase):
                 sample.unlink()
                 with self.assertRaises(ValueError):service.verified_public_sample()
 
-    def test_ready_only_after_real_valid_forward_and_at_most_two_attempts(self):
+    def test_ready_only_after_one_valid_forward(self):
         owner=self
         class Engine:
             last_diagnostics=None
             def __init__(self,*args):self.calls=0
             def analyze(self,*args):
                 owner.assertFalse(service.STATE['ready']);owner.assertTrue(service.LOCK.locked());self.calls+=1
-                self.last_diagnostics={'generated_tokens':3,'valid_output':self.calls==2}
-                return {'status':'invalid_model_output'} if self.calls==1 else owner.valid()
+                self.last_diagnostics={'generated_tokens':3,'valid_output':True}
+                return owner.valid()
         state={'ready':False,'failed':False}
         with patch.object(service,'verified_public_sample',return_value=Path('/public/fixture')), \
                 patch.object(service,'SkinVLM',Engine),patch.object(service,'STATE',state), \
                 patch.object(service,'LOCK',threading.Lock()),patch.object(service,'ENGINE',None), \
                 contextlib.redirect_stdout(io.StringIO()):
             service.warm();self.assertTrue(state['ready']);self.assertTrue(state['warmup_complete']);self.assertFalse(state['failed'])
-            self.assertEqual(service.ENGINE.calls,2)
+            self.assertEqual(service.ENGINE.calls,1)
 
-    def test_missing_fixture_or_two_invalid_generations_never_become_ready(self):
+    def test_missing_fixture_or_one_invalid_generation_never_become_ready(self):
         class Engine:
             last_diagnostics={'generated_tokens':400,'valid_output':False}
             def __init__(self,*args):self.calls=0
@@ -203,11 +203,26 @@ class StartupWarmup(unittest.TestCase):
                 patch.object(service,'SkinVLM',return_value=engine),patch.object(service,'STATE',{}), \
                 patch.object(service,'LOCK',threading.Lock()),patch.object(service,'ENGINE',None), \
                 contextlib.redirect_stdout(io.StringIO()):
-            service.warm();self.assertEqual(engine.calls,2);self.assertFalse(service.STATE['ready']);self.assertTrue(service.STATE['failed']);self.assertIsNone(service.ENGINE)
+            service.warm();self.assertEqual(engine.calls,1);self.assertFalse(service.STATE['ready']);self.assertTrue(service.STATE['failed']);self.assertIsNone(service.ENGINE)
         with patch.object(service,'verified_public_sample',side_effect=ValueError('missing')), \
                 patch.object(service,'SkinVLM',side_effect=AssertionError('no GPU load')),patch.object(service,'STATE',{}), \
                 patch.object(service,'ENGINE',None):
             service.warm();self.assertFalse(service.STATE['ready']);self.assertTrue(service.STATE['failed'])
+
+    def test_generation_exception_fails_without_retry(self):
+        from unittest.mock import Mock
+        engine=Mock()
+        engine.analyze.side_effect=RuntimeError('simulated device failure')
+        with patch.object(service,'verified_public_sample',return_value=Path('/public/fixture')), \
+                patch.object(service,'SkinVLM',return_value=engine),patch.object(service,'STATE',{}), \
+                patch.object(service,'LOCK',threading.Lock()),patch.object(service,'ENGINE',None):
+            service.warm()
+            engine.analyze.assert_called_once()
+            self.assertFalse(service.STATE['ready'])
+            self.assertFalse(service.STATE['warmup_complete'])
+            self.assertTrue(service.STATE['failed'])
+            self.assertIsNone(service.ENGINE)
+            self.assertFalse(service.LOCK.locked())
 
     def test_quality_retake_without_generation_is_not_a_real_warmup(self):
         result=self.valid();engine=type('Engine',(),{'last_diagnostics':{'generated_tokens':0}})()

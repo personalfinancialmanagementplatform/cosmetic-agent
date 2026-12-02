@@ -1,0 +1,1822 @@
+{
+  "schema_version": 1,
+  "review_id": "relation-migration-review-2026-12-01",
+  "review_status": "needs-review",
+  "publication_status": "candidate-only",
+  "approved_for_migration": false,
+  "scope": "Git工作快照18條schema-policy mismatch；未讀取正式DB，未執行圖譜遷移。",
+  "baseline_commit": "03f45713c1259005746474fb4b86eef196e2ca39",
+  "input_files": [
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v1/knowledge_map.json",
+      "sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901"
+    },
+    {
+      "path": "cosmetic-agent/app/repositories/reviewed_cloud_repository.py",
+      "sha256": "24e1114220da2970930db3e7830e23b06110a2e59c9a288e46b28d931db85be8"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_query_pipeline.py",
+      "sha256": "7b36e6b5ecaddb07d24b8055d4e9e3386e1fef10acd197ba18fc71e8cecc3dd9"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_graph_view.py",
+      "sha256": "491ecb72dd14386f4a8884150e80fe786dd1aaa283309617bd1ee87f18f569c3"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_explorer_service.py",
+      "sha256": "dcbdc31311f7267123f3a342ff1be337cbfc12bef72fec3d26a6151c650c714d"
+    }
+  ],
+  "counts": {
+    "edges": 18,
+    "relations": {
+      "RELATED_CONCERN": 13,
+      "SUITABLE_FOR_CONCERN": 3,
+      "MAY_CAUSE": 1,
+      "SUPPORT_WITH": 1
+    },
+    "cloud_filtered": 18,
+    "typed_view_only_supported": 16,
+    "typed_view_only_unsupported": 2,
+    "approved": 0
+  },
+  "current_policy": {
+    "cloud_public_relations": [
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MAY_REFER_TO",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUPPORTS_NEED"
+    ],
+    "pipeline_allowed_relations": [
+      "ACTIVE_IN",
+      "ALIAS_OF",
+      "APPLIES_TO_RULE",
+      "BELONGS_TO_CATEGORY",
+      "BELONGS_TO_DRUG_CLASS",
+      "CONFLICTS_WITH",
+      "CONTAINS",
+      "HAS_APPROVED_INDICATION",
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MANUFACTURED_BY",
+      "MAY_INCREASE_IRRITATION_WITH",
+      "MAY_REFER_TO",
+      "MENTIONS_CONCERN",
+      "NAVIGATES_TO_CONCERN",
+      "NAVIGATES_TO_INGREDIENT",
+      "REGULATES_CATEGORY",
+      "RELATED_CONCERN",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUITABLE_FOR_CONCERN",
+      "SUPPORTS_NEED",
+      "USE_WITH_CAUTION_FOR",
+      "WARNS_CONCERN"
+    ],
+    "profiles": {
+      "SkinConcern": [
+        "HAS_SYMPTOM",
+        "HAS_TRIGGER",
+        "REQUIRES_CAUTION",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_FUNCTION",
+        "RELATED_CONCERN",
+        "BELONGS_TO_CATEGORY",
+        "SUITABLE_FOR_CONCERN",
+        "WARNS_CONCERN",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "MAY_INCREASE_IRRITATION_WITH"
+      ],
+      "Ingredient": [
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_CAUTION",
+        "RELATED_CONCERN",
+        "SUITABLE_FOR_CONCERN",
+        "APPLIES_TO_RULE",
+        "CONFLICTS_WITH",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "USE_WITH_CAUTION_FOR",
+        "NAVIGATES_TO_CONCERN"
+      ],
+      "SafetyWarning": [
+        "REQUIRES_CAUTION"
+      ],
+      "CareNeed": [
+        "REQUIRES_FUNCTION",
+        "SUPPORTS_NEED",
+        "REQUIRES_CAUTION",
+        "NAVIGATES_TO_INGREDIENT",
+        "RELEVANT_TO_CARE"
+      ]
+    },
+    "scope_note": "cloud reviewed_graph限定8種relation且必須有證據欄位；pipeline _filter_graph還有較大relation名單及中心profile；explain先reviewed_graph再view。不可將單獨pipeline可見誤稱正式公開可見。"
+  },
+  "source_reviews": {
+    "acne-types": {
+      "url": "https://www.aad.org/public/diseases/acne/diy/types-breakouts",
+      "title": "How to treat different types of acne",
+      "sections_zh": [
+        "黑頭與白頭",
+        "早期丘疹",
+        "含膿皮損"
+      ],
+      "finding_zh": "可支持皮損類型與痤瘡的關聯；不能把單個外觀當確診條件。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "acne-symptoms": {
+      "url": "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+      "title": "Acne: Signs and symptoms",
+      "sections_zh": [
+        "深層結節與囊腫"
+      ],
+      "finding_zh": "可支持結節與囊腫為痤瘡可能出現的深層皮損；不是影像單獨確診依據。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "severe-acne": {
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne",
+      "title": "What can clear severe acne?",
+      "sections_zh": [
+        "嚴重痤瘡的表現"
+      ],
+      "finding_zh": "描述嚴重程度與深層皮損，應標為嚴重程度情境，不當獨立病因。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "acne-aftereffects": {
+      "url": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms",
+      "title": "Acne scars: Signs and symptoms",
+      "sections_zh": [
+        "凹陷疤痕",
+        "隆起疤痕",
+        "痘痘消退後的平坦色斑"
+      ],
+      "finding_zh": "痘後凹陷／隆起疤痕與平坦色素沉著是不同概念；色素沉著通常不是疤痕。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "rosacea-symptoms": {
+      "url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+      "title": "Rosacea: Signs and symptoms",
+      "sections_zh": [
+        "潮紅",
+        "類似痘痘的皮損",
+        "眼部變化",
+        "皮膚增厚"
+      ],
+      "finding_zh": "支持酒糟可能有這些表現及眼部受累；不能把每項表現都列為互斥疾病子類或由症狀反推診斷。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "salicylic-adult-acne": {
+      "url": "https://www.aad.org/public/diseases/acne/diy/adult-acne-treatment",
+      "title": "Adult acne treatment dermatologists recommend",
+      "sections_zh": [
+        "非處方成分清單中的水楊酸"
+      ],
+      "finding_zh": "成分層級資料提及白頭／黑頭照護情境；不等同所有水楊酸商品都適合任一使用者。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "salicylic-medication": {
+      "url": "https://medlineplus.gov/druginfo/meds/a607072.html",
+      "title": "Salicylic Acid Topical",
+      "sections_zh": [
+        "外用水楊酸藥品用途"
+      ],
+      "finding_zh": "資料討論外用藥品處理痘痘，不可直接外推化妝品配方、全部痤瘡類型、濃度或個人用法。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    },
+    "retinoid-retinol": {
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol",
+      "title": "Retinoid or retinol?",
+      "sections_zh": [
+        "視黃醇與維A類的區別",
+        "刺激風險及配合保濕"
+      ],
+      "finding_zh": "支持留意刺激，以及保濕作為使用時的配合照護；不能推論視黃醇本身具有保濕功效。",
+      "checked_at": "2026-12-01",
+      "method": "automated-primary-page-reading",
+      "claim_review_status": "needs-review",
+      "clinical_approval": false
+    }
+  },
+  "findings": [
+    {
+      "code": "not_all_thirteen_are_subtypes",
+      "detail_zh": "13條膚況→膚況分成5個痤瘡皮損、1個嚴重程度、3個痘後變化、4個酒糟表現／受累情境，不應一律轉IS_A或HAS_SYMPTOM。"
+    },
+    {
+      "code": "source_id_is_not_a_unique_document",
+      "detail_zh": "aad-acne-treatment在既有bundle catalog對應診斷治療、成人痤瘡、一般照護3個不同AAD URL。source_id匹配不能替代逐邊文件與段落匹配。"
+    },
+    {
+      "code": "hydration_node_not_reviewed",
+      "node_id": "need_hydration",
+      "observed_review_status": "needs-review",
+      "detail_zh": "其SUPPORT_WITH邊標verified不能自動提升需求節點狀態。"
+    },
+    {
+      "code": "relationship_direction_is_not_causal_entailment",
+      "detail_zh": "原RELATED_CONCERN保留source→target作儲存方向；顯示相關膚況，不將箭頭當因果。痘後變化原標籤需尤其檢查閱讀方向。"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "concern_open_comedones-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "source": "concern_open_comedones",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘類型",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-open_comedones-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+        "evidence_reference": "American Academy of Dermatology — How to treat different types of acne",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_open_comedones",
+          "name": "黑頭粉刺",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "acne-lesion-form",
+      "source_review_ref": "acne-types",
+      "disposition_zh": "保留黑頭與痤瘡的皮損類型關聯；不把黑頭與白頭合併。",
+      "semantic_risk_zh": "黑頭可能出現在痤瘡中，不代表所有深色毛孔外觀都是痤瘡。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_open_comedones",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_open_comedones-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_acne_papules-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_acne_papules-related_concern-concern_acne_vulgaris",
+        "source": "concern_acne_papules",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘類型",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-acne_papules-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+        "evidence_reference": "American Academy of Dermatology — How to treat different types of acne",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_acne_papules",
+          "name": "發炎性丘疹",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "acne-lesion-form",
+      "source_review_ref": "acne-types",
+      "disposition_zh": "保留痤瘡情境的丘疹關聯；不可把所有丘疹當作痤瘡。",
+      "semantic_risk_zh": "與其他原因的丘疹區分；不產生唯一疾病反推。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_acne_papules",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_acne_papules-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+        "source": "concern_acne_pustules",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘類型",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-acne_pustules-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/diy/types-breakouts/",
+        "evidence_reference": "American Academy of Dermatology — How to treat different types of acne",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/types-breakouts/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_acne_pustules",
+          "name": "膿疱型痘痘",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "acne-lesion-form",
+      "source_review_ref": "acne-types",
+      "disposition_zh": "保留痤瘡情境的膿疱關聯；不與丘疹或一般白頭合併。",
+      "semantic_risk_zh": "膿疱外觀不唯一指向痤瘡。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_acne_pustules",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_acne_pustules-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+        "source": "concern_acne_nodules",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "深層痘痘",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-acne_nodules-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Acne: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_acne_nodules",
+          "name": "結節型痘痘",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "acne-lesion-form",
+      "source_review_ref": "acne-symptoms",
+      "disposition_zh": "保留痤瘡深層結節關聯，不把結節視為一般粉刺。",
+      "semantic_risk_zh": "保留需要專業評估的上下文，不新增居家處理承諾。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_acne_nodules",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_acne_nodules-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+        "source": "concern_cystic_acne",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "深層痘痘",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-cystic_acne-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/really-acne/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Acne: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/really-acne/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_cystic_acne",
+          "name": "囊腫型痘痘",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "acne-lesion-form",
+      "source_review_ref": "acne-symptoms",
+      "disposition_zh": "保留痤瘡囊腫情境，不與結節或白頭做別名合併。",
+      "semantic_risk_zh": "不憑照片或單一描述確診囊腫。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_cystic_acne",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_cystic_acne-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_severe_acne-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_severe_acne-related_concern-concern_acne_vulgaris",
+        "source": "concern_severe_acne",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘程度",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-severe_acne-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne",
+        "evidence_reference": "American Academy of Dermatology — What can clear severe acne?",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/severe-acne"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_severe_acne",
+          "name": "嚴重痘痘",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "severity-context",
+      "source_review_ref": "severe-acne",
+      "disposition_zh": "標註為痤瘡嚴重程度情境，不能視作症狀節點或獨立成分功效。",
+      "semantic_risk_zh": "不能把水楊酸對一般痤瘡的資料傳遞為嚴重痤瘡適用。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_severe_acne",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_severe_acne-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+        "source": "concern_post_acne_pigmentation",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘後可能出現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-post_acne_pigmentation-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+        "evidence_reference": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_post_acne_pigmentation",
+          "name": "痘痘後色素沉澱",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "post-acne-pigment-change",
+      "source_review_ref": "acne-aftereffects",
+      "disposition_zh": "保留痘後色素變化關聯；明確排除「痤瘡子類」與「疤痕」等同。",
+      "semantic_risk_zh": "原標籤「痘痘後可能出現」須反向閱讀才合理，不可從色沉指向痤瘡時使用因果敘述。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_post_acne_pigmentation",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+        "source": "concern_atrophic_acne_scars",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘後可能出現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-atrophic_acne_scars-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+        "evidence_reference": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_atrophic_acne_scars",
+          "name": "凹陷型痘疤",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "post-acne-scar-change",
+      "source_review_ref": "acne-aftereffects",
+      "disposition_zh": "保留痘後凹陷疤痕關聯，與現正發炎的痤瘡及平坦色沉區分。",
+      "semantic_risk_zh": "不是痘痘皮損子類；不可推導一般痤瘡照護可處理既有疤痕。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_atrophic_acne_scars",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+        "source": "concern_raised_acne_scars",
+        "target": "concern_acne_vulgaris",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "痘痘後可能出現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-raised_acne_scars-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/",
+        "evidence_reference": "American Academy of Dermatology — Acne scars: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/derm-treat/scars/symptoms/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_raised_acne_scars",
+          "name": "凸起型痘疤",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "post-acne-scar-change",
+      "source_review_ref": "acne-aftereffects",
+      "disposition_zh": "保留痘後隆起疤痕關聯，不自動細分或合併蟹足腫／肥厚性疤痕。",
+      "semantic_risk_zh": "不是所有隆起病灶都由痤瘡造成。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_raised_acne_scars",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+        "source": "concern_rosacea_flushing",
+        "target": "concern_rosacea",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "酒糟表現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-rosacea_flushing-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/rosacea/what-is/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_rosacea_flushing",
+          "name": "酒糟相關臉部潮紅",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "rosacea-manifestation",
+      "source_review_ref": "rosacea-symptoms",
+      "disposition_zh": "保留酒糟的潮紅表現關聯；本輪不改SkinConcern節點型別。",
+      "semantic_risk_zh": "潮紅不唯一對應酒糟；不得為迎合HAS_SYMPTOM而直接換型或反轉邊。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_rosacea_flushing",
+        "target": "concern_rosacea",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_rosacea_flushing-related_concern-concern_rosacea--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+        "source": "concern_papulopustular_rosacea",
+        "target": "concern_rosacea",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "酒糟表現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-papulopustular_rosacea-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/rosacea/what-is/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_papulopustular_rosacea",
+          "name": "酒糟相關丘疹與膿疱",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "rosacea-manifestation",
+      "source_review_ref": "rosacea-symptoms",
+      "disposition_zh": "保留酒糟丘疹／膿疱表現關聯，不與尋常性痤瘡合併。",
+      "semantic_risk_zh": "正式子類命名及分類版本仍需領域確認，單一公眾頁不足以決定完整分類學。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_papulopustular_rosacea",
+        "target": "concern_rosacea",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_papulopustular_rosacea-related_concern-concern_rosacea--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+        "source": "concern_ocular_rosacea",
+        "target": "concern_rosacea",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "酒糟表現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-ocular_rosacea-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/rosacea/what-is/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_ocular_rosacea",
+          "name": "眼部酒糟",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "rosacea-eye-involvement",
+      "source_review_ref": "rosacea-symptoms",
+      "disposition_zh": "保留眼部受累與酒糟的關聯，不把眼部症狀當一般保養功效情境。",
+      "semantic_risk_zh": "不可從乾眼直接確診酒糟，也不可把臉部成分建議傳至眼部。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_ocular_rosacea",
+        "target": "concern_rosacea",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_ocular_rosacea-related_concern-concern_rosacea--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "concern_rhinophyma-related_concern-concern_rosacea",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "concern_rhinophyma-related_concern-concern_rosacea",
+        "source": "concern_rhinophyma",
+        "target": "concern_rosacea",
+        "relation": "RELATED_CONCERN",
+        "relation_label": "酒糟表現",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-rhinophyma-2026"
+        ],
+        "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+        "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/rosacea/what-is/symptoms"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "concern_rhinophyma",
+          "name": "酒糟相關鼻部皮膚增厚",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "rosacea-thickening-manifestation",
+      "source_review_ref": "rosacea-symptoms",
+      "disposition_zh": "保留鼻部皮膚增厚相關表現，不與潮紅作同義詞合併。",
+      "semantic_risk_zh": "不能從鼻部外觀單獨確診；不衍生成分改善增厚的功效。",
+      "candidate": {
+        "operation": "retain-relation-with-reviewed-type-constrained-policy-proposal",
+        "relation": "RELATED_CONCERN",
+        "source": "concern_rhinophyma",
+        "target": "concern_rosacea",
+        "direction": "source_to_target",
+        "safe_forward_label_zh": "相關膚況",
+        "safe_inverse_label_zh": "相關膚況",
+        "source_type": "SkinConcern",
+        "target_type": "SkinConcern",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "資料與政策審核人逐筆批准後，才考慮公開這13條精確edge ID。",
+          "新增relation字串不足夠；雲端、view、query、nodes、explain需共用型別條件與證據條件。",
+          "保留semantic_group；RELATED_CONCERN不允許推論疾病子類、因果、成分功效或治療傳遞。"
+        ],
+        "forbidden_rewrites": [
+          "Ingredient endpoint",
+          "SUITABLE_FOR_CONCERN",
+          "SUPPORTS_NEED",
+          "HAS_FUNCTION",
+          "automatic HAS_SYMPTOM reversal"
+        ],
+        "candidate_id": "concern_rhinophyma-related_concern-concern_rosacea--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "salicylic-concern-whiteheads",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "salicylic-concern-whiteheads",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_closed_comedones",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "relation_label": "可用於相關照護",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-acne-treatment"
+        ],
+        "source_locator": "AAD: salicylic acid works best on whiteheads and blackheads",
+        "evidence_reference": "American Academy of Dermatology – Adult acne treatment dermatologists recommend",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/adult-acne-treatment"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "ingredient_salicylic_acid_curated",
+          "name": "水楊酸",
+          "type": "Ingredient",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_closed_comedones",
+          "name": "閉鎖性粉刺",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "ingredient-care-context",
+      "source_review_ref": "salicylic-adult-acne",
+      "disposition_zh": "保留水楊酸→閉鎖性粉刺的有限照護情境；精確記錄AAD成分段落，不外推個人適用性。",
+      "semantic_risk_zh": "同source_id aad-acne-treatment對應多個頁面，必須以此邊的成人痤瘡頁與水楊酸段落定位。",
+      "candidate": {
+        "operation": "retain-conditional-care-context-pending-domain-and-policy-review",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_closed_comedones",
+        "direction": "source_to_target",
+        "source_type": "Ingredient",
+        "target_type": "SkinConcern",
+        "safe_forward_label_zh": "照護資料提及",
+        "safe_inverse_label_zh": "相關照護成分資料",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "只允許本候選清單的3條edge；不因relation名單加入就開放所有成分／膚況配對。",
+          "來源適用範圍、產品類別與警告上下文需批准；頁面支援一般資訊不等於個人建議。",
+          "來源URL+段落與scope必須帶入解說證據，不僅附source ID。"
+        ],
+        "forbidden_rewrites": [
+          "HAS_FUNCTION to SkinConcern",
+          "RELEVANT_TO_CARE to SkinConcern",
+          "RELATED_CONCERN to hide suitability semantics",
+          "inherited suitability across condition edges"
+        ],
+        "candidate_id": "salicylic-concern-whiteheads--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "salicylic-concern-blackheads",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "salicylic-concern-blackheads",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_open_comedones",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "relation_label": "可用於相關照護",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-acne-treatment"
+        ],
+        "source_locator": "AAD: salicylic acid works best on whiteheads and blackheads",
+        "evidence_reference": "American Academy of Dermatology – Adult acne treatment dermatologists recommend",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://www.aad.org/public/diseases/acne/diy/adult-acne-treatment"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "ingredient_salicylic_acid_curated",
+          "name": "水楊酸",
+          "type": "Ingredient",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_open_comedones",
+          "name": "黑頭粉刺",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "ingredient-care-context",
+      "source_review_ref": "salicylic-adult-acne",
+      "disposition_zh": "保留水楊酸→黑頭粉刺的有限照護情境；精確記錄AAD成分段落，不外推個人適用性。",
+      "semantic_risk_zh": "同source_id aad-acne-treatment對應多個頁面，必須以此邊的成人痤瘡頁與水楊酸段落定位。",
+      "candidate": {
+        "operation": "retain-conditional-care-context-pending-domain-and-policy-review",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_open_comedones",
+        "direction": "source_to_target",
+        "source_type": "Ingredient",
+        "target_type": "SkinConcern",
+        "safe_forward_label_zh": "照護資料提及",
+        "safe_inverse_label_zh": "相關照護成分資料",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "只允許本候選清單的3條edge；不因relation名單加入就開放所有成分／膚況配對。",
+          "來源適用範圍、產品類別與警告上下文需批准；頁面支援一般資訊不等於個人建議。",
+          "來源URL+段落與scope必須帶入解說證據，不僅附source ID。"
+        ],
+        "forbidden_rewrites": [
+          "HAS_FUNCTION to SkinConcern",
+          "RELEVANT_TO_CARE to SkinConcern",
+          "RELATED_CONCERN to hide suitability semantics",
+          "inherited suitability across condition edges"
+        ],
+        "candidate_id": "salicylic-concern-blackheads--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "salicylic-concern-acne",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "salicylic-concern-acne",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_acne_vulgaris",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "relation_label": "可用於相關照護",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "medlineplus-salicylic"
+        ],
+        "source_locator": "Topical salicylic acid helps clear and prevent pimples in people with acne",
+        "evidence_reference": "MedlinePlus – Salicylic Acid Topical",
+        "reviewed_at": "2026-11-01",
+        "evidence_urls": [
+          "https://medlineplus.gov/druginfo/meds/a607072.html"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "ingredient_salicylic_acid_curated",
+          "name": "水楊酸",
+          "type": "Ingredient",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": true,
+        "source_center_view_allows": true,
+        "target_center_view_allows": true,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "ingredient-care-context",
+      "source_review_ref": "salicylic-medication",
+      "disposition_zh": "保留成分→膚況方向，先確認外用藥品資料能否作為此通用Ingredient節點的有限照護資訊；未核對配方／濃度前不可宣稱所有商品皆適合。",
+      "semantic_risk_zh": "目標是廣義痤瘡；不能沿RELATED_CONCERN傳遞至嚴重痤瘡、囊腫、疤痕或眼部。",
+      "candidate": {
+        "operation": "retain-conditional-care-context-pending-domain-and-policy-review",
+        "relation": "SUITABLE_FOR_CONCERN",
+        "source": "ingredient_salicylic_acid_curated",
+        "target": "concern_acne_vulgaris",
+        "direction": "source_to_target",
+        "source_type": "Ingredient",
+        "target_type": "SkinConcern",
+        "safe_forward_label_zh": "照護資料提及",
+        "safe_inverse_label_zh": "相關照護成分資料",
+        "requires_policy_change": true,
+        "requires_node_type_change": false,
+        "conditions": [
+          "只允許本候選清單的3條edge；不因relation名單加入就開放所有成分／膚況配對。",
+          "來源適用範圍、產品類別與警告上下文需批准；頁面支援一般資訊不等於個人建議。",
+          "來源URL+段落與scope必須帶入解說證據，不僅附source ID。"
+        ],
+        "forbidden_rewrites": [
+          "HAS_FUNCTION to SkinConcern",
+          "RELEVANT_TO_CARE to SkinConcern",
+          "RELATED_CONCERN to hide suitability semantics",
+          "inherited suitability across condition edges"
+        ],
+        "candidate_id": "salicylic-concern-acne--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "retinol-may-cause-dryness-irritation",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "retinol-may-cause-dryness-irritation",
+        "source": "ingredient_retinol",
+        "target": "warning_retinol_dryness_irritation",
+        "relation": "MAY_CAUSE",
+        "relation_label": "注意事項",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-retinoid-retinol"
+        ],
+        "source_locator": "AAD: dryness, redness, or inflammation can make retinoids unsuitable or irritating",
+        "evidence_reference": "AAD retinoid and retinol guidance",
+        "reviewed_at": "2026-11-02",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "ingredient_retinol",
+          "name": "視黃醇",
+          "type": "Ingredient",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "warning_retinol_dryness_irritation",
+          "name": "可能乾燥或刺激",
+          "type": "SafetyWarning",
+          "review_status": "verified"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": false,
+        "source_center_view_allows": false,
+        "target_center_view_allows": false,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "ingredient-warning",
+      "source_review_ref": "retinoid-retinol",
+      "disposition_zh": "優先候選：改用既有REQUIRES_CAUTION，保留Ingredient→SafetyWarning及刺激風險語意；不把警告變成作用。",
+      "semantic_risk_zh": "原來源段落涵蓋維A類，需複核套用到視黃醇的措辭，不建立每人必然發生的因果。",
+      "candidate": {
+        "operation": "candidate-semantic-normalization-not-an-automatic-alias",
+        "relation": "REQUIRES_CAUTION",
+        "source": "ingredient_retinol",
+        "target": "warning_retinol_dryness_irritation",
+        "direction": "source_to_target",
+        "source_type": "Ingredient",
+        "target_type": "SafetyWarning",
+        "safe_forward_label_zh": "使用／判讀注意",
+        "safe_inverse_label_zh": "適用於此提醒",
+        "requires_policy_change": false,
+        "requires_node_type_change": false,
+        "conditions": [
+          "審核者確認新關係保持原主張及限制後才能採納；舊edge不可直接覆寫。",
+          "新edge及引用範圍要逐筆複核，且候選維持needs-review直到正式批准。"
+        ],
+        "forbidden_rewrites": [
+          "HAS_FUNCTION",
+          "SUPPORTS_NEED",
+          "SUITABLE_FOR_CONCERN",
+          "reverse warning into efficacy"
+        ],
+        "candidate_id": "retinol-may-cause-dryness-irritation--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    },
+    {
+      "edge_id": "retinol-support-with-hydration",
+      "review_status": "needs-review",
+      "publication_status": "candidate-only",
+      "approved_for_migration": false,
+      "original": {
+        "id": "retinol-support-with-hydration",
+        "source": "ingredient_retinol",
+        "target": "need_hydration",
+        "relation": "SUPPORT_WITH",
+        "relation_label": "可搭配",
+        "direction": "source_to_target",
+        "evidence_status": "verified",
+        "source_ids": [
+          "aad-retinoid-retinol"
+        ],
+        "source_locator": "AAD: starting slowly and using moisturizer can help mitigate irritation",
+        "evidence_reference": "AAD retinoid and retinol guidance",
+        "reviewed_at": "2026-11-02",
+        "evidence_urls": [
+          "https://www.aad.org/public/everyday-care/skin-care-secrets/anti-aging/retinoid-retinol/"
+        ]
+      },
+      "endpoints": {
+        "source": {
+          "id": "ingredient_retinol",
+          "name": "視黃醇",
+          "type": "Ingredient",
+          "review_status": "verified"
+        },
+        "target": {
+          "id": "need_hydration",
+          "name": "保濕",
+          "type": "CareNeed",
+          "review_status": "needs-review"
+        }
+      },
+      "current_contract": {
+        "cloud_allows_relation": false,
+        "pipeline_relation_list_allows": false,
+        "source_center_view_allows": false,
+        "target_center_view_allows": false,
+        "cloud_public_result": "excluded_by_relation_policy",
+        "note": "政策拒絕不是來源主張不存在；pipeline名單通過也不等於雲端或公開解說通過。"
+      },
+      "semantic_group": "adjunct-care-context",
+      "source_review_ref": "retinoid-retinol",
+      "disposition_zh": "候選：以RELEVANT_TO_CARE表達使用視黃醇時的配合照護；不是視黃醇提供保濕。target需求節點仍needs-review，需先審核概念與來源。",
+      "semantic_risk_zh": "SUPPORT_WITH改成SUPPORTS_NEED會把「配合保濕」倒置為「A醇有保濕功效」；禁止此重寫。",
+      "candidate": {
+        "operation": "candidate-semantic-normalization-not-an-automatic-alias",
+        "relation": "RELEVANT_TO_CARE",
+        "source": "ingredient_retinol",
+        "target": "need_hydration",
+        "direction": "source_to_target",
+        "source_type": "Ingredient",
+        "target_type": "CareNeed",
+        "safe_forward_label_zh": "照護方向",
+        "safe_inverse_label_zh": "適用情境",
+        "requires_policy_change": false,
+        "requires_node_type_change": false,
+        "conditions": [
+          "審核者確認新關係保持原主張及限制後才能採納；舊edge不可直接覆寫。",
+          "新edge及引用範圍要逐筆複核，且候選維持needs-review直到正式批准。",
+          "先將need_hydration的概念來源與review_status完成審核；edge舊標verified不能覆蓋節點needs-review。",
+          "必須附care_role=adjunct-to-retinol-use、not_ingredient_function=true，解說不得稱視黃醇保濕。"
+        ],
+        "forbidden_rewrites": [
+          "HAS_FUNCTION",
+          "SUPPORTS_NEED",
+          "SUITABLE_FOR_CONCERN",
+          "reverse warning into efficacy"
+        ],
+        "candidate_id": "retinol-support-with-hydration--migration-candidate-2026-12-01",
+        "evidence_status": "needs-review",
+        "apply_enabled": false
+      },
+      "approval": {
+        "domain_reviewer": null,
+        "schema_reviewer": null,
+        "approved_at": null,
+        "approved_source_version": null
+      }
+    }
+  ],
+  "migration_design": {
+    "execution_enabled": false,
+    "target_namespace": null,
+    "live_database_verified": false,
+    "stages": [
+      {
+        "order": 1,
+        "action": "freeze-input",
+        "deliverable": "確認snapshot與政策檔hash，指定目標資料版本。現在只保存候選，不讀寫正式DB。"
+      },
+      {
+        "order": 2,
+        "action": "review-evidence-and-types",
+        "deliverable": "領域審核每條主張、URL/段落與適用範圍；schema審核型別/方向/語意group。空reviewer或needs-review一律不可發布。"
+      },
+      {
+        "order": 3,
+        "action": "prepare-two-small-batches",
+        "deliverable": "A批2條retinol語意正規化，使用既有8relation；B批16條保留原relation，需明確政策批准與型別/edge-ID條件。兩批獨立，不為通過白名單改錯語意。"
+      },
+      {
+        "order": 4,
+        "action": "prepare-offline-diff-only",
+        "deliverable": "建立candidate graph與來源manifest；before/after列出刪增、雙向中心顯示與警告保留，禁止自動補任何醫療邊。"
+      },
+      {
+        "order": 5,
+        "action": "check-new-approved-change-once",
+        "deliverable": "正式實作後才對新變更做一次bounded離線契約檢查：型別錯配/方向/來源缺欄拒絕，需審資料不公開，警告不變成功效，reviewedquery/nodes/explain一致。此輪未執行測試。"
+      },
+      {
+        "order": 6,
+        "action": "reviewable-transaction-and-rollback",
+        "deliverable": "待目標/批准確認後才生成可審閱交易；以migration_id+old-edge hash做冪等前置條件，保留舊版本與supersedes，分批驗收。未批准不執行。"
+      }
+    ],
+    "idempotency": {
+      "candidate_id_suffix": "--migration-candidate-2026-12-01",
+      "before_condition": "old edge id + canonical serialized edge hash + input snapshot hash match",
+      "replacement": "new canonical edge ID plus supersedes; original retained in history, never silently relabeled",
+      "rollback": "restore saved before image for this migration only; refuse if a later revision exists"
+    },
+    "acceptance_invariants": [
+      "18 input edge IDs each occur exactly once in review.",
+      "All candidates default needs-review and apply_enabled=false.",
+      "Preserve source/target IDs and types unless separately approved; no silent retyping to bypass policy.",
+      "No condition-subtype or care relationship propagates ingredient suitability.",
+      "No warning becomes HAS_FUNCTION/SUPPORTS_NEED.",
+      "No runtime code, snapshot, demo bundle or live graph changed by this review."
+    ]
+  },
+  "limitations": [
+    "Primary pages were read automatically; this is not human clinical or ontology approval.",
+    "Existing verified/publication metadata is reported as input, not re-certified.",
+    "The 13 relation subgroups are a review organization, not a new clinical classification standard.",
+    "No current GPU/model/service/test execution; source web browsing only."
+  ],
+  "mutations": {
+    "only_created": "cosmetic-agent/data/knowledge_audits/relation_migration_review_2026-12-01.json",
+    "snapshot_changed": false,
+    "policy_changed": false,
+    "database_changed": false
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "incremental": false
+  },
+  "include": [
+    "lib/home-carousel.ts",
+    "lib/chat-flow.ts",
+    "lib/chat-request-flow.ts",
+    "lib/chat/pending-request.ts",
+    "lib/safe-next-path.ts",
+    "lib/fetch-with-body-deadline.ts",
+    "hooks/use-home-weather.ts"
+  ],
+  "exclude": ["node_modules", ".next", ".next-dev"]
+}

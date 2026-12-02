@@ -1,0 +1,4686 @@
+{
+  "schema_version": 1,
+  "scope": "checked-in snapshot through actual pure repository/view filters; NOT a live-cloud audit",
+  "clinical_review": "Not performed. Absent relations are coverage/policy observations, not missing medical facts.",
+  "source_files": [
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v1/knowledge_map.json",
+      "sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901"
+    },
+    {
+      "path": "cosmetic-agent/app/repositories/knowledge_seed_repository.py",
+      "sha256": "17c5ac4247512f094ba90c331c81086261e8edad696246467e0e68839c8f49f6"
+    },
+    {
+      "path": "cosmetic-agent/app/repositories/reviewed_cloud_repository.py",
+      "sha256": "1368da07bdb7603fa97174b1c6311403c918bc2b6cb2529c6560730ac0291f89"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_query_pipeline.py",
+      "sha256": "7b36e6b5ecaddb07d24b8055d4e9e3386e1fef10acd197ba18fc71e8cecc3dd9"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_graph_view.py",
+      "sha256": "491ecb72dd14386f4a8884150e80fe786dd1aaa283309617bd1ee87f18f569c3"
+    },
+    {
+      "path": "cosmetic-agent/app/services/knowledge_categories.py",
+      "sha256": "5ece1b4610f39ff835767478b7dcddc2e60ff1248f27f84f1dc32c3413cd8c44"
+    },
+    {
+      "path": "cosmetic-agent/app/api/routes/knowledge_explorer.py",
+      "sha256": "88c76782578e9e8c3f0e097e20d0d2d58a01366abdd0c41ec77fcffd4793f98d"
+    },
+    {
+      "path": "frontend/app/knowledge-map/page.tsx",
+      "sha256": "70ec201520e638d27f668715423870ac77b74c70c0c25ed24900b7b8c1000953"
+    },
+    {
+      "path": "frontend/lib/knowledge-model-gate.ts",
+      "sha256": "cf3b9a3c8525a0f6a5368e6ac554c82490682c23d07644e073257eede31f9af6"
+    },
+    {
+      "path": "frontend/lib/knowledge-demo.ts",
+      "sha256": "c3721f31eb07ca0470b597304b103ce50e97412442d980b3f4f6645036fbb4ab"
+    },
+    {
+      "path": "frontend/components/AppShell.tsx",
+      "sha256": "624dd1361ef0186f0dda5716474c0b8c15f17560a5c72bf25f352d4daa79369a"
+    }
+  ],
+  "snapshot": {
+    "metadata": {
+      "dataset_id": "blink-knowledge-map",
+      "version": "2026-11-01-salicylic-expanded",
+      "source": "reviewed-public-neo4j-snapshot-plus-aad-curation",
+      "exported_at": "2026-11-01T10:54:55.009069+00:00",
+      "node_count": 60,
+      "edge_count": 61
+    },
+    "actual_nodes": 65,
+    "actual_edges": 67,
+    "node_types": {
+      "AliasTerm": 2,
+      "CareNeed": 6,
+      "DrugActiveIngredient": 3,
+      "DrugProduct": 4,
+      "Function": 5,
+      "Ingredient": 5,
+      "SafetyWarning": 7,
+      "SkinConcern": 23,
+      "Symptom": 5,
+      "Trigger": 5
+    },
+    "relation_counts": {
+      "HAS_FUNCTION": 5,
+      "HAS_SYMPTOM": 10,
+      "HAS_TRIGGER": 5,
+      "MAY_CAUSE": 1,
+      "MAY_REFER_TO": 6,
+      "RELATED_CONCERN": 13,
+      "RELEVANT_TO_CARE": 10,
+      "REQUIRES_CAUTION": 7,
+      "REQUIRES_FUNCTION": 3,
+      "SUITABLE_FOR_CONCERN": 3,
+      "SUPPORTS_NEED": 3,
+      "SUPPORT_WITH": 1
+    }
+  },
+  "policies": {
+    "cloud_public_relations": [
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MAY_REFER_TO",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUPPORTS_NEED"
+    ],
+    "pipeline_public_relations": [
+      "ACTIVE_IN",
+      "ALIAS_OF",
+      "APPLIES_TO_RULE",
+      "BELONGS_TO_CATEGORY",
+      "BELONGS_TO_DRUG_CLASS",
+      "CONFLICTS_WITH",
+      "CONTAINS",
+      "HAS_APPROVED_INDICATION",
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MANUFACTURED_BY",
+      "MAY_INCREASE_IRRITATION_WITH",
+      "MAY_REFER_TO",
+      "MENTIONS_CONCERN",
+      "NAVIGATES_TO_CONCERN",
+      "NAVIGATES_TO_INGREDIENT",
+      "REGULATES_CATEGORY",
+      "RELATED_CONCERN",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUITABLE_FOR_CONCERN",
+      "SUPPORTS_NEED",
+      "USE_WITH_CAUTION_FOR",
+      "WARNS_CONCERN"
+    ],
+    "pipeline_not_cloud_relations": [
+      "ACTIVE_IN",
+      "ALIAS_OF",
+      "APPLIES_TO_RULE",
+      "BELONGS_TO_CATEGORY",
+      "BELONGS_TO_DRUG_CLASS",
+      "CONFLICTS_WITH",
+      "CONTAINS",
+      "HAS_APPROVED_INDICATION",
+      "MANUFACTURED_BY",
+      "MAY_INCREASE_IRRITATION_WITH",
+      "MENTIONS_CONCERN",
+      "NAVIGATES_TO_CONCERN",
+      "NAVIGATES_TO_INGREDIENT",
+      "REGULATES_CATEGORY",
+      "RELATED_CONCERN",
+      "SUITABLE_FOR_CONCERN",
+      "USE_WITH_CAUTION_FOR",
+      "WARNS_CONCERN"
+    ],
+    "snapshot_relations_outside_pipeline": [
+      "MAY_CAUSE",
+      "SUPPORT_WITH"
+    ],
+    "public_evidence_statuses": [
+      "official-regulatory",
+      "verified"
+    ],
+    "cloud_required_evidence_fields": [
+      "id",
+      "source_ids",
+      "source_locator",
+      "evidence_reference",
+      "reviewed_at"
+    ],
+    "graph_view_max_edges": 24,
+    "missing_snapshot_types": [
+      "ApprovedIndication",
+      "Category",
+      "ConcernCategory",
+      "DrugClass",
+      "IngredientCategory",
+      "Manufacturer",
+      "Product",
+      "RiskRule"
+    ]
+  },
+  "relation_matrix": [
+    {
+      "source_type": "AliasTerm",
+      "relation": "MAY_REFER_TO",
+      "target_type": "DrugActiveIngredient",
+      "count": 2
+    },
+    {
+      "source_type": "AliasTerm",
+      "relation": "MAY_REFER_TO",
+      "target_type": "DrugProduct",
+      "count": 4
+    },
+    {
+      "source_type": "CareNeed",
+      "relation": "REQUIRES_FUNCTION",
+      "target_type": "Function",
+      "count": 2
+    },
+    {
+      "source_type": "DrugActiveIngredient",
+      "relation": "HAS_FUNCTION",
+      "target_type": "Function",
+      "count": 1
+    },
+    {
+      "source_type": "DrugActiveIngredient",
+      "relation": "REQUIRES_CAUTION",
+      "target_type": "SafetyWarning",
+      "count": 1
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "HAS_FUNCTION",
+      "target_type": "Function",
+      "count": 4
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "MAY_CAUSE",
+      "target_type": "SafetyWarning",
+      "count": 1
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "RELEVANT_TO_CARE",
+      "target_type": "CareNeed",
+      "count": 2
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "REQUIRES_CAUTION",
+      "target_type": "SafetyWarning",
+      "count": 2
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "SUITABLE_FOR_CONCERN",
+      "target_type": "SkinConcern",
+      "count": 3
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "SUPPORTS_NEED",
+      "target_type": "CareNeed",
+      "count": 3
+    },
+    {
+      "source_type": "Ingredient",
+      "relation": "SUPPORT_WITH",
+      "target_type": "CareNeed",
+      "count": 1
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "HAS_SYMPTOM",
+      "target_type": "Symptom",
+      "count": 10
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "HAS_TRIGGER",
+      "target_type": "Trigger",
+      "count": 5
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "RELATED_CONCERN",
+      "target_type": "SkinConcern",
+      "count": 13
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "RELEVANT_TO_CARE",
+      "target_type": "CareNeed",
+      "count": 8
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "REQUIRES_CAUTION",
+      "target_type": "Ingredient",
+      "count": 1
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "REQUIRES_CAUTION",
+      "target_type": "SafetyWarning",
+      "count": 2
+    },
+    {
+      "source_type": "SkinConcern",
+      "relation": "REQUIRES_FUNCTION",
+      "target_type": "Function",
+      "count": 1
+    },
+    {
+      "source_type": "Symptom",
+      "relation": "REQUIRES_CAUTION",
+      "target_type": "SafetyWarning",
+      "count": 1
+    }
+  ],
+  "center_profiles": [
+    {
+      "center_type": "SkinConcern",
+      "label_zh": "膚況",
+      "snapshot_node_count": 23,
+      "allowed_relations": [
+        "HAS_SYMPTOM",
+        "HAS_TRIGGER",
+        "REQUIRES_CAUTION",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_FUNCTION",
+        "RELATED_CONCERN",
+        "BELONGS_TO_CATEGORY",
+        "SUITABLE_FOR_CONCERN",
+        "WARNS_CONCERN",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "MAY_INCREASE_IRRITATION_WITH"
+      ],
+      "observed_relations": [
+        "HAS_SYMPTOM",
+        "HAS_TRIGGER",
+        "RELATED_CONCERN",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_CAUTION",
+        "REQUIRES_FUNCTION",
+        "SUITABLE_FOR_CONCERN"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "BELONGS_TO_CATEGORY",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "WARNS_CONCERN"
+      ]
+    },
+    {
+      "center_type": "Symptom",
+      "label_zh": "症狀",
+      "snapshot_node_count": 5,
+      "allowed_relations": [
+        "HAS_SYMPTOM",
+        "REQUIRES_CAUTION",
+        "NAVIGATES_TO_CONCERN",
+        "MENTIONS_CONCERN",
+        "RELEVANT_TO_CARE"
+      ],
+      "observed_relations": [
+        "HAS_SYMPTOM",
+        "REQUIRES_CAUTION"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "MENTIONS_CONCERN",
+        "NAVIGATES_TO_CONCERN",
+        "RELEVANT_TO_CARE"
+      ]
+    },
+    {
+      "center_type": "Trigger",
+      "label_zh": "誘因",
+      "snapshot_node_count": 5,
+      "allowed_relations": [
+        "HAS_TRIGGER"
+      ],
+      "observed_relations": [
+        "HAS_TRIGGER"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": []
+    },
+    {
+      "center_type": "SafetyWarning",
+      "label_zh": "安全提醒",
+      "snapshot_node_count": 7,
+      "allowed_relations": [
+        "REQUIRES_CAUTION"
+      ],
+      "observed_relations": [
+        "MAY_CAUSE",
+        "REQUIRES_CAUTION"
+      ],
+      "observed_but_profile_hidden": [
+        "MAY_CAUSE"
+      ],
+      "profile_relations_not_observed": []
+    },
+    {
+      "center_type": "CareNeed",
+      "label_zh": "保養需求",
+      "snapshot_node_count": 6,
+      "allowed_relations": [
+        "REQUIRES_FUNCTION",
+        "SUPPORTS_NEED",
+        "REQUIRES_CAUTION",
+        "NAVIGATES_TO_INGREDIENT",
+        "RELEVANT_TO_CARE"
+      ],
+      "observed_relations": [
+        "RELEVANT_TO_CARE",
+        "REQUIRES_FUNCTION",
+        "SUPPORTS_NEED",
+        "SUPPORT_WITH"
+      ],
+      "observed_but_profile_hidden": [
+        "SUPPORT_WITH"
+      ],
+      "profile_relations_not_observed": [
+        "NAVIGATES_TO_INGREDIENT",
+        "REQUIRES_CAUTION"
+      ]
+    },
+    {
+      "center_type": "Function",
+      "label_zh": "保養功能",
+      "snapshot_node_count": 5,
+      "allowed_relations": [
+        "HAS_FUNCTION",
+        "REQUIRES_FUNCTION",
+        "NAVIGATES_TO_INGREDIENT"
+      ],
+      "observed_relations": [
+        "HAS_FUNCTION",
+        "REQUIRES_FUNCTION"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "NAVIGATES_TO_INGREDIENT"
+      ]
+    },
+    {
+      "center_type": "Ingredient",
+      "label_zh": "保養成分",
+      "snapshot_node_count": 5,
+      "allowed_relations": [
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_CAUTION",
+        "RELATED_CONCERN",
+        "SUITABLE_FOR_CONCERN",
+        "APPLIES_TO_RULE",
+        "CONFLICTS_WITH",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "USE_WITH_CAUTION_FOR",
+        "NAVIGATES_TO_CONCERN"
+      ],
+      "observed_relations": [
+        "HAS_FUNCTION",
+        "MAY_CAUSE",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_CAUTION",
+        "SUITABLE_FOR_CONCERN",
+        "SUPPORTS_NEED",
+        "SUPPORT_WITH"
+      ],
+      "observed_but_profile_hidden": [
+        "MAY_CAUSE",
+        "SUPPORT_WITH"
+      ],
+      "profile_relations_not_observed": [
+        "APPLIES_TO_RULE",
+        "CONFLICTS_WITH",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "NAVIGATES_TO_CONCERN",
+        "RELATED_CONCERN",
+        "USE_WITH_CAUTION_FOR"
+      ]
+    },
+    {
+      "center_type": "IngredientCategory",
+      "label_zh": "成分類別",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "BELONGS_TO_CATEGORY",
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "BELONGS_TO_CATEGORY",
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED"
+      ]
+    },
+    {
+      "center_type": "DrugActiveIngredient",
+      "label_zh": "藥品有效成分",
+      "snapshot_node_count": 3,
+      "allowed_relations": [
+        "ACTIVE_IN",
+        "HAS_FUNCTION",
+        "HAS_APPROVED_INDICATION",
+        "BELONGS_TO_DRUG_CLASS",
+        "MAY_REFER_TO",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "REQUIRES_CAUTION"
+      ],
+      "observed_relations": [
+        "HAS_FUNCTION",
+        "MAY_REFER_TO",
+        "REQUIRES_CAUTION"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "ACTIVE_IN",
+        "BELONGS_TO_DRUG_CLASS",
+        "HAS_APPROVED_INDICATION",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR"
+      ]
+    },
+    {
+      "center_type": "DrugProduct",
+      "label_zh": "藥品／商品名",
+      "snapshot_node_count": 4,
+      "allowed_relations": [
+        "ACTIVE_IN",
+        "HAS_APPROVED_INDICATION",
+        "MANUFACTURED_BY",
+        "BELONGS_TO_DRUG_CLASS",
+        "MAY_REFER_TO"
+      ],
+      "observed_relations": [
+        "MAY_REFER_TO"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "ACTIVE_IN",
+        "BELONGS_TO_DRUG_CLASS",
+        "HAS_APPROVED_INDICATION",
+        "MANUFACTURED_BY"
+      ]
+    },
+    {
+      "center_type": "AliasTerm",
+      "label_zh": "別名／俗名",
+      "snapshot_node_count": 2,
+      "allowed_relations": [
+        "ALIAS_OF",
+        "MAY_REFER_TO"
+      ],
+      "observed_relations": [
+        "MAY_REFER_TO"
+      ],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "ALIAS_OF"
+      ]
+    },
+    {
+      "center_type": "ConcernCategory",
+      "label_zh": "膚況分類",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "BELONGS_TO_CATEGORY",
+        "NAVIGATES_TO_CONCERN"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "BELONGS_TO_CATEGORY",
+        "NAVIGATES_TO_CONCERN"
+      ]
+    },
+    {
+      "center_type": "RiskRule",
+      "label_zh": "注意事項",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "APPLIES_TO_RULE",
+        "WARNS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "MAY_INCREASE_IRRITATION_WITH"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "APPLIES_TO_RULE",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "USE_WITH_CAUTION_FOR",
+        "WARNS_CONCERN"
+      ]
+    },
+    {
+      "center_type": "ApprovedIndication",
+      "label_zh": "核准適應症",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "HAS_APPROVED_INDICATION"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "HAS_APPROVED_INDICATION"
+      ]
+    },
+    {
+      "center_type": "Manufacturer",
+      "label_zh": "製造商",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "MANUFACTURED_BY"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "MANUFACTURED_BY"
+      ]
+    },
+    {
+      "center_type": "DrugClass",
+      "label_zh": "藥品分類",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "BELONGS_TO_DRUG_CLASS"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "BELONGS_TO_DRUG_CLASS"
+      ]
+    },
+    {
+      "center_type": "Category",
+      "label_zh": "分類",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "BELONGS_TO_CATEGORY",
+        "CONTAINS",
+        "REGULATES_CATEGORY"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "BELONGS_TO_CATEGORY",
+        "CONTAINS",
+        "REGULATES_CATEGORY"
+      ]
+    },
+    {
+      "center_type": "Product",
+      "label_zh": "產品",
+      "snapshot_node_count": 0,
+      "allowed_relations": [
+        "CONTAINS"
+      ],
+      "observed_relations": [],
+      "observed_but_profile_hidden": [],
+      "profile_relations_not_observed": [
+        "CONTAINS"
+      ]
+    }
+  ],
+  "centers": [
+    {
+      "id": "alias_query_a_acid",
+      "name": "A 酸",
+      "type": "AliasTerm",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "DrugActiveIngredient",
+          "node_ids": [
+            "drug_active_isotretinoin",
+            "drug_active_tretinoin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alias_query_pishuang",
+      "name": "皮爽",
+      "type": "AliasTerm",
+      "raw_degree": 4,
+      "raw_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83",
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885",
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83",
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885",
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83",
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885",
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "DrugProduct",
+          "node_ids": [
+            "drug_product_191d433ca0b8",
+            "drug_product_98210806dd83",
+            "drug_product_ad2e52339885",
+            "drug_product_fc0aafe88fb3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "care_gentle_fragrance_free_cleansing",
+      "name": "溫和無香精清潔",
+      "type": "CareNeed",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "dry-flaky-skin-needs-gentle-cleansing"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "dry-flaky-skin-needs-gentle-cleansing"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "dry-flaky-skin-needs-gentle-cleansing"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_dry_flaky_skin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "care_gentle_noncomedogenic_routine",
+      "name": "溫和清潔與不致粉刺保養",
+      "type": "CareNeed",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "closed-comedones-care-gentle-routine",
+        "salicylic-care-gentle-routine"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "closed-comedones-care-gentle-routine",
+        "salicylic-care-gentle-routine"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "closed-comedones-care-gentle-routine",
+        "salicylic-care-gentle-routine"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_closed_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "care_salicylic_follow_label_gradually",
+      "name": "依標示循序使用",
+      "type": "CareNeed",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "salicylic-care-gradual"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "salicylic-care-gradual"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "salicylic-care-gradual"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_acne_nodules",
+      "name": "結節型痘痘",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_acne_papules",
+      "name": "發炎性丘疹",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_acne_papules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_acne_papules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_acne_papules-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_acne_papules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_acne_pustules",
+      "name": "膿疱型痘痘",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_acne_vulgaris",
+      "name": "痘痘（尋常性痤瘡）",
+      "type": "SkinConcern",
+      "raw_degree": 11,
+      "raw_edge_ids": [
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts",
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "concern_acne_papules-related_concern-concern_acne_vulgaris",
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+        "concern_severe_acne-related_concern-concern_acne_vulgaris",
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-acne"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts",
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+        "concern_acne_papules-related_concern-concern_acne_vulgaris",
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+        "concern_severe_acne-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-acne"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+        "concern_acne_papules-related_concern-concern_acne_vulgaris",
+        "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+        "concern_severe_acne-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-acne"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_open_comedones-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_acne_papules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_acne_pustules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_acne_nodules-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_severe_acne-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "salicylic-concern-acne",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_nodules",
+            "concern_acne_papules",
+            "concern_acne_pustules",
+            "concern_atrophic_acne_scars",
+            "concern_cystic_acne",
+            "concern_open_comedones",
+            "concern_post_acne_pigmentation",
+            "concern_raised_acne_scars",
+            "concern_severe_acne"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "symptom_acne_like_breakouts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_allergic_contact_dermatitis",
+      "name": "過敏性接觸皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "concern_facial_redness"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_atopic_dermatitis",
+      "name": "異位性皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_soothing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_atrophic_acne_scars",
+      "name": "凹陷型痘疤",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_atrophic_acne_scars-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_closed_comedones",
+      "name": "閉鎖性粉刺",
+      "type": "SkinConcern",
+      "raw_degree": 6,
+      "raw_edge_ids": [
+        "closed-comedones-care-gentle-routine",
+        "closed-comedones-caution-no-picking",
+        "closed-comedones-has-symptom-bumps",
+        "closed-comedones-has-trigger-clogging",
+        "closed-comedones-requires-unclogging",
+        "salicylic-concern-whiteheads"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "closed-comedones-has-symptom-bumps",
+        "closed-comedones-has-trigger-clogging",
+        "closed-comedones-caution-no-picking",
+        "closed-comedones-care-gentle-routine",
+        "closed-comedones-requires-unclogging",
+        "salicylic-concern-whiteheads"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "closed-comedones-has-symptom-bumps",
+        "closed-comedones-has-trigger-clogging",
+        "closed-comedones-caution-no-picking",
+        "closed-comedones-care-gentle-routine",
+        "closed-comedones-requires-unclogging"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "salicylic-concern-whiteheads"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "salicylic-concern-whiteheads",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "symptom_skin_colored_white_bumps"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "Trigger",
+          "node_ids": [
+            "trigger_clogged_hair_follicle"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "care_gentle_noncomedogenic_routine"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "warning_do_not_pick_comedones"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_unclog_pores"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_cystic_acne",
+      "name": "囊腫型痘痘",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_cystic_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_cystic_acne-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_dry_flaky_skin",
+      "name": "乾燥脫皮",
+      "type": "SkinConcern",
+      "raw_degree": 3,
+      "raw_edge_ids": [
+        "dry-flaky-skin-needs-hydration",
+        "dry-flaky-skin-needs-gentle-cleansing",
+        "dry-flaky-skin-caution-retinol"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "dry-flaky-skin-caution-retinol",
+        "dry-flaky-skin-needs-gentle-cleansing",
+        "dry-flaky-skin-needs-hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "dry-flaky-skin-caution-retinol",
+        "dry-flaky-skin-needs-gentle-cleansing",
+        "dry-flaky-skin-needs-hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "care_gentle_fragrance_free_cleansing",
+            "need_hydration"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_retinol"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_facial_redness",
+      "name": "臉部泛紅",
+      "type": "Symptom",
+      "raw_degree": 5,
+      "raw_edge_ids": [
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis",
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness",
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness",
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness",
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_allergic_contact_dermatitis",
+            "concern_irritant_contact_dermatitis",
+            "concern_recurrent_facial_redness",
+            "concern_rosacea"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "safety_facial_redness_not_diagnosis"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_irritant_contact_dermatitis",
+      "name": "刺激性接觸皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "concern_facial_redness"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_ocular_rosacea",
+      "name": "眼部酒糟",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_ocular_rosacea-related_concern-concern_rosacea"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_ocular_rosacea-related_concern-concern_rosacea"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_ocular_rosacea-related_concern-concern_rosacea"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_open_comedones",
+      "name": "黑頭粉刺",
+      "type": "SkinConcern",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-blackheads"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-blackheads"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_open_comedones-related_concern-concern_acne_vulgaris",
+        "salicylic-concern-blackheads"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_open_comedones-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "salicylic-concern-blackheads",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_papulopustular_rosacea",
+      "name": "酒糟相關丘疹與膿疱",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_perioral_dermatitis",
+      "name": "口周皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "symptom_acne_like_breakouts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_post_acne_pigmentation",
+      "name": "痘痘後色素沉澱",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_post_acne_pigmentation-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_raised_acne_scars",
+      "name": "凸起型痘疤",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_raised_acne_scars-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_raised_acne_scars-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_recurrent_facial_redness",
+      "name": "反覆臉部泛紅",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_recurrent_facial_redness-has_symptom-concern_facial_redness"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "concern_facial_redness"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_rhinophyma",
+      "name": "酒糟相關鼻部皮膚增厚",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_rhinophyma-related_concern-concern_rosacea"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_rhinophyma-related_concern-concern_rosacea"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_rhinophyma-related_concern-concern_rosacea"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_rhinophyma-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_rosacea",
+      "name": "酒糟性皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 16,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts",
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging",
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels",
+        "curated_concern_rosacea__has_trigger__trigger_alcohol",
+        "curated_concern_rosacea__has_trigger__trigger_heat",
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food",
+        "curated_concern_rosacea__has_trigger__trigger_sunlight",
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "curated_concern_rosacea__relevant_to_care__need_soothing",
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection",
+        "curated_concern_rosacea__requires_caution__triggers_vary",
+        "concern_rosacea_flushing-related_concern-concern_rosacea",
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+        "concern_ocular_rosacea-related_concern-concern_rosacea",
+        "concern_rhinophyma-related_concern-concern_rosacea"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts",
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging",
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels",
+        "curated_concern_rosacea__has_trigger__trigger_alcohol",
+        "curated_concern_rosacea__has_trigger__trigger_heat",
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food",
+        "curated_concern_rosacea__has_trigger__trigger_sunlight",
+        "curated_concern_rosacea__requires_caution__triggers_vary",
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "curated_concern_rosacea__relevant_to_care__need_soothing",
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection",
+        "concern_ocular_rosacea-related_concern-concern_rosacea",
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+        "concern_rhinophyma-related_concern-concern_rosacea",
+        "concern_rosacea_flushing-related_concern-concern_rosacea"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_symptom__concern_facial_redness",
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts",
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging",
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels",
+        "curated_concern_rosacea__has_trigger__trigger_alcohol",
+        "curated_concern_rosacea__has_trigger__trigger_heat",
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food",
+        "curated_concern_rosacea__has_trigger__trigger_sunlight",
+        "curated_concern_rosacea__requires_caution__triggers_vary",
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "curated_concern_rosacea__relevant_to_care__need_soothing",
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "concern_ocular_rosacea-related_concern-concern_rosacea",
+        "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+        "concern_rhinophyma-related_concern-concern_rosacea",
+        "concern_rosacea_flushing-related_concern-concern_rosacea"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "concern_rhinophyma-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_ocular_rosacea",
+            "concern_papulopustular_rosacea",
+            "concern_rhinophyma",
+            "concern_rosacea_flushing"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "concern_facial_redness",
+            "symptom_acne_like_breakouts",
+            "symptom_burning_stinging",
+            "symptom_visible_blood_vessels"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "Trigger",
+          "node_ids": [
+            "trigger_alcohol",
+            "trigger_heat",
+            "trigger_spicy_food",
+            "trigger_sunlight"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration",
+            "need_soothing",
+            "need_uv_protection"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "safety_rosacea_triggers_vary_by_person"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_rosacea_flushing",
+      "name": "酒糟相關臉部潮紅",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_rosacea_flushing-related_concern-concern_rosacea"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_rosacea_flushing-related_concern-concern_rosacea"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_rosacea_flushing-related_concern-concern_rosacea"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_seborrheic_dermatitis",
+      "name": "脂漏性皮膚炎",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+          "relation": "RELEVANT_TO_CARE",
+          "reasons": [
+            "source_evidence_hold"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_soothing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concern_severe_acne",
+      "name": "嚴重痘痘",
+      "type": "SkinConcern",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "concern_severe_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_severe_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "concern_severe_acne-related_concern-concern_acne_vulgaris"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_severe_acne-related_concern-concern_acne_vulgaris",
+          "relation": "RELATED_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "RELATED_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_active_adapalene_curated",
+      "name": "阿達帕林（Adapalene）",
+      "type": "DrugActiveIngredient",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "adapalene-has-function-unclogging"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "adapalene-has-function-unclogging"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "adapalene-has-function-unclogging"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_unclog_pores"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_active_isotretinoin",
+      "name": "口服 A 酸（Isotretinoin）",
+      "type": "DrugActiveIngredient",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_a_acid"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "safety_isotretinoin_medical_supervision_pregnancy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_active_tretinoin",
+      "name": "外用 A 酸（Tretinoin）",
+      "type": "DrugActiveIngredient",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_a_acid"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_product_191d433ca0b8",
+      "name": "優皮爽水溶性軟膏",
+      "type": "DrugProduct",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_pishuang"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_product_98210806dd83",
+      "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+      "type": "DrugProduct",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_pishuang"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_product_ad2e52339885",
+      "name": "怡皮爽液（貝皮質醇）",
+      "type": "DrugProduct",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_pishuang"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drug_product_fc0aafe88fb3",
+      "name": "〝生達〞皮爽能粉劑",
+      "type": "DrugProduct",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_REFER_TO",
+          "neighbor_type": "AliasTerm",
+          "node_ids": [
+            "alias_query_pishuang"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "function_emollient",
+      "name": "柔潤鎖水",
+      "type": "Function",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_need_hydration__requires_function__function_emollient"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_need_hydration__requires_function__function_emollient"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_need_hydration__requires_function__function_emollient"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_FUNCTION",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "function_exfoliate_dead_skin",
+      "name": "去除老廢角質",
+      "type": "Function",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "salicylic-function-exfoliate"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "salicylic-function-exfoliate"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "salicylic-function-exfoliate"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "function_hydration",
+      "name": "保濕補水",
+      "type": "Function",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_need_hydration__requires_function__function_hydration"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_need_hydration__requires_function__function_hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_need_hydration__requires_function__function_hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_hyaluronic_acid"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_FUNCTION",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "function_support_surface_skin_renewal",
+      "name": "幫助表層肌膚更新",
+      "type": "Function",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "retinol-has-function-surface-renewal"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "retinol-has-function-surface-renewal"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [
+        "retinol-has-function-surface-renewal"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "retinol-has-function-surface-renewal",
+          "relation": "HAS_FUNCTION",
+          "reasons": [
+            "source_evidence_hold"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_retinol"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "function_unclog_pores",
+      "name": "疏通堵塞毛孔",
+      "type": "Function",
+      "raw_degree": 3,
+      "raw_edge_ids": [
+        "adapalene-has-function-unclogging",
+        "closed-comedones-requires-unclogging",
+        "salicylic-acid-has-function-unclogging"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "adapalene-has-function-unclogging",
+        "salicylic-acid-has-function-unclogging",
+        "closed-comedones-requires-unclogging"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "adapalene-has-function-unclogging",
+        "salicylic-acid-has-function-unclogging",
+        "closed-comedones-requires-unclogging"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "DrugActiveIngredient",
+          "node_ids": [
+            "drug_active_adapalene_curated"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_FUNCTION",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_closed_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ingredient_ceramide",
+      "name": "神經醯胺（Ceramide）",
+      "type": "Ingredient",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_ingredient_ceramide__supports_need__need_hydration"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_ingredient_ceramide__supports_need__need_hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_ingredient_ceramide__supports_need__need_hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "SUPPORTS_NEED",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ingredient_glycerin",
+      "name": "甘油（Glycerin）",
+      "type": "Ingredient",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_ingredient_glycerin__supports_need__need_hydration"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_ingredient_glycerin__supports_need__need_hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_ingredient_glycerin__supports_need__need_hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "SUPPORTS_NEED",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ingredient_hyaluronic_acid",
+      "name": "玻尿酸（Hyaluronic Acid）",
+      "type": "Ingredient",
+      "raw_degree": 2,
+      "raw_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_hydration"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "SUPPORTS_NEED",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ingredient_retinol",
+      "name": "視黃醇",
+      "type": "Ingredient",
+      "raw_degree": 4,
+      "raw_edge_ids": [
+        "retinol-has-function-surface-renewal",
+        "retinol-may-cause-dryness-irritation",
+        "retinol-support-with-hydration",
+        "dry-flaky-skin-caution-retinol"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "retinol-has-function-surface-renewal",
+        "dry-flaky-skin-caution-retinol"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "dry-flaky-skin-caution-retinol"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "retinol-has-function-surface-renewal"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "retinol-has-function-surface-renewal",
+          "relation": "HAS_FUNCTION",
+          "reasons": [
+            "source_evidence_hold"
+          ]
+        },
+        {
+          "edge_id": "retinol-may-cause-dryness-irritation",
+          "relation": "MAY_CAUSE",
+          "reasons": [
+            "cloud_relation_policy",
+            "pipeline_relation_policy",
+            "center_type_profile"
+          ]
+        },
+        {
+          "edge_id": "retinol-support-with-hydration",
+          "relation": "SUPPORT_WITH",
+          "reasons": [
+            "cloud_relation_policy",
+            "pipeline_relation_policy",
+            "center_type_profile"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_dry_flaky_skin"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_support_surface_skin_renewal"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "MAY_CAUSE",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "warning_retinol_dryness_irritation"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "SUPPORT_WITH",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "need_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ingredient_salicylic_acid_curated",
+      "name": "水楊酸",
+      "type": "Ingredient",
+      "raw_degree": 9,
+      "raw_edge_ids": [
+        "salicylic-acid-has-function-unclogging",
+        "salicylic-concern-whiteheads",
+        "salicylic-concern-blackheads",
+        "salicylic-concern-acne",
+        "salicylic-function-exfoliate",
+        "salicylic-caution-dryness",
+        "salicylic-caution-broken-skin",
+        "salicylic-care-gradual",
+        "salicylic-care-gentle-routine"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "salicylic-acid-has-function-unclogging",
+        "salicylic-function-exfoliate",
+        "salicylic-care-gentle-routine",
+        "salicylic-care-gradual",
+        "salicylic-caution-broken-skin",
+        "salicylic-caution-dryness",
+        "salicylic-concern-acne",
+        "salicylic-concern-blackheads",
+        "salicylic-concern-whiteheads"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "salicylic-acid-has-function-unclogging",
+        "salicylic-function-exfoliate",
+        "salicylic-care-gentle-routine",
+        "salicylic-care-gradual",
+        "salicylic-caution-broken-skin",
+        "salicylic-caution-dryness"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "salicylic-concern-acne",
+        "salicylic-concern-blackheads",
+        "salicylic-concern-whiteheads"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "salicylic-concern-whiteheads",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "salicylic-concern-blackheads",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        },
+        {
+          "edge_id": "salicylic-concern-acne",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "reasons": [
+            "cloud_relation_policy"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "outgoing",
+          "relation": "HAS_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_exfoliate_dead_skin",
+            "function_unclog_pores"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "CareNeed",
+          "node_ids": [
+            "care_gentle_noncomedogenic_routine",
+            "care_salicylic_follow_label_gradually"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SafetyWarning",
+          "node_ids": [
+            "warning_salicylic_avoid_broken_skin",
+            "warning_salicylic_dryness_irritation"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris",
+            "concern_closed_comedones",
+            "concern_open_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "need_hydration",
+      "name": "保濕",
+      "type": "CareNeed",
+      "raw_degree": 8,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "curated_ingredient_ceramide__supports_need__need_hydration",
+        "curated_ingredient_glycerin__supports_need__need_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration",
+        "curated_need_hydration__requires_function__function_emollient",
+        "curated_need_hydration__requires_function__function_hydration",
+        "retinol-support-with-hydration",
+        "dry-flaky-skin-needs-hydration"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_need_hydration__requires_function__function_emollient",
+        "curated_need_hydration__requires_function__function_hydration",
+        "curated_ingredient_ceramide__supports_need__need_hydration",
+        "curated_ingredient_glycerin__supports_need__need_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration",
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "dry-flaky-skin-needs-hydration"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_need_hydration__requires_function__function_emollient",
+        "curated_need_hydration__requires_function__function_hydration",
+        "curated_ingredient_ceramide__supports_need__need_hydration",
+        "curated_ingredient_glycerin__supports_need__need_hydration",
+        "curated_ingredient_hyaluronic_acid__supports_need__need_hydration",
+        "curated_concern_rosacea__relevant_to_care__need_hydration",
+        "dry-flaky-skin-needs-hydration"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [
+        {
+          "edge_id": "retinol-support-with-hydration",
+          "relation": "SUPPORT_WITH",
+          "reasons": [
+            "cloud_relation_policy",
+            "pipeline_relation_policy",
+            "center_type_profile"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_dry_flaky_skin",
+            "concern_rosacea"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "SUPPORTS_NEED",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_ceramide",
+            "ingredient_glycerin",
+            "ingredient_hyaluronic_acid"
+          ]
+        },
+        {
+          "direction": "incoming",
+          "relation": "SUPPORT_WITH",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_retinol"
+          ]
+        },
+        {
+          "direction": "outgoing",
+          "relation": "REQUIRES_FUNCTION",
+          "neighbor_type": "Function",
+          "node_ids": [
+            "function_emollient",
+            "function_hydration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "need_soothing",
+      "name": "舒緩照護",
+      "type": "CareNeed",
+      "raw_degree": 3,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__relevant_to_care__need_soothing",
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing",
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing",
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+        "curated_concern_rosacea__relevant_to_care__need_soothing"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_atopic_dermatitis-relevant_to_care-need_soothing",
+        "curated_concern_rosacea__relevant_to_care__need_soothing"
+      ],
+      "cloud_only_dropped_edge_ids": [
+        "concern_seborrheic_dermatitis-relevant_to_care-need_soothing"
+      ],
+      "policy_rejections": [
+        {
+          "edge_id": "concern_seborrheic_dermatitis-relevant_to_care-need_soothing",
+          "relation": "RELEVANT_TO_CARE",
+          "reasons": [
+            "source_evidence_hold"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_atopic_dermatitis",
+            "concern_rosacea",
+            "concern_seborrheic_dermatitis"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "need_uv_protection",
+      "name": "防曬",
+      "type": "CareNeed",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__relevant_to_care__need_uv_protection"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "RELEVANT_TO_CARE",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safety_facial_redness_not_diagnosis",
+      "name": "泛紅原因很多，不能只靠圖譜診斷",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_facial_redness__requires_caution__safety_not_diagnosis"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "Symptom",
+          "node_ids": [
+            "concern_facial_redness"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safety_isotretinoin_medical_supervision_pregnancy",
+      "name": "口服 A 酸須由醫師評估；懷孕期間不可使用",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "DrugActiveIngredient",
+          "node_ids": [
+            "drug_active_isotretinoin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "safety_rosacea_triggers_vary_by_person",
+      "name": "酒糟誘因因人而異",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__requires_caution__triggers_vary"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__requires_caution__triggers_vary"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__requires_caution__triggers_vary"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "symptom_acne_like_breakouts",
+      "name": "痘痘樣丘疹或膿疱",
+      "type": "Symptom",
+      "raw_degree": 3,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts",
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts",
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts",
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts",
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "concern_acne_vulgaris-has_symptom-symptom_acne_like_breakouts",
+        "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts",
+        "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_acne_vulgaris",
+            "concern_perioral_dermatitis",
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "symptom_burning_stinging",
+      "name": "灼熱或刺痛",
+      "type": "Symptom",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_burning_stinging"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "symptom_skin_colored_white_bumps",
+      "name": "膚色或白色小凸起",
+      "type": "Symptom",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "closed-comedones-has-symptom-bumps"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "closed-comedones-has-symptom-bumps"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "closed-comedones-has-symptom-bumps"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_closed_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "symptom_visible_blood_vessels",
+      "name": "可見微血管",
+      "type": "Symptom",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_SYMPTOM",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trigger_alcohol",
+      "name": "酒精",
+      "type": "Trigger",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_alcohol"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_alcohol"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_alcohol"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trigger_clogged_hair_follicle",
+      "name": "毛囊被皮脂與老廢角質堵塞",
+      "type": "Trigger",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "closed-comedones-has-trigger-clogging"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "closed-comedones-has-trigger-clogging"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "closed-comedones-has-trigger-clogging"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_closed_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trigger_heat",
+      "name": "高溫或過熱",
+      "type": "Trigger",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_heat"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_heat"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_heat"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trigger_spicy_food",
+      "name": "辛辣食物",
+      "type": "Trigger",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_spicy_food"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trigger_sunlight",
+      "name": "日曬",
+      "type": "Trigger",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_sunlight"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_sunlight"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "curated_concern_rosacea__has_trigger__trigger_sunlight"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "HAS_TRIGGER",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_rosacea"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warning_do_not_pick_comedones",
+      "name": "避免摳抓或擠壓",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "closed-comedones-caution-no-picking"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "closed-comedones-caution-no-picking"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "closed-comedones-caution-no-picking"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "SkinConcern",
+          "node_ids": [
+            "concern_closed_comedones"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warning_retinol_dryness_irritation",
+      "name": "可能乾燥或刺激",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "retinol-may-cause-dryness-irritation"
+      ],
+      "snapshot_pipeline_edge_ids": [],
+      "snapshot_through_cloud_policy_edge_ids": [],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [
+        {
+          "edge_id": "retinol-may-cause-dryness-irritation",
+          "relation": "MAY_CAUSE",
+          "reasons": [
+            "cloud_relation_policy",
+            "pipeline_relation_policy",
+            "center_type_profile"
+          ]
+        }
+      ],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "MAY_CAUSE",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_retinol"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warning_salicylic_avoid_broken_skin",
+      "name": "避免用於破損或受刺激皮膚",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "salicylic-caution-broken-skin"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "salicylic-caution-broken-skin"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "salicylic-caution-broken-skin"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warning_salicylic_dryness_irritation",
+      "name": "可能乾燥或刺激",
+      "type": "SafetyWarning",
+      "raw_degree": 1,
+      "raw_edge_ids": [
+        "salicylic-caution-dryness"
+      ],
+      "snapshot_pipeline_edge_ids": [
+        "salicylic-caution-dryness"
+      ],
+      "snapshot_through_cloud_policy_edge_ids": [
+        "salicylic-caution-dryness"
+      ],
+      "cloud_only_dropped_edge_ids": [],
+      "policy_rejections": [],
+      "observed_neighbors": [
+        {
+          "direction": "incoming",
+          "relation": "REQUIRES_CAUTION",
+          "neighbor_type": "Ingredient",
+          "node_ids": [
+            "ingredient_salicylic_acid_curated"
+          ]
+        }
+      ]
+    }
+  ],
+  "alias_terms": [
+    {
+      "id": "alias_query_a_acid",
+      "name": "A 酸",
+      "search_result_ids": [
+        "alias_query_a_acid",
+        "drug_active_tretinoin",
+        "drug_active_isotretinoin",
+        "drug_active_adapalene_curated",
+        "safety_isotretinoin_medical_supervision_pregnancy",
+        "ingredient_retinol",
+        "warning_retinol_dryness_irritation"
+      ],
+      "relations": [
+        {
+          "id": "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_a_acid",
+          "target": "drug_active_isotretinoin"
+        },
+        {
+          "id": "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_a_acid",
+          "target": "drug_active_tretinoin"
+        }
+      ],
+      "ambiguous": true
+    },
+    {
+      "id": "alias_query_pishuang",
+      "name": "皮爽",
+      "search_result_ids": [
+        "alias_query_pishuang",
+        "drug_product_fc0aafe88fb3",
+        "drug_product_191d433ca0b8",
+        "drug_product_ad2e52339885",
+        "drug_product_98210806dd83"
+      ],
+      "relations": [
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_191d433ca0b8"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_98210806dd83",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_98210806dd83"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_ad2e52339885"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3",
+          "relation": "MAY_REFER_TO",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_fc0aafe88fb3"
+        }
+      ],
+      "ambiguous": true
+    }
+  ],
+  "representative_graphs": {
+    "AliasTerm": {
+      "center": {
+        "id": "alias_query_pishuang",
+        "name": "皮爽",
+        "type": "AliasTerm",
+        "entity_category": "alias",
+        "type_label_zh": "別名／俗名"
+      },
+      "nodes": [
+        {
+          "id": "alias_query_pishuang",
+          "name": "皮爽",
+          "type": "AliasTerm",
+          "entity_category": "alias",
+          "type_label_zh": "別名／俗名"
+        },
+        {
+          "id": "drug_product_98210806dd83",
+          "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+          "type": "DrugProduct",
+          "entity_category": "drug_product",
+          "type_label_zh": "藥品／商品名"
+        },
+        {
+          "id": "drug_product_fc0aafe88fb3",
+          "name": "〝生達〞皮爽能粉劑",
+          "type": "DrugProduct",
+          "entity_category": "drug_product",
+          "type_label_zh": "藥品／商品名"
+        },
+        {
+          "id": "drug_product_191d433ca0b8",
+          "name": "優皮爽水溶性軟膏",
+          "type": "DrugProduct",
+          "entity_category": "drug_product",
+          "type_label_zh": "藥品／商品名"
+        },
+        {
+          "id": "drug_product_ad2e52339885",
+          "name": "怡皮爽液（貝皮質醇）",
+          "type": "DrugProduct",
+          "entity_category": "drug_product",
+          "type_label_zh": "藥品／商品名"
+        }
+      ],
+      "edges": [
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_191d433ca0b8",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能指的是",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_drug_licenses_36"
+          ],
+          "source_locator": "TFDA許可證 衛署藥製字第013105號 / 優皮爽水溶性軟膏",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 全部藥品許可證資料集：衛署藥製字第013105號；中文品名『優皮爽水溶性軟膏』"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_98210806dd83",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_98210806dd83",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能指的是",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_drug_licenses_36"
+          ],
+          "source_locator": "TFDA許可證 衛署藥製字第034569號 / “杏輝”皮爽頭皮用液1毫克/毫升（貝皮質醇）",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 全部藥品許可證資料集：衛署藥製字第034569號；中文品名『“杏輝”皮爽頭皮用液1毫克/毫升（貝皮質醇）』"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_ad2e52339885",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能指的是",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_drug_licenses_36"
+          ],
+          "source_locator": "TFDA許可證 衛署藥製字第030465號 / 怡皮爽液（貝皮質醇）",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 全部藥品許可證資料集：衛署藥製字第030465號；中文品名『怡皮爽液（貝皮質醇）』"
+        },
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_fc0aafe88fb3",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能指的是",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_drug_licenses_36"
+          ],
+          "source_locator": "TFDA許可證 衛署藥製字第042648號 / “生達”皮爽能粉劑",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 全部藥品許可證資料集：衛署藥製字第042648號；中文品名『“生達”皮爽能粉劑』"
+        }
+      ]
+    },
+    "CareNeed": {
+      "center": {
+        "id": "need_hydration",
+        "name": "保濕",
+        "type": "CareNeed",
+        "entity_category": "care_need",
+        "type_label_zh": "保養需求"
+      },
+      "nodes": [
+        {
+          "id": "need_hydration",
+          "name": "保濕",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "concern_dry_flaky_skin",
+          "name": "乾燥脫皮",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "function_hydration",
+          "name": "保濕補水",
+          "type": "Function",
+          "entity_category": "skincare_function",
+          "type_label_zh": "保養功能"
+        },
+        {
+          "id": "function_emollient",
+          "name": "柔潤鎖水",
+          "type": "Function",
+          "entity_category": "skincare_function",
+          "type_label_zh": "保養功能"
+        },
+        {
+          "id": "ingredient_hyaluronic_acid",
+          "name": "玻尿酸（Hyaluronic Acid）",
+          "type": "Ingredient",
+          "entity_category": "ingredient",
+          "type_label_zh": "保養成分"
+        },
+        {
+          "id": "ingredient_glycerin",
+          "name": "甘油（Glycerin）",
+          "type": "Ingredient",
+          "entity_category": "ingredient",
+          "type_label_zh": "保養成分"
+        },
+        {
+          "id": "ingredient_ceramide",
+          "name": "神經醯胺（Ceramide）",
+          "type": "Ingredient",
+          "entity_category": "ingredient",
+          "type_label_zh": "保養成分"
+        },
+        {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        }
+      ],
+      "edges": [
+        {
+          "id": "curated_need_hydration__requires_function__function_emollient",
+          "source": "need_hydration",
+          "target": "function_emollient",
+          "relation": "REQUIRES_FUNCTION",
+          "relation_label": "需要的功能",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "需要的功能",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_pick_moisturizer_2026"
+          ],
+          "source_locator": "First, know your emollient options — moisturizers put moisture into skin and help prevent water from leaving",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "First, know your emollient options — moisturizers put moisture into skin and help prevent water from leaving"
+        },
+        {
+          "id": "curated_need_hydration__requires_function__function_hydration",
+          "source": "need_hydration",
+          "target": "function_hydration",
+          "relation": "REQUIRES_FUNCTION",
+          "relation_label": "需要的功能",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "需要的功能",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_dry_skin_care"
+          ],
+          "source_locator": "Moisturizer relieves dry skin; apply moisturizer when skin feels dry",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Moisturizer relieves dry skin; apply moisturizer when skin feels dry"
+        },
+        {
+          "id": "curated_ingredient_ceramide__supports_need__need_hydration",
+          "source": "ingredient_ceramide",
+          "target": "need_hydration",
+          "relation": "SUPPORTS_NEED",
+          "relation_label": "可支援需求",
+          "direction_from_center": "incoming",
+          "display_label_zh": "代表成分",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_pick_moisturizer_2026"
+          ],
+          "source_locator": "Pay attention to certain ingredients — ceramides and hyaluronic acid",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Pay attention to certain ingredients — ceramides and hyaluronic acid"
+        },
+        {
+          "id": "curated_ingredient_glycerin__supports_need__need_hydration",
+          "source": "ingredient_glycerin",
+          "target": "need_hydration",
+          "relation": "SUPPORTS_NEED",
+          "relation_label": "可支援需求",
+          "direction_from_center": "incoming",
+          "display_label_zh": "代表成分",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_dry_skin_care"
+          ],
+          "source_locator": "What skin care products are best for dry skin — moisturizer ingredient list includes glycerin",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "What skin care products are best for dry skin — moisturizer ingredient list includes glycerin"
+        },
+        {
+          "id": "curated_ingredient_hyaluronic_acid__supports_need__need_hydration",
+          "source": "ingredient_hyaluronic_acid",
+          "target": "need_hydration",
+          "relation": "SUPPORTS_NEED",
+          "relation_label": "可支援需求",
+          "direction_from_center": "incoming",
+          "display_label_zh": "代表成分",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_dry_skin_care",
+            "aad_pick_moisturizer_2026"
+          ],
+          "source_locator": "Dry-skin moisturizer ingredient guidance — hyaluronic acid",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Dry-skin moisturizer ingredient guidance — hyaluronic acid"
+        },
+        {
+          "id": "curated_concern_rosacea__relevant_to_care__need_hydration",
+          "source": "concern_rosacea",
+          "target": "need_hydration",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "incoming",
+          "display_label_zh": "適用情境",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_care"
+          ],
+          "source_locator": "How to care for your rosacea — moisturize after cleansing",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "How to care for your rosacea — moisturize after cleansing"
+        },
+        {
+          "id": "dry-flaky-skin-needs-hydration",
+          "source": "concern_dry_flaky_skin",
+          "target": "need_hydration",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "incoming",
+          "display_label_zh": "適用情境",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-dry-skin-care"
+          ],
+          "source_locator": "AAD: apply a cream or ointment when skin feels dry",
+          "reviewed_at": "2026-11-02",
+          "evidence_reference": "AAD dry skin care guidance"
+        }
+      ]
+    },
+    "DrugActiveIngredient": {
+      "center": {
+        "id": "drug_active_isotretinoin",
+        "name": "口服 A 酸（Isotretinoin）",
+        "type": "DrugActiveIngredient",
+        "entity_category": "drug_active_ingredient",
+        "type_label_zh": "藥品有效成分"
+      },
+      "nodes": [
+        {
+          "id": "drug_active_isotretinoin",
+          "name": "口服 A 酸（Isotretinoin）",
+          "type": "DrugActiveIngredient",
+          "entity_category": "drug_active_ingredient",
+          "type_label_zh": "藥品有效成分"
+        },
+        {
+          "id": "alias_query_a_acid",
+          "name": "A 酸",
+          "type": "AliasTerm",
+          "entity_category": "alias",
+          "type_label_zh": "別名／俗名"
+        },
+        {
+          "id": "safety_isotretinoin_medical_supervision_pregnancy",
+          "name": "口服 A 酸須由醫師評估；懷孕期間不可使用",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        }
+      ],
+      "edges": [
+        {
+          "id": "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+          "source": "alias_query_a_acid",
+          "target": "drug_active_isotretinoin",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能叫做",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_acne_medicines_2026"
+          ],
+          "source_locator": "段落：口服 A 酸及其治療監測與致畸胎風險",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "段落：口服 A 酸及其治療監測與致畸胎風險"
+        },
+        {
+          "id": "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy",
+          "source": "drug_active_isotretinoin",
+          "target": "safety_isotretinoin_medical_supervision_pregnancy",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "使用／判讀注意",
+          "display_group": "注意事項",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_acne_medicines_2026"
+          ],
+          "source_locator": "段落：口服 A 酸須經醫師評估；服藥期間需避孕、驗孕並監測相關檢驗數值",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 痘痘藥品衛教：口服 A 酸須由醫師評估，具致畸胎風險，懷孕期間禁用並需依醫囑監測"
+        }
+      ]
+    },
+    "DrugProduct": {
+      "center": {
+        "id": "drug_product_191d433ca0b8",
+        "name": "優皮爽水溶性軟膏",
+        "type": "DrugProduct",
+        "entity_category": "drug_product",
+        "type_label_zh": "藥品／商品名"
+      },
+      "nodes": [
+        {
+          "id": "drug_product_191d433ca0b8",
+          "name": "優皮爽水溶性軟膏",
+          "type": "DrugProduct",
+          "entity_category": "drug_product",
+          "type_label_zh": "藥品／商品名"
+        },
+        {
+          "id": "alias_query_pishuang",
+          "name": "皮爽",
+          "type": "AliasTerm",
+          "entity_category": "alias",
+          "type_label_zh": "別名／俗名"
+        }
+      ],
+      "edges": [
+        {
+          "id": "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8",
+          "source": "alias_query_pishuang",
+          "target": "drug_product_191d433ca0b8",
+          "relation": "MAY_REFER_TO",
+          "relation_label": "可能指的是",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能叫做",
+          "display_group": "名稱",
+          "evidence_status": "official-regulatory",
+          "source_ids": [
+            "tfda_drug_licenses_36"
+          ],
+          "source_locator": "TFDA許可證 衛署藥製字第013105號 / 優皮爽水溶性軟膏",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "TFDA 全部藥品許可證資料集：衛署藥製字第013105號；中文品名『優皮爽水溶性軟膏』"
+        }
+      ]
+    },
+    "Function": {
+      "center": {
+        "id": "function_unclog_pores",
+        "name": "疏通堵塞毛孔",
+        "type": "Function",
+        "entity_category": "skincare_function",
+        "type_label_zh": "保養功能"
+      },
+      "nodes": [
+        {
+          "id": "function_unclog_pores",
+          "name": "疏通堵塞毛孔",
+          "type": "Function",
+          "entity_category": "skincare_function",
+          "type_label_zh": "保養功能"
+        },
+        {
+          "id": "ingredient_salicylic_acid_curated",
+          "name": "水楊酸",
+          "type": "Ingredient",
+          "entity_category": "ingredient",
+          "type_label_zh": "保養成分"
+        },
+        {
+          "id": "concern_closed_comedones",
+          "name": "閉鎖性粉刺",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "drug_active_adapalene_curated",
+          "name": "阿達帕林（Adapalene）",
+          "type": "DrugActiveIngredient",
+          "entity_category": "drug_active_ingredient",
+          "type_label_zh": "藥品有效成分"
+        }
+      ],
+      "edges": [
+        {
+          "id": "adapalene-has-function-unclogging",
+          "source": "drug_active_adapalene_curated",
+          "target": "function_unclog_pores",
+          "relation": "HAS_FUNCTION",
+          "relation_label": "主要作用",
+          "direction_from_center": "incoming",
+          "display_label_zh": "具有此作用的成分",
+          "display_group": "作用",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: topical retinoids clear pores and treat whiteheads",
+          "reviewed_at": "2026-10-31",
+          "evidence_reference": "AAD topical retinoid guidance"
+        },
+        {
+          "id": "salicylic-acid-has-function-unclogging",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "function_unclog_pores",
+          "relation": "HAS_FUNCTION",
+          "relation_label": "主要作用",
+          "direction_from_center": "incoming",
+          "display_label_zh": "具有此作用的成分",
+          "display_group": "作用",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: salicylic acid opens clogged pores and exfoliates",
+          "reviewed_at": "2026-10-31",
+          "evidence_reference": "AAD salicylic acid guidance"
+        },
+        {
+          "id": "closed-comedones-requires-unclogging",
+          "source": "concern_closed_comedones",
+          "target": "function_unclog_pores",
+          "relation": "REQUIRES_FUNCTION",
+          "relation_label": "需要的功能",
+          "direction_from_center": "incoming",
+          "display_label_zh": "對應保養需求",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: topical retinoids and salicylic acid clear clogged pores",
+          "reviewed_at": "2026-10-31",
+          "evidence_reference": "AAD acne treatment guidance"
+        }
+      ]
+    },
+    "Ingredient": {
+      "center": {
+        "id": "ingredient_salicylic_acid_curated",
+        "name": "水楊酸",
+        "type": "Ingredient",
+        "entity_category": "ingredient",
+        "type_label_zh": "保養成分"
+      },
+      "nodes": [
+        {
+          "id": "ingredient_salicylic_acid_curated",
+          "name": "水楊酸",
+          "type": "Ingredient",
+          "entity_category": "ingredient",
+          "type_label_zh": "保養成分"
+        },
+        {
+          "id": "care_salicylic_follow_label_gradually",
+          "name": "依標示循序使用",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "function_exfoliate_dead_skin",
+          "name": "去除老廢角質",
+          "type": "Function",
+          "entity_category": "skincare_function",
+          "type_label_zh": "保養功能"
+        },
+        {
+          "id": "warning_salicylic_dryness_irritation",
+          "name": "可能乾燥或刺激",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        },
+        {
+          "id": "care_gentle_noncomedogenic_routine",
+          "name": "溫和清潔與不致粉刺保養",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "function_unclog_pores",
+          "name": "疏通堵塞毛孔",
+          "type": "Function",
+          "entity_category": "skincare_function",
+          "type_label_zh": "保養功能"
+        },
+        {
+          "id": "concern_acne_vulgaris",
+          "name": "痘痘（尋常性痤瘡）",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "warning_salicylic_avoid_broken_skin",
+          "name": "避免用於破損或受刺激皮膚",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        },
+        {
+          "id": "concern_closed_comedones",
+          "name": "閉鎖性粉刺",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_open_comedones",
+          "name": "黑頭粉刺",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        }
+      ],
+      "edges": [
+        {
+          "id": "salicylic-acid-has-function-unclogging",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "function_unclog_pores",
+          "relation": "HAS_FUNCTION",
+          "relation_label": "主要作用",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "主要作用",
+          "display_group": "作用",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: salicylic acid opens clogged pores and exfoliates",
+          "reviewed_at": "2026-10-31",
+          "evidence_reference": "AAD salicylic acid guidance"
+        },
+        {
+          "id": "salicylic-function-exfoliate",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "function_exfoliate_dead_skin",
+          "relation": "HAS_FUNCTION",
+          "relation_label": "主要作用",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "主要作用",
+          "display_group": "作用",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "Salicylic acid opens clogged pores and exfoliates",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology – Acne: Diagnosis and treatment"
+        },
+        {
+          "id": "salicylic-care-gentle-routine",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "care_gentle_noncomedogenic_routine",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "照護方向",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: gently wash and use non-comedogenic skin care during acne treatment",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology – Acne: Tips for managing"
+        },
+        {
+          "id": "salicylic-care-gradual",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "care_salicylic_follow_label_gradually",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "照護方向",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "medlineplus-salicylic"
+          ],
+          "source_locator": "Follow package directions and apply less often at first if needed",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "MedlinePlus – Salicylic Acid Topical"
+        },
+        {
+          "id": "salicylic-caution-broken-skin",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "warning_salicylic_avoid_broken_skin",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "使用／判讀注意",
+          "display_group": "注意事項",
+          "evidence_status": "verified",
+          "source_ids": [
+            "medlineplus-salicylic"
+          ],
+          "source_locator": "Do not apply to broken, red, swollen, irritated, or infected skin",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "MedlinePlus – Salicylic Acid Topical"
+        },
+        {
+          "id": "salicylic-caution-dryness",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "warning_salicylic_dryness_irritation",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "使用／判讀注意",
+          "display_group": "注意事項",
+          "evidence_status": "verified",
+          "source_ids": [
+            "medlineplus-salicylic"
+          ],
+          "source_locator": "Skin may become dry or irritated at the beginning of treatment",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "MedlinePlus – Salicylic Acid Topical"
+        },
+        {
+          "id": "salicylic-concern-acne",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "concern_acne_vulgaris",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "relation_label": "可能適用",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能適用",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "medlineplus-salicylic"
+          ],
+          "source_locator": "Topical salicylic acid helps clear and prevent pimples in people with acne",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "MedlinePlus – Salicylic Acid Topical"
+        },
+        {
+          "id": "salicylic-concern-blackheads",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "concern_open_comedones",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "relation_label": "可能適用",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能適用",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: salicylic acid works best on whiteheads and blackheads",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology – Adult acne treatment dermatologists recommend"
+        },
+        {
+          "id": "salicylic-concern-whiteheads",
+          "source": "ingredient_salicylic_acid_curated",
+          "target": "concern_closed_comedones",
+          "relation": "SUITABLE_FOR_CONCERN",
+          "relation_label": "可能適用",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "可能適用",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: salicylic acid works best on whiteheads and blackheads",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology – Adult acne treatment dermatologists recommend"
+        }
+      ]
+    },
+    "SafetyWarning": {
+      "center": {
+        "id": "safety_facial_redness_not_diagnosis",
+        "name": "泛紅原因很多，不能只靠圖譜診斷",
+        "type": "SafetyWarning",
+        "entity_category": "safety_warning",
+        "type_label_zh": "安全提醒"
+      },
+      "nodes": [
+        {
+          "id": "safety_facial_redness_not_diagnosis",
+          "name": "泛紅原因很多，不能只靠圖譜診斷",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        },
+        {
+          "id": "concern_facial_redness",
+          "name": "臉部泛紅",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        }
+      ],
+      "edges": [
+        {
+          "id": "curated_concern_facial_redness__requires_caution__safety_not_diagnosis",
+          "source": "concern_facial_redness",
+          "target": "safety_facial_redness_not_diagnosis",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "incoming",
+          "display_label_zh": "適用於此提醒",
+          "display_group": "注意事項",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_facial_redness_2026"
+          ],
+          "source_locator": "10 reasons your face is red — facial redness can have multiple causes",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "10 reasons your face is red — facial redness can have multiple causes"
+        }
+      ]
+    },
+    "SkinConcern": {
+      "center": {
+        "id": "concern_rosacea",
+        "name": "酒糟性皮膚炎",
+        "type": "SkinConcern",
+        "entity_category": "skin_concern",
+        "type_label_zh": "膚況"
+      },
+      "nodes": [
+        {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "need_hydration",
+          "name": "保濕",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "symptom_visible_blood_vessels",
+          "name": "可見微血管",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        },
+        {
+          "id": "trigger_sunlight",
+          "name": "日曬",
+          "type": "Trigger",
+          "entity_category": "trigger",
+          "type_label_zh": "誘因"
+        },
+        {
+          "id": "symptom_burning_stinging",
+          "name": "灼熱或刺痛",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        },
+        {
+          "id": "symptom_acne_like_breakouts",
+          "name": "痘痘樣丘疹或膿疱",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        },
+        {
+          "id": "concern_ocular_rosacea",
+          "name": "眼部酒糟",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_facial_redness",
+          "name": "臉部泛紅",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        },
+        {
+          "id": "need_soothing",
+          "name": "舒緩照護",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "trigger_spicy_food",
+          "name": "辛辣食物",
+          "type": "Trigger",
+          "entity_category": "trigger",
+          "type_label_zh": "誘因"
+        },
+        {
+          "id": "trigger_alcohol",
+          "name": "酒精",
+          "type": "Trigger",
+          "entity_category": "trigger",
+          "type_label_zh": "誘因"
+        },
+        {
+          "id": "concern_papulopustular_rosacea",
+          "name": "酒糟相關丘疹與膿疱",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_rosacea_flushing",
+          "name": "酒糟相關臉部潮紅",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_rhinophyma",
+          "name": "酒糟相關鼻部皮膚增厚",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "safety_rosacea_triggers_vary_by_person",
+          "name": "酒糟誘因因人而異",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        },
+        {
+          "id": "need_uv_protection",
+          "name": "防曬",
+          "type": "CareNeed",
+          "entity_category": "care_need",
+          "type_label_zh": "保養需求"
+        },
+        {
+          "id": "trigger_heat",
+          "name": "高溫或過熱",
+          "type": "Trigger",
+          "entity_category": "trigger",
+          "type_label_zh": "誘因"
+        }
+      ],
+      "edges": [
+        {
+          "id": "curated_concern_rosacea__has_symptom__concern_facial_redness",
+          "source": "concern_rosacea",
+          "target": "concern_facial_redness",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見症狀",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_symptoms_2026"
+          ],
+          "source_locator": "Rosacea: Signs and symptoms — persistent facial color change/redness",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Rosacea: Signs and symptoms — persistent facial color change/redness"
+        },
+        {
+          "id": "curated_concern_rosacea__has_symptom__symptom_acne_like_breakouts",
+          "source": "concern_rosacea",
+          "target": "symptom_acne_like_breakouts",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見症狀",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_symptoms_2026"
+          ],
+          "source_locator": "Rosacea: Signs and symptoms — acne-like breakouts",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Rosacea: Signs and symptoms — acne-like breakouts"
+        },
+        {
+          "id": "curated_concern_rosacea__has_symptom__symptom_burning_stinging",
+          "source": "concern_rosacea",
+          "target": "symptom_burning_stinging",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見症狀",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_symptoms_2026"
+          ],
+          "source_locator": "Rosacea: Signs and symptoms — skin is easily irritated; burning or stinging",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Rosacea: Signs and symptoms — skin is easily irritated; burning or stinging"
+        },
+        {
+          "id": "curated_concern_rosacea__has_symptom__symptom_visible_blood_vessels",
+          "source": "concern_rosacea",
+          "target": "symptom_visible_blood_vessels",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見症狀",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_symptoms_2026"
+          ],
+          "source_locator": "Rosacea: Signs and symptoms — visible blood vessels",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Rosacea: Signs and symptoms — visible blood vessels"
+        },
+        {
+          "id": "curated_concern_rosacea__has_trigger__trigger_alcohol",
+          "source": "concern_rosacea",
+          "target": "trigger_alcohol",
+          "relation": "HAS_TRIGGER",
+          "relation_label": "常見誘因",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見誘因",
+          "display_group": "誘因",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "Step 1: common rosacea triggers — alcohol, especially red wine",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Step 1: common rosacea triggers — alcohol, especially red wine"
+        },
+        {
+          "id": "curated_concern_rosacea__has_trigger__trigger_heat",
+          "source": "concern_rosacea",
+          "target": "trigger_heat",
+          "relation": "HAS_TRIGGER",
+          "relation_label": "常見誘因",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見誘因",
+          "display_group": "誘因",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "Step 1: common rosacea triggers — heat",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Step 1: common rosacea triggers — heat"
+        },
+        {
+          "id": "curated_concern_rosacea__has_trigger__trigger_spicy_food",
+          "source": "concern_rosacea",
+          "target": "trigger_spicy_food",
+          "relation": "HAS_TRIGGER",
+          "relation_label": "常見誘因",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見誘因",
+          "display_group": "誘因",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "Step 1: common rosacea triggers — spicy foods",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Step 1: common rosacea triggers — spicy foods"
+        },
+        {
+          "id": "curated_concern_rosacea__has_trigger__trigger_sunlight",
+          "source": "concern_rosacea",
+          "target": "trigger_sunlight",
+          "relation": "HAS_TRIGGER",
+          "relation_label": "常見誘因",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "常見誘因",
+          "display_group": "誘因",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "Step 1: common rosacea triggers — sunlight",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Step 1: common rosacea triggers — sunlight"
+        },
+        {
+          "id": "curated_concern_rosacea__requires_caution__triggers_vary",
+          "source": "concern_rosacea",
+          "target": "safety_rosacea_triggers_vary_by_person",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "使用／判讀注意",
+          "display_group": "注意事項",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "頁面前言：可能使一人酒糟惡化的誘因，不一定會使另一人惡化；建議透過紀錄辨識個人誘因",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "AAD rosacea trigger guidance: triggers differ between individuals"
+        },
+        {
+          "id": "curated_concern_rosacea__relevant_to_care__need_hydration",
+          "source": "concern_rosacea",
+          "target": "need_hydration",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "照護方向",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_care"
+          ],
+          "source_locator": "How to care for your rosacea — moisturize after cleansing",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "How to care for your rosacea — moisturize after cleansing"
+        },
+        {
+          "id": "curated_concern_rosacea__relevant_to_care__need_soothing",
+          "source": "concern_rosacea",
+          "target": "need_soothing",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "照護方向",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_care"
+          ],
+          "source_locator": "How to care for your rosacea — choose gentle, rosacea-friendly products and cleanse gently",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "How to care for your rosacea — choose gentle, rosacea-friendly products and cleanse gently"
+        },
+        {
+          "id": "curated_concern_rosacea__relevant_to_care__need_uv_protection",
+          "source": "concern_rosacea",
+          "target": "need_uv_protection",
+          "relation": "RELEVANT_TO_CARE",
+          "relation_label": "照護方向",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "照護方向",
+          "display_group": "保養方向",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_care"
+          ],
+          "source_locator": "How to care for your rosacea — protect your skin from the sun year-round",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "How to care for your rosacea — protect your skin from the sun year-round"
+        },
+        {
+          "id": "concern_ocular_rosacea-related_concern-concern_rosacea",
+          "source": "concern_ocular_rosacea",
+          "target": "concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "relation_label": "相關膚況",
+          "direction_from_center": "incoming",
+          "display_label_zh": "相關膚況",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-ocular_rosacea-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms"
+        },
+        {
+          "id": "concern_papulopustular_rosacea-related_concern-concern_rosacea",
+          "source": "concern_papulopustular_rosacea",
+          "target": "concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "relation_label": "相關膚況",
+          "direction_from_center": "incoming",
+          "display_label_zh": "相關膚況",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-papulopustular_rosacea-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms"
+        },
+        {
+          "id": "concern_rhinophyma-related_concern-concern_rosacea",
+          "source": "concern_rhinophyma",
+          "target": "concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "relation_label": "相關膚況",
+          "direction_from_center": "incoming",
+          "display_label_zh": "相關膚況",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-rhinophyma-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms"
+        },
+        {
+          "id": "concern_rosacea_flushing-related_concern-concern_rosacea",
+          "source": "concern_rosacea_flushing",
+          "target": "concern_rosacea",
+          "relation": "RELATED_CONCERN",
+          "relation_label": "相關膚況",
+          "direction_from_center": "incoming",
+          "display_label_zh": "相關膚況",
+          "display_group": "膚況",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-rosacea_flushing-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Rosacea: Signs and symptoms"
+        }
+      ]
+    },
+    "Symptom": {
+      "center": {
+        "id": "concern_facial_redness",
+        "name": "臉部泛紅",
+        "type": "Symptom",
+        "entity_category": "symptom",
+        "type_label_zh": "症狀"
+      },
+      "nodes": [
+        {
+          "id": "concern_facial_redness",
+          "name": "臉部泛紅",
+          "type": "Symptom",
+          "entity_category": "symptom",
+          "type_label_zh": "症狀"
+        },
+        {
+          "id": "concern_irritant_contact_dermatitis",
+          "name": "刺激性接觸皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_recurrent_facial_redness",
+          "name": "反覆臉部泛紅",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "safety_facial_redness_not_diagnosis",
+          "name": "泛紅原因很多，不能只靠圖譜診斷",
+          "type": "SafetyWarning",
+          "entity_category": "safety_warning",
+          "type_label_zh": "安全提醒"
+        },
+        {
+          "id": "concern_allergic_contact_dermatitis",
+          "name": "過敏性接觸皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        },
+        {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        }
+      ],
+      "edges": [
+        {
+          "id": "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness",
+          "source": "concern_allergic_contact_dermatitis",
+          "target": "concern_facial_redness",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能相關狀況",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-allergic_contact_dermatitis-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/causes",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Contact dermatitis: Causes"
+        },
+        {
+          "id": "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness",
+          "source": "concern_irritant_contact_dermatitis",
+          "target": "concern_facial_redness",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能相關狀況",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-irritant_contact_dermatitis-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/causes",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Contact dermatitis: Causes"
+        },
+        {
+          "id": "concern_recurrent_facial_redness-has_symptom-concern_facial_redness",
+          "source": "concern_recurrent_facial_redness",
+          "target": "concern_facial_redness",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能相關狀況",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad-recurrent_facial_redness-2026"
+          ],
+          "source_locator": "https://www.aad.org/public/diseases/rosacea/what-is/red-face",
+          "reviewed_at": "2026-11-01",
+          "evidence_reference": "American Academy of Dermatology — Is rosacea causing your red, irritated face?"
+        },
+        {
+          "id": "curated_concern_rosacea__has_symptom__concern_facial_redness",
+          "source": "concern_rosacea",
+          "target": "concern_facial_redness",
+          "relation": "HAS_SYMPTOM",
+          "relation_label": "常見症狀",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能相關狀況",
+          "display_group": "症狀",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_symptoms_2026"
+          ],
+          "source_locator": "Rosacea: Signs and symptoms — persistent facial color change/redness",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Rosacea: Signs and symptoms — persistent facial color change/redness"
+        },
+        {
+          "id": "curated_concern_facial_redness__requires_caution__safety_not_diagnosis",
+          "source": "concern_facial_redness",
+          "target": "safety_facial_redness_not_diagnosis",
+          "relation": "REQUIRES_CAUTION",
+          "relation_label": "使用／判讀注意",
+          "direction_from_center": "outgoing",
+          "display_label_zh": "使用／判讀注意",
+          "display_group": "注意事項",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_facial_redness_2026"
+          ],
+          "source_locator": "10 reasons your face is red — facial redness can have multiple causes",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "10 reasons your face is red — facial redness can have multiple causes"
+        }
+      ]
+    },
+    "Trigger": {
+      "center": {
+        "id": "trigger_alcohol",
+        "name": "酒精",
+        "type": "Trigger",
+        "entity_category": "trigger",
+        "type_label_zh": "誘因"
+      },
+      "nodes": [
+        {
+          "id": "trigger_alcohol",
+          "name": "酒精",
+          "type": "Trigger",
+          "entity_category": "trigger",
+          "type_label_zh": "誘因"
+        },
+        {
+          "id": "concern_rosacea",
+          "name": "酒糟性皮膚炎",
+          "type": "SkinConcern",
+          "entity_category": "skin_concern",
+          "type_label_zh": "膚況"
+        }
+      ],
+      "edges": [
+        {
+          "id": "curated_concern_rosacea__has_trigger__trigger_alcohol",
+          "source": "concern_rosacea",
+          "target": "trigger_alcohol",
+          "relation": "HAS_TRIGGER",
+          "relation_label": "常見誘因",
+          "direction_from_center": "incoming",
+          "display_label_zh": "可能誘發",
+          "display_group": "誘因",
+          "evidence_status": "verified",
+          "source_ids": [
+            "aad_rosacea_triggers_2026"
+          ],
+          "source_locator": "Step 1: common rosacea triggers — alcohol, especially red wine",
+          "reviewed_at": "2026-10-10",
+          "evidence_reference": "Step 1: common rosacea triggers — alcohol, especially red wine"
+        }
+      ]
+    }
+  },
+  "findings": {
+    "metadata_count_mismatch": {
+      "nodes": true,
+      "edges": true
+    },
+    "snapshot_zero_raw_degree": [],
+    "nonempty_raw_but_empty_pipeline": [
+      "warning_retinol_dryness_irritation"
+    ],
+    "nonempty_pipeline_but_empty_cloud_projection": [
+      "concern_acne_nodules",
+      "concern_acne_papules",
+      "concern_acne_pustules",
+      "concern_atrophic_acne_scars",
+      "concern_cystic_acne",
+      "concern_ocular_rosacea",
+      "concern_open_comedones",
+      "concern_papulopustular_rosacea",
+      "concern_post_acne_pigmentation",
+      "concern_raised_acne_scars",
+      "concern_rhinophyma",
+      "concern_rosacea_flushing",
+      "concern_seborrheic_dermatitis",
+      "concern_severe_acne",
+      "function_support_surface_skin_renewal"
+    ],
+    "multiple_edges_per_unordered_pair": []
+  },
+  "frontend_contract": {
+    "category_tabs": "Queries send category; backend constrains center type while keeping cross-category neighbors.",
+    "initial_visible_nodes_including_center": {
+      "desktop": 8,
+      "mobile": 5
+    },
+    "node_selection": "Shows existing data first; separate explicit buttons request explanation or node-ID expansion.",
+    "node_expansion": "Bounded node-ID repository read (max 30), no model/embedding/reranker; loaded relations paginate 6 per page.",
+    "model_admission": "Query/explanation share one per-page gate; uncertain timeout/cancellation requires explicit confirmation, no retry.",
+    "demo": "Explicit demo=1 uses bundled aliases, graphs and summaries; not a live model evaluation.",
+    "edge_rendering": "Only visible endpoints; deduplicates by unordered endpoint pair (not relation).",
+    "direction": "Canonical source-to-target is retained; canvas uses forward relation_label rather than inverse display_label_zh.",
+    "evidence": "validateGraph accepts verified/official-regulatory; cloud adapter also requires source locator/reference/date."
+  }
+}

@@ -18,7 +18,11 @@ import stat
 import subprocess
 import urllib.request
 
-HOST, USER, SSH_PORT = '140.119.24.206', 'root', 30892
+HOST, USER = '140.119.24.206', 'root'
+# School container ports can change; obtain this value from the management console.
+SSH_PORT = int(os.getenv('MI300X_SSH_PORT', '31276'))
+if not 1 <= SSH_PORT <= 65535:
+    raise ValueError('MI300X_SSH_PORT must be between 1 and 65535')
 TARGET = USER + '@' + HOST
 CONTROL = Path('/tmp/blink-mi300x-control')
 PORTS = (8002, 8025)

@@ -1,36 +1,10 @@
-# Dead-code and artifact archive policy
+# 歷史檔案與產物清理規則
 
-## Principle
+現行原始碼、維運入口與必要資料留在工作樹；已提交的舊版用 Git 歷史查閱，不在原始碼旁再放副本。
 
-Deletion requires proof; archiving requires classification. Source that might be
-imported, launched, migrated or used by a test is not dead merely because its name
-looks old.
-
-## Automatically archivable
-
-- `*.bak*`, `*.old`, `*.orig`, `*.save`
-- files inside `.ipynb_checkpoints/`
-- top-level `codex_*.patch`
-- top-level `gpucore.*` crash dumps
-- the old top-level `cosmetic-agent-backup.tar.gz`
-- `.pytest_cache/` and `.codex-security-backups/` generated/backups
-
-These patterns are not valid production module paths. Before moving them, the
-archiver verifies that no running process command line references the file.
-
-## Never automatic
-
-- normal `.py`, SQL migration, configuration or test files
-- any active process entry point
-- either duplicate repository tree
-- dated docs whose operational value has not been reviewed
-- model weights, product data or database exports
-
-## Archive location
-
-`/var/lib/jenkins/tomod/ops/archive/dead-code-20260925/`
-
-Every moved file retains its project-relative path under `files/`. `MANIFEST.tsv`
-records category, tracked state, bytes, SHA-256, original path and archive path.
-Use the generated `restore.sh` to restore the whole archive or one relative path.
-No archived artifact should be imported or used as architecture evidence.
+- 不建立 `.bak`、`.old`、`.orig`、Notebook checkpoint、patch 複本或舊版頁面作為備份。
+- 先核對 import、路由、建置、CI、維運與執行中程序引用，再刪除歷史程式；名稱或日期本身不是死碼證據。
+- `ops/runtime/` 是現行操作入口；保留資料 migration、recovery、授權、鎖檔及當前交付證據。
+- 模型權重、私密資料、資料庫備份與使用者未提交檔案不能當作暫存一併刪除。
+- 快取與產物由 `.gitignore` 排除；不要刪除執行中服務使用的 `.next` 或模型快取。
+- 本次 2026-12-02 已依使用者明確指示清除歷史實驗樹與舊報告；刪除清單見現行工程診斷，完整原始內容可由基線 Git 物件還原。

@@ -158,10 +158,6 @@ input[type="date"] {
     width: min(560px, 86%) !important;
     margin: 24px auto 0 !important;
   }
-
-  .daily-page .lace-divider span {
-    background: #f6f2f7 !important;
-  }
 }
 
 /* BLINK MOBILE DAILY CHECK-IN MERGED CARD — 2026-10-18 */

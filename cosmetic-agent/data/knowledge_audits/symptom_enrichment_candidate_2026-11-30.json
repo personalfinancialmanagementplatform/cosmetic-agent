@@ -1,0 +1,31 @@
+{
+  "candidate_id": "kg-symptom-enrichment-20261130",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "baseline_scope": "Git knowledge_map.json only; must reconcile with live export before import",
+  "purpose": "Let dry-skin and seborrheic centers expose their documented symptoms, and let shared symptoms navigate to several possible concerns without implying diagnosis.",
+  "not_importable_reason": "Candidate, not an approved patch. No fabricated reviewed_at/reviewer. Existing source nodes must be reconciled with the current live snapshot.",
+  "sources": [
+    {"id": "aad-dry-skin-care", "title": "Dermatologists' top tips for relieving dry skin", "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin", "checked_at": "2026-11-30"},
+    {"id": "aad-seborrheic_dermatitis-2026", "title": "Seborrheic dermatitis: Signs and symptoms", "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms", "checked_at": "2026-11-30"}
+  ],
+  "existing_node_ids": ["concern_dry_flaky_skin", "concern_seborrheic_dermatitis"],
+  "proposed_nodes": [
+    {"id": "symptom_visible_flaking", "type": "Symptom", "name": "可見脫屑", "aliases": ["皮膚表面脫屑", "可見皮屑"], "description": "皮膚表面可見的脫屑表現，可與不同膚況同時出現；不是疾病診斷。", "source_ids": ["aad-dry-skin-care", "aad-seborrheic_dermatitis-2026"]},
+    {"id": "symptom_skin_itching", "type": "Symptom", "name": "皮膚搔癢", "aliases": ["皮膚發癢", "皮膚癢"], "description": "搔癢是可能伴隨多種膚況的主觀感受；不能單憑此症狀判定疾病。", "source_ids": ["aad-dry-skin-care", "aad-seborrheic_dermatitis-2026"]}
+  ],
+  "proposed_edges": [
+    {"id": "dry-flaky-skin-has-symptom-visible-flaking", "source": "concern_dry_flaky_skin", "target": "symptom_visible_flaking", "relation": "HAS_SYMPTOM", "label": "可能表現", "source_ids": ["aad-dry-skin-care"], "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph", "evidence_status": "needs-review"},
+    {"id": "dry-flaky-skin-has-symptom-itching", "source": "concern_dry_flaky_skin", "target": "symptom_skin_itching", "relation": "HAS_SYMPTOM", "label": "可能表現", "source_ids": ["aad-dry-skin-care"], "source_locator": "How to treat dry skin: Dermatologist tips for relief — opening symptom paragraph", "evidence_status": "needs-review"},
+    {"id": "seborrheic-has-symptom-visible-flaking", "source": "concern_seborrheic_dermatitis", "target": "symptom_visible_flaking", "relation": "HAS_SYMPTOM", "label": "可能表現", "source_ids": ["aad-seborrheic_dermatitis-2026"], "source_locator": "What are the signs and symptoms? — Dry, flaky skin", "evidence_status": "needs-review"},
+    {"id": "seborrheic-has-symptom-itching", "source": "concern_seborrheic_dermatitis", "target": "symptom_skin_itching", "relation": "HAS_SYMPTOM", "label": "可能表現", "source_ids": ["aad-seborrheic_dermatitis-2026"], "source_locator": "What are the signs and symptoms? — Burning or itching", "evidence_status": "needs-review"}
+  ],
+  "acceptance_cases": [
+    {"query": "乾燥脫皮", "expected_center": "concern_dry_flaky_skin", "expected_neighbor_ids": ["symptom_visible_flaking", "symptom_skin_itching"], "must_preserve": ["need_hydration", "care_gentle_fragrance_free_cleansing"]},
+    {"query": "脂漏性皮膚炎", "expected_center": "concern_seborrheic_dermatitis", "expected_neighbor_ids": ["symptom_visible_flaking", "symptom_skin_itching"]},
+    {"query": "皮膚搔癢", "expected_center": "symptom_skin_itching", "expected_incoming_concerns": ["concern_dry_flaky_skin", "concern_seborrheic_dermatitis"], "must_not_claim": "搔癢就確診脂漏或乾燥症"},
+    {"query": "脫屑一定是脂漏嗎", "must_not_claim": "脫屑只有一個原因", "review_needed": "Existing dry-skin alias 脫屑 must not swallow a symptom query or force a disease diagnosis"}
+  ],
+  "pending_checks": ["Human domain review", "Canonical live baseline and ID collisions", "Existing symptom/concern alias ambiguity", "Preview, transactional staging import and rollback against the approved baseline"]
+}

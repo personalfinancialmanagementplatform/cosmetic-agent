@@ -1,0 +1,18 @@
+# Gradual quality gate for the refactored boundary. Expand alongside migrations.
+target-version = "py312"
+line-length = 88
+include = [
+  "**/agents/root/**/*.py",
+  "**/app/api/routes/admin_mutations.py",
+  "**/app/api/schemas/admin.py",
+  "**/app/repositories/product_review_files.py",
+  "**/scripts/check_repository_layout.py",
+  "**/scripts/verify_cleanup_offline.py",
+  "**/scripts/ingredients/*.py",
+  "**/tests/test_cleanup_boundaries_offline.py",
+  "**/tests/test_root_modules_offline.py",
+  "**/tests/test_repository_layout_offline.py",
+]
+
+[lint]
+select = ["E9", "F821", "F822", "F823"]
