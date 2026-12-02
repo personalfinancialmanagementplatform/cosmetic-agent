@@ -66,7 +66,7 @@ RELATION_PRESENTATIONS: dict[str, dict[str, str]] = {
 VIEW_PROFILES: dict[str, tuple[str, ...]] = {
     "SkinConcern": (
         "HAS_SYMPTOM", "HAS_TRIGGER", "REQUIRES_CAUTION",
-        "RELEVANT_TO_CARE", "RELATED_CONCERN", "BELONGS_TO_CATEGORY",
+        "RELEVANT_TO_CARE", "REQUIRES_FUNCTION", "RELATED_CONCERN", "BELONGS_TO_CATEGORY",
         "SUITABLE_FOR_CONCERN", "WARNS_CONCERN", "MENTIONS_CONCERN",
         "USE_WITH_CAUTION_FOR", "MAY_INCREASE_IRRITATION_WITH",
     ),
@@ -82,7 +82,7 @@ VIEW_PROFILES: dict[str, tuple[str, ...]] = {
     ),
     "Function": ("HAS_FUNCTION", "REQUIRES_FUNCTION", "NAVIGATES_TO_INGREDIENT"),
     "Ingredient": (
-        "HAS_FUNCTION", "SUPPORTS_NEED", "RELEVANT_TO_CARE", "RELATED_CONCERN",
+        "HAS_FUNCTION", "SUPPORTS_NEED", "RELEVANT_TO_CARE", "REQUIRES_CAUTION", "RELATED_CONCERN",
         "SUITABLE_FOR_CONCERN", "APPLIES_TO_RULE", "CONFLICTS_WITH",
         "MAY_INCREASE_IRRITATION_WITH", "USE_WITH_CAUTION_FOR",
         "NAVIGATES_TO_CONCERN",
@@ -94,7 +94,7 @@ VIEW_PROFILES: dict[str, tuple[str, ...]] = {
     ),
     "DrugProduct": (
         "ACTIVE_IN", "HAS_APPROVED_INDICATION", "MANUFACTURED_BY",
-        "BELONGS_TO_DRUG_CLASS",
+        "BELONGS_TO_DRUG_CLASS", "MAY_REFER_TO",
     ),
     "AliasTerm": ("ALIAS_OF", "MAY_REFER_TO"),
     "ConcernCategory": ("BELONGS_TO_CATEGORY", "NAVIGATES_TO_CONCERN"),
@@ -204,6 +204,15 @@ def apply_graph_view(
         target_id = str(edge.get("target") or "")
         if not source_id or not target_id or source_id not in source_nodes or target_id not in source_nodes:
             continue
+        if relation == "RELATED_CONCERN":
+            # This relation also links two concerns. A fixed inverse label of
+            # "related ingredient" misclassifies the source of that edge.
+            related_labels = {"SkinConcern": "相關膚況", "Ingredient": "相關成分"}
+            presentation = {
+                **presentation,
+                "label": related_labels.get(source_nodes[target_id].get("type"), "相關資料"),
+                "inverse": related_labels.get(source_nodes[source_id].get("type"), "相關資料"),
+            }
         status = str(edge.get("evidence_status") or "unknown")
         direction_from_center = _direction_from_center(edge, center_id)
         edge.update({

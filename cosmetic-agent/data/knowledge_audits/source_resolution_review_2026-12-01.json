@@ -1,0 +1,104 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "single-source-identity-restoration-with-bounded-claim-check",
+  "method": "automated-source-check",
+  "reviewer": null,
+  "medical_reviewer": null,
+  "clinical_approval_granted": false,
+  "source_identity_restored": true,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "source_id": "aad-rosacea-symptoms-2026",
+  "source_status_before": "unresolved",
+  "source_status_after_catalog_rebuild": "linked",
+  "existing_references": {
+    "node_ids": ["concern_rosacea"],
+    "edge_ids": [],
+    "source_ids_on_node": ["aad-rosacea-symptoms-2026", "aad_diseases", "existing_graph_reviewed"],
+    "evidence_urls_on_node": ["https://www.aad.org/public/diseases/rosacea/what-is/symptoms"],
+    "evidence_titles_on_node": ["American Academy of Dermatology — Rosacea: Signs and symptoms"],
+    "node_source_locator": null,
+    "reason_generic_mapping_skipped": "The node has three source IDs but only one evidence URL/title. Positional array pairing is ambiguous and remains prohibited.",
+    "already_linked_distinct_id": "aad_rosacea_symptoms_2026",
+    "already_linked_review_path": "data/knowledge_audits/reviewed_source_links_2026-12-01.json",
+    "distinct_ids_merged": false
+  },
+  "official_page": {
+    "requested_url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+    "resolved_url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+    "title": "Rosacea: Signs and symptoms",
+    "publisher": "American Academy of Dermatology Association",
+    "access_result": "opened-and-readable",
+    "last_updated_as_displayed": "4/3/24",
+    "source_id_year_is_publication_date": false,
+    "requests_made_for_this_review": 1,
+    "identity_basis": [
+      "The original node already names this exact official URL and title; no URL was constructed from the ID.",
+      "The opened official page retains the matching title and discusses the symptom content in the original node description.",
+      "The separate underscore source ID was previously bound to this exact URL in the existing review; it corroborates page identity but is not treated as permission to merge source IDs."
+    ]
+  },
+  "claim_scope_check": [
+    {
+      "baseline_description_part": "主要影響臉部",
+      "locator": "頁面前段的發生部位說明",
+      "result": "supported-with-qualification",
+      "qualification": "以臉部鼻頰為常見部位，但原文也列出較少見的其他部位，不能改為只影響臉部。"
+    },
+    {
+      "baseline_description_part": "可能出現反覆潮紅、持續泛紅",
+      "locators": ["Flushing", "Redness/violet color lasts longer"],
+      "result": "supported-with-qualification",
+      "qualification": "原文區分膚色與可見顏色；深色膚色可能呈紫褐色或以溫熱感表現，不能把可見紅色當必要條件。"
+    },
+    {
+      "baseline_description_part": "像痘痘的小疹子或可見血管",
+      "locators": ["Acne-like breakouts", "Visible blood vessels"],
+      "result": "supported-with-qualification",
+      "qualification": "外觀可能像痘痘但不能等同痤瘡；血管可見度依膚色而異。"
+    },
+    {
+      "baseline_description_part": "也可能影響眼睛",
+      "locator": "Changes to your eyes",
+      "result": "supported",
+      "qualification": "只是可能出現眼部症狀，不是個別使用者的診斷。"
+    },
+    {
+      "baseline_description_part": "不能只憑臉紅確診，應由皮膚科評估",
+      "result": "not-directly-reverified-on-this-page",
+      "qualification": "保留既有非確診限制，不聲稱此症狀頁已單獨核實診斷流程；本輪不更改敘述或診斷政策。"
+    },
+    {
+      "baseline_field": "aliases",
+      "result": "outside-scope",
+      "qualification": "頁面來源還原不等於核准全部中文別名為同義，尤其不能把酒糟鼻的俗稱映射擴大為所有酒糟表現的醫療分類。"
+    }
+  ],
+  "sources": [
+    {
+      "id": "aad-rosacea-symptoms-2026",
+      "url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms",
+      "title": "Rosacea: Signs and symptoms",
+      "method": "automated-source-check",
+      "review_path": "source_resolution_review_2026-12-01.json",
+      "verification_scope": "source-identity-and-listed-symptom-description-only-not-clinical-approval"
+    }
+  ],
+  "limitations": [
+    "This restores one source ID, not every ID on the node and not every statement in the graph.",
+    "aad_diseases and existing_graph_reviewed are not assigned this URL by inference.",
+    "No node/edge review_status, evidence_status, publication_status or reviewed_at is promoted or rewritten.",
+    "An automated source check is not a human or clinical approval; no reviewer identity is invented.",
+    "The official page was checked as accessible on the review date; the original November snapshot capture was not independently reconstructed.",
+    "Generated normalized data, schema, demo and validation reports are rebuilt separately by the integrating agent."
+  ],
+  "mutations": {
+    "original_v1_snapshot_changed": false,
+    "existing_review_artifacts_changed": false,
+    "shared_source_catalog_updated": true,
+    "generated_artifacts_rebuilt_by_this_task": false,
+    "database_writes": 0,
+    "model_requests": 0,
+    "services_started": 0
+  }
+}

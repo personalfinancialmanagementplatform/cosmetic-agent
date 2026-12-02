@@ -1,0 +1,307 @@
+{
+  "review_id": "kg-symptom-source-review-20261201",
+  "candidate_id": "kg-symptom-enrichment-20261130",
+  "reviewed_on": "2026-12-01",
+  "review_status": "automated_source_review_passed",
+  "publication_status": "candidate_only_not_published",
+  "reviewer": {
+    "name": "Codex independent agent",
+    "agent_id": "/root/chat_fix",
+    "role": "independent_automated_source_reviewer",
+    "is_human": false,
+    "is_medical_reviewer": false
+  },
+  "scope": "Independent check of two proposed Symptom nodes and four proposed HAS_SYMPTOM associations against the cited primary AAD pages. No treatment, diagnosis, live database or real-model quality review.",
+  "method": {
+    "source_access": "Opened both original AAD pages with the web tool on the review date; compared each proposed claim with its named section.",
+    "quotation_policy": "Short paraphrases and section locators only; no copied article text.",
+    "alias_check": "NFKC + casefold + alphanumeric normalization (160-character limit), compared candidate names/aliases against top-level and properties-based names/aliases in the local tracked snapshot."
+  },
+  "input_integrity": {
+    "candidate_path": "cosmetic-agent/data/knowledge_audits/symptom_enrichment_candidate_2026-11-30.json",
+    "candidate_sha256": "7fcdd2eaf8105b1a398d174dd9c92d9fc33558b9ff9f894a00086f9e719c2087",
+    "baseline_path": "cosmetic-agent/data/knowledge_graph/v1/knowledge_map.json",
+    "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "matches_candidate_baseline": true,
+    "baseline_is_live_export": false
+  },
+  "sources": [
+    {
+      "source_id": "aad-dry-skin-care",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+      "organization": "American Academy of Dermatology",
+      "title": "Dermatologists' top tips for relieving dry skin",
+      "retrieval_status": "opened_primary_page",
+      "accessed_on": "2026-12-01",
+      "page_last_updated_text": "1/2/26",
+      "sections": [
+        {
+          "section_id": "dry-opening-symptoms",
+          "heading": "How to treat dry skin: Dermatologist tips for relief",
+          "locator_zh": "此小節開頭、條列照護建議之前的症狀段落",
+          "paraphrase_zh": "正文明示乾燥皮膚可能脫屑與發癢。"
+        }
+      ]
+    },
+    {
+      "source_id": "aad-seborrheic_dermatitis-2026",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+      "organization": "American Academy of Dermatology",
+      "title": "Seborrheic dermatitis: Signs and symptoms",
+      "retrieval_status": "opened_primary_page",
+      "accessed_on": "2026-12-01",
+      "page_last_updated_text": "12/6/22",
+      "source_id_year_is_not_publication_year": true,
+      "sections": [
+        {
+          "section_id": "seb-flaking",
+          "heading": "Dry, flaky skin",
+          "locator_zh": "症狀清單中的乾燥及脫屑小節",
+          "paraphrase_zh": "皮屑可出現在受脂漏性皮膚炎影響的部位。"
+        },
+        {
+          "section_id": "seb-itching",
+          "heading": "Burning or itching",
+          "locator_zh": "症狀清單中的灼熱或搔癢小節",
+          "paraphrase_zh": "該小節直接描述搔癢，程度可能不同。"
+        }
+      ]
+    }
+  ],
+  "node_reviews": [
+    {
+      "node_id": "symptom_visible_flaking",
+      "type": "Symptom",
+      "name": "可見脫屑",
+      "aliases": [
+        "皮膚表面脫屑",
+        "可見皮屑"
+      ],
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "definition_assessment_zh": "作為症狀節點合理；不應把症狀名稱等同疾病名稱。",
+      "evidence": [
+        {
+          "source_id": "aad-dry-skin-care",
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "section_id": "dry-opening-symptoms"
+        },
+        {
+          "source_id": "aad-seborrheic_dermatitis-2026",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "section_id": "seb-flaking"
+        }
+      ],
+      "multiple_conditions_wording_basis": "Inference from the two separately sourced associations; not a claim about prevalence or diagnostic specificity.",
+      "normalized_exact_alias_collisions": [],
+      "id_collision": false,
+      "alias_decision": "retain_explicit_candidate_aliases_without_changing_existing_alias_ownership",
+      "semantic_ambiguity": {
+        "status": "requires_narrowing_for_generic_queries",
+        "existing_nodes": [
+          "concern_dry_flaky_skin",
+          "concern_seborrheic_dermatitis"
+        ],
+        "explanation_zh": "既有「脫屑」別名指向乾燥膚況，「鼻翼脫屑」等指向脂漏；泛稱症狀不得反向等同其中一種膚況。"
+      },
+      "human_or_clinical_approval": false
+    },
+    {
+      "node_id": "symptom_skin_itching",
+      "type": "Symptom",
+      "name": "皮膚搔癢",
+      "aliases": [
+        "皮膚發癢",
+        "皮膚癢"
+      ],
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "definition_assessment_zh": "作為症狀節點合理；不應把症狀名稱等同疾病名稱。",
+      "evidence": [
+        {
+          "source_id": "aad-dry-skin-care",
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "section_id": "dry-opening-symptoms"
+        },
+        {
+          "source_id": "aad-seborrheic_dermatitis-2026",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "section_id": "seb-itching"
+        }
+      ],
+      "multiple_conditions_wording_basis": "Inference from the two separately sourced associations; not a claim about prevalence or diagnostic specificity.",
+      "normalized_exact_alias_collisions": [],
+      "id_collision": false,
+      "alias_decision": "retain_explicit_candidate_aliases_without_changing_existing_alias_ownership",
+      "semantic_ambiguity": {
+        "status": "no_exact_collision_in_local_baseline",
+        "explanation_zh": "沒有同名或別名精確碰撞；搔癢仍是非專一症狀，不應自動選定疾病。"
+      },
+      "human_or_clinical_approval": false
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "dry-flaky-skin-has-symptom-visible-flaking",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "supported_claim_zh": "乾燥膚況可能伴隨可見脫屑。",
+      "evidence": [
+        {
+          "source_id": "aad-dry-skin-care",
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "section_id": "dry-opening-symptoms"
+        }
+      ],
+      "forward_reading_zh": "乾燥膚況 → 可能表現 → 可見脫屑",
+      "inverse_reading_zh": "可見脫屑 → 可見於／相關膚況之一 → 乾燥膚況",
+      "forbidden_inverse_claim_zh": "只因出現可見脫屑就確診乾燥膚況，或認定這是唯一原因。",
+      "scope_limits": [
+        "表示可能伴隨，不表示每位個案一定出現。",
+        "反向僅供查閱相關膚況，不能當作個人診斷或因果推論。"
+      ],
+      "interpretation_basis": "Forward association is directly supported; inverse navigation is a non-diagnostic graph-reading rule, not a diagnostic claim made by AAD.",
+      "candidate_evidence_status": "needs-review",
+      "suggested_evidence_status": "needs-review",
+      "human_or_clinical_approval": false
+    },
+    {
+      "edge_id": "dry-flaky-skin-has-symptom-itching",
+      "source": "concern_dry_flaky_skin",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "supported_claim_zh": "乾燥膚況可能伴隨皮膚搔癢。",
+      "evidence": [
+        {
+          "source_id": "aad-dry-skin-care",
+          "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
+          "section_id": "dry-opening-symptoms"
+        }
+      ],
+      "forward_reading_zh": "乾燥膚況 → 可能表現 → 皮膚搔癢",
+      "inverse_reading_zh": "皮膚搔癢 → 可見於／相關膚況之一 → 乾燥膚況",
+      "forbidden_inverse_claim_zh": "只因出現皮膚搔癢就確診乾燥膚況，或認定這是唯一原因。",
+      "scope_limits": [
+        "表示可能伴隨，不表示每位個案一定出現。",
+        "反向僅供查閱相關膚況，不能當作個人診斷或因果推論。"
+      ],
+      "interpretation_basis": "Forward association is directly supported; inverse navigation is a non-diagnostic graph-reading rule, not a diagnostic claim made by AAD.",
+      "candidate_evidence_status": "needs-review",
+      "suggested_evidence_status": "needs-review",
+      "human_or_clinical_approval": false
+    },
+    {
+      "edge_id": "seborrheic-has-symptom-visible-flaking",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_visible_flaking",
+      "relation": "HAS_SYMPTOM",
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "supported_claim_zh": "脂漏性皮膚炎可能伴隨可見脫屑。",
+      "evidence": [
+        {
+          "source_id": "aad-seborrheic_dermatitis-2026",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "section_id": "seb-flaking"
+        }
+      ],
+      "forward_reading_zh": "脂漏性皮膚炎 → 可能表現 → 可見脫屑",
+      "inverse_reading_zh": "可見脫屑 → 可見於／相關膚況之一 → 脂漏性皮膚炎",
+      "forbidden_inverse_claim_zh": "只因出現可見脫屑就確診脂漏性皮膚炎，或認定這是唯一原因。",
+      "scope_limits": [
+        "表示可能伴隨，不表示每位個案一定出現。",
+        "反向僅供查閱相關膚況，不能當作個人診斷或因果推論。"
+      ],
+      "interpretation_basis": "Forward association is directly supported; inverse navigation is a non-diagnostic graph-reading rule, not a diagnostic claim made by AAD.",
+      "candidate_evidence_status": "needs-review",
+      "suggested_evidence_status": "needs-review",
+      "human_or_clinical_approval": false
+    },
+    {
+      "edge_id": "seborrheic-has-symptom-itching",
+      "source": "concern_seborrheic_dermatitis",
+      "target": "symptom_skin_itching",
+      "relation": "HAS_SYMPTOM",
+      "verdict": "supported",
+      "verdict_zh": "支持",
+      "supported_claim_zh": "脂漏性皮膚炎可能伴隨皮膚搔癢。",
+      "evidence": [
+        {
+          "source_id": "aad-seborrheic_dermatitis-2026",
+          "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms",
+          "section_id": "seb-itching"
+        }
+      ],
+      "forward_reading_zh": "脂漏性皮膚炎 → 可能表現 → 皮膚搔癢",
+      "inverse_reading_zh": "皮膚搔癢 → 可見於／相關膚況之一 → 脂漏性皮膚炎",
+      "forbidden_inverse_claim_zh": "只因出現皮膚搔癢就確診脂漏性皮膚炎，或認定這是唯一原因。",
+      "scope_limits": [
+        "表示可能伴隨，不表示每位個案一定出現。",
+        "反向僅供查閱相關膚況，不能當作個人診斷或因果推論。"
+      ],
+      "interpretation_basis": "Forward association is directly supported; inverse navigation is a non-diagnostic graph-reading rule, not a diagnostic claim made by AAD.",
+      "candidate_evidence_status": "needs-review",
+      "suggested_evidence_status": "needs-review",
+      "human_or_clinical_approval": false
+    }
+  ],
+  "alias_conflicts": {
+    "proposed_node_count": 2,
+    "proposed_alias_count": 4,
+    "proposed_name_and_alias_count": 6,
+    "exact_collision_count": 0,
+    "new_node_id_collisions": [],
+    "new_edge_id_collisions": [],
+    "generic_term_decision": "Do not add generic 脫屑 as a new single-owner alias or overwrite its existing mapping. A future ambiguous-alias presentation must offer symptom/concern choices rather than an automatic diagnosis.",
+    "unreviewed_existing_alias_scope": "This source check does not validate all old aliases, including causal implications that could be inferred from 缺水脫皮.",
+    "live_alias_reconciliation_pending": true
+  },
+  "preview": {
+    "eligible_for_separate_local_candidate_preview": true,
+    "badge_zh": "來源已核對（自動複核）｜候選預覽・尚未正式發布",
+    "notice_zh": "由 Codex 對照 AAD 原文核對可能表現關係；尚待人工專業複核，不代表診斷或正式資料發布。",
+    "edge_label_zh": "候選關係：可能表現",
+    "reverse_edge_label_zh": "候選關係：可見於多種膚況",
+    "source_panel_fields": [
+      "source title",
+      "source URL",
+      "section heading",
+      "automated review date",
+      "reviewer is Codex, not human/medical reviewer"
+    ],
+    "interaction_limits": [
+      "Use explicit candidate node IDs or names in the local preview; do not override production alias resolution.",
+      "Keep the candidate overlay in a separate local file/view with a persistent candidate badge.",
+      "Do not flip evidence_status to verified or official-regulatory to bypass public evidence filters.",
+      "No live LLM interpretation is required to demonstrate these four sourced edges.",
+      "Show both associated concerns when navigating backward from either shared symptom; do not rank them as diagnoses."
+    ],
+    "no_aad_endorsement_claim": true
+  },
+  "release_decision": {
+    "importable": false,
+    "approved_for_production": false,
+    "human_domain_review": "pending",
+    "formal_database_mutation_performed": false,
+    "candidate_or_baseline_modified": false,
+    "evidence_status_changes": [],
+    "remaining_gates": [
+      "Human domain review of terminology and directionality",
+      "Reconcile IDs and aliases with the actual current live baseline",
+      "Approve a scoped import plan with staging validation and rollback before any production publication"
+    ]
+  },
+  "summary": {
+    "nodes_supported": 2,
+    "edges_supported": 4,
+    "edges_unsupported": 0,
+    "edges_requiring_claim_rewrite": 0,
+    "generic_alias_semantics_require_narrowing": true,
+    "automated_source_support_does_not_equal_clinical_or_release_approval": true
+  }
+}

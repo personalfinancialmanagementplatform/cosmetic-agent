@@ -1,9 +1,10 @@
 import { API_ORIGIN } from "@/lib/api-origin";
+import { fetchWithBodyDeadline } from "@/lib/fetch-with-body-deadline";
 
 const API_BASE = API_ORIGIN;
 
 function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
-  return fetch(input, { ...init, credentials: "include" });
+  return fetchWithBodyDeadline(input, { ...init, credentials: "include" }, { timeoutMs: 15_000 });
 }
 
 

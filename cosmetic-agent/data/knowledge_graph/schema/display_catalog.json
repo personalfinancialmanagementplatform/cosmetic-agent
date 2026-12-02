@@ -1,0 +1,1169 @@
+{
+  "allowlists": {
+    "cloud_approved_evidence": [
+      "official-regulatory",
+      "verified"
+    ],
+    "cloud_relations": [
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MAY_REFER_TO",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUPPORTS_NEED"
+    ],
+    "patch_node_types": [
+      "CareNeed",
+      "DrugActiveIngredient",
+      "Function",
+      "Ingredient",
+      "SafetyWarning",
+      "SkinConcern",
+      "Symptom",
+      "Trigger"
+    ],
+    "patch_relations": [
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUPPORTS_NEED"
+    ],
+    "pipeline_relations": [
+      "ACTIVE_IN",
+      "ALIAS_OF",
+      "APPLIES_TO_RULE",
+      "BELONGS_TO_CATEGORY",
+      "BELONGS_TO_DRUG_CLASS",
+      "CONFLICTS_WITH",
+      "CONTAINS",
+      "HAS_APPROVED_INDICATION",
+      "HAS_FUNCTION",
+      "HAS_SYMPTOM",
+      "HAS_TRIGGER",
+      "MANUFACTURED_BY",
+      "MAY_INCREASE_IRRITATION_WITH",
+      "MAY_REFER_TO",
+      "MENTIONS_CONCERN",
+      "NAVIGATES_TO_CONCERN",
+      "NAVIGATES_TO_INGREDIENT",
+      "REGULATES_CATEGORY",
+      "RELATED_CONCERN",
+      "RELEVANT_TO_CARE",
+      "REQUIRES_CAUTION",
+      "REQUIRES_FUNCTION",
+      "SUITABLE_FOR_CONCERN",
+      "SUPPORTS_NEED",
+      "USE_WITH_CAUTION_FOR",
+      "WARNS_CONCERN"
+    ]
+  },
+  "frontend_additional_type_labels": {
+    "CosmeticProduct": "保養品",
+    "ProductCategory": "保養品類型"
+  },
+  "frontend_label_rules": {
+    "edge": "relation_label ?? label ?? relation ?? type; map via frontend RELATION_LABELS, else replace underscores with spaces",
+    "node": "properties.short_label, else name with parenthesized text removed; existing readable shortcuts; truncate center to 7 and outer to 5 UTF-16 code units with ellipsis",
+    "unknown_node_type": {
+      "center": "搜尋主題",
+      "outer": "關聯節點"
+    }
+  },
+  "frontend_relation_label_map": {
+    "ACTIVE_IN": "為有效成分",
+    "ACTIVE_INGREDIENT_OF": "有效成分",
+    "ALIAS_OF": "又稱",
+    "BELONGS_TO_CATEGORY": "屬於",
+    "BELONGS_TO_DRUG_CLASS": "藥物分類",
+    "CONTAINS_INGREDIENT": "含有成分",
+    "HAS_ALIAS": "別名",
+    "HAS_EVIDENCE": "資料來源",
+    "HAS_FUNCTION": "主要作用",
+    "HAS_SYMPTOM": "常見症狀",
+    "HAS_TRIGGER": "常見誘因",
+    "INTERACTS_WITH": "搭配注意",
+    "MANUFACTURED_BY": "製造商",
+    "MAY_IRRITATE": "可能刺激",
+    "MAY_REFER_TO": "可能指稱",
+    "NAVIGATES_TO_CONCERN": "可探索膚況",
+    "NAVIGATES_TO_INGREDIENT": "可探索成分",
+    "RELATED_CONCERN": "相關膚況",
+    "RELEVANT_TO_CARE": "照護方向",
+    "REQUIRES_CAUTION": "使用注意",
+    "REQUIRES_FUNCTION": "需要作用",
+    "SUITABLE_FOR": "適用於",
+    "SUITABLE_FOR_CONCERN": "適合膚況",
+    "SUPPORTS_NEED": "支援需求",
+    "USE_WITH_CAUTION_FOR": "此膚況需謹慎"
+  },
+  "node_types": {
+    "AliasTerm": {
+      "category": "alias",
+      "display_name_zh": "別名／俗名",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "aliasterm",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "別名",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 2,
+      "patch_import_allowed": false,
+      "profile": [
+        "ALIAS_OF",
+        "MAY_REFER_TO"
+      ]
+    },
+    "ApprovedIndication": {
+      "category": "approved_indication",
+      "display_name_zh": "核准適應症",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "approvedindication",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "核准適應症",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "HAS_APPROVED_INDICATION"
+      ]
+    },
+    "CareNeed": {
+      "category": "care_need",
+      "display_name_zh": "保養需求",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff7ef, #e9cdb6)",
+        "data_kind": "careneed",
+        "legend_color": "#e9cdb6",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"care\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff7ef, #e9cdb6)",
+        "outer_colors": [
+          "#fff7ef",
+          "#e9cdb6"
+        ]
+      },
+      "frontend_label": "照護需求",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 6,
+      "patch_import_allowed": true,
+      "profile": [
+        "REQUIRES_FUNCTION",
+        "SUPPORTS_NEED",
+        "REQUIRES_CAUTION",
+        "NAVIGATES_TO_INGREDIENT",
+        "RELEVANT_TO_CARE"
+      ]
+    },
+    "Category": {
+      "category": "category",
+      "display_name_zh": "分類",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "category",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "分類",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "BELONGS_TO_CATEGORY",
+        "CONTAINS",
+        "REGULATES_CATEGORY"
+      ]
+    },
+    "ConcernCategory": {
+      "category": "concern_category",
+      "display_name_zh": "膚況分類",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "data_kind": "concerncategory",
+        "legend_color": "#e8bbb9",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"concern\"],\n.node[data-kind*=\"symptom\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "outer_colors": [
+          "#fff2f1",
+          "#e8bbb9"
+        ]
+      },
+      "frontend_label": "膚況分類",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "BELONGS_TO_CATEGORY",
+        "NAVIGATES_TO_CONCERN"
+      ]
+    },
+    "DrugActiveIngredient": {
+      "category": "drug_active_ingredient",
+      "display_name_zh": "藥品有效成分",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "data_kind": "drugactiveingredient",
+        "legend_color": "#efc9ab",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"ingredient\"]",
+          ".node[data-kind*=\"medicine\"],\n.node[data-kind*=\"drug\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "outer_colors": [
+          "#fff4eb",
+          "#efc9ab"
+        ]
+      },
+      "frontend_label": "藥品成分",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 3,
+      "patch_import_allowed": true,
+      "profile": [
+        "ACTIVE_IN",
+        "HAS_FUNCTION",
+        "HAS_APPROVED_INDICATION",
+        "BELONGS_TO_DRUG_CLASS",
+        "MAY_REFER_TO",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "REQUIRES_CAUTION"
+      ]
+    },
+    "DrugClass": {
+      "category": "drug_class",
+      "display_name_zh": "藥品分類",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "data_kind": "drugclass",
+        "legend_color": "#efc9ab",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"medicine\"],\n.node[data-kind*=\"drug\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "outer_colors": [
+          "#fff4eb",
+          "#efc9ab"
+        ]
+      },
+      "frontend_label": "藥物類別",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "BELONGS_TO_DRUG_CLASS"
+      ]
+    },
+    "DrugProduct": {
+      "category": "drug_product",
+      "display_name_zh": "藥品／商品名",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "data_kind": "drugproduct",
+        "legend_color": "#efc9ab",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"medicine\"],\n.node[data-kind*=\"drug\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff4eb, #efc9ab)",
+        "outer_colors": [
+          "#fff4eb",
+          "#efc9ab"
+        ]
+      },
+      "frontend_label": "藥品",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 4,
+      "patch_import_allowed": false,
+      "profile": [
+        "ACTIVE_IN",
+        "HAS_APPROVED_INDICATION",
+        "MANUFACTURED_BY",
+        "BELONGS_TO_DRUG_CLASS",
+        "MAY_REFER_TO"
+      ]
+    },
+    "Function": {
+      "category": "skincare_function",
+      "display_name_zh": "保養功能",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #faf3fb, #d7c8e5)",
+        "data_kind": "function",
+        "legend_color": "#d7c8e5",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"function\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #faf3fb, #d7c8e5)",
+        "outer_colors": [
+          "#faf3fb",
+          "#d7c8e5"
+        ]
+      },
+      "frontend_label": "作用",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 5,
+      "patch_import_allowed": true,
+      "profile": [
+        "HAS_FUNCTION",
+        "REQUIRES_FUNCTION",
+        "NAVIGATES_TO_INGREDIENT"
+      ]
+    },
+    "Ingredient": {
+      "category": "ingredient",
+      "display_name_zh": "保養成分",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b8ddcf)",
+        "data_kind": "ingredient",
+        "legend_color": "#b8ddcf",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"ingredient\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #eff9f5, #b8ddcf)",
+        "outer_colors": [
+          "#eff9f5",
+          "#b8ddcf"
+        ]
+      },
+      "frontend_label": "成分",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 5,
+      "patch_import_allowed": true,
+      "profile": [
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_CAUTION",
+        "RELATED_CONCERN",
+        "SUITABLE_FOR_CONCERN",
+        "APPLIES_TO_RULE",
+        "CONFLICTS_WITH",
+        "MAY_INCREASE_IRRITATION_WITH",
+        "USE_WITH_CAUTION_FOR",
+        "NAVIGATES_TO_CONCERN"
+      ]
+    },
+    "IngredientCategory": {
+      "category": "ingredient_category",
+      "display_name_zh": "成分類別",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b8ddcf)",
+        "data_kind": "ingredientcategory",
+        "legend_color": "#b8ddcf",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"ingredient\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #eff9f5, #b8ddcf)",
+        "outer_colors": [
+          "#eff9f5",
+          "#b8ddcf"
+        ]
+      },
+      "frontend_label": "成分類別",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "BELONGS_TO_CATEGORY",
+        "HAS_FUNCTION",
+        "SUPPORTS_NEED"
+      ]
+    },
+    "Manufacturer": {
+      "category": "manufacturer",
+      "display_name_zh": "製造商",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "manufacturer",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "製造商",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "MANUFACTURED_BY"
+      ]
+    },
+    "Product": {
+      "category": "product",
+      "display_name_zh": "產品",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "product",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "保養品",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "CONTAINS"
+      ]
+    },
+    "RiskRule": {
+      "category": "risk_notice",
+      "display_name_zh": "注意事項",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "riskrule",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "風險規則",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 0,
+      "patch_import_allowed": false,
+      "profile": [
+        "APPLIES_TO_RULE",
+        "WARNS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "MAY_INCREASE_IRRITATION_WITH"
+      ]
+    },
+    "SafetyWarning": {
+      "category": "safety_warning",
+      "display_name_zh": "安全提醒",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "safetywarning",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "安全提醒",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 7,
+      "patch_import_allowed": true,
+      "profile": [
+        "REQUIRES_CAUTION"
+      ]
+    },
+    "SkinConcern": {
+      "category": "skin_concern",
+      "display_name_zh": "膚況",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "data_kind": "skinconcern",
+        "legend_color": "#e8bbb9",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"concern\"],\n.node[data-kind*=\"symptom\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "outer_colors": [
+          "#fff2f1",
+          "#e8bbb9"
+        ]
+      },
+      "frontend_label": "膚況",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 23,
+      "patch_import_allowed": true,
+      "profile": [
+        "HAS_SYMPTOM",
+        "HAS_TRIGGER",
+        "REQUIRES_CAUTION",
+        "RELEVANT_TO_CARE",
+        "REQUIRES_FUNCTION",
+        "RELATED_CONCERN",
+        "BELONGS_TO_CATEGORY",
+        "SUITABLE_FOR_CONCERN",
+        "WARNS_CONCERN",
+        "MENTIONS_CONCERN",
+        "USE_WITH_CAUTION_FOR",
+        "MAY_INCREASE_IRRITATION_WITH"
+      ]
+    },
+    "Symptom": {
+      "category": "symptom",
+      "display_name_zh": "症狀",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "data_kind": "symptom",
+        "legend_color": "#e8bbb9",
+        "matched_selectors_in_cascade_order": [
+          ".node[data-kind*=\"concern\"],\n.node[data-kind*=\"symptom\"]"
+        ],
+        "outer_background": "linear-gradient(145deg, #fff2f1, #e8bbb9)",
+        "outer_colors": [
+          "#fff2f1",
+          "#e8bbb9"
+        ]
+      },
+      "frontend_label": "症狀",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 5,
+      "patch_import_allowed": true,
+      "profile": [
+        "HAS_SYMPTOM",
+        "REQUIRES_CAUTION",
+        "NAVIGATES_TO_CONCERN",
+        "MENTIONS_CONCERN",
+        "RELEVANT_TO_CARE"
+      ]
+    },
+    "Trigger": {
+      "category": "trigger",
+      "display_name_zh": "誘因",
+      "frontend_colors": {
+        "center_background": "linear-gradient(145deg, #eff9f5, #b9decf)",
+        "data_kind": "trigger",
+        "legend_color": "#d9cce8",
+        "matched_selectors_in_cascade_order": [],
+        "outer_background": "linear-gradient(145deg, #faf5fb, #dccde9)",
+        "outer_colors": [
+          "#faf5fb",
+          "#dccde9"
+        ]
+      },
+      "frontend_label": "誘因",
+      "frontend_label_fallback": {
+        "center": "搜尋主題",
+        "outer": "關聯節點"
+      },
+      "observed_v1_count": 5,
+      "patch_import_allowed": true,
+      "profile": [
+        "HAS_TRIGGER"
+      ]
+    }
+  },
+  "observed_endpoint_pairs_scope": "v1 observations only; absent pairs are not prohibited and present pairs do not approve medical claims",
+  "observed_status_values": {
+    "cancellation_status": [
+      ""
+    ],
+    "evidence_status": [
+      "official-regulatory",
+      "verified"
+    ],
+    "publication_status": [
+      "published"
+    ],
+    "review_status": [
+      "needs-review",
+      "verified"
+    ],
+    "snapshot_status": [
+      "non_cancelled_at_2026_10_02"
+    ],
+    "status": [
+      "active"
+    ]
+  },
+  "relations": {
+    "ACTIVE_IN": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "為有效成分",
+      "frontend_raw_relation_fallback": "為有效成分",
+      "group": "藥品資料",
+      "inverse": "含此有效成分",
+      "label": "有效成分",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "ALIAS_OF": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "又稱",
+      "frontend_raw_relation_fallback": "又稱",
+      "group": "名稱",
+      "inverse": "常見叫法",
+      "label": "又稱",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "APPLIES_TO_RULE": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "APPLIES TO RULE",
+      "group": "注意事項",
+      "inverse": "適用對象",
+      "label": "使用注意",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "BELONGS_TO_CATEGORY": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "屬於",
+      "frontend_raw_relation_fallback": "屬於",
+      "group": "分類",
+      "inverse": "包含",
+      "label": "屬於",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "BELONGS_TO_DRUG_CLASS": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "藥物分類",
+      "frontend_raw_relation_fallback": "藥物分類",
+      "group": "藥品資料",
+      "inverse": "包含藥品",
+      "label": "藥品分類",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "CONFLICTS_WITH": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "CONFLICTS WITH",
+      "group": "搭配注意",
+      "inverse": "不建議同時使用",
+      "label": "不建議同時使用",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "CONTAINS": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "CONTAINS",
+      "group": "成分",
+      "inverse": "可見於產品",
+      "label": "含有成分",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "HAS_APPROVED_INDICATION": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "HAS APPROVED INDICATION",
+      "group": "藥品資料",
+      "inverse": "核准用於",
+      "label": "核准適應症",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "HAS_FUNCTION": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "主要作用",
+      "frontend_raw_relation_fallback": "主要作用",
+      "group": "作用",
+      "inverse": "具有此作用的成分",
+      "label": "主要作用",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "DrugActiveIngredient",
+          "target_type": "Function"
+        },
+        {
+          "source_type": "Ingredient",
+          "target_type": "Function"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "HAS_SYMPTOM": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "常見症狀",
+      "frontend_raw_relation_fallback": "常見症狀",
+      "group": "症狀",
+      "inverse": "可能相關狀況",
+      "label": "常見症狀",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "SkinConcern",
+          "target_type": "Symptom"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "HAS_TRIGGER": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "常見誘因",
+      "frontend_raw_relation_fallback": "常見誘因",
+      "group": "誘因",
+      "inverse": "可能誘發",
+      "label": "常見誘因",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "SkinConcern",
+          "target_type": "Trigger"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "MANUFACTURED_BY": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "製造商",
+      "frontend_raw_relation_fallback": "製造商",
+      "group": "藥品資料",
+      "inverse": "生產藥品",
+      "label": "製造商",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "MAY_CAUSE": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "MAY CAUSE",
+      "group": "legacy-observed-unpresented",
+      "inverse": null,
+      "label": "MAY CAUSE",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "Ingredient",
+          "target_type": "SafetyWarning"
+        }
+      ],
+      "patch_import_allowed": false,
+      "pipeline_allowed": false,
+      "runtime_presentation_exists": false
+    },
+    "MAY_INCREASE_IRRITATION_WITH": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "MAY INCREASE IRRITATION WITH",
+      "group": "搭配注意",
+      "inverse": "可能增加刺激",
+      "label": "可能增加刺激",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "MAY_REFER_TO": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "可能指稱",
+      "frontend_raw_relation_fallback": "可能指稱",
+      "group": "名稱",
+      "inverse": "可能叫做",
+      "label": "可能指的是",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "AliasTerm",
+          "target_type": "DrugActiveIngredient"
+        },
+        {
+          "source_type": "AliasTerm",
+          "target_type": "DrugProduct"
+        }
+      ],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "MENTIONS_CONCERN": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "MENTIONS CONCERN",
+      "group": "膚況",
+      "inverse": "相關資料",
+      "label": "涉及膚況",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "NAVIGATES_TO_CONCERN": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "可探索膚況",
+      "frontend_raw_relation_fallback": "可探索膚況",
+      "group": "膚況",
+      "inverse": "可由此名詞找到",
+      "label": "查看相關膚況",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "NAVIGATES_TO_INGREDIENT": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "可探索成分",
+      "frontend_raw_relation_fallback": "可探索成分",
+      "group": "成分",
+      "inverse": "可由此需求找到",
+      "label": "查看相關成分",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "REGULATES_CATEGORY": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "REGULATES CATEGORY",
+      "group": "法規",
+      "inverse": "受此規範",
+      "label": "規範品類",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "RELATED_CONCERN": {
+      "cloud_allowed": false,
+      "dynamic_labels": {
+        "fallback": "相關資料",
+        "inverse_uses": "source.type",
+        "label_uses": "target.type",
+        "mapping": {
+          "Ingredient": "相關成分",
+          "SkinConcern": "相關膚況"
+        }
+      },
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "相關膚況",
+      "frontend_raw_relation_fallback": "相關膚況",
+      "group": "膚況",
+      "inverse": "相關成分",
+      "label": "相關膚況",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "SkinConcern",
+          "target_type": "SkinConcern"
+        }
+      ],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "RELEVANT_TO_CARE": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "照護方向",
+      "frontend_raw_relation_fallback": "照護方向",
+      "group": "保養方向",
+      "inverse": "適用情境",
+      "label": "照護方向",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "Ingredient",
+          "target_type": "CareNeed"
+        },
+        {
+          "source_type": "SkinConcern",
+          "target_type": "CareNeed"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "REQUIRES_CAUTION": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "使用注意",
+      "frontend_raw_relation_fallback": "使用注意",
+      "group": "注意事項",
+      "inverse": "適用於此提醒",
+      "label": "使用／判讀注意",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "DrugActiveIngredient",
+          "target_type": "SafetyWarning"
+        },
+        {
+          "source_type": "Ingredient",
+          "target_type": "SafetyWarning"
+        },
+        {
+          "source_type": "SkinConcern",
+          "target_type": "Ingredient"
+        },
+        {
+          "source_type": "SkinConcern",
+          "target_type": "SafetyWarning"
+        },
+        {
+          "source_type": "Symptom",
+          "target_type": "SafetyWarning"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "REQUIRES_FUNCTION": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "需要作用",
+      "frontend_raw_relation_fallback": "需要作用",
+      "group": "保養方向",
+      "inverse": "對應保養需求",
+      "label": "需要的功能",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "CareNeed",
+          "target_type": "Function"
+        },
+        {
+          "source_type": "SkinConcern",
+          "target_type": "Function"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "SUITABLE_FOR_CONCERN": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "適合膚況",
+      "frontend_raw_relation_fallback": "適合膚況",
+      "group": "膚況",
+      "inverse": "可考慮成分",
+      "label": "可能適用",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "Ingredient",
+          "target_type": "SkinConcern"
+        }
+      ],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "SUPPORTS_NEED": {
+      "cloud_allowed": true,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "支援需求",
+      "frontend_raw_relation_fallback": "支援需求",
+      "group": "保養方向",
+      "inverse": "代表成分",
+      "label": "可支援需求",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "Ingredient",
+          "target_type": "CareNeed"
+        }
+      ],
+      "patch_import_allowed": true,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "SUPPORT_WITH": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "SUPPORT WITH",
+      "group": "legacy-observed-unpresented",
+      "inverse": null,
+      "label": "SUPPORT WITH",
+      "observed_endpoint_pairs": [
+        {
+          "source_type": "Ingredient",
+          "target_type": "CareNeed"
+        }
+      ],
+      "patch_import_allowed": false,
+      "pipeline_allowed": false,
+      "runtime_presentation_exists": false
+    },
+    "USE_WITH_CAUTION_FOR": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": "此膚況需謹慎",
+      "frontend_raw_relation_fallback": "此膚況需謹慎",
+      "group": "注意事項",
+      "inverse": "需留意成分",
+      "label": "特定膚況慎用",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    },
+    "WARNS_CONCERN": {
+      "cloud_allowed": false,
+      "dynamic_labels": null,
+      "endpoint_pairs_are_validation_whitelist": false,
+      "frontend_label_map_value": null,
+      "frontend_raw_relation_fallback": "WARNS CONCERN",
+      "group": "注意事項",
+      "inverse": "需留意風險",
+      "label": "可能影響",
+      "observed_endpoint_pairs": [],
+      "patch_import_allowed": false,
+      "pipeline_allowed": true,
+      "runtime_presentation_exists": true
+    }
+  },
+  "schema_version": "2.0",
+  "scope": "Descriptive catalog, not a schema/clinical/import whitelist expansion",
+  "source_v1_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "status_display_scope": "Catalog labels for documentation; existing frontend does not promise these status badges",
+  "status_display_values": {
+    "": "",
+    "active": "active",
+    "approved": "已核准",
+    "derived": "衍生資料",
+    "derived-review": "衍生資料待審",
+    "documented": "已有文件",
+    "draft": "草稿",
+    "linked": "已有來源連結",
+    "needs-review": "待審核",
+    "non_cancelled_at_2026_10_02": "non_cancelled_at_2026_10_02",
+    "official-regulatory": "官方監管來源",
+    "ontology-review": "本體待審",
+    "published": "已發布",
+    "reviewed": "已審閱",
+    "source-linked": "已有來源連結",
+    "unknown": "未知",
+    "unresolved": "來源尚未解析",
+    "verified": "已查核"
+  }
+}

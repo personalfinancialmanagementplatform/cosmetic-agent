@@ -1,3 +1,4 @@
+import { readChatSource, readMessageFormatter } from "./chat-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -68,7 +69,7 @@ assert.throws(() => retryable.persist(unreliable, key, [unserializable], 1000), 
 assert.equal(retryable.persist(unreliable, key, [message, cancelled], 1000), true);
 
 // Evaluate the actual pure message formatter without mounting a browser or the chat page.
-const pageSource = read("app/chat/page.tsx");
+const pageSource = readChatSource();
 const page = ts.createSourceFile("page.tsx", pageSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let persistenceEffect;
 function findPersistenceEffect(node) {
@@ -114,13 +115,9 @@ effectContext.sessionStorage = { setItem() { throw new Error("quota"); } };
 effectContext.runPersistenceEffect();
 assert.deepEqual(cacheErrors, ["Save chat history failed:"], "Storage errors must remain handled by the live effect");
 
-const formatterStart = page.statements.find(statement => ts.isFunctionDeclaration(statement) && statement.name?.text === "normalizeMessageLinks");
-const formatterEnd = page.statements.find(statement => ts.isVariableStatement(statement) && statement.declarationList.declarations.some(declaration => declaration.name.getText(page) === "ReadableAssistantMessage"));
-assert.ok(formatterStart && formatterEnd, "The pure formatter must remain independently exercisable");
-const formatter = pageSource.slice(formatterStart.getStart(page), formatterEnd.end);
-const formatterJs = compile(formatter, { jsx: ts.JsxEmit.React });
+const formatterJs = compile(readMessageFormatter(), { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS });
 const sandbox = { React, memo: React.memo, Fragment: React.Fragment, URL, exports: {} };
-vm.runInNewContext(formatterJs + "\nexports.ReadableAssistantMessage = ReadableAssistantMessage;", sandbox);
+vm.runInNewContext(formatterJs, sandbox);
 const { ReadableAssistantMessage } = sandbox.exports;
 assert.equal(ReadableAssistantMessage.$$typeof, Symbol.for("react.memo"));
 assert.equal(ReadableAssistantMessage.compare, null, "Use React's default prop comparison so changed content cannot be hidden by an id-only comparator");
@@ -136,7 +133,7 @@ assert.match(productMarkup, /href="https:\/\/example.org\/product"[^>]*rel="noop
 const changedMarkup = renderToStaticMarkup(React.createElement(ReadableAssistantMessage, { content: product.replace("保濕精華", "新的產品") }));
 assert.match(changedMarkup, /新的產品/);
 assert.notEqual(changedMarkup, productMarkup);
-assert.match(pageSource, /<ReadableAssistantMessage content=\{message\.content\} products=\{message\.products\} \/>/, "The memoized formatter must receive stable content and message-owned products, without fresh callback/object props");
+assert.match(pageSource, /<ReadableAssistantMessage\s+content=\{message\.content\}\s+products=\{message\.products\}\s*\/>/, "The memoized formatter must receive stable content and message-owned products, without fresh callback/object props");
 assert.match(pageSource, /historyPersistenceRef\.current!\.persist\(\s*sessionStorage,\s*chatHistoryKey,\s*messagesToSave,/, "The live history effect must use the tested persistence gate with its existing member/conversation key");
 assert.match(pageSource, /window\.requestAnimationFrame\(\(\) => \{\s*streamUpdateFrameRef\.current = null;/, "Keep the existing frame batching");
 
@@ -172,6 +169,7 @@ function replay(historySize, frames, optimized) {
   }
   return { serializations, writes: replayStorage.writes, cpu_ms: +(performance.now() - start).toFixed(3), final: replayStorage.values.get(key) };
 }
+if (process.argv.includes("--benchmark")) {
 const results = [];
 for (const historySize of [50, 200]) {
   for (const frames of [120, 240]) {
@@ -189,4 +187,5 @@ for (const historySize of [50, 200]) {
   }
 }
 console.log(JSON.stringify({ test: "chat-performance", scope: "Node synthetic replay; no browser, model or network calls", cases: results }, null, 2));
+}
 console.log("Chat performance passed: committed-history writes, identity isolation, reload payload, error retry, changed content and product links");

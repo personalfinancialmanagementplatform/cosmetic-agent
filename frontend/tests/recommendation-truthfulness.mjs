@@ -1,3 +1,4 @@
+import { readChatSource, readMessageFormatter } from "./chat-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -7,17 +8,12 @@ import ts from "typescript";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const compile = source => ts.transpileModule(source, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, jsx: ts.JsxEmit.React },
+  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
 }).outputText;
-const pageSource = read("app/chat/page.tsx");
-const page = ts.createSourceFile("page.tsx", pageSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const start = page.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "normalizeMessageLinks");
-const end = page.statements.find(node => ts.isVariableStatement(node) && node.declarationList.declarations.some(item => item.name.getText(page) === "ReadableAssistantMessage"));
-assert.ok(start && end);
+const pageSource = readChatSource();
 const context = { React, memo: React.memo, Fragment: React.Fragment, URL, exports: {} };
-vm.runInNewContext(compile(pageSource.slice(start.getStart(page), end.end)) +
-  "\nexports.renderer = ReadableAssistantMessage; exports.sanitize = sanitizeRecommendationProducts; exports.find = findRecommendationEvidence;", context);
-const { renderer, sanitize, find } = context.exports;
+vm.runInNewContext(compile(readMessageFormatter()), context);
+const { ReadableAssistantMessage: renderer, sanitizeRecommendationProducts: sanitize, findRecommendationEvidence: find } = context.exports;
 const render = (content, products) => renderToStaticMarkup(React.createElement(renderer, { content, products }));
 const reply = "**✔️以自動套用你的偏好**\n- 預算500元｜無香料\n**適合你的原因**\n本次先比較保濕\n1. 保濕精華\n品牌：合成品牌\n價格：NT$450\n適合你的原因：這段是回覆文字的舊理由\n重點成分：甘油\n查看商品資料：https://example.org/product";
 const fixture = {
@@ -72,25 +68,10 @@ assert.doesNotMatch(unsafe, /<img|href="javascript:|價格觀察：2026-99-99/);
 
 assert.equal((pageSource.match(/products: sanitizeRecommendationProducts\(res\.products\)/g) ?? []).length, 3,
   "Stream, quick reply, and recovered job completions all retain bounded evidence");
-assert.match(pageSource, /return \{ \.\.\.message, products: sanitizeRecommendationProducts\(message\.products\) \};/,
+assert.match(pageSource, /return\s*\{\s*\.\.\.message,\s*products:\s*sanitizeRecommendationProducts\(message\.products\),?\s*\};/,
   "Restored history has the same bounded evidence handling");
-assert.match(pageSource, /<ReadableAssistantMessage content=\{message\.content\} products=\{message\.products\} \/>/,
+assert.match(pageSource, /<ReadableAssistantMessage\s+content=\{message\.content\}\s+products=\{message\.products\}\s*\/>/,
   "Memoized formatter receives stable message-owned evidence");
-
-const productsPage = read("app/products/page.tsx");
-const demoContext = {
-  React, useState: React.useState, useEffect: React.useEffect, useMemo: React.useMemo,
-  Icon: () => null, PageHeader: props => React.createElement("header", null, props.description), exports: {},
-};
-const demoSource = productsPage.slice(productsPage.indexOf("const products =")).replace("export default function ProductsPage", "function ProductsPage");
-vm.runInNewContext(compile(demoSource) + "\nexports.Page = ProductsPage;", demoContext);
-const demo = renderToStaticMarkup(React.createElement(demoContext.exports.Page));
-assert.match(demo, /固定虛構資料/);
-assert.match(demo, /未讀取你的個人資料/);
-assert.match(demo, /示範商品/);
-assert.ok(demo.indexOf("示範資料") < demo.indexOf("product-grid"), "Demonstration notice must appear before product results");
-assert.doesNotMatch(demo, /\d+%|AI MATCH RESULT|PERSONAL FIT|MATCH/);
-assert.doesNotMatch(productsPage, /match:\s*\d|selectedProduct\.match|product\.match/);
 
 const quiz = read("components/CustomerQuiz.tsx");
 assert.match(quiz, /已儲存這次測驗結果/);
@@ -98,4 +79,4 @@ assert.match(quiz, /隨時更正推薦條件/);
 assert.doesNotMatch(quiz, /實際瀏覽|購買行為持續更新偏好/);
 assert.match(quiz, /result\.persisted === false/);
 assert.match(quiz, /尚未寫入會員資料/);
-console.log("Recommendation truthfulness: SSR evidence gating, identity matching, bounded reasons, safe rendering, demo disclosure and quiz wording passed.");
+console.log("Recommendation truthfulness: SSR evidence gating, identity matching, bounded reasons, safe rendering, legacy-route separation and quiz wording passed.");

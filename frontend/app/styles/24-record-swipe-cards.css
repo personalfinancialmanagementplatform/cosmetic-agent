@@ -1,0 +1,457 @@
+/* BLINK AI v24 — fixed mobile canvas, multi-region selection, swipe cards */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none;
+}
+
+.app-shell,
+.main-content,
+.content-wrap,
+.record-page,
+.record-layered-page,
+.record-layered-shell,
+.record-visual-row,
+.record-face-picker,
+.record-layer-stage,
+.record-location-carousel-shell {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.record-page,
+.record-layered-page,
+.record-layered-shell {
+  overflow-x: clip !important;
+}
+
+.record-location-carousel-shell {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 22px;
+}
+
+.record-location-carousel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+
+.record-location-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.record-location-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  box-sizing: border-box;
+}
+
+.record-location-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.record-location-dots button {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(103, 88, 98, 0.22);
+  box-shadow: none;
+  transition: width 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.record-location-dots button.active {
+  width: 18px;
+  background: rgba(145, 116, 153, 0.76);
+  box-shadow: 0 1px 3px rgba(95, 73, 102, 0.11);
+}
+
+.record-region-rail {
+  position: relative;
+  z-index: 6;
+  overflow: visible !important;
+  margin-bottom: -1px;
+}
+
+.record-region-rail button {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  transition: transform 180ms cubic-bezier(.22,.8,.28,1), background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.record-region-rail button.has-selection:not(.active) {
+  color: #7e6b82;
+  background: rgba(235, 230, 236, 0.52);
+}
+
+.record-region-rail button.has-selection:not(.active)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #94799e;
+  transform: translateX(-50%);
+}
+
+.record-region-rail button.active {
+  z-index: 5;
+  transform: translateY(7px);
+  border: 1px solid rgba(151, 126, 160, 0.32) !important;
+  border-bottom-color: transparent !important;
+  border-radius: 14px 14px 0 0 !important;
+  color: #5d4d60 !important;
+  background: linear-gradient(180deg, rgba(245, 239, 248, 0.98), rgba(225, 213, 231, 0.98)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.86), 0 -2px 5px rgba(103,83,112,.07), 0 3px 0 rgba(226,214,232,.98) !important;
+}
+
+.record-region-rail button.active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -10px;
+  height: 11px;
+  border-right: 1px solid rgba(151, 126, 160, 0.32);
+  border-left: 1px solid rgba(151, 126, 160, 0.32);
+  background: linear-gradient(180deg, rgba(225,213,231,.98), rgba(248,245,248,.98));
+}
+
+.record-layer-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0 !important;
+}
+
+.record-location-carousel-shell .record-layer-card {
+  border-top-color: rgba(151, 126, 160, 0.25);
+}
+
+@media (max-width: 760px) {
+  .record-layered-page,
+  .record-layered-shell,
+  .record-face-picker,
+  .record-layer-stage {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .record-location-carousel-shell {
+    contain: inline-size;
+  }
+}
+
+
+/* BLINK AI v25 — cleaner bookmark tab */
+.record-region-rail button.has-selection:not(.active)::after {
+  content: none !important;
+  display: none !important;
+}
+
+.record-region-rail button.active {
+  color: #ffffff !important;
+  border-color: rgba(111, 82, 64, 0.34) !important;
+  border-bottom-color: transparent !important;
+  background: linear-gradient(180deg, #9b7a64 0%, #896955 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 -2px 5px rgba(93, 67, 53, 0.08), 0 3px 0 #896955 !important;
+}
+
+.record-region-rail button.active::before {
+  border-right-color: rgba(111, 82, 64, 0.34) !important;
+  border-left-color: rgba(111, 82, 64, 0.34) !important;
+  background: linear-gradient(180deg, #896955 0%, #f9f6f4 100%) !important;
+}
+
+.record-location-slide > .record-layer-options:first-child {
+  margin-top: 0;
+}
+
+
+/* BLINK AI v26 — separated swipeable tabs and refined coffee gradient */
+.record-region-rail {
+  display: flex !important;
+  gap: 3px !important;
+  width: 100%;
+  margin-bottom: 0 !important;
+  padding: 3px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  border-radius: 13px !important;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.record-region-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.record-region-rail button {
+  flex: 0 0 calc((100% - 9px) / 4);
+  width: calc((100% - 9px) / 4);
+  scroll-snap-align: center;
+}
+
+.record-region-rail button.active {
+  transform: translateY(-1px) !important;
+  border: 1px solid rgba(104, 76, 59, 0.38) !important;
+  border-bottom-color: rgba(104, 76, 59, 0.38) !important;
+  border-radius: 11px !important;
+  color: #ffffff !important;
+  background: linear-gradient(180deg,
+    #b79a86 0%,
+    #ad8d78 20%,
+    #a07e68 42%,
+    #96725d 64%,
+    #8d6955 82%,
+    #84614f 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(80, 55, 43, 0.13),
+    0 2px 5px rgba(91, 65, 51, 0.10) !important;
+}
+
+.record-region-rail button.active::before {
+  content: none !important;
+  display: none !important;
+}
+
+.record-layer-stage {
+  margin-top: 14px !important;
+}
+
+
+/* BLINK AI v28 — custom location input matches option label size */
+.record-custom-location input,
+.record-custom-location input::placeholder {
+  font-size: 10px !important;
+}
+
+
+/* BLINK AI v29 — smaller calendar with safer internal spacing */
+.record-date-square {
+  width: 56px !important;
+  height: 60px !important;
+  padding: 22px 7px 5px !important;
+  border-radius: 15px !important;
+}
+
+.record-date-square > .record-date-month {
+  top: 9px !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.record-date-square > strong {
+  font-size: 21px !important;
+  line-height: 1.05 !important;
+}
+
+.record-date-binding {
+  top: -3px !important;
+}
+
+@media (max-width: 360px) {
+  .record-date-square {
+    width: 54px !important;
+    height: 58px !important;
+    padding: 21px 6px 5px !important;
+    border-radius: 14px !important;
+  }
+
+  .record-date-square > .record-date-month {
+    top: 9px !important;
+    font-size: 9px !important;
+  }
+
+  .record-date-square > strong {
+    font-size: 20px !important;
+  }
+}
+
+
+/* BLINK AI v30 — unified record cards, contextual severity and direct-save finish */
+.record-layer-card.is-severity,
+.record-layer-card.is-ready {
+  min-height: 166px;
+  background: linear-gradient(150deg, #fffdf9 0%, #faf5fb 100%);
+  border-color: rgba(143, 110, 160, 0.18);
+}
+
+.record-layer-card.is-severity .record-severity-readout {
+  grid-template-columns: 50px minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.record-layer-card.is-severity .record-severity-readout > strong {
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 900;
+}
+
+.record-layer-card.is-severity .record-severity-readout > strong small {
+  margin-left: 1px;
+  font-size: 9px;
+}
+
+.record-layer-card.is-severity .record-severity-readout b {
+  color: #59433d;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 850;
+}
+
+.record-layer-card.is-severity .record-severity-readout p {
+  margin-top: 3px;
+  color: #8e7c75;
+  font-size: 10px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+
+.record-layer-card.is-severity .record-severity-slider {
+  height: 6px;
+  margin-top: 12px;
+}
+
+.record-layer-card.is-severity .record-severity-scale {
+  margin-top: 5px;
+  color: #907e78;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.record-layer-card .record-layer-next,
+.record-layer-card .record-entry-save {
+  min-height: 36px;
+  margin-top: 9px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #876b93;
+  color: #ffffff;
+  font: 850 10px/1.25 inherit;
+  box-shadow: none;
+}
+
+.record-layer-card.is-ready .record-ready-summary {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px 9px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid rgba(101, 76, 68, 0.10);
+  border-radius: 13px;
+  background: #fbf8f4;
+}
+
+.record-layer-card.is-ready .record-ready-summary span {
+  color: #907e78;
+  font-size: 9px;
+  line-height: 1.3;
+  font-weight: 750;
+}
+
+.record-layer-card.is-ready .record-ready-summary strong,
+.record-layer-card.is-ready .record-ready-summary b {
+  min-width: 0;
+  overflow: visible;
+  color: #604969;
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 850;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.record-layer-card.is-ready .record-ready-note {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.record-layer-card.is-ready .record-ready-note > span {
+  color: #6b554e;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 850;
+}
+
+.record-layer-card.is-ready .record-ready-note small {
+  display: inline;
+  margin-left: 3px;
+  color: #9c8982;
+  font-size: 9px;
+}
+
+.record-layer-card.is-ready .record-ready-note input {
+  min-height: 36px;
+  font-size: 10px;
+}
+
+.record-layer-card.is-ready .record-entry-save {
+  background: #876b93;
+}
+
+.record-layer-card.is-ready .record-entry-save:disabled {
+  background: #b7a9bd;
+  color: #ffffff;
+}
+
+.record-layer-card.is-ready .record-entry-status {
+  margin: 7px 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+
+.record-layer-card.is-ready .record-entry-status.is-saved {
+  background: transparent;
+  color: #5f7f75;
+}
+
+.record-layer-card.is-ready .record-entry-status.is-error {
+  background: transparent;
+  color: #9a5559;
+}

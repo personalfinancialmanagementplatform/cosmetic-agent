@@ -1,0 +1,482 @@
+/* =========================================================
+   PRODUCT RECOMMENDATION COPY UI
+   僅調整 AI 商品推薦文案層級，不影響既有聊天介面與互動。
+========================================================= */
+
+.product-recommendation-response {
+  white-space: normal;
+}
+
+.product-recommendation-response__intro {
+  display: grid;
+  gap: 12px;
+  margin: 0 2px 16px;
+  color: var(--coffee-800);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.product-recommendation-response__intro > p {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.product-recommendation-response__profile,
+.product-recommendation-response__reason {
+  display: grid;
+  gap: 8px;
+}
+
+.product-recommendation-response__profile > span {
+  color: var(--coffee-800);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+.product-recommendation-response__reason > span {
+  width: fit-content;
+  color: #5f8377;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.product-recommendation-response__profile > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.product-recommendation-response__profile small {
+  padding: 6px 10px;
+  border: .6px solid rgba(94, 151, 134, .42);
+  border-radius: 999px;
+  background: rgba(225, 243, 237, .97);
+  box-shadow: 0 1px 6px rgba(94, 151, 134, .09);
+  color: #58766b;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.product-recommendation-response__reason {
+  padding: 12px 14px;
+  border-left: 3px solid rgba(176, 214, 203, .96);
+  border-radius: 0 13px 13px 0;
+  background: rgba(250, 247, 242, .9);
+}
+
+.product-recommendation-response__reason > span {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #5f8377;
+}
+
+.product-recommendation-response__reason p {
+  margin: 0;
+  color: var(--coffee-800);
+  font-weight: 650;
+}
+
+.product-recommendation-list {
+  display: grid;
+  gap: 14px;
+}
+
+.product-recommendation-card {
+  padding: 20px 20px 17px;
+  border: .75px solid rgba(91, 160, 140, .52);
+  border-radius: 19px;
+  background:
+    radial-gradient(
+      circle,
+      rgba(109, 166, 150, .13) 0 1px,
+      transparent 1.35px
+    ) 0 0 / 18px 18px,
+    linear-gradient(
+      145deg,
+      rgba(255, 254, 249, .98),
+      rgba(251, 250, 246, .97)
+    );
+  box-shadow: 0 1px 10px rgba(91, 160, 140, .11);
+}
+
+.product-recommendation-card__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.product-recommendation-card__eyebrow > span,
+.product-recommendation-card__eyebrow > small {
+  padding: 5px 10px;
+  border: .6px solid rgba(94, 151, 134, .42);
+  border-radius: 999px;
+  background: rgba(225, 243, 237, .97);
+  box-shadow: 0 1px 6px rgba(94, 151, 134, .09);
+  color: #58766b;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.product-recommendation-card__eyebrow > span {
+  background: rgba(225, 243, 237, .97);
+  color: #58766b;
+}
+
+.product-recommendation-card__eyebrow > small {
+  margin-left: 0;
+}
+
+.product-recommendation-card__header {
+  display: block;
+}
+
+.product-recommendation-card__header h3 {
+  margin: 3px 0 0;
+  color: var(--coffee-800);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.48;
+}
+
+.product-recommendation-card__header .chat-product-title {
+  color: var(--coffee-800);
+}
+
+.product-recommendation-card__header .chat-message-emphasis {
+  color: var(--coffee-800);
+}
+
+.product-recommendation-card__brand {
+  margin: 0;
+  color: #735d51;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+
+.product-recommendation-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.product-recommendation-card__tags span {
+  padding: 5px 10px;
+  border: .6px solid rgba(94, 151, 134, .42);
+  border-radius: 999px;
+  background: rgba(225, 243, 237, .97);
+  box-shadow: 0 1px 6px rgba(94, 151, 134, .09);
+  color: #58766b;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.product-recommendation-card__price {
+  color: #9a77aa;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.product-recommendation-card__highlight,
+.product-recommendation-card__description,
+.product-recommendation-card__source-row {
+  margin: 13px 0 0;
+}
+
+.product-recommendation-card__highlight {
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(114, 87, 70, .1);
+}
+
+.product-recommendation-card__highlight > span,
+.product-recommendation-card__description > span,
+.product-recommendation-card__source-row > span {
+  display: block;
+  margin-bottom: 5px;
+  color: #5f8377;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .02em;
+}
+
+.product-recommendation-card__highlight p,
+.product-recommendation-card__description p,
+.product-recommendation-card__source-row p,
+.product-recommendation-card__source-row a {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.product-recommendation-card__description,
+.product-recommendation-card__source-row {
+  padding: 0;
+}
+
+.product-recommendation-card__description p,
+.product-recommendation-card__source-row p {
+  margin: 0;
+  color: rgba(85, 63, 54, .88);
+}
+
+.product-recommendation-card__description > span,
+.product-recommendation-card__source-row > span {
+  color: #756d64;
+}
+
+.product-recommendation-card__description p + p {
+  margin-top: 6px;
+}
+
+.product-recommendation-card__source-row a {
+  color: #637a7b;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
+}
+
+.product-recommendation-card__source-row a:hover {
+  text-decoration: underline;
+}
+
+.product-recommendation-card__source-row .chat-message-link {
+  color: #637a7b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.product-recommendation-card__ingredients {
+  display: grid;
+  gap: 7px;
+  margin-top: 13px;
+}
+
+.product-recommendation-card__ingredients > span {
+  color: #5f8377;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.product-recommendation-card__ingredients > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.product-recommendation-card__ingredients small {
+  padding: 5px 9px;
+  border: .6px solid rgba(94, 151, 134, .42);
+  border-radius: 999px;
+  background: rgba(225, 243, 237, .97);
+  box-shadow: 0 1px 6px rgba(94, 151, 134, .09);
+  color: #58766b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.product-recommendation-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(114, 87, 70, .1);
+}
+
+.product-recommendation-card__footer .chat-message-link {
+  color: #637a7b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.product-recommendation-response__conclusion {
+  margin-top: 16px;
+  color: var(--coffee-800);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.product-recommendation-response__conclusion hr {
+  width: 150px;
+  margin: 0 0 13px;
+  border: 0;
+  border-top: 1px solid rgba(114, 87, 70, .34);
+}
+
+.product-recommendation-response__conclusion p {
+  margin: 0;
+}
+
+.product-recommendation-response__conclusion p + p {
+  margin-top: 5px;
+}
+
+@media (max-width: 790px) {
+  .product-recommendation-response__intro {
+    font-size: 15px;
+  }
+
+  .product-recommendation-card {
+    padding: 16px;
+  }
+
+  .product-recommendation-card__highlight,
+  .product-recommendation-card__description,
+  .product-recommendation-card__source-row {
+    margin-left: 0;
+  }
+}
+
+
+/* Skin Tracking structured cards */
+.clarify-bubble p {
+  margin: 5px 0 0;
+  white-space: pre-line;
+}
+
+.tracking-card-stack {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.tracking-card {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border: 3px solid white;
+  outline: 2px solid var(--lavender-300);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(255, 253, 248, .98), var(--lavender-150));
+  box-shadow: 0 7px 0 rgba(173, 141, 185, .2);
+}
+
+.tracking-card-choice {
+  background: linear-gradient(145deg, rgba(255, 253, 248, .98), var(--mint-100));
+  outline-color: var(--mint-300);
+}
+
+.tracking-card-kicker {
+  display: inline-flex;
+  margin-bottom: 7px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--coffee-700);
+  color: white;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+}
+
+.tracking-card h3 {
+  margin: 0 0 13px;
+  color: var(--coffee-800);
+  font-size: 18px;
+}
+
+.tracking-card-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 9px;
+}
+
+.tracking-card-options button,
+.tracking-card-actions button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 2px solid var(--mint-300);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .88);
+  color: var(--coffee-800);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+
+.tracking-card-options button:hover,
+.tracking-card-actions button:hover {
+  transform: translateY(-2px);
+  border-color: var(--lavender-300);
+  box-shadow: 0 4px 0 rgba(112, 170, 152, .18);
+}
+
+.tracking-card-options button:disabled,
+.tracking-card-actions button:disabled {
+  opacity: .55;
+  cursor: wait;
+  transform: none;
+}
+
+.tracking-summary-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.tracking-summary-fields > div {
+  padding: 10px 12px;
+  border: 1px dashed var(--lavender-300);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .72);
+}
+
+.tracking-summary-fields dt {
+  margin-bottom: 3px;
+  color: var(--coffee-500);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .5px;
+}
+
+.tracking-summary-fields dd {
+  margin: 0;
+  color: var(--coffee-800);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tracking-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.tracking-card-actions button {
+  flex: 1 1 110px;
+}
+
+.tracking-card-actions button.is-primary {
+  border-color: var(--coffee-700);
+  background: var(--coffee-700);
+  color: white;
+  box-shadow: 0 4px 0 var(--coffee-950);
+}
+
+@media (max-width: 620px) {
+  .tracking-summary-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .tracking-card-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

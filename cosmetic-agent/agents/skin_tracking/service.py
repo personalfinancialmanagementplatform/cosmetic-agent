@@ -146,7 +146,7 @@ class SkinRecordService:
         if not records:
             return {"eligibility": eligibility, "report": None, "records": []}
         enrichment_llm = self.llm if _sync_report_llm_enabled() else None
-        display_notes = build_report_display_notes(self.llm, records)
+        display_notes = build_report_display_notes(enrichment_llm, records)
         report_records = []
         for record in records:
             report_record = dict(record)
