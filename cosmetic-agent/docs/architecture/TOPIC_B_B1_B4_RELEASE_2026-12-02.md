@@ -34,3 +34,9 @@
 3. 匯入後完整回讀：檢查 5 個節點、5 條關係、來源、方向、公開讀取投影，以及匯入前所有節點／關係不變。然後才將 manifest 設為 `production_import_complete=true`，並記錄當次完整匯出雜湊與正式網站驗收。
 
 離線驗證已得到 `node_count=5`、`edge_count=5`、`source_count=3`、`applied=false`，回復紀錄檢查為 `validated-offline`。本次資料庫寫入與模型請求均為 0。
+
+## B1 後續補齊資料
+
+同日另整理 [`B1-completion.candidate.json`](../../data/knowledge_graph/releases/topic-b-20261202/B1-completion.candidate.json)：沿用乾燥脫皮、溫和清潔、保濕需求、補水／柔潤功能與甘油／玻尿酸／神經醯胺的既有 ID；新增「皮膚屏障照護」候選節點，列出 10 條待核對關係。其中 8 條已見於本地 v2 正規化資料，另 2 條是乾燥脫皮→屏障照護、神經醯胺→屏障照護。所有關係均附 AAD 來源定位及限制。
+
+這份資料只完成本地資料整理與格式、端點、來源檢查。使用者表示上一批 B1／B4 已在 Aura 執行成功，但本工作區尚無該次回讀；新候選尚未匯入 Aura，也沒有替既有 `needs-review` 節點變更審核狀態。正式匯入前應回讀所有端點的 ID、型別、狀態及 10 條關係是否已有其他寫入者建立，再按現況製作受保護的增量 patch。
