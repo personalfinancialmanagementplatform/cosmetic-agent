@@ -11,7 +11,7 @@
     "namespace": "BlinkKGv1"
   },
   "reviewed_at": "2026-12-02",
-  "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+  "reviewed_by": "user-confirmed",
   "clinical_approval": false,
   "input_sha256": {
     "baseline_v1": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
@@ -23,9 +23,9 @@
   },
   "patch_id": "kg-topic-b-b1-b4-20261202",
   "patch_file": "B1-B4.patch.json",
-  "patch_sha256": "c3c69205f0b792c5e91c535991e579fb571fc4e71c18fc3ee5fa7fa8fef905d9",
+  "patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
   "recovery_receipt_file": "B1-B4.recovery.json",
-  "recovery_receipt_file_sha256": "b9c6195a5ce5558d50697b7b1b6a578cd6cf6d84fb6ee206de615746e75f4010",
+  "recovery_receipt_file_sha256": "b7e697f838e06f01643820ec65c4374ce8b311b21364091ac286728896b0202f",
   "new_node_count": 5,
   "new_edge_count": 5,
   "existing_nodes_modified": 0,

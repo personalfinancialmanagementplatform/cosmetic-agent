@@ -9,7 +9,7 @@
   "patch": {
     "patch_id": "kg-topic-b-b1-b4-20261202",
     "review_status": "approved",
-    "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+    "reviewed_by": "user-confirmed",
     "reviewed_at": "2026-12-02",
     "review_scope": "general-education",
     "clinical_approval": false,
@@ -282,7 +282,7 @@
       }
     ]
   },
-  "patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+  "patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
   "nodes": [
     {
       "id": "concern_dry_flaky_skin",
@@ -330,9 +330,9 @@
         "display_name": "乾燥脫皮",
         "normalized_name": "乾燥脫皮",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
         ],
@@ -372,9 +372,9 @@
         "display_name": "脂漏性皮膚炎",
         "normalized_name": "脂漏性皮膚炎",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
         ],
@@ -415,9 +415,9 @@
         "display_name": "溫和無香精清潔",
         "normalized_name": "溫和無香精清潔",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
         ],
@@ -457,9 +457,9 @@
         "display_name": "可見脫屑",
         "normalized_name": "可見脫屑",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
@@ -501,9 +501,9 @@
         "display_name": "皮膚搔癢",
         "normalized_name": "皮膚搔癢",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin",
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
@@ -545,9 +545,9 @@
         "user_visible": true,
         "kg_edge_id": "dry-flaky-skin-has-symptom-visible-flaking",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
         ],
@@ -585,9 +585,9 @@
         "user_visible": true,
         "kg_edge_id": "dry-flaky-skin-has-symptom-itching",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
         ],
@@ -625,9 +625,9 @@
         "user_visible": true,
         "kg_edge_id": "seborrheic-has-symptom-visible-flaking",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
         ],
@@ -665,9 +665,9 @@
         "user_visible": true,
         "kg_edge_id": "seborrheic-has-symptom-itching",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
         ],
@@ -706,9 +706,9 @@
         "user_visible": true,
         "kg_edge_id": "concern_seborrheic_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
         "reviewed_at": "2026-12-02",
-        "reviewed_by": "AI evidence review: Codex official-source general-education review; user approved publication in conversation",
+        "reviewed_by": "user-confirmed",
         "knowledge_patch_id": "kg-topic-b-b1-b4-20261202",
-        "knowledge_patch_sha256": "3ba21ecd585ade48ed035de59840fc7d2e9febd391aa7c403507c33738f398a1",
+        "knowledge_patch_sha256": "2752d5d52ce5e0255ec1bbf3381501d7121f508b2c8c51728e32075ba106904a",
         "evidence_urls": [
           "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care"
         ],
@@ -719,5 +719,5 @@
     }
   ],
   "scope": "new-only patch; no existing-node edits, whole-database restore, or approval promotion",
-  "receipt_sha256": "2b992506d20813d25931ffc9cdfc4252bf6a27fefd3e903afee374d08c29259c"
+  "receipt_sha256": "331ed470ada0d2b6da0c7ff56a8ed6017eee34a01ab97c3fffa2a137aaff3c91"
 }
