@@ -1,0 +1,1149 @@
+{
+  "$defs": {
+    "edge": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "$ref": "#/$defs/edgeAttributes",
+          "x-display-name": "完整保留的其他屬性"
+        },
+        "evidence_reference": {
+          "type": "string",
+          "x-display-name": "證據描述"
+        },
+        "evidence_status": {
+          "type": "string",
+          "x-display-name": "證據狀態"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "穩定識別碼"
+        },
+        "relation": {
+          "enum": [
+            "ACTIVE_IN",
+            "ALIAS_OF",
+            "APPLIES_TO_RULE",
+            "BELONGS_TO_CATEGORY",
+            "BELONGS_TO_DRUG_CLASS",
+            "CONFLICTS_WITH",
+            "CONTAINS",
+            "HAS_APPROVED_INDICATION",
+            "HAS_FUNCTION",
+            "HAS_SYMPTOM",
+            "HAS_TRIGGER",
+            "MANUFACTURED_BY",
+            "MAY_CAUSE",
+            "MAY_INCREASE_IRRITATION_WITH",
+            "MAY_REFER_TO",
+            "MENTIONS_CONCERN",
+            "NAVIGATES_TO_CONCERN",
+            "NAVIGATES_TO_INGREDIENT",
+            "REGULATES_CATEGORY",
+            "RELATED_CONCERN",
+            "RELEVANT_TO_CARE",
+            "REQUIRES_CAUTION",
+            "REQUIRES_FUNCTION",
+            "SUITABLE_FOR_CONCERN",
+            "SUPPORTS_NEED",
+            "SUPPORT_WITH",
+            "USE_WITH_CAUTION_FOR",
+            "WARNS_CONCERN"
+          ],
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "關係型別"
+        },
+        "reviewed_at": {
+          "format": "date",
+          "type": "string",
+          "x-display-name": "審核日期"
+        },
+        "source": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "起點識別碼"
+        },
+        "source_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "x-display-name": "來源識別碼"
+        },
+        "source_locator": {
+          "type": "string",
+          "x-display-name": "來源定位"
+        },
+        "target": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "終點識別碼"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "relation",
+        "source_ids",
+        "attributes"
+      ],
+      "type": "object"
+    },
+    "edgeAttributes": {
+      "additionalProperties": true,
+      "properties": {
+        "ambiguity_required": {
+          "type": "boolean",
+          "x-display-name": "需呈現名稱歧義"
+        },
+        "direction": {
+          "type": "string",
+          "x-display-name": "方向"
+        },
+        "display_group": {
+          "type": "string",
+          "x-display-name": "畫面關係群組"
+        },
+        "display_priority": {
+          "type": "integer",
+          "x-display-name": "畫面顯示優先順序"
+        },
+        "evidence_titles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "證據標題"
+        },
+        "evidence_urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "證據網址"
+        },
+        "inverse_label_zh_tw": {
+          "type": "string",
+          "x-display-name": "反向關係繁體中文標籤"
+        },
+        "kg_edge_id": {
+          "type": "string",
+          "x-display-name": "原關係識別碼"
+        },
+        "knowledge_patch_id": {
+          "type": "string",
+          "x-display-name": "知識修訂批次"
+        },
+        "label": {
+          "type": "string",
+          "x-display-name": "原始欄位：label"
+        },
+        "label_zh": {
+          "type": "string",
+          "x-display-name": "中文標籤"
+        },
+        "label_zh_tw": {
+          "type": "string",
+          "x-display-name": "關係繁體中文標籤"
+        },
+        "properties": {
+          "additionalProperties": true,
+          "properties": {
+            "ambiguity_required": {
+              "type": "boolean",
+              "x-display-name": "原始欄位：ambiguity_required"
+            },
+            "direction": {
+              "type": "string",
+              "x-display-name": "方向"
+            },
+            "display_group": {
+              "type": "string",
+              "x-display-name": "原始欄位：display_group"
+            },
+            "display_priority": {
+              "type": "integer",
+              "x-display-name": "原始欄位：display_priority"
+            },
+            "evidence_reference": {
+              "type": "string",
+              "x-display-name": "證據描述"
+            },
+            "evidence_status": {
+              "type": "string",
+              "x-display-name": "證據狀態"
+            },
+            "evidence_titles": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "x-display-name": "證據標題"
+            },
+            "evidence_urls": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "x-display-name": "證據網址"
+            },
+            "id": {
+              "type": "string",
+              "x-display-name": "穩定識別碼"
+            },
+            "inverse_label_zh_tw": {
+              "type": "string",
+              "x-display-name": "原始欄位：inverse_label_zh_tw"
+            },
+            "kg_edge_id": {
+              "type": "string",
+              "x-display-name": "原關係識別碼"
+            },
+            "knowledge_patch_id": {
+              "type": "string",
+              "x-display-name": "知識修訂批次"
+            },
+            "label": {
+              "type": "string",
+              "x-display-name": "原始欄位：label"
+            },
+            "label_zh": {
+              "type": "string",
+              "x-display-name": "中文標籤"
+            },
+            "label_zh_tw": {
+              "type": "string",
+              "x-display-name": "原始欄位：label_zh_tw"
+            },
+            "relation": {
+              "type": "string",
+              "x-display-name": "關係型別"
+            },
+            "relation_label": {
+              "type": "string",
+              "x-display-name": "關係標籤"
+            },
+            "reviewed_at": {
+              "type": "string",
+              "x-display-name": "審核日期"
+            },
+            "source": {
+              "type": "string",
+              "x-display-name": "起點識別碼"
+            },
+            "source_ids": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "x-display-name": "來源識別碼"
+            },
+            "source_locator": {
+              "type": "string",
+              "x-display-name": "來源定位"
+            },
+            "target": {
+              "type": "string",
+              "x-display-name": "終點識別碼"
+            },
+            "user_visible": {
+              "type": "boolean",
+              "x-display-name": "原始欄位：user_visible"
+            }
+          },
+          "type": "object",
+          "x-display-name": "原始巢狀屬性"
+        },
+        "relation_label": {
+          "type": "string",
+          "x-display-name": "關係標籤"
+        },
+        "user_visible": {
+          "type": "boolean",
+          "x-display-name": "原始使用者可見標記"
+        }
+      },
+      "type": "object",
+      "x-preservation-policy": "Keep every nonempty extra/unknown field, including original labels and nested properties; remove only verified exact mirrors/duplicates; Conflicting IDs/edge identities fail normalization; different nested values stay in attributes.properties for review, never silently overwrite canonical fields."
+    },
+    "node": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "x-display-name": "別名"
+        },
+        "attributes": {
+          "$ref": "#/$defs/nodeAttributes",
+          "x-display-name": "完整保留的其他屬性"
+        },
+        "description": {
+          "type": "string",
+          "x-display-name": "說明"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "穩定識別碼"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "名稱"
+        },
+        "publication_status": {
+          "type": "string",
+          "x-display-name": "發布狀態"
+        },
+        "review_status": {
+          "type": "string",
+          "x-display-name": "審核狀態"
+        },
+        "reviewed_at": {
+          "format": "date",
+          "type": "string",
+          "x-display-name": "審核日期"
+        },
+        "source_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "x-display-name": "來源識別碼"
+        },
+        "type": {
+          "enum": [
+            "AliasTerm",
+            "ApprovedIndication",
+            "CareNeed",
+            "Category",
+            "ConcernCategory",
+            "DrugActiveIngredient",
+            "DrugClass",
+            "DrugProduct",
+            "Function",
+            "Ingredient",
+            "IngredientCategory",
+            "Manufacturer",
+            "Product",
+            "RiskRule",
+            "SafetyWarning",
+            "SkinConcern",
+            "Symptom",
+            "Trigger"
+          ],
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "節點型別"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name",
+        "aliases",
+        "source_ids",
+        "attributes"
+      ],
+      "type": "object"
+    },
+    "nodeAttributes": {
+      "additionalProperties": true,
+      "properties": {
+        "active_ingredient_text": {
+          "type": "string",
+          "x-display-name": "有效成分原文"
+        },
+        "ambiguity": {
+          "type": "string",
+          "x-display-name": "名稱歧義"
+        },
+        "approved_indication_text": {
+          "type": "string",
+          "x-display-name": "核准適應症原文"
+        },
+        "benefits": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "原收錄作用"
+        },
+        "cancellation_status": {
+          "type": "string",
+          "x-display-name": "註銷狀態"
+        },
+        "caveat_zh_tw": {
+          "type": "string",
+          "x-display-name": "中文注意事項"
+        },
+        "display_name": {
+          "type": "string",
+          "x-display-name": "原顯示名稱"
+        },
+        "dosage_form": {
+          "type": "string",
+          "x-display-name": "劑型"
+        },
+        "drug_category": {
+          "type": "string",
+          "x-display-name": "藥品分類"
+        },
+        "entity_type": {
+          "type": "string",
+          "x-display-name": "原實體型別"
+        },
+        "evidence_titles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "證據標題"
+        },
+        "evidence_urls": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "證據網址"
+        },
+        "ingredient_type": {
+          "type": "string",
+          "x-display-name": "成分類型"
+        },
+        "kg_id": {
+          "type": "string",
+          "x-display-name": "原圖譜識別碼"
+        },
+        "knowledge_patch_id": {
+          "type": "string",
+          "x-display-name": "知識修訂批次"
+        },
+        "last_verified_at": {
+          "type": "string",
+          "x-display-name": "最後查核日期"
+        },
+        "license_holder": {
+          "type": "string",
+          "x-display-name": "許可證持有者"
+        },
+        "license_number": {
+          "type": "string",
+          "x-display-name": "許可證號"
+        },
+        "manufacturer": {
+          "type": "string",
+          "x-display-name": "製造商"
+        },
+        "manufacturer_country": {
+          "type": "string",
+          "x-display-name": "製造國別"
+        },
+        "name_en": {
+          "type": "string",
+          "x-display-name": "英文名稱"
+        },
+        "normalized_name": {
+          "type": "string",
+          "x-display-name": "正規化名稱"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "原收錄風險"
+        },
+        "short_label": {
+          "type": "string",
+          "x-display-name": "短標籤"
+        },
+        "snapshot_status": {
+          "type": "string",
+          "x-display-name": "原快照狀態"
+        },
+        "source_types": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "來源類型"
+        },
+        "status": {
+          "type": "string",
+          "x-display-name": "原始狀態"
+        },
+        "suitable_for": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "原收錄適用項"
+        },
+        "usage_notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-display-name": "使用備註"
+        }
+      },
+      "type": "object",
+      "x-preservation-policy": "Keep every nonempty extra/unknown field, including original labels and nested properties; remove only verified exact mirrors/duplicates; Conflicting IDs/edge identities fail normalization; different nested values stay in attributes.properties for review, never silently overwrite canonical fields."
+    },
+    "source": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "resolution_status": {
+                "const": "linked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "references": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resolution_status": {
+                "const": "unresolved"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "references": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "穩定識別碼"
+        },
+        "references": {
+          "items": {
+            "$ref": "#/$defs/sourceReference"
+          },
+          "type": "array",
+          "x-display-name": "來源連結"
+        },
+        "resolution_status": {
+          "enum": [
+            "linked",
+            "unresolved"
+          ],
+          "type": "string",
+          "x-display-name": "來源連結狀態"
+        }
+      },
+      "required": [
+        "id",
+        "references",
+        "resolution_status"
+      ],
+      "type": "object"
+    },
+    "sourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "observed_in": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "x-display-name": "觀察位置"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "來源顯示名稱"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "pattern": "^https://[^/\\s?#@]+(?:[/?#][^\\s]*)?$",
+          "type": "string",
+          "x-display-name": "網址"
+        },
+        "verification_scope": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "x-display-name": "查核範圍"
+        }
+      },
+      "required": [
+        "url",
+        "title"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "urn:blink:knowledge-graph:2.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/edge"
+      },
+      "type": "array",
+      "x-display-name": "關係"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "properties": {
+        "edge_count": {
+          "minimum": 0,
+          "type": "integer",
+          "x-display-name": "關係數量"
+        },
+        "node_count": {
+          "minimum": 0,
+          "type": "integer",
+          "x-display-name": "節點數量"
+        },
+        "normalization_scope": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "正規化範圍"
+        },
+        "origin_metadata": {
+          "additionalProperties": true,
+          "type": "object",
+          "x-display-name": "保留的原始版本資訊"
+        },
+        "schema_version": {
+          "const": "2.0",
+          "type": "string",
+          "x-display-name": "資料契約版本"
+        },
+        "source_count": {
+          "minimum": 0,
+          "type": "integer",
+          "x-display-name": "來源數量"
+        },
+        "source_path": {
+          "minLength": 1,
+          "type": "string",
+          "x-display-name": "原始資料路徑"
+        },
+        "source_reported_counts": {
+          "additionalProperties": true,
+          "properties": {
+            "edge_count": {
+              "minimum": 0,
+              "type": "integer",
+              "x-display-name": "關係數量"
+            },
+            "node_count": {
+              "minimum": 0,
+              "type": "integer",
+              "x-display-name": "節點數量"
+            },
+            "source_count": {
+              "minimum": 0,
+              "type": "integer",
+              "x-display-name": "來源數量"
+            }
+          },
+          "type": "object",
+          "x-display-name": "原始資料宣告數量"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "type": "string",
+          "x-display-name": "原始資料 SHA256"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "type": "object",
+      "x-display-name": "版本與來源資訊"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "type": "array",
+      "x-display-name": "節點"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "type": "array",
+      "x-display-name": "證據來源"
+    }
+  },
+  "required": [
+    "metadata",
+    "nodes",
+    "edges",
+    "sources"
+  ],
+  "title": "BLINK canonical knowledge graph 2.0",
+  "type": "object",
+  "x-alias-field-mappings": {
+    "edge.id": [
+      "id",
+      "kg_edge_id",
+      "properties.kg_edge_id"
+    ],
+    "edge.relation": [
+      "relation",
+      "type"
+    ],
+    "edge.source": [
+      "source",
+      "source_id",
+      "from"
+    ],
+    "edge.target": [
+      "target",
+      "target_id",
+      "to"
+    ],
+    "node.id": [
+      "id",
+      "kg_id"
+    ],
+    "node.name": [
+      "name",
+      "display_name"
+    ],
+    "node.type": [
+      "type",
+      "entity_type"
+    ],
+    "storage_labels": {
+      "AliasTerm": "Alias",
+      "ApprovedIndication": "ApprovedIndication",
+      "CareNeed": "CareNeed",
+      "ConcernCategory": "ConcernCategory",
+      "DrugActiveIngredient": "DrugActive",
+      "DrugProduct": "MedicationName",
+      "Function": "Function",
+      "Ingredient": "Ingredient",
+      "Manufacturer": "Manufacturer",
+      "RiskRule": "SafetyWarning",
+      "SafetyWarning": "SafetyWarning",
+      "SkinConcern": "SkinConcern",
+      "Symptom": "Symptom",
+      "Trigger": "Trigger"
+    }
+  },
+  "x-display-name": "BLINK 知識圖譜資料契約",
+  "x-observed-v1-fields": {
+    "edges": {
+      "direction": {
+        "type": "string",
+        "x-display-name": "方向"
+      },
+      "evidence_reference": {
+        "type": "string",
+        "x-display-name": "證據描述"
+      },
+      "evidence_status": {
+        "type": "string",
+        "x-display-name": "證據狀態"
+      },
+      "evidence_titles": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "證據標題"
+      },
+      "evidence_urls": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "證據網址"
+      },
+      "id": {
+        "type": "string",
+        "x-display-name": "穩定識別碼"
+      },
+      "knowledge_patch_id": {
+        "type": "string",
+        "x-display-name": "知識修訂批次"
+      },
+      "label_zh": {
+        "type": "string",
+        "x-display-name": "中文標籤"
+      },
+      "properties": {
+        "additionalProperties": true,
+        "properties": {
+          "ambiguity_required": {
+            "type": "boolean",
+            "x-display-name": "原始欄位：ambiguity_required"
+          },
+          "direction": {
+            "type": "string",
+            "x-display-name": "方向"
+          },
+          "display_group": {
+            "type": "string",
+            "x-display-name": "原始欄位：display_group"
+          },
+          "display_priority": {
+            "type": "integer",
+            "x-display-name": "原始欄位：display_priority"
+          },
+          "evidence_reference": {
+            "type": "string",
+            "x-display-name": "證據描述"
+          },
+          "evidence_status": {
+            "type": "string",
+            "x-display-name": "證據狀態"
+          },
+          "evidence_titles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-display-name": "證據標題"
+          },
+          "evidence_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-display-name": "證據網址"
+          },
+          "id": {
+            "type": "string",
+            "x-display-name": "穩定識別碼"
+          },
+          "inverse_label_zh_tw": {
+            "type": "string",
+            "x-display-name": "原始欄位：inverse_label_zh_tw"
+          },
+          "kg_edge_id": {
+            "type": "string",
+            "x-display-name": "原關係識別碼"
+          },
+          "knowledge_patch_id": {
+            "type": "string",
+            "x-display-name": "知識修訂批次"
+          },
+          "label": {
+            "type": "string",
+            "x-display-name": "原始欄位：label"
+          },
+          "label_zh": {
+            "type": "string",
+            "x-display-name": "中文標籤"
+          },
+          "label_zh_tw": {
+            "type": "string",
+            "x-display-name": "原始欄位：label_zh_tw"
+          },
+          "relation": {
+            "type": "string",
+            "x-display-name": "關係型別"
+          },
+          "relation_label": {
+            "type": "string",
+            "x-display-name": "關係標籤"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "x-display-name": "審核日期"
+          },
+          "source": {
+            "type": "string",
+            "x-display-name": "起點識別碼"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "x-display-name": "來源識別碼"
+          },
+          "source_locator": {
+            "type": "string",
+            "x-display-name": "來源定位"
+          },
+          "target": {
+            "type": "string",
+            "x-display-name": "終點識別碼"
+          },
+          "user_visible": {
+            "type": "boolean",
+            "x-display-name": "原始欄位：user_visible"
+          }
+        },
+        "type": "object",
+        "x-display-name": "原始巢狀屬性"
+      },
+      "relation": {
+        "type": "string",
+        "x-display-name": "關係型別"
+      },
+      "relation_label": {
+        "type": "string",
+        "x-display-name": "關係標籤"
+      },
+      "reviewed_at": {
+        "type": "string",
+        "x-display-name": "審核日期"
+      },
+      "source": {
+        "type": "string",
+        "x-display-name": "起點識別碼"
+      },
+      "source_ids": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "來源識別碼"
+      },
+      "source_locator": {
+        "type": "string",
+        "x-display-name": "來源定位"
+      },
+      "target": {
+        "type": "string",
+        "x-display-name": "終點識別碼"
+      }
+    },
+    "nodes": {
+      "active_ingredient_text": {
+        "type": "string",
+        "x-display-name": "有效成分原文"
+      },
+      "aliases": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "別名"
+      },
+      "ambiguity": {
+        "type": "string",
+        "x-display-name": "名稱歧義"
+      },
+      "approved_indication_text": {
+        "type": "string",
+        "x-display-name": "核准適應症原文"
+      },
+      "benefits": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "原收錄作用"
+      },
+      "cancellation_status": {
+        "type": "string",
+        "x-display-name": "註銷狀態"
+      },
+      "caveat_zh_tw": {
+        "type": "string",
+        "x-display-name": "中文注意事項"
+      },
+      "description": {
+        "type": "string",
+        "x-display-name": "說明"
+      },
+      "display_name": {
+        "type": "string",
+        "x-display-name": "原顯示名稱"
+      },
+      "dosage_form": {
+        "type": "string",
+        "x-display-name": "劑型"
+      },
+      "drug_category": {
+        "type": "string",
+        "x-display-name": "藥品分類"
+      },
+      "entity_type": {
+        "type": "string",
+        "x-display-name": "原實體型別"
+      },
+      "evidence_titles": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "證據標題"
+      },
+      "evidence_urls": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "證據網址"
+      },
+      "id": {
+        "type": "string",
+        "x-display-name": "穩定識別碼"
+      },
+      "ingredient_type": {
+        "type": "string",
+        "x-display-name": "成分類型"
+      },
+      "kg_id": {
+        "type": "string",
+        "x-display-name": "原圖譜識別碼"
+      },
+      "knowledge_patch_id": {
+        "type": "string",
+        "x-display-name": "知識修訂批次"
+      },
+      "last_verified_at": {
+        "type": "string",
+        "x-display-name": "最後查核日期"
+      },
+      "license_holder": {
+        "type": "string",
+        "x-display-name": "許可證持有者"
+      },
+      "license_number": {
+        "type": "string",
+        "x-display-name": "許可證號"
+      },
+      "manufacturer": {
+        "type": "string",
+        "x-display-name": "製造商"
+      },
+      "manufacturer_country": {
+        "type": "string",
+        "x-display-name": "製造國別"
+      },
+      "name": {
+        "type": "string",
+        "x-display-name": "名稱"
+      },
+      "name_en": {
+        "type": "string",
+        "x-display-name": "英文名稱"
+      },
+      "normalized_name": {
+        "type": "string",
+        "x-display-name": "正規化名稱"
+      },
+      "publication_status": {
+        "type": "string",
+        "x-display-name": "發布狀態"
+      },
+      "review_status": {
+        "type": "string",
+        "x-display-name": "審核狀態"
+      },
+      "reviewed_at": {
+        "type": "string",
+        "x-display-name": "審核日期"
+      },
+      "risks": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "原收錄風險"
+      },
+      "short_label": {
+        "type": "string",
+        "x-display-name": "短標籤"
+      },
+      "snapshot_status": {
+        "type": "string",
+        "x-display-name": "原快照狀態"
+      },
+      "source_ids": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "來源識別碼"
+      },
+      "source_types": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "來源類型"
+      },
+      "status": {
+        "type": "string",
+        "x-display-name": "原始狀態"
+      },
+      "suitable_for": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "原收錄適用項"
+      },
+      "type": {
+        "type": "string",
+        "x-display-name": "節點型別"
+      },
+      "usage_notes": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "x-display-name": "使用備註"
+      }
+    }
+  },
+  "x-semantic-validation": [
+    "IDs unique per collection",
+    "Every edge endpoint exists",
+    "source_ids resolve to sources",
+    "Schema acceptance does not approve a claim or widen runtime/import allowlists"
+  ],
+  "x-source-v1-sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901"
+}

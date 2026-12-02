@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { safeNextPath as normalizeNextPath } from "@/lib/safe-next-path";
 
 type Mode = "login" | "register";
 type Provider = "google" | "line";
@@ -12,7 +13,7 @@ type Provider = "google" | "line";
 function safeNextPath(): string {
   if (typeof window === "undefined") return "/";
   const candidate = new URLSearchParams(window.location.search).get("next") || "/";
-  return candidate.startsWith("/") && !candidate.startsWith("//") ? candidate : "/";
+  return normalizeNextPath(candidate);
 }
 
 async function readError(response: Response): Promise<string> {

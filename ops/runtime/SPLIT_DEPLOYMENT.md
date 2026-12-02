@@ -73,7 +73,7 @@ On the Mac, use the real school account. Do not substitute the Jupyter URL:
 
 ```bash
 export MI300X_SSH_HOST='<school-user>@140.119.24.206'
-export MI300X_SSH_PORT=30892
+export MI300X_SSH_PORT=31276  # 2026-12-01 管理台核對；容器重建後需重新確認
 ops/runtime/verify-mi300x-ssh.sh
 ```
 
@@ -119,11 +119,17 @@ Model endpoints stay environment-driven and must resolve to Mac loopback address
 
 ## 4. Acceptance and rebuild proof
 
-Set the remote repository path and run the read-only suite from the Mac:
+預設驗證只核對離線原始碼入口，不載入 `.env`、不連線、不推論：
 
 ```bash
-export MI300X_CODE_ROOT=/absolute/path/to/cosmetic_agent
-ops/runtime/verify_platform.sh
+bash ops/runtime/verify_platform.sh --offline
 ```
 
-It independently checks the local website/backend, actual TAIDE generation, a 1024-dimensional BGE-M3 embedding, Neo4j plus the GraphRAG query endpoint, an actual photo sample when enabled, and remote model metadata/checksums. Run the same command after the school instance is rebuilt; a failed artifact check means the weights are not restored.
+原始碼一致時仍回傳 exit 2，表示「線上驗收未完成」，不能當作正式上線通過。
+舊版此腳本會連續發出 TAIDE、embedding、GraphRAG、照片推論，已移除這個流程。
+
+需要讀取既有服務狀態時，明確執行 `BLINK_RUNTIME_ROLE=mac bash ops/runtime/verify_platform.sh --status`。
+這會讀取設定並發出健康檢查，但不啟動／重啟服務，不做實際推論。
+模型品質、資料庫還原及容器重建校驗是不同驗收項目，status 成功不能代替它們。
+實際 GPU 驗證依根目錄 AGENTS.md：先確認服務、位置、既有程序、上限與停止條件；
+使用者明確要求後才做單次、無並行、無自動重試的指定請求。逾時即停止，不能補送。

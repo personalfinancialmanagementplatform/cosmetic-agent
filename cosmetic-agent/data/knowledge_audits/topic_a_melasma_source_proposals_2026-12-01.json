@@ -1,0 +1,198 @@
+{
+  "checked_at": "2026-12-01",
+  "scope": "topic-a-A2-melasma-appearance-care-and-differential-limits",
+  "review_status": "needs-review",
+  "reviewer": null,
+  "clinical_approval": false,
+  "baseline_path": "data/knowledge_graph/v1/knowledge_map.json",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "sources": [
+    {
+      "id": "aad-melasma-symptoms-2026",
+      "title": "Melasma: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/a-z/melasma-symptoms",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-melasma-diagnosis-treatment-2026",
+      "title": "Melasma: Diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/a-z/melasma-treatment",
+      "checked_at": "2026-12-01"
+    },
+    {
+      "id": "aad-melasma-self-care-news-2023",
+      "title": "How to make melasma less noticeable",
+      "url": "https://www.aad.org/news/make-melasma-less-noticeable",
+      "checked_at": "2026-12-01"
+    }
+  ],
+  "existing_node_ids": [
+    "need_uv_protection"
+  ],
+  "proposed_nodes": [
+    {
+      "id": "concern_melasma",
+      "type": "SkinConcern",
+      "name": "肝斑",
+      "aliases": [
+        "melasma",
+        "黃褐斑"
+      ],
+      "description": "色素斑片相關膚況；不可把一般色斑或痘印全部歸為肝斑。",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2"
+    },
+    {
+      "id": "symptom_patchy_darker_skin",
+      "type": "Symptom",
+      "name": "比原膚色深的斑片或斑點",
+      "aliases": [
+        "較深色斑片"
+      ],
+      "description": "比原膚色深的斑片或斑點可能出現於不同膚況；外觀本身不是診斷。",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2"
+    },
+    {
+      "id": "care_melasma_visible_light_protection",
+      "type": "CareNeed",
+      "name": "肝斑照護需考慮日光可見光防護",
+      "aliases": [
+        "肝斑可見光防護"
+      ],
+      "description": "來源談日光可見光及含氧化鐵的有色防曬；不延伸為螢幕藍光危害。",
+      "source_ids": [
+        "aad-melasma-self-care-news-2023"
+      ],
+      "owner": "A",
+      "work_package": "A2"
+    },
+    {
+      "id": "warning_pigment_changes_need_assessment",
+      "type": "SafetyWarning",
+      "name": "色斑外觀相似，需評估辨別",
+      "aliases": [
+        "色斑判讀需評估"
+      ],
+      "description": "其他膚況可能有相似外觀；需由皮膚科評估辨別，不能僅依照片確診。",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "owner": "A",
+      "work_package": "A2"
+    }
+  ],
+  "proposed_edges": [
+    {
+      "id": "topic-a-melasma-darker-patches",
+      "source": "concern_melasma",
+      "target": "symptom_patchy_darker_skin",
+      "relation": "HAS_SYMPTOM",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-melasma-symptoms-2026"
+      ],
+      "source_locator": "肝斑出現部位與外觀章節",
+      "evidence_reference": "肝斑可出現深於原膚色的斑片或斑點，顏色隨膚色而異。",
+      "evidence_status": "needs-review",
+      "work_package": "A2"
+    },
+    {
+      "id": "topic-a-melasma-sun-protection",
+      "source": "concern_melasma",
+      "target": "need_uv_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "source_locator": "肝斑治療章節中的光防護段落",
+      "evidence_reference": "肝斑照護包含遮蔭、帽子與防曬。",
+      "evidence_status": "needs-review",
+      "work_package": "A2"
+    },
+    {
+      "id": "topic-a-melasma-visible-light-protection",
+      "source": "concern_melasma",
+      "target": "care_melasma_visible_light_protection",
+      "relation": "RELEVANT_TO_CARE",
+      "label": "日光可見光防護",
+      "source_ids": [
+        "aad-melasma-self-care-news-2023"
+      ],
+      "source_locator": "照護建議第 2 點：可見光與有色防曬",
+      "evidence_reference": "可見光可能使肝斑加深；來源提出含氧化鐵的有色防曬作為防護方向。",
+      "evidence_status": "needs-review",
+      "work_package": "A2"
+    },
+    {
+      "id": "topic-a-melasma-assessment",
+      "source": "concern_melasma",
+      "target": "warning_pigment_changes_need_assessment",
+      "relation": "REQUIRES_CAUTION",
+      "label": "判讀提醒",
+      "source_ids": [
+        "aad-melasma-diagnosis-treatment-2026"
+      ],
+      "source_locator": "肝斑診斷章節",
+      "evidence_reference": "其他皮膚狀況也可能呈現相似色斑，需要皮膚科辨別。",
+      "evidence_status": "needs-review",
+      "work_package": "A2"
+    }
+  ],
+  "edge_reviews": [
+    {
+      "edge_id": "topic-a-melasma-darker-patches",
+      "source_id": "aad-melasma-symptoms-2026",
+      "locator": "肝斑出現部位與外觀章節",
+      "finding_zh": "肝斑可出現深於原膚色的斑片或斑點，顏色隨膚色而異。",
+      "limitations": [
+        "外觀不能單獨診斷；不把所有色斑或痘印視為肝斑。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-sun-protection",
+      "source_id": "aad-melasma-diagnosis-treatment-2026",
+      "locator": "肝斑治療章節中的光防護段落",
+      "finding_zh": "肝斑照護包含遮蔭、帽子與防曬。",
+      "limitations": [
+        "照護方向不是保證消退；既有 UV 節點不等同完整可見光防護。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-visible-light-protection",
+      "source_id": "aad-melasma-self-care-news-2023",
+      "locator": "照護建議第 2 點：可見光與有色防曬",
+      "finding_zh": "可見光可能使肝斑加深；來源提出含氧化鐵的有色防曬作為防護方向。",
+      "limitations": [
+        "來源特別提及較深膚色；不延伸為螢幕藍光危害。",
+        "不對所有有色防曬作成分或效果保證，沒有新增產品推薦。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    },
+    {
+      "edge_id": "topic-a-melasma-assessment",
+      "source_id": "aad-melasma-diagnosis-treatment-2026",
+      "locator": "肝斑診斷章節",
+      "finding_zh": "其他皮膚狀況也可能呈現相似色斑，需要皮膚科辨別。",
+      "limitations": [
+        "不要求每位患者切片；不由照片、顏色或分布自動確診。",
+        "來源核對不是臨床審核；維持待審核，反向關聯不代表診斷。"
+      ]
+    }
+  ],
+  "deferred_items": [
+    {
+      "topic": "其他色斑分類與藥物治療",
+      "reason": "本批只補肝斑外觀與照護，未核實其他色斑分類及治療適用性，不混用痘印或藥品資料。"
+    }
+  ]
+}

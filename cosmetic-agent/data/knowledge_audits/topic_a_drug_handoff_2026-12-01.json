@@ -1,0 +1,648 @@
+{
+  "schema_version": 1,
+  "handoff_id": "topic-a-drug-identity-a5-2026-12-01",
+  "prepared_at": "2026-12-01",
+  "branch": "knowledge/topic-a",
+  "owner_area": "A",
+  "work_item": "A5 藥品及有效成分身分",
+  "review_status": "handoff-ready-data-remains-unverified",
+  "human_or_medical_approval": false,
+  "scope": "唯讀盤點既有4筆DrugProduct、3筆DrugActiveIngredient及2筆歧義AliasTerm；只新增本交接JSON，不變更v1/v2、候選、程式、B區或既有hash-bound審查。",
+  "baseline": {
+    "path": "cosmetic-agent/data/knowledge_graph/v1/knowledge_map.json",
+    "sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+    "products": 4,
+    "active_ingredients": 3
+  },
+  "prior_evidence": [
+    {
+      "path": "cosmetic-agent/data/knowledge_audits/tfda_license_source_review_2026-12-01.json",
+      "sha256": "4eefcdd6e047f842572767de22f97567b51943194b25333309b1826886964b05",
+      "role": "existing-automated-review-read-only; not-reverified-this-task"
+    },
+    {
+      "path": "cosmetic-agent/data/knowledge_audits/tfda_acne_source_review_2026-12-01.json",
+      "sha256": "72f5d14ffd424399445d21263e0f3ccdae298999d4dec93fbe00897be14f8adb",
+      "role": "existing-automated-review-read-only; not-reverified-this-task"
+    }
+  ],
+  "fresh_lookup_budget": {
+    "maximum_single_license_searches": 2,
+    "performed": 2,
+    "official_record_bodies_read": 0,
+    "bulk_downloads": 0,
+    "retry_count": 0,
+    "stop_reason": "two targeted official-only searches returned no results; no further requests"
+  },
+  "dataset_context": {
+    "source_id": "tfda_drug_licenses_36",
+    "dataset_identity_previously_confirmed": true,
+    "catalog_url": "https://data.gov.tw/dataset/9122",
+    "tfda_info_id": "36",
+    "official_single_record_entry_from_prior_review": "https://lmspiq.fda.gov.tw/web/",
+    "entry_opened_this_task": false,
+    "metadata_update_is_individual_record_freshness": false,
+    "original_2026_10_02_export_restored": false
+  },
+  "products": [
+    {
+      "node_id": "drug_product_191d433ca0b8",
+      "node_type": "DrugProduct",
+      "baseline_review_status": "needs-review",
+      "baseline_fields_not_reverified": {
+        "license_number": "衛署藥製字第013105號",
+        "name": "優皮爽水溶性軟膏",
+        "aliases": [
+          "優皮爽水溶性軟膏",
+          "UPISON CREAM",
+          "衛署藥製字第013105號"
+        ],
+        "license_holder": "壽元化學工業股份有限公司",
+        "manufacturer": "壽元化學工業股份有限公司",
+        "manufacturer_country": "TW",
+        "active_ingredient_text": "HYDROCORTISONE ACETATE;;UREA",
+        "dosage_form": "軟膏劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "approved_indication_text": "暫時緩解濕疹、尿布疹、蚊蟲咬傷、皮膚搔癢、皮膚炎等皮膚疾患的症狀。",
+        "cancellation_status": "",
+        "snapshot_status": "non_cancelled_at_2026_10_02"
+      },
+      "dataset_locator": {
+        "source_id": "tfda_drug_licenses_36",
+        "catalog_url": "https://data.gov.tw/dataset/9122",
+        "government_open_data_id": "9122",
+        "tfda_info_id": "36",
+        "record_key_field": "許可證字號",
+        "record_key_value": "衛署藥製字第013105號",
+        "baseline_source_locators": [
+          "TFDA許可證 衛署藥製字第013105號 / 優皮爽水溶性軟膏"
+        ],
+        "dataset_identity_evidence": "cosmetic-agent/data/knowledge_audits/tfda_license_source_review_2026-12-01.json",
+        "single_record_url": null
+      },
+      "verification_status": "unverified",
+      "verification_level": "prior-dataset-identity-only; current-individual-record-unverified",
+      "current_license_status": "unknown",
+      "current_expiry_date": null,
+      "current_cancellation_status": null,
+      "current_cancellation_date": null,
+      "current_record_updated_at": null,
+      "pending_verification_fields": [
+        "license_number_name_pair",
+        "chinese_name",
+        "english_name",
+        "license_holder",
+        "manufacturer",
+        "manufacturer_country",
+        "active_ingredient_identity_and_strength",
+        "dosage_form",
+        "route_of_administration",
+        "drug_category",
+        "approved_indication_text",
+        "current_expiry_date",
+        "current_cancellation_status",
+        "current_cancellation_date",
+        "current_record_updated_at"
+      ],
+      "fresh_single_record_lookup": {
+        "attempted": true,
+        "method": "official-domain-restricted-single-license-search",
+        "query": "\"衛署藥製字第013105號\" \"優皮爽\" site:fda.gov.tw",
+        "official_domains": [
+          "fda.gov.tw"
+        ],
+        "result": "no-search-results-no-record-body",
+        "absence_of_result_means_license_invalid": false
+      },
+      "ambiguity_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_191d433ca0b8"
+      ],
+      "must_remain_distinct_from": [
+        "drug_product_98210806dd83",
+        "drug_product_ad2e52339885",
+        "drug_product_fc0aafe88fb3"
+      ],
+      "identity_boundaries": [
+        "僅為皮爽俗稱候選之一，不是唯一答案。",
+        "既有原文成分與其他三商品不同；不以相似品名或共同皮膚用途當作同藥。"
+      ],
+      "next_action": "在TFDA官方藥證入口以完整許可字號查詢013105，取得單筆頁面或官方匯出；逐欄對照中文/英文品名、申請商、製造商、軟膏劑、HYDROCORTISONE ACETATE與UREA之含量，再核對有效日期、註銷狀態/日期及異動日期。",
+      "evidence_to_capture": [
+        "官方單筆URL或官方單筆匯出識別",
+        "查核日期",
+        "完整許可證字號及中英文品名",
+        "核對欄位的原文與定位",
+        "有效/註銷/異動日期原文"
+      ],
+      "if_record_unavailable": "維持unverified及現況unknown；交由持有單筆官方文件的人提供資料，不改用非官方轉載或整庫爬取推定。",
+      "publication_upgrade_allowed": false
+    },
+    {
+      "node_id": "drug_product_98210806dd83",
+      "node_type": "DrugProduct",
+      "baseline_review_status": "needs-review",
+      "baseline_fields_not_reverified": {
+        "license_number": "衛署藥製字第034569號",
+        "name": "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+        "aliases": [
+          "“杏輝”皮爽頭皮用液１毫克/毫升（貝皮質醇）",
+          "BESONG SCALP SOLUTION 1MG/ML ''SINPHAR''(BETAMETHASONE)",
+          "衛署藥製字第034569號"
+        ],
+        "license_holder": "杏輝藥品工業股份有限公司",
+        "manufacturer": "杏輝藥品工業股份有限公司",
+        "manufacturer_country": "TW",
+        "active_ingredient_text": "BETAMETHASONE (17-VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "approved_indication_text": "治療頭皮部嚴重發炎。",
+        "cancellation_status": "",
+        "snapshot_status": "non_cancelled_at_2026_10_02"
+      },
+      "dataset_locator": {
+        "source_id": "tfda_drug_licenses_36",
+        "catalog_url": "https://data.gov.tw/dataset/9122",
+        "government_open_data_id": "9122",
+        "tfda_info_id": "36",
+        "record_key_field": "許可證字號",
+        "record_key_value": "衛署藥製字第034569號",
+        "baseline_source_locators": [
+          "TFDA許可證 衛署藥製字第034569號 / “杏輝”皮爽頭皮用液1毫克/毫升（貝皮質醇）"
+        ],
+        "dataset_identity_evidence": "cosmetic-agent/data/knowledge_audits/tfda_license_source_review_2026-12-01.json",
+        "single_record_url": null
+      },
+      "verification_status": "unverified",
+      "verification_level": "prior-dataset-identity-only; current-individual-record-unverified",
+      "current_license_status": "unknown",
+      "current_expiry_date": null,
+      "current_cancellation_status": null,
+      "current_cancellation_date": null,
+      "current_record_updated_at": null,
+      "pending_verification_fields": [
+        "license_number_name_pair",
+        "chinese_name",
+        "english_name",
+        "license_holder",
+        "manufacturer",
+        "manufacturer_country",
+        "active_ingredient_identity_and_strength",
+        "dosage_form",
+        "route_of_administration",
+        "drug_category",
+        "approved_indication_text",
+        "current_expiry_date",
+        "current_cancellation_status",
+        "current_cancellation_date",
+        "current_record_updated_at"
+      ],
+      "fresh_single_record_lookup": {
+        "attempted": true,
+        "method": "official-domain-restricted-single-license-search",
+        "query": "\"衛署藥製字第034569號\" \"皮爽\" site:fda.gov.tw",
+        "official_domains": [
+          "fda.gov.tw"
+        ],
+        "result": "no-search-results-no-record-body",
+        "absence_of_result_means_license_invalid": false
+      },
+      "ambiguity_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_98210806dd83"
+      ],
+      "must_remain_distinct_from": [
+        "drug_product_191d433ca0b8",
+        "drug_product_ad2e52339885",
+        "drug_product_fc0aafe88fb3"
+      ],
+      "identity_boundaries": [
+        "品名所載頭皮用與1毫克/毫升只作歷史識別線索，不能當目前仿單已驗證。",
+        "與030465即使均提及BETAMETHASONE，也不能自行推定同鹽型、同含量、同劑型適應症或可替代；兩張許可與商品ID分開。"
+      ],
+      "next_action": "在TFDA官方藥證入口以完整許可字號查詢034569；特別核對頭皮用外用液、品名所載1毫克/毫升、BETAMETHASONE (17-VALERATE)之標準成分名稱與含量，並核對杏輝申請商、製造商及現行有效/註銷/異動日期。",
+      "evidence_to_capture": [
+        "官方單筆URL或官方單筆匯出識別",
+        "查核日期",
+        "完整許可證字號及中英文品名",
+        "核對欄位的原文與定位",
+        "有效/註銷/異動日期原文"
+      ],
+      "if_record_unavailable": "維持unverified及現況unknown；交由持有單筆官方文件的人提供資料，不改用非官方轉載或整庫爬取推定。",
+      "publication_upgrade_allowed": false
+    },
+    {
+      "node_id": "drug_product_ad2e52339885",
+      "node_type": "DrugProduct",
+      "baseline_review_status": "needs-review",
+      "baseline_fields_not_reverified": {
+        "license_number": "衛署藥製字第030465號",
+        "name": "怡皮爽液（貝皮質醇）",
+        "aliases": [
+          "怡皮爽液（貝皮質醇）",
+          "EPISONE SOLUTION (BETAMETHASONE)",
+          "衛署藥製字第030465號"
+        ],
+        "license_holder": "寶齡富錦生技股份有限公司",
+        "manufacturer": "寶齡富錦生技股份有限公司平鎮廠",
+        "manufacturer_country": "TW",
+        "active_ingredient_text": "BETAMETHASONE (AS VALERATE)",
+        "dosage_form": "外用液劑",
+        "drug_category": "須由醫師處方使用",
+        "approved_indication_text": "急慢性濕疹、接觸性皮膚炎、過敏性皮膚炎、神經性皮膚炎、異位性皮膚炎、牛皮癬、蕁麻疹、脂漏性皮膚炎",
+        "cancellation_status": "",
+        "snapshot_status": "non_cancelled_at_2026_10_02"
+      },
+      "dataset_locator": {
+        "source_id": "tfda_drug_licenses_36",
+        "catalog_url": "https://data.gov.tw/dataset/9122",
+        "government_open_data_id": "9122",
+        "tfda_info_id": "36",
+        "record_key_field": "許可證字號",
+        "record_key_value": "衛署藥製字第030465號",
+        "baseline_source_locators": [
+          "TFDA許可證 衛署藥製字第030465號 / 怡皮爽液（貝皮質醇）"
+        ],
+        "dataset_identity_evidence": "cosmetic-agent/data/knowledge_audits/tfda_license_source_review_2026-12-01.json",
+        "single_record_url": null
+      },
+      "verification_status": "unverified",
+      "verification_level": "prior-dataset-identity-only; current-individual-record-unverified",
+      "current_license_status": "unknown",
+      "current_expiry_date": null,
+      "current_cancellation_status": null,
+      "current_cancellation_date": null,
+      "current_record_updated_at": null,
+      "pending_verification_fields": [
+        "license_number_name_pair",
+        "chinese_name",
+        "english_name",
+        "license_holder",
+        "manufacturer",
+        "manufacturer_country",
+        "active_ingredient_identity_and_strength",
+        "dosage_form",
+        "route_of_administration",
+        "drug_category",
+        "approved_indication_text",
+        "current_expiry_date",
+        "current_cancellation_status",
+        "current_cancellation_date",
+        "current_record_updated_at"
+      ],
+      "fresh_single_record_lookup": {
+        "attempted": false,
+        "method": null,
+        "query": null,
+        "official_domains": [],
+        "result": "not-attempted-to-respect-two-query-cap",
+        "absence_of_result_means_license_invalid": false
+      },
+      "ambiguity_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_ad2e52339885"
+      ],
+      "must_remain_distinct_from": [
+        "drug_product_191d433ca0b8",
+        "drug_product_98210806dd83",
+        "drug_product_fc0aafe88fb3"
+      ],
+      "identity_boundaries": [
+        "不將AS VALERATE與17-VALERATE的拼寫自行正規化成已核准同成分結論。",
+        "即使日後確認同成分，許可、品名、劑量/含量及廠商仍需逐筆核對，不能合併商品。"
+      ],
+      "next_action": "在TFDA官方藥證入口以完整許可字號查詢030465；核對怡皮爽液、BETAMETHASONE (AS VALERATE)之含量與劑型、寶齡富錦申請商及平鎮廠，另核對現行有效/註銷/異動日期；不得因成分字串相似而與034569合併。",
+      "evidence_to_capture": [
+        "官方單筆URL或官方單筆匯出識別",
+        "查核日期",
+        "完整許可證字號及中英文品名",
+        "核對欄位的原文與定位",
+        "有效/註銷/異動日期原文"
+      ],
+      "if_record_unavailable": "維持unverified及現況unknown；交由持有單筆官方文件的人提供資料，不改用非官方轉載或整庫爬取推定。",
+      "publication_upgrade_allowed": false
+    },
+    {
+      "node_id": "drug_product_fc0aafe88fb3",
+      "node_type": "DrugProduct",
+      "baseline_review_status": "needs-review",
+      "baseline_fields_not_reverified": {
+        "license_number": "衛署藥製字第042648號",
+        "name": "〝生達〞皮爽能粉劑",
+        "aliases": [
+          "〝生達〞皮爽能粉劑",
+          "MICO-S POWDER \"STANDARD\"",
+          "衛署藥製字第042648號"
+        ],
+        "license_holder": "生達化學製藥股份有限公司",
+        "manufacturer": "生達化學製藥股份有限公司",
+        "manufacturer_country": "TW",
+        "active_ingredient_text": "MICONAZOLE NITRATE;;SALICYLIC ACID",
+        "dosage_form": "外用粉劑",
+        "drug_category": "醫師藥師藥劑生指示藥品",
+        "approved_indication_text": "治療皮膚表淺性黴菌感染，如：足癬（香港腳）、股癬、汗斑及去角質。",
+        "cancellation_status": "",
+        "snapshot_status": "non_cancelled_at_2026_10_02"
+      },
+      "dataset_locator": {
+        "source_id": "tfda_drug_licenses_36",
+        "catalog_url": "https://data.gov.tw/dataset/9122",
+        "government_open_data_id": "9122",
+        "tfda_info_id": "36",
+        "record_key_field": "許可證字號",
+        "record_key_value": "衛署藥製字第042648號",
+        "baseline_source_locators": [
+          "TFDA許可證 衛署藥製字第042648號 / “生達”皮爽能粉劑"
+        ],
+        "dataset_identity_evidence": "cosmetic-agent/data/knowledge_audits/tfda_license_source_review_2026-12-01.json",
+        "single_record_url": null
+      },
+      "verification_status": "unverified",
+      "verification_level": "prior-dataset-identity-only; current-individual-record-unverified",
+      "current_license_status": "unknown",
+      "current_expiry_date": null,
+      "current_cancellation_status": null,
+      "current_cancellation_date": null,
+      "current_record_updated_at": null,
+      "pending_verification_fields": [
+        "license_number_name_pair",
+        "chinese_name",
+        "english_name",
+        "license_holder",
+        "manufacturer",
+        "manufacturer_country",
+        "active_ingredient_identity_and_strength",
+        "dosage_form",
+        "route_of_administration",
+        "drug_category",
+        "approved_indication_text",
+        "current_expiry_date",
+        "current_cancellation_status",
+        "current_cancellation_date",
+        "current_record_updated_at"
+      ],
+      "fresh_single_record_lookup": {
+        "attempted": false,
+        "method": null,
+        "query": null,
+        "official_domains": [],
+        "result": "not-attempted-to-respect-two-query-cap",
+        "absence_of_result_means_license_invalid": false
+      },
+      "ambiguity_edge_ids": [
+        "alias_query_pishuang__may_refer_to__drug_product_fc0aafe88fb3"
+      ],
+      "must_remain_distinct_from": [
+        "drug_product_191d433ca0b8",
+        "drug_product_98210806dd83",
+        "drug_product_ad2e52339885"
+      ],
+      "identity_boundaries": [
+        "外用粉劑與其他液劑/軟膏商品保持分離。",
+        "既有複方文字不能直接拆成已核准CONTAINS/ACTIVE_IN邊，更不能外推個人用藥或痘痘療效。"
+      ],
+      "next_action": "在TFDA官方藥證入口以完整許可字號查詢042648；核對皮爽能粉劑、MICONAZOLE NITRATE及SALICYLIC ACID含量、劑型、生達申請商/製造商與適應症原文，再核對有效/註銷/異動日期。不得由其中SALICYLIC ACID自動推導痘痘適應症或等同保養成分商品。",
+      "evidence_to_capture": [
+        "官方單筆URL或官方單筆匯出識別",
+        "查核日期",
+        "完整許可證字號及中英文品名",
+        "核對欄位的原文與定位",
+        "有效/註銷/異動日期原文"
+      ],
+      "if_record_unavailable": "維持unverified及現況unknown；交由持有單筆官方文件的人提供資料，不改用非官方轉載或整庫爬取推定。",
+      "publication_upgrade_allowed": false
+    }
+  ],
+  "active_ingredients": [
+    {
+      "node_id": "drug_active_adapalene_curated",
+      "node_type": "DrugActiveIngredient",
+      "name_from_baseline": "阿達帕林（Adapalene）",
+      "english_identity_from_baseline": "Adapalene",
+      "aliases_from_baseline": [
+        "Adapalene",
+        "阿達帕林",
+        "外用維A酸"
+      ],
+      "baseline_review_status": "verified",
+      "original_source_ids": [
+        "aad-acne-treatment"
+      ],
+      "route_context_from_baseline": "topical-context-in-existing-node",
+      "route_context_is_universal_ingredient_or_product_claim": false,
+      "current_individual_tfda_license_verified": false,
+      "current_product_license_number": null,
+      "handoff_review_status": "unverified-for-product-identity; no-status-upgrade",
+      "related_edge_ids": [
+        "adapalene-has-function-unclogging"
+      ],
+      "source_locator_from_existing_edges": [
+        {
+          "edge_id": "adapalene-has-function-unclogging",
+          "source_ids": [
+            "aad-acne-treatment"
+          ],
+          "source_locator": "AAD: topical retinoids clear pores and treat whiteheads"
+        }
+      ],
+      "pending_verification": [
+        "原節點的外用維A酸類敘述及aad-acne-treatment來源定位需逐項核對，不能當台灣產品藥證。",
+        "個別產品、濃度、劑型、用藥途徑及現行TFDA許可尚未對應。"
+      ],
+      "must_remain_distinct_from": [
+        "drug_active_isotretinoin",
+        "drug_active_tretinoin"
+      ],
+      "next_action": "保留adapalene獨立node與原來源；先取得明確列名adapalene的來源段落及必要時該商品單筆TFDA許可，再評估是否新增A酸俗稱候選關係。不得因同屬retinoid就直接加入A酸=adapalene同義映射。",
+      "new_claims_approved": false,
+      "source_urls_from_baseline_not_reopened": [
+        "https://www.aad.org/public/diseases/acne/derm-treat/treat"
+      ],
+      "official_candidate_references_from_prior_review": []
+    },
+    {
+      "node_id": "drug_active_isotretinoin",
+      "node_type": "DrugActiveIngredient",
+      "name_from_baseline": "口服 A 酸（Isotretinoin）",
+      "english_identity_from_baseline": "Isotretinoin",
+      "aliases_from_baseline": [
+        "口服 A 酸",
+        "異維A酸",
+        "異維甲酸",
+        "Isotretinoin",
+        "口服異維A酸"
+      ],
+      "baseline_review_status": "verified",
+      "original_source_ids": [
+        "tfda_acne_medicines_2026"
+      ],
+      "route_context_from_baseline": "oral-context-in-existing-node",
+      "route_context_is_universal_ingredient_or_product_claim": false,
+      "current_individual_tfda_license_verified": false,
+      "current_product_license_number": null,
+      "handoff_review_status": "unverified-for-product-identity; no-status-upgrade",
+      "related_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+        "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy"
+      ],
+      "source_locator_from_existing_edges": [
+        {
+          "edge_id": "curated_alias_query_a_acid__may_refer_to__drug_active_isotretinoin",
+          "source_ids": [
+            "tfda_acne_medicines_2026"
+          ],
+          "source_locator": "段落：口服 A 酸及其治療監測與致畸胎風險"
+        },
+        {
+          "edge_id": "curated_drug_active_isotretinoin__requires_caution__medical_supervision_pregnancy",
+          "source_ids": [
+            "tfda_acne_medicines_2026"
+          ],
+          "source_locator": "段落：口服 A 酸須經醫師評估；服藥期間需避孕、驗孕並監測相關檢驗數值"
+        }
+      ],
+      "pending_verification": [
+        "tfda_acne_medicines_2026原始URL/原件仍未還原。",
+        "新官方候選來源不是原歷史來源；尚未核對個別產品/劑型/含量與目前許可。",
+        "既有警告定位的服藥期間驗孕頻率或規範未由既有報告充分支持。"
+      ],
+      "must_remain_distinct_from": [
+        "drug_active_adapalene_curated",
+        "drug_active_tretinoin"
+      ],
+      "next_action": "沿既有TFDA痘痘來源審查的候選官方頁保存口服Isotretinoin列名段落，與原未還原source ID分開；將安全定位限於原文可支持範圍並交審，不自行填入固定驗孕/監測時程或與外用Tretinoin合併。",
+      "new_claims_approved": false,
+      "source_urls_from_baseline_not_reopened": [],
+      "official_candidate_references_from_prior_review": [
+        {
+          "source_id": "tfda-acne-medicines-t623502-20250402",
+          "url": "https://www.fda.gov.tw/tc/newsContent.aspx?cid=4&id=t623502",
+          "locator": "認識不同種類的青春痘藥品：外用藥第 3 項；口服藥第 2 項",
+          "evidence_role": "prior-automated-review-candidate-not-original-provenance",
+          "opened_this_task": false
+        },
+        {
+          "source_id": "tfda-isotretinoin-rumor-24697-20181218",
+          "url": "https://www.fda.gov.tw/tc/newsContent.aspx?cid=5049&id=24697",
+          "locator": "解答第 1、3 點",
+          "evidence_role": "prior-automated-review-candidate-not-original-provenance",
+          "opened_this_task": false
+        },
+        {
+          "source_id": "tfda-acne-weekly-1006-20241227",
+          "url": "https://www.fda.gov.tw/TC/PublishOtherEpaperContent.aspx?id=1542&r=170068417&tid=5004",
+          "locator": "育齡婦女須謹慎使用A酸類藥品",
+          "evidence_role": "prior-automated-review-candidate-not-original-provenance",
+          "opened_this_task": false
+        }
+      ]
+    },
+    {
+      "node_id": "drug_active_tretinoin",
+      "node_type": "DrugActiveIngredient",
+      "name_from_baseline": "外用 A 酸（Tretinoin）",
+      "english_identity_from_baseline": "Tretinoin",
+      "aliases_from_baseline": [
+        "Tretinoin",
+        "維A酸",
+        "外用A酸",
+        "維 A 酸",
+        "外用 A 酸"
+      ],
+      "baseline_review_status": "needs-review",
+      "original_source_ids": [
+        "tfda_drug_licenses_36"
+      ],
+      "route_context_from_baseline": "topical-context-in-existing-node",
+      "route_context_is_universal_ingredient_or_product_claim": false,
+      "current_individual_tfda_license_verified": false,
+      "current_product_license_number": null,
+      "handoff_review_status": "unverified-for-product-identity; no-status-upgrade",
+      "related_edge_ids": [
+        "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin"
+      ],
+      "source_locator_from_existing_edges": [
+        {
+          "edge_id": "curated_alias_query_a_acid__may_refer_to__drug_active_tretinoin",
+          "source_ids": [
+            "tfda_acne_medicines_2026"
+          ],
+          "source_locator": "段落：外用 A 酸（tretinoin）"
+        }
+      ],
+      "pending_verification": [
+        "原node連到tfda_drug_licenses_36但未指定產品許可；需補確切列名來源/單筆定位。",
+        "A酸→此成分的邊使用另一未還原來源tfda_acne_medicines_2026，兩條provenance不能默默互換。",
+        "外用語境不等於任何Tretinoin商品之濃度、劑型、適應症及目前藥證已核實。"
+      ],
+      "must_remain_distinct_from": [
+        "drug_active_adapalene_curated",
+        "drug_active_isotretinoin"
+      ],
+      "next_action": "以既有TFDA候選衛教頁的外用Tretinoin列名段落建立待審核來源mapping，另查需要連結之商品單筆許可；保留與口服Isotretinoin及Adapalene的獨立ID與原始來源差異。",
+      "new_claims_approved": false,
+      "source_urls_from_baseline_not_reopened": [],
+      "official_candidate_references_from_prior_review": [
+        {
+          "source_id": "tfda-acne-medicines-t623502-20250402",
+          "url": "https://www.fda.gov.tw/tc/newsContent.aspx?cid=4&id=t623502",
+          "locator": "認識不同種類的青春痘藥品：外用藥第 3 項；口服藥第 2 項",
+          "evidence_role": "prior-automated-review-candidate-not-original-provenance",
+          "opened_this_task": false
+        }
+      ]
+    }
+  ],
+  "ambiguity_contracts": [
+    {
+      "alias_node_id": "alias_query_pishuang",
+      "query": "皮爽",
+      "relation_to_keep": "MAY_REFER_TO",
+      "candidate_node_ids": [
+        "drug_product_191d433ca0b8",
+        "drug_product_98210806dd83",
+        "drug_product_ad2e52339885",
+        "drug_product_fc0aafe88fb3"
+      ],
+      "candidate_list_is_exhaustive": false,
+      "automatic_unique_product_selection_allowed": false,
+      "same_drug_merge_allowed": false,
+      "next_action": "先取得完整品名/許可證字號/包裝可辨識文字，再顯示對應候選；未取得識別資訊就保持多候選，不以劑型、品牌字片或症狀猜藥。"
+    },
+    {
+      "alias_node_id": "alias_query_a_acid",
+      "query": "A 酸",
+      "relation_to_keep": "MAY_REFER_TO",
+      "existing_candidate_node_ids": [
+        "drug_active_isotretinoin",
+        "drug_active_tretinoin"
+      ],
+      "separate_existing_retinoid_node_id": "drug_active_adapalene_curated",
+      "candidate_list_is_exhaustive": false,
+      "new_adapalene_alias_edge_added": false,
+      "automatic_route_assumption_allowed": false,
+      "same_as_or_unique_synonym_conversion_allowed": false,
+      "next_action": "先釐清口服/外用語境與包裝成分名稱，再保留候選分流；不得把A酸只定義成這兩種，也不得把三種成分互相當同藥。"
+    }
+  ],
+  "handoff_acceptance": {
+    "required_before_any_identity_status_upgrade": [
+      "取得能同時對上完整許可號與品名的官方單筆原文",
+      "將歷史快照欄位與目前單筆欄位分開紀錄",
+      "逐筆核對含量/劑型/途徑/申請商/製造商及有效註銷日期",
+      "明列原文支持範圍、仍未知欄位與審查者",
+      "保留成分ID與商品ID層級及多候選歧義"
+    ],
+    "this_report_authorizes_db_write_or_publication": false
+  },
+  "limits": {
+    "empty_cancellation_string_means_current_valid": false,
+    "historical_non_cancelled_claim_means_current_valid": false,
+    "same_active_ingredient_means_same_product": false,
+    "educational_page_means_current_product_license": false,
+    "original_source_restored": false,
+    "new_verified_or_approved_records": 0,
+    "models_or_gpu_requests": 0,
+    "services_started": 0,
+    "database_reads_or_writes": 0,
+    "tests_run": 0,
+    "git_commits": 0
+  }
+}

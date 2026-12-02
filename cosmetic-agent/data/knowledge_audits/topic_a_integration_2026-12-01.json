@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "scope": "ownership-and-source-coverage-not-clinical-approval",
+  "baseline_sha256": "25a74d14206d79b5c229c70cd714d6724d6847f289b4feac739143e7b0ec2901",
+  "candidate_sha256": "5bfba3198d043e65ab76f083b910f65ff3535880a7d23b8aaf9fe5078e887050",
+  "new_nodes": 31,
+  "new_edges": 52,
+  "context_nodes": 21,
+  "source_ids": 23,
+  "distinct_source_pages": 21,
+  "candidate_edges_by_package": {
+    "A1": 23,
+    "A2": 11,
+    "A3": 10,
+    "A4": 5,
+    "A5": 3
+  },
+  "cross_owner_targets": [
+    "care_gentle_noncomedogenic_routine",
+    "need_hydration",
+    "symptom_burning_stinging"
+  ],
+  "existing_node_edits": 0,
+  "node_id_collisions": 0,
+  "duplicate_relationships": 0,
+  "missing_source_reviews": 0,
+  "model_requests": 0,
+  "database_writes": 0,
+  "clinical_approval": false
+}

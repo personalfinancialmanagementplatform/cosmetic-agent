@@ -22,7 +22,7 @@ case "$service_name" in
     [[ "${ENABLE_TAIDE:-0}" == "1" ]] || { echo '[ERROR] Legacy TAIDE router is disabled' >&2; exit 2; }
     cd "$PROJECT_ROOT"
     export TAIDE_CHAT_URL="${TAIDE_BASE_URL%/v1}" TAIDE_EMBED_URL="${EMBEDDING_BASE_URL%/v1}"
-    exec "$PY" "$PROJECT_ROOT/taide_router_8001.py"
+    exec "$PY" "$PROJECT_ROOT/ops/runtime/taide_router.py"
     ;;
   backend)
     cd "$PROJECT_ROOT/cosmetic-agent"

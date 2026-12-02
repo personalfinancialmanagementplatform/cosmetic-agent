@@ -84,6 +84,8 @@ export interface RecommendationProductEvidence {
 }
 
 export interface RootAgentResponse {
+  /** Next request flow; the displayed route may still describe a completed task. */
+  next_flow?: "auto" | "product_search" | "skin_record" | "skin_consult";
   route: RootRoute;
   reply: string;
   sessionId: string;

@@ -269,22 +269,13 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 conversation_limit_started,
             )
             freshness_context = await _load_freshness_context(req.message)
-            if req.flow == "skin_consult":
-                result = await run_in_threadpool(
-                    agent.process,
-                    f"__knowledge_consult__:{req.message}",
-                    conversation_flow=req.flow,
-                    action=req.action,
-                    freshness_context=freshness_context,
-                )
-            else:
-                result = await run_in_threadpool(
-                    agent.process,
-                    req.message,
-                    conversation_flow=req.flow,
-                    action=req.action,
-                    freshness_context=freshness_context,
-                )
+            result = await run_in_threadpool(
+                agent.process,
+                req.message,
+                conversation_flow=req.flow,
+                action=req.action,
+                freshness_context=freshness_context,
+            )
         except KnowledgeServiceUnavailable as error:
             return _knowledge_unavailable_response(error)
         finally:
@@ -308,15 +299,14 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 )
             )
 
-        result["route"] = (
+        result["route"] = result.get("route") or (
             req.flow
             if req.flow in {
                 "product_search",
                 "skin_record",
                 "skin_consult",
             }
-            else result.get("route")
-            or deps.stage_to_route(
+            else deps.stage_to_route(
                 result.get("stage", "")
             )
         )
@@ -500,13 +490,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     )
 
                 def run_agent(freshness_context=None) -> dict:
-                    process_input = (
-                        f"__knowledge_consult__:{req.message}"
-                        if req.flow == "skin_consult"
-                        else req.message
-                    )
                     return agent.process(
-                        process_input,
+                        req.message,
                         conversation_flow=req.flow,
                         action=req.action,
                         on_delta=on_delta,
@@ -523,15 +508,14 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                             )
                             if isinstance(result.get("reply"), str):
                                 result["reply"] = result["reply"].replace("**", "")
-                            result["route"] = (
+                            result["route"] = result.get("route") or (
                                 req.flow
                                 if req.flow in {
                                     "product_search",
                                     "skin_record",
                                     "skin_consult",
                                 }
-                                else result.get("route")
-                                or deps.stage_to_route(result.get("stage", ""))
+                                else deps.stage_to_route(result.get("stage", ""))
                             )
                             result["sessionId"] = conversation_id
                             result["conversationId"] = conversation_id

@@ -149,6 +149,7 @@ def test_existing_metadata_and_limitations_survive_without_fabrication(pipeline)
     for key in ("ingredient_evidence_level", "inci_status", "recommendation_scope", "recommendation_limitations",
                 "limitations", "price_observed_at", "source_url", "currency", "formula_market"):
         assert product[key] == row[key]
+    assert product["sources"] == [{"url": row["source_url"]}]
     plain = candidate()
     for key in ("ingredient_evidence_level", "inci_status", "recommendation_scope", "formula_market"):
         plain.pop(key)
@@ -157,6 +158,45 @@ def test_existing_metadata_and_limitations_survive_without_fabrication(pipeline)
     assert "price_observed_at" not in product
     assert "inci_status" not in product
     assert "recommendation_scope" not in product
+
+
+@pytest.mark.parametrize("source_url", [
+    "javascript:alert(1)", "data:text/html,example", "file:///tmp/example",
+    "https://user:secret@example.test/product", "https://example.test:bad/product",
+    "https://example.test/\nproduct", "https://example.test/\tproduct", "https://example.test/ product",
+    "https://example.test/\x7fproduct", "https://", "https://example.test\\product",
+])
+def test_unsafe_explicit_source_cannot_replace_valid_fallback(pipeline, source_url):
+    pipeline([candidate(source_url=source_url)])
+    product = product_agent.run(intent())["products"][0]
+    assert product["source_url"] == "https://example.test/safe"
+    assert product["sources"] == [{"url": "https://example.test/safe"}]
+
+
+def test_primary_source_precedes_supplementary_urls_without_duplicate_or_source_mutation():
+    row = candidate(source_url="https://example.test/product",
+                    source_urls=["https://example.test/safe", "https://example.test/product", "https://example.test/safe"],
+                    reference_url="https://example.test/reference")
+    original = deepcopy(row)
+    assert product_agent._product_source_urls(row) == [
+        "https://example.test/product", "https://example.test/safe", "https://example.test/reference",
+    ]
+    assert row == original
+
+
+def test_candidate_with_no_safe_source_url_is_not_output(pipeline):
+    pipeline([candidate(source_url="javascript:alert(1)",
+                        source_urls=["https://user:secret@example.test/", "https://example.test:bad/"],
+                        reference_url="https://example.test/\nreference")])
+    assert product_agent.run(intent())["products"] == []
+
+
+def test_safe_supplementary_sources_keep_order_and_reference_fallback():
+    assert product_agent._product_source_urls({
+        "source_url": "javascript:alert(1)",
+        "source_urls": ["https://example.test/second", "http://example.test/third", "https://example.test/second"],
+        "reference_url": "https://example.test/reference",
+    }) == ["https://example.test/second", "http://example.test/third", "https://example.test/reference"]
 
 
 def test_current_conditions_reach_scorer_and_copy_cannot_replace_evidence(pipeline, monkeypatch):

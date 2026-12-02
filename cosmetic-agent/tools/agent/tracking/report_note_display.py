@@ -130,6 +130,11 @@ def build_report_display_notes(llm_client: Any, records: list[dict]) -> dict[str
         prompt = _NOTE_PROMPT + json.dumps({"records": batch}, ensure_ascii=False)
         try:
             raw = llm_client.chat([{"role": "user", "content": prompt}])
+        except Exception:
+            # A timeout may leave inference running. Keep completed notes and
+            # stop this request's remaining batches; never send a replacement.
+            break
+        try:
             parsed = json.loads(raw.strip())
             items = parsed["items"]
             if not isinstance(items, list) or len(items) != len(batch):
@@ -146,7 +151,7 @@ def build_report_display_notes(llm_client: Any, records: list[dict]) -> dict[str
                 )
                 if display:
                     result[item["record_id"]] = display
-        except Exception:
-            # Model failures never block the report; the frontend uses the original note.
+        except (ValueError, TypeError, KeyError, AttributeError):
+            # Invalid returned content uses the original note for this batch.
             continue
     return result

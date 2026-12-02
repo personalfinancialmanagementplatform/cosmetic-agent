@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
-# Reproducible offline gates; never source the production .env or call models.
+# Daily checks are bounded mocks. Full build/capacity validation belongs to CI.
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PY="$PROJECT_ROOT/cosmetic-agent/.venv/bin/python"
+PY="${BACKEND_PYTHON:-$PROJECT_ROOT/cosmetic-agent/.venv/bin/python}"
+if (( $# == 0 )); then
+  "$PY" "$PROJECT_ROOT/cosmetic-agent/tests/test_lazy_model_clients.py"
+  "$PY" "$SCRIPT_DIR/test_verify_platform_offline.py"
+  (cd "$PROJECT_ROOT/frontend" && npm run test:deployment)
+  "$PY" "$PROJECT_ROOT/cosmetic-agent/scripts/catalog_source_api.py"
+  echo '離線修復驗證完成；未執行完整測試、build、benchmark 或模型推論。'
+  exit 0
+fi
+if [[ "$#" != 1 || "$1" != --full-ci || "${CI:-}" != true ]]; then
+  echo 'Full validation requires --full-ci in CI; local default is bounded mocks.' >&2
+  exit 64
+fi
 export OPENAI_API_KEY=offline-test-only
 export PYTHON_DOTENV_DISABLED=1
 export OPENAI_BASE_URL=http://127.0.0.1:9/v1
