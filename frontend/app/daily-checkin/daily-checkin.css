@@ -1,0 +1,51 @@
+@media (min-width: 791px) {
+  html:has(.daily-page), body:has(.daily-page) {
+    height: auto;
+    overflow-y: auto !important;
+  }
+
+  .app-shell:has(.daily-page) {
+    height: auto;
+    min-height: 111.111111dvh !important;
+    overflow: visible;
+  }
+
+  body:has(.daily-page) .main-content:has(.daily-page) {
+    height: auto !important;
+    padding-bottom: 28px !important;
+    overflow: visible !important;
+    background-color: #f6fcf9 !important;
+    background-image: radial-gradient(circle at 1px 1px, rgba(112, 170, 152, 0.2) 0 1.5px, transparent 1.9px) !important;
+  }
+
+  .daily-page.daily-page {
+    max-width: 1311.111111px;
+    height: auto;
+    justify-content: flex-start;
+    gap: clamp(16px, 2.5vh, 26px);
+  }
+
+  .daily-page.daily-page .checkin-card {
+    padding-bottom: 26px !important;
+  }
+
+  .daily-page.daily-page .checkin-card-topline {
+    padding-top: 18px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .daily-page.daily-page .points-ticket {
+    position: static;
+    width: auto;
+    justify-content: flex-end !important;
+    gap: 12px;
+  }
+
+  .daily-page .lace-divider::before {
+    mask-image: linear-gradient(to right, #000 calc(50% - 20px), transparent calc(50% - 20px) calc(50% + 20px), #000 calc(50% + 20px));
+  }
+
+  .daily-page .lace-divider span {
+    background: transparent;
+  }
+}

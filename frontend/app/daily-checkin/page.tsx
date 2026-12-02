@@ -1,5 +1,7 @@
 "use client";
 
+import "./daily-checkin.css";
+
 import {
   useEffect,
   useRef,
@@ -69,10 +71,10 @@ DailyContentsResponse["contents"] = {
   dermatologist_faq: {
     id: "fallback-dermatologist-faq",
     content_type: "dermatologist_faq",
-    title: "最近有肌膚問題嗎？先記錄症狀與持續時間。",
-    summary: "點擊後可進入膚況諮詢，整理部位、程度與目前使用產品。",
-    source_name: null,
-    source_url: null,
+    title: "冒痘先別擠：先做這三件事",
+    summary: "不要擠、摳或針挑；早晚溫和清潔，並只選一種抗痘有效成分依標示使用。連續使用 6 至 8 週仍未改善、出現深層疼痛硬塊或開始留疤，就安排皮膚科評估。",
+    source_name: "American Academy of Dermatology",
+    source_url: "https://www.aad.org/public/diseases/acne/skin-care/tips",
     source_published_at: null,
     published_at: null,
   },

@@ -1105,7 +1105,7 @@ export default function KnowledgeMapPage() {
     : normalizedPopoverSummary;
 
   return (
-    <div className={`${styles.page} ${styles.resultMode}`}>
+    <div className={`${styles.page} ${styles.resultMode}`} data-knowledge-map>
       <section className={styles.header} aria-label="知識地圖搜尋">
         <div className={styles.headerRow}>
           <Link className={styles.backButton} href="/" aria-label="回到首頁">
