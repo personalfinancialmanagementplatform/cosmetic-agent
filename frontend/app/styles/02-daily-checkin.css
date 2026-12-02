@@ -1,0 +1,699 @@
+/* Daily */
+.daily-page {
+  padding-bottom: 72px;
+}
+
+/* =========================================================
+   Check-in Card
+   ========================================================= */
+
+/*
+ * 這裡新增 margin-top。
+ *
+ * 讓簽到卡跟上面的 PageHeader
+ * 多一點呼吸空間。
+ *
+ * 原本看起來比較擠，
+ * 現在整張卡往下約 30px。
+ */
+.checkin-card {
+  margin-top: 30px;
+
+  padding:
+    20px 35px 25px;
+}
+
+/* =========================================================
+   Check-in Top
+   ========================================================= */
+
+.checkin-card-topline {
+  min-height: 48px;
+
+  display: flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    flex-start;
+
+  gap: 20px;
+
+  margin-bottom: 2px;
+}
+
+/* 目前第幾輪 */
+
+.cycle-summary {
+  display: grid;
+
+  gap: 2px;
+}
+
+.cycle-summary > span {
+  color:
+    var(--lavender-700);
+
+  font-size: 9px;
+
+  font-weight: 900;
+
+  letter-spacing:
+    1.2px;
+}
+
+.cycle-summary > small {
+  color:
+    var(--coffee-500);
+
+  font-size: 10px;
+}
+
+/* =========================================================
+   Points
+   ========================================================= */
+
+.points-ticket {
+  position: static;
+
+  flex: 0 0 auto;
+
+  padding:
+    9px 13px;
+
+  display:
+    inline-flex;
+
+  align-items:
+    baseline;
+
+  gap: 8px;
+
+  border:
+    2px dashed
+    var(--coffee-500);
+
+  border-radius:
+    13px;
+
+  background:
+    var(--cream);
+
+  /*
+   * 保持水平。
+   */
+  transform: none;
+
+  box-shadow:
+    0 3px 0
+    rgba(
+      152,
+      120,
+      94,
+      0.12
+    );
+}
+
+.points-ticket span {
+  color:
+    var(--coffee-700);
+
+  font-size: 10px;
+}
+
+.points-ticket strong {
+  color:
+    var(--lavender-700);
+
+  font-size: 20px;
+}
+
+/* =========================================================
+   14 Days
+   ========================================================= */
+
+.stamp-grid {
+  margin-top: 4px;
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(
+      7,
+      1fr
+    );
+
+  gap:
+    18px 12px;
+}
+
+.stamp-item {
+  min-height: 72px;
+
+  display: grid;
+
+  grid-template-rows:
+    auto
+    48px;
+
+  place-items: center;
+
+  gap: 3px;
+}
+
+.stamp-item > span {
+  color:
+    var(--coffee-800);
+
+  font-size: 12px;
+
+  font-weight: 900;
+}
+
+/* 空心星星 */
+
+.stamp-item > b {
+  color:
+    var(--coffee-300);
+
+  font-size: 46px;
+
+  line-height: 1;
+
+  text-shadow:
+    0 2px 0 white;
+}
+
+/* 簽到後只變實心 */
+
+.stamp-item.done > b {
+  color:
+    var(--coffee-700);
+
+  filter:
+    drop-shadow(
+      0 3px 0
+      rgba(
+        85,
+        63,
+        54,
+        0.17
+      )
+    );
+}
+
+/*
+ * 不再有：
+ *
+ * .stamp-check
+ *
+ * 所以星星下面不會有勾勾。
+ */
+
+/* =========================================================
+   Check-in Action
+   ========================================================= */
+
+.checkin-action-area {
+  position: relative;
+
+  min-height: 86px;
+
+  display: grid;
+
+  justify-items: center;
+
+  align-content: start;
+
+  margin-top: 16px;
+}
+
+.checkin-button {
+  display: flex;
+
+  margin:
+    0 auto;
+}
+
+.checkin-button:disabled {
+  cursor: not-allowed;
+}
+
+.checkin-button.is-loading:disabled {
+  cursor: wait;
+}
+
+/* =========================================================
+   Toast
+   ========================================================= */
+
+.checkin-toast {
+  position: absolute;
+
+  top: 58px;
+
+  left: 50%;
+
+  z-index: 5;
+
+  max-width:
+    min(
+      560px,
+      calc(
+        100% - 24px
+      )
+    );
+
+  padding:
+    9px 16px;
+
+  border:
+    2px solid
+    rgba(
+      112,
+      170,
+      152,
+      0.25
+    );
+
+  border-radius:
+    999px;
+
+  background:
+    rgba(
+      240,
+      250,
+      245,
+      0.96
+    );
+
+  color:
+    var(--mint-500);
+
+  box-shadow:
+    0 4px 0
+      rgba(
+        112,
+        170,
+        152,
+        0.12
+      ),
+    0 10px 20px
+      rgba(
+        71,
+        54,
+        69,
+        0.08
+      );
+
+  font-size: 13px;
+
+  font-weight: 900;
+
+  white-space:
+    nowrap;
+
+  opacity: 0;
+
+  pointer-events: none;
+
+  transform:
+    translate(
+      -50%,
+      7px
+    )
+    scale(
+      0.98
+    );
+
+  transition:
+    opacity
+      0.22s ease,
+    transform
+      0.22s ease;
+}
+
+/* Toast 淡入 */
+
+.checkin-toast.is-visible {
+  opacity: 1;
+
+  transform:
+    translate(
+      -50%,
+      0
+    )
+    scale(
+      1
+    );
+}
+
+.next-cycle-note {
+  margin:
+    4px auto 0;
+
+  text-align: center;
+
+  color:
+    var(--coffee-500);
+
+  font-size: 11px;
+
+  line-height: 1.6;
+}
+
+/* =========================================================
+   Reward Cards
+   ========================================================= */
+
+.magazine-card {
+  position: relative;
+
+  min-height: 150px;
+
+  margin-top: 28px;
+
+  padding:
+    27px 34px;
+
+  overflow: hidden;
+
+  border:
+    3px solid white;
+
+  outline:
+    2px solid
+    var(--lavender-300);
+
+  border-radius:
+    26px;
+
+  box-shadow:
+    0 6px 0
+      rgba(
+        173,
+        141,
+        185,
+        0.16
+      ),
+    var(--soft-shadow);
+}
+
+/* 美妝知識 */
+
+.lavender-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(
+        238,
+        228,
+        241,
+        0.96
+      ),
+      rgba(
+        255,
+        253,
+        248,
+        0.92
+      )
+    );
+}
+
+/* 皮膚科建議 */
+
+.coffee-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(
+        255,
+        250,
+        240,
+        0.96
+      ),
+      rgba(
+        231,
+        245,
+        239,
+        0.89
+      )
+    );
+
+  outline-color:
+    var(--coffee-300);
+}
+
+/* =========================================================
+   Reward Content
+   ========================================================= */
+
+.daily-knowledge-content {
+  min-height: 92px;
+
+  display: grid;
+
+  grid-template-columns:
+    72px 1fr;
+
+  align-items: center;
+
+  gap: 22px;
+}
+
+.doctor-card-content {
+  grid-template-columns:
+    72px
+    1fr
+    auto;
+}
+
+.daily-knowledge-content > div:nth-child(2) {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+.magazine-card span {
+  color:
+    var(--lavender-700);
+
+  font-size: 11px;
+
+  font-weight: 900;
+}
+
+.magazine-card h2 {
+  margin: 0;
+
+  font-size: 20px;
+
+  line-height: 1.38;
+}
+
+.magazine-card p {
+  margin: 0;
+
+  color:
+    var(--coffee-700);
+
+  font-size: 13px;
+
+  line-height: 1.55;
+}
+
+/* =========================================================
+   Beauty Icon
+   ========================================================= */
+
+.magazine-icon,
+.doctor-reward-icon {
+  width: 66px;
+
+  height: 66px;
+
+  display: grid;
+
+  place-items: center;
+
+  border:
+    3px solid white;
+
+  border-radius:
+    20px;
+
+  color: white;
+}
+
+/* 紫色化妝鏡 */
+
+.beauty-reward-icon {
+  background:
+    linear-gradient(
+      145deg,
+      #b999c4,
+      #9473a1
+    );
+
+  box-shadow:
+    0 5px 0
+    var(--lavender-900);
+}
+
+/* 薄荷醫療愛心 */
+
+.doctor-reward-icon {
+  background:
+    linear-gradient(
+      145deg,
+      #99cdbd,
+      #70aa98
+    );
+
+  box-shadow:
+    0 5px 0
+    #497f70;
+}
+
+.reward-svg {
+  width: 47px;
+
+  height: 47px;
+
+  display: block;
+}
+
+.reward-icon-image {
+  width: 45px;
+
+  height: 45px;
+
+  display: block;
+
+  object-fit: contain;
+
+  opacity: 0.9;
+
+  filter:
+    brightness(0)
+    invert(1)
+    drop-shadow(0 1px 2px rgba(255, 225, 239, 0.5));
+}
+
+.beauty-icon-image {
+  transform: rotate(-2deg);
+}
+
+.doctor-icon-image {
+  width: 47px;
+
+  height: 47px;
+
+  transform: rotate(1deg);
+
+  filter:
+    brightness(0)
+    invert(1)
+    drop-shadow(0 1px 2px rgba(216, 255, 243, 0.55));
+}
+
+/* =========================================================
+   Daily RWD
+   ========================================================= */
+
+@media (
+  max-width:
+    790px
+) {
+
+  .checkin-card {
+    margin-top: 24px;
+
+    padding:
+      18px
+      20px
+      24px;
+  }
+
+  .stamp-grid {
+    grid-template-columns:
+      repeat(
+        4,
+        1fr
+      );
+  }
+
+  .daily-knowledge-content,
+  .doctor-card-content {
+    grid-template-columns:
+      62px
+      1fr;
+  }
+
+  .doctor-card-content
+  .outline-button {
+    grid-column:
+      1 / -1;
+
+    width: 100%;
+  }
+
+
+}
+
+@media (
+  max-width:
+    500px
+) {
+
+  .checkin-card-topline {
+    align-items:
+      center;
+  }
+
+  .points-ticket {
+    padding:
+      7px 10px;
+  }
+
+  .points-ticket strong {
+    font-size:
+      17px;
+  }
+
+  .stamp-grid {
+    gap:
+      12px 6px;
+  }
+
+  .stamp-item > b {
+    font-size:
+      37px;
+  }
+
+  .checkin-toast {
+    max-width:
+      calc(
+        100% - 12px
+      );
+
+    font-size:
+      11px;
+
+    white-space:
+      normal;
+
+    text-align:
+      center;
+  }
+
+  .magazine-card {
+    padding:
+      23px 20px;
+  }
+
+
+}

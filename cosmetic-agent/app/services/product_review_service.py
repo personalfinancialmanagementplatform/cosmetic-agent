@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import re
-import threading
 import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
@@ -22,6 +21,9 @@ from urllib.parse import urlsplit
 from neo4j import GraphDatabase
 
 from app.clients.embedding_client import EmbeddingClient
+from app.repositories.product_review_files import (
+    CatalogueSnapshot, persist_decision, read_decisions, review_file_lock,
+)
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -41,7 +43,7 @@ _BRAND_MARKET_REGISTRY = _DATA_DIR / "brand_market_registry.json"
 _PRODUCT_NAME_REGISTRY = _DATA_DIR / "product_name_registry.json"
 _DECISIONS_FILE = _DATA_DIR / "product_review_decisions.json"
 _VERIFIED_ENRICHMENTS_FILE = _DATA_DIR / "product_verified_enrichments.json"
-_WRITE_LOCK = threading.Lock()
+_CATALOGUE_SNAPSHOT = CatalogueSnapshot()
 
 _VERIFIED_ATTRIBUTE_STATES = {
     "verified",
@@ -834,8 +836,7 @@ def _functional_categories(product: dict[str, Any]) -> list[str]:
 
 
 def _load_decisions() -> dict[str, dict[str, Any]]:
-    payload = _read_json(_DECISIONS_FILE, {})
-    return payload if isinstance(payload, dict) else {}
+    return read_decisions(_DECISIONS_FILE)
 
 
 def _verified_enrichments() -> dict[str, dict[str, Any]]:
@@ -845,6 +846,12 @@ def _verified_enrichments() -> dict[str, dict[str, Any]]:
 
 
 def _load_products() -> list[dict[str, Any]]:
+    paths = (*_SEED_FILES, _SOURCE_MANIFEST, _BRAND_MARKET_REGISTRY,
+             _PRODUCT_NAME_REGISTRY, _DECISIONS_FILE, _VERIFIED_ENRICHMENTS_FILE)
+    return _CATALOGUE_SNAPSHOT.get(paths, _build_products)
+
+
+def _build_products() -> list[dict[str, Any]]:
     sources = _source_definitions()
     enrichments = _verified_enrichments()
     market_labels, brand_registry = _brand_market_registry()
@@ -1329,16 +1336,7 @@ def product_review_stats() -> dict[str, Any]:
     }
 
 def _persist_decision(canonical_key: str, decision: dict[str, Any]) -> None:
-    with _WRITE_LOCK:
-        _DATA_DIR.mkdir(parents=True, exist_ok=True)
-        decisions = _load_decisions()
-        decisions[canonical_key] = decision
-        temporary = _DECISIONS_FILE.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(decisions, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        temporary.replace(_DECISIONS_FILE)
+    persist_decision(_DECISIONS_FILE, canonical_key, decision)
 
 
 def update_product_review(
@@ -1348,6 +1346,19 @@ def update_product_review(
     reviewer_notes: str = "",
     duplicate_of: str | None = None,
     reviewer_id_hash: str = "",
+) -> dict[str, Any]:
+    # Keep the existing single-import behavior when HTTP handlers run in a
+    # threadpool or multiple workers. A competing import fails fast, no queue.
+    with review_file_lock(_DECISIONS_FILE.with_suffix(".operation.lock"), timeout=0):
+        return _update_product_review(
+            canonical_key, review_status=review_status, reviewer_notes=reviewer_notes,
+            duplicate_of=duplicate_of, reviewer_id_hash=reviewer_id_hash,
+        )
+
+
+def _update_product_review(
+    canonical_key: str, *, review_status: str, reviewer_notes: str = "",
+    duplicate_of: str | None = None, reviewer_id_hash: str = "",
 ) -> dict[str, Any]:
     if review_status not in REVIEW_STATUSES:
         raise ValueError("Unsupported review status")

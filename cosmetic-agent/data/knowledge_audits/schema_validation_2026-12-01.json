@@ -1,0 +1,50 @@
+{
+  "status": "passed",
+  "validation_scope": "format-and-referential-integrity-not-clinical-approval",
+  "schema_sha256": "605f6b1a5c17b70104235acb96755d2e92e7e8ce727cef064d48ff3d0a1f693d",
+  "validator": "jsonschema 4.23.0",
+  "strict_json_files": 41,
+  "normalized_graphs": [
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v2/candidates/kg-seborrheic-cleansing-20261201.json",
+      "sha256": "9a878a7b183f15134364e2180fdc6f18ee7ecb364d166ba4cfa7ca2feda8c4f0",
+      "status": "passed",
+      "errors": [],
+      "nodes": 2,
+      "edges": 1,
+      "sources": 4
+    },
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v2/candidates/kg-symptom-enrichment-20261130.json",
+      "sha256": "4401fd3aa31c77bb681f672ea543aa4ede64e31a1e94a72ed07b8206a422e46a",
+      "status": "passed",
+      "errors": [],
+      "nodes": 4,
+      "edges": 4,
+      "sources": 2
+    },
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v2/candidates/kg-topic-a-enrichment-20261201.json",
+      "sha256": "85a0681a4e96b45cb263363de0b1af25225ecb8ec68e09c42179461f0bf2214f",
+      "status": "passed",
+      "errors": [],
+      "nodes": 52,
+      "edges": 52,
+      "sources": 35
+    },
+    {
+      "path": "cosmetic-agent/data/knowledge_graph/v2/knowledge_map.normalized.json",
+      "sha256": "2b9aa08648473cfb077aa65c8687326e7a02bbabf33c3355ad60daebf4ed81fe",
+      "status": "passed",
+      "errors": [],
+      "nodes": 65,
+      "edges": 67,
+      "sources": 40
+    }
+  ],
+  "failures": [],
+  "unresolved_sources_are_explicit_not_fabricated": true,
+  "network_requests": 0,
+  "model_requests": 0,
+  "database_writes": 0
+}

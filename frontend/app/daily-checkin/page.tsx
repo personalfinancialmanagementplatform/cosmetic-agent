@@ -12,7 +12,6 @@ import {
   useRouter,
 } from "next/navigation";
 
-import Image from "next/image";
 
 import {
   PageHeader,
@@ -94,13 +93,12 @@ type ToastState = {
 
 function BeautyCompactIcon() {
   return (
-    <Image
-      src="/daily-icons/woman.png"
-      alt=""
-      width={512}
-      height={512}
-      className="reward-icon-image beauty-icon-image"
-    />
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="reward-icon-image beauty-icon-image">
+      <circle cx="32" cy="32" r="29" fill="#fce4ec" />
+      <rect x="20" y="24" width="24" height="28" rx="7" fill="#e594ad" />
+      <rect x="25" y="14" width="14" height="12" rx="3" fill="#934b6c" />
+      <path d="M32 31v14M25 38h14" stroke="white" strokeWidth="4" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -111,13 +109,11 @@ function BeautyCompactIcon() {
 
 function DoctorHeartIcon() {
   return (
-    <Image
-      src="/daily-icons/medical-team.png"
-      alt=""
-      width={512}
-      height={512}
-      className="reward-icon-image doctor-icon-image"
-    />
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="reward-icon-image doctor-icon-image">
+      <circle cx="32" cy="32" r="29" fill="#e5f1eb" />
+      <path d="M32 50 14 32C2 19 23 8 32 22 41 8 62 19 50 32Z" fill="#75a88c" />
+      <path d="M32 25v16M24 33h16" stroke="white" strokeWidth="5" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -480,6 +476,10 @@ export default function DailyCheckinPage() {
   /* =======================================================
      Check-in
      ======================================================= */
+
+  function startSkinConsult() {
+    router.push("/chat?flow=skin_consult&new=1");
+  }
 
   async function handleCheckin() {
 
@@ -859,6 +859,10 @@ export default function DailyCheckinPage() {
             <p>
               {dailyContents.dermatologist_faq.summary}
             </p>
+
+            <button type="button" className="text-button" onClick={startSkinConsult}>
+              開始膚況諮詢
+            </button>
 
           </div>
 
