@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 const read = (relativePath) =>
   fs.readFileSync(path.join(root, relativePath), "utf8");
 
-test("daily knowledge cards are always visible and the consultation is clickable", () => {
+test("daily knowledge cards are always visible without a consultation button", () => {
   const source = read("app/daily-checkin/page.tsx");
 
   assert.doesNotMatch(
@@ -17,8 +17,7 @@ test("daily knowledge cards are always visible and the consultation is clickable
   );
   assert.match(source, /className="daily-knowledge-content"/);
   assert.match(source, /className="daily-knowledge-content doctor-card-content"/);
-  assert.match(source, /onClick=\{\s*startSkinConsult\s*\}/);
-  assert.match(source, /開始膚況諮詢/);
+  assert.doesNotMatch(source, /開始膚況諮詢/);
 });
 
 test("skin report has no streak or eligibility display gate", () => {

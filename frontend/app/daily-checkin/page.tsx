@@ -92,14 +92,7 @@ type ToastState = {
    ========================================================= */
 
 function BeautyCompactIcon() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="reward-icon-image beauty-icon-image">
-      <circle cx="32" cy="32" r="29" fill="#fce4ec" />
-      <rect x="20" y="24" width="24" height="28" rx="7" fill="#e594ad" />
-      <rect x="25" y="14" width="14" height="12" rx="3" fill="#934b6c" />
-      <path d="M32 31v14M25 38h14" stroke="white" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
+  return <span className="daily-icon-sprite daily-icon-beauty" aria-hidden="true" />;
 }
 
 
@@ -108,13 +101,7 @@ function BeautyCompactIcon() {
    ========================================================= */
 
 function DoctorHeartIcon() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className="reward-icon-image doctor-icon-image">
-      <circle cx="32" cy="32" r="29" fill="#e5f1eb" />
-      <path d="M32 50 14 32C2 19 23 8 32 22 41 8 62 19 50 32Z" fill="#75a88c" />
-      <path d="M32 25v16M24 33h16" stroke="white" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  );
+  return <span className="daily-icon-sprite daily-icon-doctor" aria-hidden="true" />;
 }
 
 
@@ -477,10 +464,6 @@ export default function DailyCheckinPage() {
      Check-in
      ======================================================= */
 
-  function startSkinConsult() {
-    router.push("/chat?flow=skin_consult&new=1");
-  }
-
   async function handleCheckin() {
 
     if (
@@ -709,9 +692,9 @@ export default function DailyCheckinPage() {
                         : undefined
                     }
                   >
-                    {done
-                      ? "★"
-                      : "☆"}
+                    <svg className="stamp-star" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M14.93 4.38 Q16 3 17.07 4.38 L19.81 7.9 Q20.878617594027528 9.285158946687936 22.53 9.88 L26.72 11.39 Q28.363734711836997 11.982779073125684 27.38 13.43 L24.88 17.12 Q23.893769085249776 18.564841053312065 23.84 20.31 L23.7 24.77 Q23.64120827980215 26.517220926874316 21.96 26.03 L17.68 24.79 Q16 24.3 14.32 24.79 L10.04 26.03 Q8.35879172019785 26.517220926874316 8.3 24.77 L8.16 20.31 Q8.106230914750224 18.564841053312065 7.12 17.12 L4.62 13.43 Q3.6362652881630027 11.982779073125684 5.28 11.39 L9.47 9.88 Q11.121382405972472 9.285158946687936 12.19 7.9 Z" />
+                    </svg>
                   </b>
 
                 </div>
@@ -859,10 +842,6 @@ export default function DailyCheckinPage() {
             <p>
               {dailyContents.dermatologist_faq.summary}
             </p>
-
-            <button type="button" className="text-button" onClick={startSkinConsult}>
-              開始膚況諮詢
-            </button>
 
           </div>
 

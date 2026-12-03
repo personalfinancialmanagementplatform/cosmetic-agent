@@ -458,7 +458,7 @@ export default function SkinRecordPage() {
       }
 
       setSaveState("saved");
-      setStatusMessage("已直接儲存至膚況紀錄");
+      setStatusMessage("已儲存膚況紀錄");
     } catch (error) {
       setSaveState("error");
       setStatusMessage(browserErrorMessage(error));
@@ -566,7 +566,7 @@ export default function SkinRecordPage() {
             <div><span>02</span><strong>{subregion}常見膚況</strong></div>
             <button type="button" className="record-layer-back" onClick={() => setStage("location")}>重選位置</button>
           </header>
-          <p>先顯示較常見的固定標籤，也可以用自己的話描述。</p>
+
           <div className="record-layer-options is-issues">
             {ISSUE_SUGGESTIONS[selectedRegion].map((item) => (
               <button type="button" key={item} onClick={() => chooseIssue(item)}>{item}</button>
@@ -631,11 +631,11 @@ export default function SkinRecordPage() {
           <span>明顯程度</span><b style={{ color: severityToneColor }}>{severity.label} · {severityPercent}%</b>
         </div>
         <label className="record-ready-note">
-          <span>補充一句 <small>選填</small></span>
+          <span>補充說明 <small>選填</small></span>
           <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="例如：洗臉後比較明顯" maxLength={120} />
         </label>
         <button className="record-entry-save" type="button" disabled={!formReady || saveState === "saved"} onClick={() => void saveDirectRecord()}>
-          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : "直接儲存紀錄"}</span>
+          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : "儲存紀錄"}</span>
         </button>
         {statusMessage ? <p className={"record-entry-status is-" + saveState} role="status">{statusMessage}</p> : null}
       </section>
@@ -727,15 +727,15 @@ export default function SkinRecordPage() {
 
       <section className={"record-assistant-panel record-layered-assistant" + (assistantOpen ? " is-open" : "")}>
         <button className="record-assistant-trigger" type="button" aria-expanded={assistantOpen} onClick={() => setAssistantOpen((value) => !value)}>
-          <span className="record-assistant-avatar"><img src="/blink-ai-avatar.svg" alt="" /></span>
-          <span><strong>想用對話完成？</strong><small>BLINK AI 也會存成相同固定格式</small></span>
+          <span className="record-assistant-avatar"><img src="/blink-ai-chat-avatar.png" alt="" /></span>
+          <span><strong>對話紀錄</strong></span>
           <span aria-hidden="true">{assistantOpen ? "−" : "+"}</span>
         </button>
         {assistantOpen ? (
           <div className="record-assistant-body">
             <div className="record-assistant-thread" aria-live="polite">
               {messages.length === 0 ? (
-                <article className="record-assistant-message"><strong>BLINK AI</strong><p>說明位置、狀況和程度，我會整理成相同的固定分類。</p></article>
+                <article className="record-assistant-message"><strong>BLINK AI</strong><p>請描述部位、膚況與程度。</p></article>
               ) : null}
               {messages.map((message) => (
                 <article className={"record-assistant-message is-" + message.role} key={message.id}>
