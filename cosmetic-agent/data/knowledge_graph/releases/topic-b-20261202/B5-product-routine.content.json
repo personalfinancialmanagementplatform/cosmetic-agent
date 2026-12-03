@@ -1,0 +1,826 @@
+{
+  "patch_id": "kg-topic-b5-product-routine-20261202",
+  "review_status": "approved",
+  "reviewed_by": "source-check-b5-product-routine-20261202",
+  "reviewed_at": "2026-12-02",
+  "review_scope": "general-education",
+  "clinical_approval": false,
+  "owner": "B",
+  "work_package": "B5",
+  "nodes": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort",
+      "type": "SkinConcern",
+      "name": "保養品使用後不適",
+      "short_label": "保養品使用後不適",
+      "description": "記錄使用產品後的皮膚不適情境；時間先後不等於已確定產品或成分致病。",
+      "aliases": [
+        "擦保養品刺痛",
+        "保養品使用後反應"
+      ],
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_makeup_removal",
+      "type": "CareNeed",
+      "name": "睡前溫和卸妝與清潔",
+      "short_label": "睡前溫和卸妝與清潔",
+      "description": "睡前移除彩妝與髒污，避免為了清潔而用力摩擦。",
+      "aliases": [
+        "卸妝",
+        "睡前卸妝"
+      ],
+      "source_ids": [
+        "aad_healthy_skin_routine"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_small_area_product_trial",
+      "type": "CareNeed",
+      "name": "新產品先小範圍試用",
+      "short_label": "新產品先小範圍試用",
+      "description": "依產品標示在小範圍正常皮膚試用，觀察數日；有反應即停止，不能保證全臉使用不反應。",
+      "aliases": [
+        "產品局部試用"
+      ],
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_product_contact_history",
+      "type": "CareNeed",
+      "name": "整理產品與反應時間紀錄",
+      "short_label": "整理產品與反應時間紀錄",
+      "description": "保留使用產品、成分標示與症狀出現時間，提供醫師評估接觸原因。",
+      "aliases": [
+        "產品使用紀錄"
+      ],
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_stop_reacting_cosmetic",
+      "type": "CareNeed",
+      "name": "停止使用引起反應的化粧品",
+      "short_label": "停止使用引起反應的化粧品",
+      "description": "出現反應時溫和洗除並停止使用該化粧品；嚴重或持續不適就醫，處方藥調整需另問醫師。",
+      "aliases": [
+        "產品反應處理"
+      ],
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_simple_product_routine",
+      "type": "CareNeed",
+      "name": "簡化保養步驟與使用順序",
+      "short_label": "簡化保養步驟與使用順序",
+      "description": "一般順序為清潔、適用的治療產品、保濕與防曬、彩妝；個別產品標示及醫囑優先。",
+      "aliases": [
+        "保養步驟",
+        "保養順序"
+      ],
+      "source_ids": [
+        "aad_routine_order"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_one_new_product_at_a_time",
+      "type": "CareNeed",
+      "name": "每次只引入一項新產品",
+      "short_label": "每次只引入一項新產品",
+      "description": "逐一引入新產品並觀察耐受情況，方便辨認反應與使用情境。",
+      "aliases": [
+        "逐一試用產品"
+      ],
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_home_trial_not_patch_test",
+      "type": "SafetyWarning",
+      "name": "居家試用不等於醫療貼膚測試",
+      "short_label": "居家試用不等於醫療貼膚測試",
+      "description": "未出現居家試用反應不能排除過敏；懷疑接觸過敏應由醫師評估。",
+      "aliases": [],
+      "source_ids": [
+        "aad_product_trial",
+        "aad_contact_treatment"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_multiple_products_irritation",
+      "type": "SafetyWarning",
+      "name": "多種產品疊擦可能增加刺激",
+      "short_label": "多種產品疊擦可能增加刺激",
+      "description": "尤其同時使用多項抗老或刺激性產品時，應留意反應；不能據此建立所有成分的禁配表。",
+      "aliases": [],
+      "source_ids": [
+        "aad_routine_order"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_avoid_scrubbing",
+      "type": "SafetyWarning",
+      "name": "避免用力搓洗或磨擦",
+      "short_label": "避免用力搓洗或磨擦",
+      "description": "清潔時用指腹輕柔處理，不以粗糙工具或用力搓洗追求更乾淨。",
+      "aliases": [],
+      "source_ids": [
+        "aad_face_washing"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_unscented_not_fragrance_free",
+      "type": "SafetyWarning",
+      "name": "無味不一定代表不含香精",
+      "short_label": "無味不一定代表不含香精",
+      "description": "標為 unscented 的產品仍可能用香精遮蔽氣味，須配合成分標示判斷。",
+      "aliases": [],
+      "source_ids": [
+        "fda_cosmetic_fragrances"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_cosmetic_severe_reaction",
+      "type": "SafetyWarning",
+      "name": "呼吸或吞嚥困難等反應須立即就醫",
+      "short_label": "呼吸或吞嚥困難等反應須立即就醫",
+      "description": "使用產品後若出現呼吸困難、吞嚥困難或失去意識，立即尋求當地緊急醫療協助。",
+      "aliases": [],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "function_gentle_cleansing",
+      "type": "Function",
+      "name": "清除表面油污與髒污",
+      "short_label": "清除表面油污與髒污",
+      "description": "清潔產品協助移除皮膚表面髒污；溫和使用方式同樣重要。",
+      "aliases": [
+        "清潔作用"
+      ],
+      "source_ids": [
+        "aad_face_washing",
+        "aad_healthy_skin_routine"
+      ],
+      "work_package": "B5"
+    }
+  ],
+  "edges": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-has_symptom-symptom_skin_itching",
+      "source": "concern_product_use_discomfort",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Testing and skin reactions",
+      "evidence_reference": "使用後可能出現紅、癢等反應；不直接判定過敏。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-has_symptom-concern_facial_redness",
+      "source": "concern_product_use_discomfort",
+      "relation": "HAS_SYMPTOM",
+      "target": "concern_facial_redness",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Testing and skin reactions",
+      "evidence_reference": "使用後可能出現紅、癢等反應；不直接判定過敏。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-relevant_to_care-care_small_area_product_trial",
+      "source": "concern_product_use_discomfort",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_small_area_product_trial",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Testing; If you develop a skin reaction",
+      "evidence_reference": "區分使用前觀察與出現反應後的處理。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "不在正在發炎的皮膚上反覆挑戰已引起反應的產品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-relevant_to_care-care_stop_reacting_cosmetic",
+      "source": "concern_product_use_discomfort",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_stop_reacting_cosmetic",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Testing; If you develop a skin reaction",
+      "evidence_reference": "區分使用前觀察與出現反應後的處理。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "不在正在發炎的皮膚上反覆挑戰已引起反應的產品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-relevant_to_care-care_product_contact_history",
+      "source": "concern_product_use_discomfort",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_product_contact_history",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "Tell your dermatologist which products you use and when rash appears",
+      "evidence_reference": "記錄使用情境供醫師找原因。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-requires_caution-warning_irritation_not_allergy",
+      "source": "concern_product_use_discomfort",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_irritation_not_allergy",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "source_locator": "Irritant vs allergic contact dermatitis",
+      "evidence_reference": "反應需分辨機制與嚴重程度，不能以一般保養處理取代必要醫療。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_product_use_discomfort-requires_caution-warning_cosmetic_severe_reaction",
+      "source": "concern_product_use_discomfort",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_cosmetic_severe_reaction",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Symptoms of allergic reactions",
+      "evidence_reference": "反應需分辨機制與嚴重程度，不能以一般保養處理取代必要醫療。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-relevant_to_care-care_small_area_product_trial",
+      "source": "concern_sensitive_skin_description",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_small_area_product_trial",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_product_trial",
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Test products before use",
+      "evidence_reference": "新產品先小範圍觀察耐受性。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-care_small_area_product_trial",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_small_area_product_trial",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_product_trial",
+        "aad_rosacea_care"
+      ],
+      "source_locator": "Test products before use",
+      "evidence_reference": "新產品先小範圍觀察耐受性。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-relevant_to_care-care_one_new_product_at_a_time",
+      "source": "concern_sensitive_skin_description",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_one_new_product_at_a_time",
+      "label": "照護方向",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Treatment",
+      "evidence_reference": "逐項引入新產品。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-relevant_to_care-care_gentle_fragrance_free_cleansing",
+      "source": "concern_sensitive_skin_description",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "label": "照護方向",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Treatment",
+      "evidence_reference": "使用溫和產品並降低刺激暴露。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_small_area_product_trial-requires_caution-warning_home_trial_not_patch_test",
+      "source": "care_small_area_product_trial",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_home_trial_not_patch_test",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Medical patch testing",
+      "evidence_reference": "居家產品試用與醫療測試目的和程序不同。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_small_area_product_trial-requires_caution-warning_cosmetic_severe_reaction",
+      "source": "care_small_area_product_trial",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_cosmetic_severe_reaction",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Symptoms of allergic reactions",
+      "evidence_reference": "出現嚴重全身反應須立即求助。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_simple_product_routine-requires_caution-warning_multiple_products_irritation",
+      "source": "care_simple_product_routine",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_multiple_products_irritation",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_routine_order"
+      ],
+      "source_locator": "Using too many products",
+      "evidence_reference": "避免將複雜疊擦視為效果較好的保證。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_fragrance_free_cleansing-requires_caution-warning_avoid_scrubbing",
+      "source": "care_gentle_fragrance_free_cleansing",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_avoid_scrubbing",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_face_washing",
+        "aad_healthy_skin_routine"
+      ],
+      "source_locator": "Gentle cleansing; Avoid scrubbing",
+      "evidence_reference": "清潔與卸妝避免用力摩擦。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_fragrance_free_cleansing-requires_function-function_gentle_cleansing",
+      "source": "care_gentle_fragrance_free_cleansing",
+      "relation": "REQUIRES_FUNCTION",
+      "target": "function_gentle_cleansing",
+      "label": "照護所需作用",
+      "source_ids": [
+        "aad_face_washing",
+        "aad_healthy_skin_routine"
+      ],
+      "source_locator": "Remove dirt and makeup; gentle cleanser",
+      "evidence_reference": "清潔照護的目的為去除表面髒污。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_makeup_removal-requires_caution-warning_avoid_scrubbing",
+      "source": "care_gentle_makeup_removal",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_avoid_scrubbing",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_face_washing",
+        "aad_healthy_skin_routine"
+      ],
+      "source_locator": "Gentle cleansing; Avoid scrubbing",
+      "evidence_reference": "清潔與卸妝避免用力摩擦。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_makeup_removal-requires_function-function_gentle_cleansing",
+      "source": "care_gentle_makeup_removal",
+      "relation": "REQUIRES_FUNCTION",
+      "target": "function_gentle_cleansing",
+      "label": "照護所需作用",
+      "source_ids": [
+        "aad_face_washing",
+        "aad_healthy_skin_routine"
+      ],
+      "source_locator": "Remove dirt and makeup; gentle cleanser",
+      "evidence_reference": "清潔照護的目的為去除表面髒污。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_gentle_fragrance_free_cleansing-requires_caution-warning_unscented_not_fragrance_free",
+      "source": "care_gentle_fragrance_free_cleansing",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_unscented_not_fragrance_free",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Unscented products may contain fragrance",
+      "evidence_reference": "不以聞不到味道取代標示查核。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_ingredient_label_review-requires_caution-warning_unscented_not_fragrance_free",
+      "source": "care_ingredient_label_review",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_unscented_not_fragrance_free",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Labeling of fragrance ingredients",
+      "evidence_reference": "需辨識 fragrance 與 unscented 用語差異。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "美國標示說明不作臺灣法規結論。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-relevant_to_care-care_simple_product_routine",
+      "source": "concern_sensitive_skin_description",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_simple_product_routine",
+      "label": "照護方向",
+      "source_ids": [
+        "dermnet_sensitive_skin",
+        "aad_routine_order"
+      ],
+      "source_locator": "Treatment; Using too many products",
+      "evidence_reference": "減少不必要的產品疊加。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_simple_product_routine-requires_caution-warning_home_trial_not_patch_test",
+      "source": "care_simple_product_routine",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_home_trial_not_patch_test",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_product_trial"
+      ],
+      "source_locator": "Medical patch testing",
+      "evidence_reference": "開始新產品前可觀察耐受性，但不能代替過敏診斷。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B5"
+    }
+  ],
+  "update_node_ids": [],
+  "update_edge_triples": [],
+  "sources": [
+    {
+      "id": "aad_contact_causes",
+      "title": "AAD — Contact dermatitis causes",
+      "url": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/causes"
+    },
+    {
+      "id": "aad_contact_treatment",
+      "title": "AAD — Contact dermatitis diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/treatment"
+    },
+    {
+      "id": "aad_face_washing",
+      "title": "AAD — Face washing 101",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/care/face-washing-101"
+    },
+    {
+      "id": "aad_healthy_skin_routine",
+      "title": "AAD — Skin care habits",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/healthier-looking-skin"
+    },
+    {
+      "id": "aad_product_trial",
+      "title": "AAD — How to test skin care products",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/prevent-skin-problems/test-skin-care-products"
+    },
+    {
+      "id": "aad_rosacea_care",
+      "title": "AAD — Rosacea skin care",
+      "url": "https://www.aad.org/public/diseases/rosacea/triggers/tips"
+    },
+    {
+      "id": "aad_routine_order",
+      "title": "AAD — Skin care application order",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/care/apply-skin-care-certain-order"
+    },
+    {
+      "id": "dermnet_sensitive_skin",
+      "title": "DermNet — Sensitive skin",
+      "url": "https://dermnetnz.org/topics/sensitive-skin"
+    },
+    {
+      "id": "fda_cosmetic_allergens",
+      "title": "FDA — Allergens in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics"
+    },
+    {
+      "id": "fda_cosmetic_fragrances",
+      "title": "FDA — Fragrances in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/fragrances-cosmetics"
+    }
+  ]
+}

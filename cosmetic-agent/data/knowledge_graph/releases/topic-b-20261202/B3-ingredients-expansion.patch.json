@@ -1,0 +1,1857 @@
+{
+  "clinical_approval": false,
+  "edges": [
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_citral-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_citral",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_citral-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_citral",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_citral-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_citral",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_citronellol-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_citronellol",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_citronellol-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_citronellol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_citronellol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_citronellol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_geraniol-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_geraniol",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_geraniol-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_geraniol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_geraniol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_geraniol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_eugenol-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_eugenol",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_eugenol-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_eugenol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_eugenol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_eugenol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_coumarin-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_coumarin",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_coumarin-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_coumarin",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_coumarin-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_coumarin",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_alcohol-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_benzyl_alcohol",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_alcohol-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_benzyl_alcohol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_alcohol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_benzyl_alcohol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_benzoate-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_benzyl_benzoate",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_benzoate-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_benzyl_benzoate",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_benzoate-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_benzyl_benzoate",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為香精配方成分。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_salicylate-has_function-function_fragrance",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "用途不一定僅此一種，也不代表皮膚療效。"
+      ],
+      "source": "ingredient_benzyl_salicylate",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances; fragrance formulation",
+      "target": "function_fragrance",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "接觸過敏查核項目。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_salicylate-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "列名不是所有人都會過敏或產品應禁用的結論。"
+      ],
+      "source": "ingredient_benzyl_salicylate",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens: Fragrances",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "核對成分正式名稱。",
+      "evidence_status": "verified",
+      "id": "ingredient_benzyl_salicylate-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "名稱相近不代表同一成分；依個人已知過敏原核對。"
+      ],
+      "source": "ingredient_benzyl_salicylate",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_dmdm_hydantoin-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不是皮膚抗感染治療；未據歷史來源判定目前各地核准狀態。"
+      ],
+      "source": "ingredient_dmdm_hydantoin",
+      "source_ids": [
+        "niph_preservatives"
+      ],
+      "source_locator": "What are preservatives? Formaldehyde donors",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "按名稱核對產品標示。",
+      "evidence_status": "verified",
+      "id": "ingredient_dmdm_hydantoin-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不可把名稱中的 urea 直接當作一般保濕尿素。"
+      ],
+      "source": "ingredient_dmdm_hydantoin",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives; What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可能的個別接觸過敏。",
+      "evidence_status": "verified",
+      "id": "ingredient_dmdm_hydantoin-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不將成分類別轉為所有使用者的禁用規則。"
+      ],
+      "source": "ingredient_dmdm_hydantoin",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "已知甲醛過敏時需特別核對。",
+      "evidence_status": "verified",
+      "id": "ingredient_dmdm_hydantoin-requires_caution-warning_formaldehyde_allergy_review",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "適用於已確診過敏者；各成分及產品不等同游離甲醛。"
+      ],
+      "source": "ingredient_dmdm_hydantoin",
+      "source_ids": [
+        "dermnet_formaldehyde_allergy",
+        "niph_preservatives"
+      ],
+      "source_locator": "Avoid formaldehyde-releasing preservatives; Adverse effects",
+      "target": "warning_formaldehyde_allergy_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_diazolidinyl_urea-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不是皮膚抗感染治療；未據歷史來源判定目前各地核准狀態。"
+      ],
+      "source": "ingredient_diazolidinyl_urea",
+      "source_ids": [
+        "niph_preservatives"
+      ],
+      "source_locator": "What are preservatives? Formaldehyde donors",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "按名稱核對產品標示。",
+      "evidence_status": "verified",
+      "id": "ingredient_diazolidinyl_urea-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不可把名稱中的 urea 直接當作一般保濕尿素。"
+      ],
+      "source": "ingredient_diazolidinyl_urea",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives; What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可能的個別接觸過敏。",
+      "evidence_status": "verified",
+      "id": "ingredient_diazolidinyl_urea-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不將成分類別轉為所有使用者的禁用規則。"
+      ],
+      "source": "ingredient_diazolidinyl_urea",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "已知甲醛過敏時需特別核對。",
+      "evidence_status": "verified",
+      "id": "ingredient_diazolidinyl_urea-requires_caution-warning_formaldehyde_allergy_review",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "適用於已確診過敏者；各成分及產品不等同游離甲醛。"
+      ],
+      "source": "ingredient_diazolidinyl_urea",
+      "source_ids": [
+        "dermnet_formaldehyde_allergy",
+        "niph_preservatives"
+      ],
+      "source_locator": "Avoid formaldehyde-releasing preservatives; Adverse effects",
+      "target": "warning_formaldehyde_allergy_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_imidazolidinyl_urea-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不是皮膚抗感染治療；未據歷史來源判定目前各地核准狀態。"
+      ],
+      "source": "ingredient_imidazolidinyl_urea",
+      "source_ids": [
+        "niph_preservatives"
+      ],
+      "source_locator": "What are preservatives? Formaldehyde donors",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "按名稱核對產品標示。",
+      "evidence_status": "verified",
+      "id": "ingredient_imidazolidinyl_urea-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不可把名稱中的 urea 直接當作一般保濕尿素。"
+      ],
+      "source": "ingredient_imidazolidinyl_urea",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives; What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可能的個別接觸過敏。",
+      "evidence_status": "verified",
+      "id": "ingredient_imidazolidinyl_urea-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不將成分類別轉為所有使用者的禁用規則。"
+      ],
+      "source": "ingredient_imidazolidinyl_urea",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "已知甲醛過敏時需特別核對。",
+      "evidence_status": "verified",
+      "id": "ingredient_imidazolidinyl_urea-requires_caution-warning_formaldehyde_allergy_review",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "適用於已確診過敏者；各成分及產品不等同游離甲醛。"
+      ],
+      "source": "ingredient_imidazolidinyl_urea",
+      "source_ids": [
+        "dermnet_formaldehyde_allergy",
+        "niph_preservatives"
+      ],
+      "source_locator": "Avoid formaldehyde-releasing preservatives; Adverse effects",
+      "target": "warning_formaldehyde_allergy_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_bronopol-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不是皮膚抗感染治療；未據歷史來源判定目前各地核准狀態。"
+      ],
+      "source": "ingredient_bronopol",
+      "source_ids": [
+        "niph_preservatives"
+      ],
+      "source_locator": "What are preservatives? Formaldehyde donors",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "按名稱核對產品標示。",
+      "evidence_status": "verified",
+      "id": "ingredient_bronopol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不可把名稱中的 urea 直接當作一般保濕尿素。"
+      ],
+      "source": "ingredient_bronopol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives; What consumers can do",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可能的個別接觸過敏。",
+      "evidence_status": "verified",
+      "id": "ingredient_bronopol-requires_caution-warning_allergen_individual",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不將成分類別轉為所有使用者的禁用規則。"
+      ],
+      "source": "ingredient_bronopol",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Preservatives",
+      "target": "warning_allergen_individual",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "已知甲醛過敏時需特別核對。",
+      "evidence_status": "verified",
+      "id": "ingredient_bronopol-requires_caution-warning_formaldehyde_allergy_review",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "適用於已確診過敏者；各成分及產品不等同游離甲醛。"
+      ],
+      "source": "ingredient_bronopol",
+      "source_ids": [
+        "dermnet_formaldehyde_allergy",
+        "niph_preservatives"
+      ],
+      "source_locator": "Avoid formaldehyde-releasing preservatives; Adverse effects",
+      "target": "warning_formaldehyde_allergy_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_methylparaben-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不代表產品功效或個人耐受保證。"
+      ],
+      "source": "ingredient_methylparaben",
+      "source_ids": [
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "What are parabens and why are they used?",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "正式名稱與別名查核。",
+      "evidence_status": "verified",
+      "id": "ingredient_methylparaben-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "四種酯各保留獨立身分，不合併為同一成分。"
+      ],
+      "source": "ingredient_methylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Alternative names for parabens",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "依過敏史與接觸部位評估。",
+      "evidence_status": "verified",
+      "id": "ingredient_methylparaben-requires_caution-warning_paraben_allergy_context",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不宣稱一定致敏或完全不會過敏。"
+      ],
+      "source": "ingredient_methylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Who gets contact allergy; Diagnosis",
+      "target": "warning_paraben_allergy_context",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_ethylparaben-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不代表產品功效或個人耐受保證。"
+      ],
+      "source": "ingredient_ethylparaben",
+      "source_ids": [
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "What are parabens and why are they used?",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "正式名稱與別名查核。",
+      "evidence_status": "verified",
+      "id": "ingredient_ethylparaben-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "四種酯各保留獨立身分，不合併為同一成分。"
+      ],
+      "source": "ingredient_ethylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Alternative names for parabens",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "依過敏史與接觸部位評估。",
+      "evidence_status": "verified",
+      "id": "ingredient_ethylparaben-requires_caution-warning_paraben_allergy_context",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不宣稱一定致敏或完全不會過敏。"
+      ],
+      "source": "ingredient_ethylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Who gets contact allergy; Diagnosis",
+      "target": "warning_paraben_allergy_context",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_propylparaben-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不代表產品功效或個人耐受保證。"
+      ],
+      "source": "ingredient_propylparaben",
+      "source_ids": [
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "What are parabens and why are they used?",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "正式名稱與別名查核。",
+      "evidence_status": "verified",
+      "id": "ingredient_propylparaben-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "四種酯各保留獨立身分，不合併為同一成分。"
+      ],
+      "source": "ingredient_propylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Alternative names for parabens",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "依過敏史與接觸部位評估。",
+      "evidence_status": "verified",
+      "id": "ingredient_propylparaben-requires_caution-warning_paraben_allergy_context",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不宣稱一定致敏或完全不會過敏。"
+      ],
+      "source": "ingredient_propylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Who gets contact allergy; Diagnosis",
+      "target": "warning_paraben_allergy_context",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "配方防腐用途。",
+      "evidence_status": "verified",
+      "id": "ingredient_butylparaben-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不代表產品功效或個人耐受保證。"
+      ],
+      "source": "ingredient_butylparaben",
+      "source_ids": [
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "What are parabens and why are they used?",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "正式名稱與別名查核。",
+      "evidence_status": "verified",
+      "id": "ingredient_butylparaben-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "四種酯各保留獨立身分，不合併為同一成分。"
+      ],
+      "source": "ingredient_butylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Alternative names for parabens",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "依過敏史與接觸部位評估。",
+      "evidence_status": "verified",
+      "id": "ingredient_butylparaben-requires_caution-warning_paraben_allergy_context",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不宣稱一定致敏或完全不會過敏。"
+      ],
+      "source": "ingredient_butylparaben",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "source_locator": "Who gets contact allergy; Diagnosis",
+      "target": "warning_paraben_allergy_context",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "防腐用途經該評估討論。",
+      "evidence_status": "verified",
+      "id": "ingredient_phenoxyethanol-has_function-function_preservation",
+      "label": "配方用途",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不轉換為臺灣現行法規或任意配方安全認證。"
+      ],
+      "source": "ingredient_phenoxyethanol",
+      "source_ids": [
+        "sccs_phenoxyethanol_2016"
+      ],
+      "source_locator": "Conclusion question 1",
+      "target": "function_preservation",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "以正式成分名稱辨識。",
+      "evidence_status": "verified",
+      "id": "ingredient_phenoxyethanol-relevant_to_care-care_ingredient_label_review",
+      "label": "標示查核",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不與其他名稱含 phenoxy 的化合物混同。"
+      ],
+      "source": "ingredient_phenoxyethanol",
+      "source_ids": [
+        "sccs_phenoxyethanol_2016"
+      ],
+      "source_locator": "Phenoxyethanol identity; CAS 122-99-6",
+      "target": "care_ingredient_label_review",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "評估限定化粧品使用條件。",
+      "evidence_status": "verified",
+      "id": "ingredient_phenoxyethanol-requires_caution-warning_preservative_assessment_scope",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "不因此列為常見過敏原，也不保證所有人都無反應。"
+      ],
+      "source": "ingredient_phenoxyethanol",
+      "source_ids": [
+        "sccs_phenoxyethanol_2016"
+      ],
+      "source_locator": "Conclusions questions 1 and 3",
+      "target": "warning_preservative_assessment_scope",
+      "user_visible": true,
+      "work_package": "B3"
+    }
+  ],
+  "existing_node_references": [
+    {
+      "expected_properties": {
+        "entity_type": "CareNeed",
+        "kg_id": "care_ingredient_label_review",
+        "name": "核對成分標示與已知過敏原",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "fda_cosmetic_allergens"
+        ]
+      },
+      "id": "care_ingredient_label_review",
+      "type": "CareNeed"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Function",
+        "kg_id": "function_fragrance",
+        "name": "賦香或遮蔽氣味",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "fda_cosmetic_fragrances"
+        ]
+      },
+      "id": "function_fragrance",
+      "type": "Function"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Function",
+        "kg_id": "function_preservation",
+        "name": "抑制配方微生物滋生",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "fda_cosmetic_parabens"
+        ]
+      },
+      "id": "function_preservation",
+      "type": "Function"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "SafetyWarning",
+        "kg_id": "warning_allergen_individual",
+        "name": "成分過敏因人而異",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "fda_cosmetic_allergens"
+        ]
+      },
+      "id": "warning_allergen_individual",
+      "type": "SafetyWarning"
+    }
+  ],
+  "naming_policy": "Prefer short common names; no usage explanations appended to names; preserve exact INCI/formal names and aliases.",
+  "nodes": [
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "對甲醛已確診過敏者，應和醫療人員確認需避開的釋出型成分及產品。",
+      "id": "warning_formaldehyde_allergy_review",
+      "name": "已知甲醛過敏者須核對釋出型防腐成分",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "已知甲醛過敏者須核對釋出型防腐成分",
+      "source_ids": [
+        "dermnet_formaldehyde_allergy",
+        "niph_preservatives"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "接觸過敏反應整體較少見；有相關過敏史或破損皮膚使用反應時需評估，不能據此認定所有人都要避用。",
+      "id": "warning_paraben_allergy_context",
+      "name": "Paraben 過敏須依個別病史判斷",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Paraben 過敏須依個別病史判斷",
+      "source_ids": [
+        "dermnet_paraben_allergy"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "成分評估有濃度與暴露條件，不等於任意用量、所有配方或每個人都適用。",
+      "id": "warning_preservative_assessment_scope",
+      "name": "防腐成分評估有使用範圍",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "防腐成分評估有使用範圍",
+      "source_ids": [
+        "sccs_phenoxyethanol_2016"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Citral",
+        "檸檬醛",
+        "檸檬醛（Citral）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "檸檬醛（Citral）",
+      "id": "ingredient_citral",
+      "inci_name": "Citral",
+      "ingredient_group": "fragrance",
+      "name": "檸檬醛",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "檸檬醛",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Citronellol",
+        "香茅醇",
+        "香茅醇（Citronellol）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "香茅醇（Citronellol）",
+      "id": "ingredient_citronellol",
+      "inci_name": "Citronellol",
+      "ingredient_group": "fragrance",
+      "name": "香茅醇",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "香茅醇",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Geraniol",
+        "香葉醇",
+        "香葉醇（Geraniol）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "香葉醇（Geraniol）",
+      "id": "ingredient_geraniol",
+      "inci_name": "Geraniol",
+      "ingredient_group": "fragrance",
+      "name": "香葉醇",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "香葉醇",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Eugenol",
+        "丁香酚",
+        "丁香酚（Eugenol）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "丁香酚（Eugenol）",
+      "id": "ingredient_eugenol",
+      "inci_name": "Eugenol",
+      "ingredient_group": "fragrance",
+      "name": "丁香酚",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "丁香酚",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Coumarin",
+        "香豆素",
+        "香豆素（Coumarin）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "香豆素（Coumarin）",
+      "id": "ingredient_coumarin",
+      "inci_name": "Coumarin",
+      "ingredient_group": "fragrance",
+      "name": "香豆素",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "香豆素",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Benzyl alcohol",
+        "苯甲醇",
+        "苄醇",
+        "苯甲醇（Benzyl alcohol）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "苯甲醇（Benzyl alcohol）",
+      "id": "ingredient_benzyl_alcohol",
+      "inci_name": "Benzyl alcohol",
+      "ingredient_group": "fragrance",
+      "name": "苯甲醇",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "苯甲醇",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Benzyl benzoate",
+        "苯甲酸苄酯",
+        "苯甲酸苄酯（Benzyl benzoate）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "苯甲酸苄酯（Benzyl benzoate）",
+      "id": "ingredient_benzyl_benzoate",
+      "inci_name": "Benzyl benzoate",
+      "ingredient_group": "fragrance",
+      "name": "苯甲酸苄酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "苯甲酸苄酯",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Benzyl salicylate",
+        "水楊酸苄酯",
+        "水楊酸苄酯（Benzyl salicylate）"
+      ],
+      "clinical_approval": false,
+      "description": "香精成分身分查核；是否引起反應取決於個人及產品。",
+      "formal_name": "水楊酸苄酯（Benzyl salicylate）",
+      "id": "ingredient_benzyl_salicylate",
+      "inci_name": "Benzyl salicylate",
+      "ingredient_group": "fragrance",
+      "name": "水楊酸苄酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "水楊酸苄酯",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "DMDM hydantoin",
+        "1,3-dimethylol-5,5-dimethylhydantoin"
+      ],
+      "clinical_approval": false,
+      "description": "甲醛釋出型防腐成分的名稱查核。",
+      "formal_name": "DMDM hydantoin",
+      "id": "ingredient_dmdm_hydantoin",
+      "inci_name": "DMDM hydantoin",
+      "ingredient_group": "formaldehyde_releasing_preservative",
+      "name": "DMDM hydantoin",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "DMDM hydantoin",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "niph_preservatives"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Diazolidinyl urea"
+      ],
+      "clinical_approval": false,
+      "description": "甲醛釋出型防腐成分的名稱查核。",
+      "formal_name": "Diazolidinyl urea",
+      "id": "ingredient_diazolidinyl_urea",
+      "inci_name": "Diazolidinyl urea",
+      "ingredient_group": "formaldehyde_releasing_preservative",
+      "name": "Diazolidinyl urea",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Diazolidinyl urea",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "niph_preservatives"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Imidazolidinyl urea"
+      ],
+      "clinical_approval": false,
+      "description": "甲醛釋出型防腐成分的名稱查核。",
+      "formal_name": "Imidazolidinyl urea",
+      "id": "ingredient_imidazolidinyl_urea",
+      "inci_name": "Imidazolidinyl urea",
+      "ingredient_group": "formaldehyde_releasing_preservative",
+      "name": "Imidazolidinyl urea",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Imidazolidinyl urea",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "niph_preservatives"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Bronopol",
+        "2-bromo-2-nitropropane-1,3-diol"
+      ],
+      "clinical_approval": false,
+      "description": "甲醛釋出型防腐成分的名稱查核。",
+      "formal_name": "Bronopol",
+      "id": "ingredient_bronopol",
+      "inci_name": "Bronopol",
+      "ingredient_group": "formaldehyde_releasing_preservative",
+      "name": "Bronopol",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Bronopol",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "niph_preservatives"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Methylparaben",
+        "對羥基苯甲酸甲酯",
+        "Methyl p-hydroxybenzoate",
+        "對羥基苯甲酸甲酯（Methylparaben）"
+      ],
+      "clinical_approval": false,
+      "description": "Paraben 類防腐成分；用於名稱與配方用途查核。",
+      "formal_name": "對羥基苯甲酸甲酯（Methylparaben）",
+      "id": "ingredient_methylparaben",
+      "inci_name": "Methylparaben",
+      "ingredient_group": "paraben_preservative",
+      "name": "Paraben 甲酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Paraben 甲酯",
+      "source_ids": [
+        "fda_cosmetic_parabens",
+        "dermnet_paraben_allergy"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Ethylparaben",
+        "對羥基苯甲酸乙酯",
+        "Ethyl p-hydroxybenzoate",
+        "對羥基苯甲酸乙酯（Ethylparaben）"
+      ],
+      "clinical_approval": false,
+      "description": "Paraben 類防腐成分；用於名稱與配方用途查核。",
+      "formal_name": "對羥基苯甲酸乙酯（Ethylparaben）",
+      "id": "ingredient_ethylparaben",
+      "inci_name": "Ethylparaben",
+      "ingredient_group": "paraben_preservative",
+      "name": "Paraben 乙酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Paraben 乙酯",
+      "source_ids": [
+        "fda_cosmetic_parabens",
+        "dermnet_paraben_allergy"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Propylparaben",
+        "對羥基苯甲酸丙酯",
+        "Propyl p-hydroxybenzoate",
+        "對羥基苯甲酸丙酯（Propylparaben）"
+      ],
+      "clinical_approval": false,
+      "description": "Paraben 類防腐成分；用於名稱與配方用途查核。",
+      "formal_name": "對羥基苯甲酸丙酯（Propylparaben）",
+      "id": "ingredient_propylparaben",
+      "inci_name": "Propylparaben",
+      "ingredient_group": "paraben_preservative",
+      "name": "Paraben 丙酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Paraben 丙酯",
+      "source_ids": [
+        "fda_cosmetic_parabens",
+        "dermnet_paraben_allergy"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Butylparaben",
+        "對羥基苯甲酸丁酯",
+        "Butyl p-hydroxybenzoate",
+        "對羥基苯甲酸丁酯（Butylparaben）"
+      ],
+      "clinical_approval": false,
+      "description": "Paraben 類防腐成分；用於名稱與配方用途查核。",
+      "formal_name": "對羥基苯甲酸丁酯（Butylparaben）",
+      "id": "ingredient_butylparaben",
+      "inci_name": "Butylparaben",
+      "ingredient_group": "paraben_preservative",
+      "name": "Paraben 丁酯",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "Paraben 丁酯",
+      "source_ids": [
+        "fda_cosmetic_parabens",
+        "dermnet_paraben_allergy"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    },
+    {
+      "aliases": [
+        "Phenoxyethanol",
+        "2-Phenoxyethanol",
+        "苯氧乙醇",
+        "苯氧乙醇（Phenoxyethanol）"
+      ],
+      "clinical_approval": false,
+      "description": "化粧品配方防腐成分；此筆引用 SCCS 2016 評估確認身分與用途。",
+      "formal_name": "苯氧乙醇（Phenoxyethanol）",
+      "id": "ingredient_phenoxyethanol",
+      "inci_name": "Phenoxyethanol",
+      "ingredient_group": "preservative",
+      "name": "苯氧乙醇",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "苯氧乙醇",
+      "source_ids": [
+        "sccs_phenoxyethanol_2016"
+      ],
+      "type": "Ingredient",
+      "work_package": "B3"
+    }
+  ],
+  "owner": "B",
+  "patch_id": "kg-topic-b3-ingredients-expansion-20261202",
+  "review_scope": "general-education",
+  "review_status": "approved",
+  "reviewed_at": "2026-12-02",
+  "reviewed_by": "source-check-b3-ingredients-expansion-20261202",
+  "sources": [
+    {
+      "id": "dermnet_formaldehyde_allergy",
+      "title": "DermNet — Formaldehyde contact allergy",
+      "url": "https://dermnetnz.org/topics/formaldehyde-allergy"
+    },
+    {
+      "id": "dermnet_paraben_allergy",
+      "title": "DermNet — Contact allergy to parabens",
+      "url": "https://dermnetnz.org/topics/allergy-to-parabens"
+    },
+    {
+      "id": "fda_cosmetic_allergens",
+      "title": "FDA — Allergens in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics"
+    },
+    {
+      "id": "fda_cosmetic_fragrances",
+      "title": "FDA — Fragrances in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/fragrances-cosmetics"
+    },
+    {
+      "id": "fda_cosmetic_parabens",
+      "title": "FDA — Parabens in cosmetics: preservative purpose",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/parabens-cosmetics"
+    },
+    {
+      "id": "niph_preservatives",
+      "title": "Norwegian Institute of Public Health — Preservatives: undesirable effects (2016)",
+      "url": "https://www.fhi.no/en/eh/cosmetic-allergy/preservatives---undesirable-effects/"
+    },
+    {
+      "id": "sccs_phenoxyethanol_2016",
+      "title": "SCCS/1575/16 — Phenoxyethanol final opinion (2016)",
+      "url": "https://health.ec.europa.eu/publications/phenoxyethanol_en"
+    }
+  ],
+  "update_edge_triples": [],
+  "update_node_ids": [],
+  "work_package": "B3"
+}

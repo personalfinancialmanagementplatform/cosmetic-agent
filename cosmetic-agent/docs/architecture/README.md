@@ -15,6 +15,13 @@
 
 這些是已保存的驗收／操作紀錄，本次文件整理沒有重新執行線上驗收。
 
+- [知識地圖成分接商品：乾燥、保濕與三種成分](KNOWLEDGE_PRODUCTS_2026-12-02.md)
+- [B1 補齊與回讀證據](TOPIC_B_B1_B4_RELEASE_2026-12-02.md)
+- [B4 皮膚炎補充與回讀證據](TOPIC_B_B4_RELEASE_2026-12-02.md)
+- [B1–B5 基礎資料補齊與範圍邊界](TOPIC_B_COMPLETION_2026-12-02.md)
+- [B3 成分擴充與回讀證據](TOPIC_B_INGREDIENT_EXPANSION_2026-12-02.md)
+- [節點短名稱設計預覽（僅提案，未套用 Aura）](../../../output/knowledge-short-labels-20261202/index.html)
+
 - [平台功能與 API 驗收](PLATFORM_FUNCTION_ACCEPTANCE_2026-12-01.md)
 - [離線會員、報告與表單驗收](OFFLINE_FUNCTION_AUDIT_2026-12-01.md)
 - [平台恢復與簽到來源修復](PLATFORM_RECOVERY_2026-12-01.md)

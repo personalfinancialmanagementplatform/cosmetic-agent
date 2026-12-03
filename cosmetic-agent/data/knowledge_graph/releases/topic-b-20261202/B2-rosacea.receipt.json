@@ -1,0 +1,21 @@
+{
+  "after_sha256": "c13d13d1fab0bc1e97f4dff4ea3e072ded756b584779352565c7d938ee76e536",
+  "archive_directory": "/Users/OWNER/Documents/ChatGPT/bli/ops/archive/b2-rosacea-aura-20261202T120727Z",
+  "before_sha256": "429d3676b00befd3624a3e999ad32108f4adc2e821d739d0a275d154fa0d875d",
+  "clinical_approval": false,
+  "completed_at_utc": "2026-12-02T12:07:52.934363+00:00",
+  "database": "neo4j",
+  "instance": "d0b78ab0",
+  "model_requests": 0,
+  "new_nodes": 6,
+  "new_relationships": 9,
+  "patch_id": "kg-topic-b2-rosacea-20261202",
+  "patch_sha256": "d4f2d8f20c242c31a69e291391852414dd5b45683454c385ad8d87967629239b",
+  "review_scope": "general-education",
+  "reviewed_by": "source-check-b2-rosacea-20261202",
+  "status": "committed-and-readback-verified",
+  "unrelated_graph_data_unchanged": true,
+  "updated_nodes": 3,
+  "updated_relationships": 12,
+  "website_verified": false
+}

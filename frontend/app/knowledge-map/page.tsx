@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { Icon } from "@/components/Icon";
+import KnowledgeProducts from "@/components/KnowledgeProducts";
 import { API_ORIGIN } from "@/lib/api-origin";
 import { getCurrentSkinReport } from "@/lib/skin-tracking-api";
 import { KnowledgeRequestTimeout, withKnowledgeDeadline } from "@/lib/knowledge-request-deadline";
@@ -1605,6 +1606,7 @@ export default function KnowledgeMapPage() {
                       )) : null}
                     </div>
                   ) : null}
+                  {selectedNode && <KnowledgeProducts nodeId={selectedNode.id} demoMode={demoMode !== false} />}
                   {selectedNode && selectedEdges.length > 1 ? (
                     <small>另有 {selectedEdges.length - 1} 個已載入關係，可由「全部關係」清單查看</small>
                   ) : null}

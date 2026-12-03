@@ -53,6 +53,9 @@ jobs:
         run: |
           python cosmetic-agent/scripts/verify_cleanup_offline.py
           npm --prefix frontend run test:cleanup
+      - name: Knowledge product transport contracts (mock only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/knowledge-products.mjs
 
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation

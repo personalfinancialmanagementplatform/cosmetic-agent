@@ -1,0 +1,153 @@
+{
+  "candidate_id": "kg-topic-b1-completion-20261202",
+  "owner": "B",
+  "work_package": "B1",
+  "review_status": "needs-review",
+  "publication_status": "candidate-only",
+  "clinical_approval": false,
+  "depends_on_patch_id": "kg-topic-b-b1-b4-20261202",
+  "existing_node_ids": [
+    "concern_dry_flaky_skin",
+    "care_gentle_fragrance_free_cleansing",
+    "need_hydration",
+    "function_hydration",
+    "function_emollient",
+    "ingredient_glycerin",
+    "ingredient_hyaluronic_acid",
+    "ingredient_ceramide"
+  ],
+  "sources": [
+    {
+      "id": "aad-dry-skin-care",
+      "title": "Dermatologists' top tips for relieving dry skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+    },
+    {
+      "id": "aad-pick-moisturizer",
+      "title": "How to pick the right moisturizer for your skin",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/pick-moisturizer"
+    },
+    {
+      "id": "aad-dry-skin-treatment",
+      "title": "Dry skin: Diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/a-z/dry-skin-treatment"
+    },
+    {
+      "id": "aad-face-mask-care",
+      "title": "Do facial masks work, and should I add one to my skin care routine?",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/facial-masks-and-skin-care"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "care_skin_barrier_support",
+      "type": "CareNeed",
+      "name": "皮膚屏障照護",
+      "aliases": ["屏障照護", "保護皮膚屏障"],
+      "description": "乾燥肌的一般照護方向；保濕產品可協助維持皮膚外層狀態。",
+      "source_ids": ["aad-dry-skin-treatment"],
+      "review_status": "needs-review",
+      "publication_status": "draft"
+    }
+  ],
+  "edges": [
+    {
+      "id": "dry-flaky-skin-needs-hydration",
+      "source": "concern_dry_flaky_skin",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "need_hydration",
+      "source_ids": ["aad-dry-skin-care"],
+      "source_locator": "What skin care products are best for dry skin? — ointment or cream",
+      "evidence_reference": "乾燥肌照護可使用保濕霜或軟膏；不代表特定成分適合所有人。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "dry-flaky-skin-needs-gentle-cleansing",
+      "source": "concern_dry_flaky_skin",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "source_ids": ["aad-dry-skin-care"],
+      "source_locator": "What skin care products are best for dry skin? — gentle fragrance-free products",
+      "evidence_reference": "乾燥肌照護可選溫和無香精清潔產品。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "dry-flaky-skin-needs-barrier-support",
+      "source": "concern_dry_flaky_skin",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_skin_barrier_support",
+      "source_ids": ["aad-dry-skin-treatment"],
+      "source_locator": "How do dermatologists treat excessively dry skin? — moisturizer and outer layer",
+      "evidence_reference": "保濕照護與皮膚外層修復有關；一般衛教，不是疾病治療承諾。"
+    },
+    {
+      "id": "b1-ceramide-supports-barrier-care",
+      "source": "ingredient_ceramide",
+      "relation": "SUPPORTS_NEED",
+      "target": "care_skin_barrier_support",
+      "source_ids": ["aad-face-mask-care"],
+      "source_locator": "Facial mask ingredients for dry or sensitive skin — ceramides",
+      "evidence_reference": "AAD 描述神經醯胺有助皮膚屏障；此為成分資訊，不能推論任何單一產品療效。"
+    },
+    {
+      "id": "curated_ingredient_ceramide__supports_need__need_hydration",
+      "source": "ingredient_ceramide",
+      "relation": "SUPPORTS_NEED",
+      "target": "need_hydration",
+      "source_ids": ["aad-pick-moisturizer"],
+      "source_locator": "Pay attention to certain ingredients — ceramides",
+      "evidence_reference": "AAD 將神經醯胺列作乾燥肌保濕產品可留意的成分。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "curated_ingredient_glycerin__supports_need__need_hydration",
+      "source": "ingredient_glycerin",
+      "relation": "SUPPORTS_NEED",
+      "target": "need_hydration",
+      "source_ids": ["aad-dry-skin-care"],
+      "source_locator": "What skin care products are best for dry skin? — glycerin",
+      "evidence_reference": "AAD 將甘油列作乾燥肌保濕產品可留意的成分。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "curated_ingredient_hyaluronic_acid__supports_need__need_hydration",
+      "source": "ingredient_hyaluronic_acid",
+      "relation": "SUPPORTS_NEED",
+      "target": "need_hydration",
+      "source_ids": ["aad-pick-moisturizer", "aad-dry-skin-care"],
+      "source_locator": "Pay attention to certain ingredients — hyaluronic acid",
+      "evidence_reference": "AAD 將玻尿酸列作保濕成分；不保證所有配方效果相同。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "curated_ingredient_hyaluronic_acid__has_function__function_hydration",
+      "source": "ingredient_hyaluronic_acid",
+      "relation": "HAS_FUNCTION",
+      "target": "function_hydration",
+      "source_ids": ["aad-pick-moisturizer"],
+      "source_locator": "Pay attention to certain ingredients — hyaluronic acid",
+      "evidence_reference": "AAD 描述玻尿酸具有保濕性質。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "curated_need_hydration__requires_function__function_hydration",
+      "source": "need_hydration",
+      "relation": "REQUIRES_FUNCTION",
+      "target": "function_hydration",
+      "source_ids": ["aad-dry-skin-treatment"],
+      "source_locator": "How do dermatologists treat excessively dry skin? — hydrate skin",
+      "evidence_reference": "乾燥肌保濕照護包含補水作用；功能分類不表示用藥。",
+      "reuse_existing_v2_edge": true
+    },
+    {
+      "id": "curated_need_hydration__requires_function__function_emollient",
+      "source": "need_hydration",
+      "relation": "REQUIRES_FUNCTION",
+      "target": "function_emollient",
+      "source_ids": ["aad-pick-moisturizer"],
+      "source_locator": "Moisturizer textures — emollients keep skin soft and smooth",
+      "evidence_reference": "乾燥肌保濕照護可包括柔潤作用；不是所有產品皆具同等效果。",
+      "reuse_existing_v2_edge": true
+    }
+  ]
+}
