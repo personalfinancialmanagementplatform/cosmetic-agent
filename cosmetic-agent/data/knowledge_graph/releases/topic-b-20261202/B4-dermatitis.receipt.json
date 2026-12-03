@@ -1,0 +1,20 @@
+{
+  "after_sha256": "429d3676b00befd3624a3e999ad32108f4adc2e821d739d0a275d154fa0d875d",
+  "all_existing_graph_data_unchanged": true,
+  "archive_directory": "/Users/OWNER/Documents/ChatGPT/bli/ops/archive/b4-aura-20261202T115524Z",
+  "before_sha256": "2f5f6a6527bf981eaaa8c1b76fabde8b3e105e1aba2c6ef576c27725d4e505ce",
+  "clinical_approval": false,
+  "completed_at_utc": "2026-12-02T11:55:52.793063+00:00",
+  "database": "neo4j",
+  "existing_node_references": 8,
+  "instance": "d0b78ab0",
+  "model_requests": 0,
+  "new_nodes": 5,
+  "new_relationships": 15,
+  "patch_id": "kg-topic-b4-dermatitis-20261202",
+  "patch_sha256": "de780d5d3cfc01a175226792a5acaf6b4bb5d4910357ee0912dcf29719157636",
+  "review_scope": "general-education",
+  "reviewed_by": "source-check-b4-20261202",
+  "status": "committed-and-readback-verified",
+  "website_verified": false
+}

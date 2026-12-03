@@ -1,0 +1,1288 @@
+{
+  "patch_id": "kg-topic-b3-contact-sensitive-20261202",
+  "review_status": "approved",
+  "reviewed_by": "source-check-b3-contact-sensitive-20261202",
+  "reviewed_at": "2026-12-02",
+  "review_scope": "general-education",
+  "clinical_approval": false,
+  "owner": "B",
+  "work_package": "B3",
+  "nodes": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis",
+      "type": "SkinConcern",
+      "name": "刺激性接觸皮膚炎",
+      "short_label": "刺激性接觸皮膚炎",
+      "description": "接觸物損傷並刺激皮膚所造成的皮膚炎，機制不同於接觸過敏。",
+      "aliases": [
+        "刺激性接觸性皮膚炎",
+        "irritant contact dermatitis"
+      ],
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis",
+      "type": "SkinConcern",
+      "name": "過敏性接觸皮膚炎",
+      "short_label": "過敏性接觸皮膚炎",
+      "description": "對接觸物的免疫反應；皮疹可延遲出現，需確認個別過敏原。",
+      "aliases": [
+        "過敏性接觸性皮膚炎",
+        "allergic contact dermatitis"
+      ],
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description",
+      "type": "SkinConcern",
+      "name": "敏感肌與易刺激描述",
+      "short_label": "敏感肌與易刺激描述",
+      "description": "自述較容易刺痛、灼熱或搔癢的膚況入口，不等同已確診過敏或特定皮膚炎。",
+      "aliases": [
+        "敏感肌",
+        "敏弱肌",
+        "sensitive skin"
+      ],
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "symptom_skin_cracking",
+      "type": "Symptom",
+      "name": "皮膚乾裂",
+      "short_label": "皮膚乾裂",
+      "description": "皮膚乾燥並出現裂隙的表現，可見於不同膚況。",
+      "aliases": [
+        "乾裂",
+        "皮膚裂紋"
+      ],
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "trigger_irritant_contact",
+      "type": "Trigger",
+      "name": "刺激物接觸",
+      "short_label": "刺激物接觸",
+      "description": "清潔劑、強力皂類或特定重複暴露可能刺激皮膚；風險與情境及頻率相關。",
+      "aliases": [
+        "清潔刺激"
+      ],
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "trigger_fragrance_contact",
+      "type": "Trigger",
+      "name": "香精接觸情境",
+      "short_label": "香精接觸情境",
+      "description": "接觸含香精產品可能誘發已對相關成分致敏者的皮膚反應。",
+      "aliases": [
+        "香料接觸"
+      ],
+      "source_ids": [
+        "aad_contact_causes",
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "trigger_preservative_contact",
+      "type": "Trigger",
+      "name": "防腐成分接觸情境",
+      "short_label": "防腐成分接觸情境",
+      "description": "部分防腐成分可能使已致敏者出現接觸過敏，不能推論所有防腐劑都不安全。",
+      "aliases": [
+        "防腐劑接觸"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_identify_avoid_contact_cause",
+      "type": "CareNeed",
+      "name": "辨識並避開已確認的接觸原因",
+      "short_label": "辨識並避開已確認的接觸原因",
+      "description": "結合病史與專業評估找出刺激物或過敏原，再制定可行的避開方式。",
+      "aliases": [
+        "避開已知過敏原",
+        "接觸原因評估"
+      ],
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_clinical_patch_testing",
+      "type": "CareNeed",
+      "name": "醫療貼膚測試評估",
+      "short_label": "醫療貼膚測試評估",
+      "description": "醫師視需要安排貼膚測試，協助辨認接觸過敏原；居家試用不能取代。",
+      "aliases": [
+        "貼布測試",
+        "貼膚試驗",
+        "patch testing"
+      ],
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_ingredient_label_review",
+      "type": "CareNeed",
+      "name": "核對成分標示與已知過敏原",
+      "short_label": "核對成分標示與已知過敏原",
+      "description": "查看完整成分名稱並遵循產品標示；不清楚時向製造商或醫療人員確認。",
+      "aliases": [
+        "成分標示查核"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_irritation_not_allergy",
+      "type": "SafetyWarning",
+      "name": "刺激反應不等於過敏",
+      "short_label": "刺激反應不等於過敏",
+      "description": "刺痛或皮疹不能單獨證明過敏；刺激性與過敏性接觸皮膚炎需分辨。",
+      "aliases": [],
+      "source_ids": [
+        "aad_contact_causes",
+        "aad_contact_treatment"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_sensitive_not_diagnosis",
+      "type": "SafetyWarning",
+      "name": "敏感肌描述不能取代診斷",
+      "short_label": "敏感肌描述不能取代診斷",
+      "description": "持續不適應評估是否有酒糟或不同皮膚炎，不以敏感肌一詞代替診斷。",
+      "aliases": [],
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_allergen_individual",
+      "type": "SafetyWarning",
+      "name": "成分過敏因人而異",
+      "short_label": "成分過敏因人而異",
+      "description": "列為可能過敏原不表示每個人會過敏；避免已確認對自己有問題的成分。",
+      "aliases": [],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "function_fragrance",
+      "type": "Function",
+      "name": "賦香或遮蔽氣味",
+      "short_label": "賦香或遮蔽氣味",
+      "description": "化粧品配方的氣味用途，不代表保養療效。",
+      "aliases": [
+        "賦香"
+      ],
+      "source_ids": [
+        "fda_cosmetic_fragrances"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "function_preservation",
+      "type": "Function",
+      "name": "抑制配方微生物滋生",
+      "short_label": "抑制配方微生物滋生",
+      "description": "防腐系統協助抑制產品中有害細菌或黴菌，不代表塗在皮膚上的抗感染治療。",
+      "aliases": [
+        "配方防腐"
+      ],
+      "source_ids": [
+        "fda_cosmetic_parabens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_linalool",
+      "type": "Ingredient",
+      "name": "芳樟醇（Linalool）",
+      "short_label": "芳樟醇（Linalool）",
+      "description": "用於成分身分與個別接觸過敏查核；不以名稱本身判定產品對所有人有害。",
+      "aliases": [
+        "Linalool",
+        "芳樟醇"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_d_limonene",
+      "type": "Ingredient",
+      "name": "d-檸檬烯（d-Limonene）",
+      "short_label": "d-檸檬烯（d-Limonene）",
+      "description": "用於成分身分與個別接觸過敏查核；不以名稱本身判定產品對所有人有害。",
+      "aliases": [
+        "d-Limonene",
+        "d-檸檬烯"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylisothiazolinone",
+      "type": "Ingredient",
+      "name": "甲基異噻唑啉酮（Methylisothiazolinone）",
+      "short_label": "甲基異噻唑啉酮（Methylisothiazolinone）",
+      "description": "用於成分身分與個別接觸過敏查核；不以名稱本身判定產品對所有人有害。",
+      "aliases": [
+        "Methylisothiazolinone",
+        "MIT",
+        "MI"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylchloroisothiazolinone",
+      "type": "Ingredient",
+      "name": "甲基氯異噻唑啉酮（Methylchloroisothiazolinone）",
+      "short_label": "甲基氯異噻唑啉酮（Methylchloroisothiazolinone）",
+      "description": "用於成分身分與個別接觸過敏查核；不以名稱本身判定產品對所有人有害。",
+      "aliases": [
+        "Methylchloroisothiazolinone",
+        "CMIT",
+        "MCI"
+      ],
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "work_package": "B3"
+    }
+  ],
+  "edges": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_symptom-symptom_skin_itching",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_symptom-symptom_burning_stinging",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_symptom-symptom_skin_cracking",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_cracking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_symptom-symptom_visible_flaking",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_visible_flaking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_symptom-concern_facial_redness",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "concern_facial_redness",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_facial_redness_2026"
+      ],
+      "source_locator": "Skin irritation or allergic reaction",
+      "evidence_reference": "發生在臉部的接觸反應可能呈泛紅。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "限臉部表現；深色膚色不一定呈鮮紅。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-relevant_to_care-care_identify_avoid_contact_cause",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_identify_avoid_contact_cause",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "How do dermatologists treat contact dermatitis?",
+      "evidence_reference": "找出並避開致病接觸物是照護重點。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-requires_caution-warning_irritation_not_allergy",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_irritation_not_allergy",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "source_locator": "Two types of contact dermatitis",
+      "evidence_reference": "需分別辨認刺激機制與過敏機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-requires_caution-warning_dermatitis_needs_clinical_assessment",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_dermatitis_needs_clinical_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "How do dermatologists diagnose contact dermatitis?",
+      "evidence_reference": "結合病史、檢查及必要測試判斷。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_symptom-symptom_skin_itching",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_symptom-symptom_burning_stinging",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_symptom-symptom_skin_cracking",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_cracking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_symptom-symptom_visible_flaking",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_visible_flaking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_contact_symptoms"
+      ],
+      "source_locator": "Signs and symptoms; Thickened, dry, cracked, flaky skin",
+      "evidence_reference": "接觸皮膚炎可能有此表現，單靠外觀不能分辨機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_symptom-concern_facial_redness",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "concern_facial_redness",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_facial_redness_2026"
+      ],
+      "source_locator": "Skin irritation or allergic reaction",
+      "evidence_reference": "發生在臉部的接觸反應可能呈泛紅。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "限臉部表現；深色膚色不一定呈鮮紅。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-relevant_to_care-care_identify_avoid_contact_cause",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_identify_avoid_contact_cause",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "How do dermatologists treat contact dermatitis?",
+      "evidence_reference": "找出並避開致病接觸物是照護重點。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-requires_caution-warning_irritation_not_allergy",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_irritation_not_allergy",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "source_locator": "Two types of contact dermatitis",
+      "evidence_reference": "需分別辨認刺激機制與過敏機制。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-requires_caution-warning_dermatitis_needs_clinical_assessment",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_dermatitis_needs_clinical_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "How do dermatologists diagnose contact dermatitis?",
+      "evidence_reference": "結合病史、檢查及必要測試判斷。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_irritant_contact_dermatitis-has_trigger-trigger_irritant_contact",
+      "source": "concern_irritant_contact_dermatitis",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_irritant_contact",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_contact_causes"
+      ],
+      "source_locator": "Irritant contact dermatitis",
+      "evidence_reference": "特定刺激物暴露可損傷皮膚。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_trigger-trigger_fragrance_contact",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_fragrance_contact",
+      "label": "可能誘因",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens found in cosmetic products",
+      "evidence_reference": "對相應成分已致敏者可能出現接觸過敏。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "不是所有人都需避用整類成分。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-has_trigger-trigger_preservative_contact",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_preservative_contact",
+      "label": "可能誘因",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Common allergens found in cosmetic products",
+      "evidence_reference": "對相應成分已致敏者可能出現接觸過敏。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "不是所有人都需避用整類成分。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-relevant_to_care-care_clinical_patch_testing",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_clinical_patch_testing",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_contact_treatment"
+      ],
+      "source_locator": "How do dermatologists diagnose contact dermatitis?",
+      "evidence_reference": "必要時由醫師安排貼膚測試。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_allergic_contact_dermatitis-relevant_to_care-care_ingredient_label_review",
+      "source": "concern_allergic_contact_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_ingredient_label_review",
+      "label": "照護方向",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "evidence_reference": "核對標示以避開個人已知過敏原。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-has_symptom-symptom_burning_stinging",
+      "source": "concern_sensitive_skin_description",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Clinical features",
+      "evidence_reference": "敏感膚況可能自述此類不適。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-has_symptom-symptom_skin_itching",
+      "source": "concern_sensitive_skin_description",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Clinical features",
+      "evidence_reference": "敏感膚況可能自述此類不適。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-requires_caution-warning_sensitive_not_diagnosis",
+      "source": "concern_sensitive_skin_description",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_sensitive_not_diagnosis",
+      "label": "注意事項",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Diagnosis; Differential diagnosis",
+      "evidence_reference": "需與其他造成敏感的皮膚狀況分辨。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_sensitive_skin_description-relevant_to_care-care_skin_barrier_support",
+      "source": "concern_sensitive_skin_description",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_skin_barrier_support",
+      "label": "照護方向",
+      "source_ids": [
+        "dermnet_sensitive_skin"
+      ],
+      "source_locator": "Treatment",
+      "evidence_reference": "照護可著重減少刺激與維持屏障。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_linalool-requires_caution-warning_allergen_individual",
+      "source": "ingredient_linalool",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_allergen_individual",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Fragrances; Preservatives",
+      "evidence_reference": "列入接觸過敏查核的成分範例，風險因人而異。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_linalool-relevant_to_care-care_ingredient_label_review",
+      "source": "ingredient_linalool",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_ingredient_label_review",
+      "label": "照護方向",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "evidence_reference": "比對正式成分名稱與個人的過敏紀錄。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_linalool-has_function-function_fragrance",
+      "source": "ingredient_linalool",
+      "relation": "HAS_FUNCTION",
+      "target": "function_fragrance",
+      "label": "配方作用",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances / Preservatives; formulation purpose",
+      "evidence_reference": "此為配方用途分類，並非皮膚疾病療效。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_d_limonene-requires_caution-warning_allergen_individual",
+      "source": "ingredient_d_limonene",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_allergen_individual",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Fragrances; Preservatives",
+      "evidence_reference": "列入接觸過敏查核的成分範例，風險因人而異。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_d_limonene-relevant_to_care-care_ingredient_label_review",
+      "source": "ingredient_d_limonene",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_ingredient_label_review",
+      "label": "照護方向",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "evidence_reference": "比對正式成分名稱與個人的過敏紀錄。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_d_limonene-has_function-function_fragrance",
+      "source": "ingredient_d_limonene",
+      "relation": "HAS_FUNCTION",
+      "target": "function_fragrance",
+      "label": "配方作用",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_fragrances"
+      ],
+      "source_locator": "Fragrances / Preservatives; formulation purpose",
+      "evidence_reference": "此為配方用途分類，並非皮膚疾病療效。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylisothiazolinone-requires_caution-warning_allergen_individual",
+      "source": "ingredient_methylisothiazolinone",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_allergen_individual",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Fragrances; Preservatives",
+      "evidence_reference": "列入接觸過敏查核的成分範例，風險因人而異。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylisothiazolinone-relevant_to_care-care_ingredient_label_review",
+      "source": "ingredient_methylisothiazolinone",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_ingredient_label_review",
+      "label": "照護方向",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "evidence_reference": "比對正式成分名稱與個人的過敏紀錄。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylisothiazolinone-has_function-function_preservation",
+      "source": "ingredient_methylisothiazolinone",
+      "relation": "HAS_FUNCTION",
+      "target": "function_preservation",
+      "label": "配方作用",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "Fragrances / Preservatives; formulation purpose",
+      "evidence_reference": "此為配方用途分類，並非皮膚疾病療效。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylchloroisothiazolinone-requires_caution-warning_allergen_individual",
+      "source": "ingredient_methylchloroisothiazolinone",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_allergen_individual",
+      "label": "注意事項",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "Fragrances; Preservatives",
+      "evidence_reference": "列入接觸過敏查核的成分範例，風險因人而異。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylchloroisothiazolinone-relevant_to_care-care_ingredient_label_review",
+      "source": "ingredient_methylchloroisothiazolinone",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_ingredient_label_review",
+      "label": "照護方向",
+      "source_ids": [
+        "fda_cosmetic_allergens"
+      ],
+      "source_locator": "What consumers can do",
+      "evidence_reference": "比對正式成分名稱與個人的過敏紀錄。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "ingredient_methylchloroisothiazolinone-has_function-function_preservation",
+      "source": "ingredient_methylchloroisothiazolinone",
+      "relation": "HAS_FUNCTION",
+      "target": "function_preservation",
+      "label": "配方作用",
+      "source_ids": [
+        "fda_cosmetic_allergens",
+        "fda_cosmetic_parabens"
+      ],
+      "source_locator": "Fragrances / Preservatives; formulation purpose",
+      "evidence_reference": "此為配方用途分類，並非皮膚疾病療效。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B3"
+    }
+  ],
+  "update_node_ids": [],
+  "update_edge_triples": [],
+  "sources": [
+    {
+      "id": "aad_contact_causes",
+      "title": "AAD — Contact dermatitis causes",
+      "url": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/causes"
+    },
+    {
+      "id": "aad_contact_symptoms",
+      "title": "AAD — Contact dermatitis symptoms",
+      "url": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/symptoms"
+    },
+    {
+      "id": "aad_contact_treatment",
+      "title": "AAD — Contact dermatitis diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/treatment"
+    },
+    {
+      "id": "aad_facial_redness_2026",
+      "title": "AAD — Reasons for facial redness",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/facial-redness"
+    },
+    {
+      "id": "dermnet_sensitive_skin",
+      "title": "DermNet — Sensitive skin",
+      "url": "https://dermnetnz.org/topics/sensitive-skin"
+    },
+    {
+      "id": "fda_cosmetic_allergens",
+      "title": "FDA — Allergens in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics"
+    },
+    {
+      "id": "fda_cosmetic_fragrances",
+      "title": "FDA — Fragrances in cosmetics",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/fragrances-cosmetics"
+    },
+    {
+      "id": "fda_cosmetic_parabens",
+      "title": "FDA — Parabens in cosmetics: preservative purpose",
+      "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/parabens-cosmetics"
+    }
+  ]
+}

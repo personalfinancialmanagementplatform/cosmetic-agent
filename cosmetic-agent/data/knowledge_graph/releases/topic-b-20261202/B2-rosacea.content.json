@@ -1,0 +1,773 @@
+{
+  "patch_id": "kg-topic-b2-rosacea-20261202",
+  "review_status": "approved",
+  "reviewed_by": "source-check-b2-rosacea-20261202",
+  "reviewed_at": "2026-12-02",
+  "review_scope": "general-education",
+  "clinical_approval": false,
+  "owner": "B",
+  "work_package": "B2",
+  "nodes": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea",
+      "type": "SkinConcern",
+      "name": "酒糟性皮膚炎",
+      "short_label": "酒糟性皮膚炎",
+      "description": "臉部可出現潮紅、持續色澤變化、微血管或痘痘樣皮疹，也可能影響眼睛；外觀隨膚色而異。",
+      "aliases": [
+        "酒糟",
+        "玫瑰痤瘡",
+        "rosacea"
+      ],
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_facial_redness",
+      "type": "Symptom",
+      "name": "臉部泛紅",
+      "short_label": "臉部泛紅",
+      "description": "描述臉部外觀的搜尋入口；可能原因不只一種，不能單靠泛紅確診酒糟或過敏。",
+      "aliases": [
+        "泛紅",
+        "臉紅",
+        "facial redness"
+      ],
+      "source_ids": [
+        "aad_facial_redness_2026"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "need_soothing",
+      "type": "CareNeed",
+      "name": "舒緩照護",
+      "short_label": "舒緩照護",
+      "description": "以減少刺激、提高舒適度為目標的照護需求，不代表任何成分都有抗發炎療效。",
+      "aliases": [
+        "舒緩",
+        "敏弱照護"
+      ],
+      "source_ids": [
+        "aad_rosacea_care"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "symptom_gritty_dry_eyes",
+      "type": "Symptom",
+      "name": "眼睛乾澀或異物感",
+      "short_label": "眼睛乾澀或異物感",
+      "description": "可描述乾澀、砂礫感或眼部刺激；若伴眼紅、疼痛、畏光或視力變化須儘速就醫。",
+      "aliases": [
+        "眼睛乾澀",
+        "眼睛異物感"
+      ],
+      "source_ids": [
+        "aad_rosacea_symptoms_2026",
+        "nhs_rosacea"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_rosacea_eye_assessment",
+      "type": "SafetyWarning",
+      "name": "酒糟伴眼部不適須儘速評估",
+      "short_label": "酒糟伴眼部不適須儘速評估",
+      "description": "出現眼痛、視力模糊、畏光、紅眼或砂礫感時儘速就醫，排除需及時治療的角膜問題。",
+      "aliases": [
+        "酒糟眼部警訊"
+      ],
+      "source_ids": [
+        "nhs_rosacea"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "care_personal_trigger_diary",
+      "type": "CareNeed",
+      "name": "記錄個人發作誘因",
+      "short_label": "記錄個人發作誘因",
+      "description": "記下發作時間、表現、產品、飲食與環境，協助找出個人相關因素；時間相近不等於證實因果。",
+      "aliases": [
+        "誘因日記",
+        "發作紀錄"
+      ],
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "trigger_stress",
+      "type": "Trigger",
+      "name": "壓力",
+      "short_label": "壓力",
+      "description": "部分人的膚況可能在壓力下發作或加重，需依個人紀錄判斷。",
+      "aliases": [
+        "stress"
+      ],
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "trigger_wind_cold",
+      "type": "Trigger",
+      "name": "風與寒冷環境",
+      "short_label": "風與寒冷環境",
+      "description": "部分酒糟患者的發作可能與風或寒冷環境有關。",
+      "aliases": [
+        "冷風"
+      ],
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "warning_rosacea_needs_assessment",
+      "type": "SafetyWarning",
+      "name": "疑似酒糟需專業評估",
+      "short_label": "疑似酒糟需專業評估",
+      "description": "疑似酒糟的表現可能與其他膚況相似，應由醫師確認；不能只憑搜尋結果自我診斷。",
+      "aliases": [],
+      "source_ids": [
+        "nhs_rosacea",
+        "aad_facial_redness_2026"
+      ],
+      "work_package": "B2"
+    }
+  ],
+  "edges": [
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_symptom-concern_facial_redness",
+      "source": "concern_rosacea",
+      "relation": "HAS_SYMPTOM",
+      "target": "concern_facial_redness",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "source_locator": "What does rosacea look like and feel like?",
+      "evidence_reference": "酒糟可有此表現；並非人人都有，也不是專屬診斷依據。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_symptom-symptom_burning_stinging",
+      "source": "concern_rosacea",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "source_locator": "What does rosacea look like and feel like?",
+      "evidence_reference": "酒糟可有此表現；並非人人都有，也不是專屬診斷依據。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_symptom-symptom_visible_blood_vessels",
+      "source": "concern_rosacea",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_visible_blood_vessels",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "source_locator": "What does rosacea look like and feel like?",
+      "evidence_reference": "酒糟可有此表現；並非人人都有，也不是專屬診斷依據。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_symptom-symptom_acne_like_breakouts",
+      "source": "concern_rosacea",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_acne_like_breakouts",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "source_locator": "What does rosacea look like and feel like?",
+      "evidence_reference": "酒糟可有此表現；並非人人都有，也不是專屬診斷依據。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_sunlight",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_sunlight",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "列為部分患者的可能誘因，須個別確認。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "酒精這條指飲酒，不代表所有含酒精外用品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_heat",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_heat",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "列為部分患者的可能誘因，須個別確認。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "酒精這條指飲酒，不代表所有含酒精外用品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_spicy_food",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_spicy_food",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "列為部分患者的可能誘因，須個別確認。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "酒精這條指飲酒，不代表所有含酒精外用品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_alcohol",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_alcohol",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "列為部分患者的可能誘因，須個別確認。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "酒精這條指飲酒，不代表所有含酒精外用品。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-need_hydration",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "need_hydration",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_rosacea_care"
+      ],
+      "source_locator": "Skin care goals; Moisturize after cleansing",
+      "evidence_reference": "溫和保濕可協助減少乾燥、刺激與不適。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-need_soothing",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "need_soothing",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_rosacea_care"
+      ],
+      "source_locator": "Skin care goals; Moisturize after cleansing",
+      "evidence_reference": "溫和保濕可協助減少乾燥、刺激與不適。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-requires_caution-safety_rosacea_triggers_vary_by_person",
+      "source": "concern_rosacea",
+      "relation": "REQUIRES_CAUTION",
+      "target": "safety_rosacea_triggers_vary_by_person",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 2: Confirm your triggers",
+      "evidence_reference": "誘因需由個人紀錄核對，不能套用全體。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_facial_redness-requires_caution-safety_facial_redness_not_diagnosis",
+      "source": "concern_facial_redness",
+      "relation": "REQUIRES_CAUTION",
+      "target": "safety_facial_redness_not_diagnosis",
+      "label": "注意事項",
+      "source_ids": [
+        "aad_facial_redness_2026"
+      ],
+      "source_locator": "When to see a dermatologist",
+      "evidence_reference": "臉部泛紅可能來自不同原因，持續泛紅應評估。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_symptom-symptom_gritty_dry_eyes",
+      "source": "concern_rosacea",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_gritty_dry_eyes",
+      "label": "可能表現",
+      "source_ids": [
+        "aad_rosacea_symptoms_2026"
+      ],
+      "source_locator": "Changes to your eyes",
+      "evidence_reference": "酒糟可能伴眼部乾澀或異物感。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-requires_caution-warning_rosacea_eye_assessment",
+      "source": "concern_rosacea",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_rosacea_eye_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "nhs_rosacea"
+      ],
+      "source_locator": "See a GP; Urgent advice",
+      "evidence_reference": "疑似酒糟需評估；若出現眼部警訊應儘速處理。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-requires_caution-warning_rosacea_needs_assessment",
+      "source": "concern_rosacea",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_rosacea_needs_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "nhs_rosacea"
+      ],
+      "source_locator": "See a GP; Urgent advice",
+      "evidence_reference": "疑似酒糟需評估；若出現眼部警訊應儘速處理。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "symptom_gritty_dry_eyes-requires_caution-warning_rosacea_eye_assessment",
+      "source": "symptom_gritty_dry_eyes",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_rosacea_eye_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "nhs_rosacea"
+      ],
+      "source_locator": "Urgent advice",
+      "evidence_reference": "疑似酒糟伴眼部不適時儘速評估。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-care_gentle_fragrance_free_cleansing",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_rosacea_care"
+      ],
+      "source_locator": "Cleanse gently; Moisturize after cleansing",
+      "evidence_reference": "清潔與屏障照護須選擇不易刺激的方式。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-care_skin_barrier_support",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_skin_barrier_support",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_rosacea_care"
+      ],
+      "source_locator": "Cleanse gently; Moisturize after cleansing",
+      "evidence_reference": "清潔與屏障照護須選擇不易刺激的方式。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-relevant_to_care-care_personal_trigger_diary",
+      "source": "concern_rosacea",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_personal_trigger_diary",
+      "label": "照護方向",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 2: Confirm your triggers",
+      "evidence_reference": "記錄症狀與可能暴露情境以辨認個人誘因。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_stress",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_stress",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "可能使部分患者發作，並非每人相同。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    },
+    {
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false,
+      "owner": "B",
+      "id": "concern_rosacea-has_trigger-trigger_wind_cold",
+      "source": "concern_rosacea",
+      "relation": "HAS_TRIGGER",
+      "target": "trigger_wind_cold",
+      "label": "可能誘因",
+      "source_ids": [
+        "aad_rosacea_triggers_2026"
+      ],
+      "source_locator": "Step 1: common triggers",
+      "evidence_reference": "可能使部分患者發作，並非每人相同。",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "work_package": "B2"
+    }
+  ],
+  "update_node_ids": [
+    "concern_rosacea",
+    "concern_facial_redness",
+    "need_soothing"
+  ],
+  "update_edge_triples": [
+    [
+      "concern_rosacea",
+      "HAS_SYMPTOM",
+      "concern_facial_redness"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_SYMPTOM",
+      "symptom_burning_stinging"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_SYMPTOM",
+      "symptom_visible_blood_vessels"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_SYMPTOM",
+      "symptom_acne_like_breakouts"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_TRIGGER",
+      "trigger_sunlight"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_TRIGGER",
+      "trigger_heat"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_TRIGGER",
+      "trigger_spicy_food"
+    ],
+    [
+      "concern_rosacea",
+      "HAS_TRIGGER",
+      "trigger_alcohol"
+    ],
+    [
+      "concern_rosacea",
+      "RELEVANT_TO_CARE",
+      "need_hydration"
+    ],
+    [
+      "concern_rosacea",
+      "RELEVANT_TO_CARE",
+      "need_soothing"
+    ],
+    [
+      "concern_rosacea",
+      "REQUIRES_CAUTION",
+      "safety_rosacea_triggers_vary_by_person"
+    ],
+    [
+      "concern_facial_redness",
+      "REQUIRES_CAUTION",
+      "safety_facial_redness_not_diagnosis"
+    ]
+  ],
+  "sources": [
+    {
+      "id": "aad_facial_redness_2026",
+      "title": "AAD — Reasons for facial redness",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/face/facial-redness"
+    },
+    {
+      "id": "aad_rosacea_care",
+      "title": "AAD — Rosacea skin care",
+      "url": "https://www.aad.org/public/diseases/rosacea/triggers/tips"
+    },
+    {
+      "id": "aad_rosacea_symptoms_2026",
+      "title": "AAD — Rosacea: signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/rosacea/what-is/symptoms"
+    },
+    {
+      "id": "aad_rosacea_triggers_2026",
+      "title": "AAD — Finding rosacea triggers",
+      "url": "https://www.aad.org/public/diseases/rosacea/triggers/find"
+    },
+    {
+      "id": "nhs_rosacea",
+      "title": "NHS — Rosacea and urgent eye assessment",
+      "url": "https://www.nhs.uk/conditions/rosacea/"
+    }
+  ]
+}

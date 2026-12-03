@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.repositories.knowledge_explorer_repository import KnowledgeExplorerRepository
+from app.repositories.knowledge_product_repository import KnowledgeProductRepository, KnowledgeProductNotFound
 from app.services.knowledge_explorer_service import KnowledgeExplorerService, env_enabled
 from app.services.knowledge_async_work import KnowledgeReadBusy, KnowledgeReadGate
 from app.services.knowledge_categories import KnowledgeCategoryMismatch
@@ -257,9 +258,35 @@ def create_knowledge_explorer_router(
         _default_ingredient_repository_provider
     ),
     node_read_gate: KnowledgeReadGate | None = None,
+    product_repository_provider: Callable[[], KnowledgeProductRepository] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/knowledge", tags=["knowledge-explorer"])
     node_read_gate = node_read_gate or KnowledgeReadGate(concurrency=2, wait_seconds=0.25)
+    product_repository = None
+    product_read_gate = KnowledgeReadGate(concurrency=2, wait_seconds=0.25)
+
+    @router.get("/products/{node_id}")
+    async def ingredient_products(
+        node_id: str,
+        offset: int = Query(default=0, ge=0, le=600),
+        limit: int = Query(default=6, ge=1, le=12),
+    ):
+        _require_feature()
+        def read_products():
+            nonlocal product_repository
+            if product_repository is None:
+                product_repository = (product_repository_provider or KnowledgeProductRepository)()
+            return product_repository.products(node_id, offset=offset, limit=limit)
+        try:
+            return await asyncio.wait_for(product_read_gate.run(read_products), timeout=12)
+        except KnowledgeProductNotFound as exc:
+            raise HTTPException(status_code=404, detail={"code": str(exc)}) from exc
+        except KnowledgeReadBusy as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_products_busy"}) from exc
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_products_timeout"}) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail={"code": "knowledge_products_unavailable"}) from exc
 
     @router.get("/status")
     async def knowledge_status():
