@@ -1,0 +1,32 @@
+{
+  "inventory_products": 1527,
+  "batch_updated_products": 1280,
+  "batch_full_formula_products": 1015,
+  "cumulative_full_formula_products": 1244,
+  "cumulative_variant_products": 113,
+  "variant_panels": 243,
+  "cumulative_disclosure_products": 1509,
+  "unresolved_products": 170,
+  "unresolved_by_reason": {
+    "missing_or_ambiguous_ingredients": 4,
+    "needs_variant_review": 152,
+    "missing_exact_source_url": 8,
+    "not_fetched_identity_unresolved": 6
+  },
+  "full_formula_by_existing_catalog_group": {
+    "ceramide": 434,
+    "hyaluronic acid": 937,
+    "glycerin": 85
+  },
+  "note": "Group counts overlap. Named component formulas remain separate; no combined formula or implicit product link is created.",
+  "source_collection": {
+    "resumed_requests": 1223,
+    "resumed_completed": 1223,
+    "cached_records": 1513,
+    "identity_requests": 2,
+    "identity_stop_sku": "OLIVEYOUNG-GA210610723",
+    "identity_stop_reason": "JSONDecodeError",
+    "automatic_retries": 0
+  },
+  "frontend_changed": false
+}
