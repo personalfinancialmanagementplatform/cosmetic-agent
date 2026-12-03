@@ -11,11 +11,9 @@ assert.match(home, /location: "臺北市"/, "首頁天氣應明確顯示臺北�
 
 const globalCss = readStyles("app/globals.css");
 const mobileCss = read("app/mobile-overrides.css");
-assert.doesNotMatch(
-  globalCss + mobileCss,
-  /GenSenRounded2TW-R\.woff2|GenSen Rounded TW/,
-  "Global UI must not download the 7.2 MB CJK trial font; use the system CJK stack",
-);
+assert.match(globalCss, /GenSenRounded2TW-R\.woff2[^}]*font-display:\s*swap/);
+assert.match(globalCss, /body :where\(\*\)\s*\{\s*font-family:\s*"GenSen Rounded TW"/);
+assert.ok(readFileSync(new URL("../public/fonts/gensen-rounded/GenSenRounded2TW-R.woff2", import.meta.url)).length > 0);
 
 const quizPage = read("app/personality-quiz/page.tsx");
 assert.match(quizPage, /登入會員即可同步到基本資料/, "人格測驗說明須區分訪客結果");

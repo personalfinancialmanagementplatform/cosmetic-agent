@@ -3,20 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import styles from "./SkinPhoto.module.css";
-import { groupFindings, uniqueStatements } from "./reportSummary";
+import { FaceGuide } from "./FaceGuide";
+import { PhotoAnalysisResult, type Report } from "./PhotoAnalysisResult";
 import { classifyPhotoAvailability, createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
 import { API_ORIGIN } from "@/lib/api-origin";
 import LocalPhotoGuide from "@/components/skin-photo/LocalPhotoGuide";
 import PublicPhotoExamples from "@/components/skin-photo/PublicPhotoExamples";
 import PhotoModelMetrics from "@/components/skin-photo/PhotoModelMetrics";
 
-type Finding = { tag: string; region: string; evidence: string };
-type Report = {
-  status: string; input_source?: string; inference_seconds?: number;
-  observation?: { image_scope: string; observations: Finding[]; limitations: string[]; follow_up_question: string };
-};
 const labels: Record<string, string> = { acne_like_bumps: "痘痘樣突起", redness: "泛紅", dark_marks: "深色痕跡", flaking: "脫屑" };
-const regions: Record<string, string> = { forehead: "額頭", cheek: "臉頰", nose: "鼻子", chin: "下巴", eye_area: "眼周", unknown: "部位待確認" };
 const messages: Record<string, string> = {
   login_required: "請先登入 BLINK AI，再分析照片。", auth_unavailable: "暫時無法確認登入，請稍後再試。",
   origin_not_allowed: "網站來源未獲照片服務允許，請由正式 BLINK AI 網站操作；若仍出現，需修正網站串接設定。",
@@ -72,6 +67,8 @@ export default function SkinPhotoPage() {
   const [image, setImage] = useState("");
   const [preview, setPreview] = useState("");
   const [isSample, setIsSample] = useState(false);
+  const [isExample, setIsExample] = useState(false);
+  const [exampleFraming, setExampleFraming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparingPhoto, setPreparing] = useState(false);
   const [exampleLoading, setExampleLoading] = useState(false);
@@ -148,9 +145,40 @@ export default function SkinPhotoPage() {
     stopCamera(); setError(""); setReport(null); setPreparing(true);
     try {
       const result = await preparePhoto(file);
-      if (mounted.current && token === preparationAttempt.current) { setImage(result.image); setPreview(result.preview); setIsSample(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
+      if (mounted.current && token === preparationAttempt.current) { setImage(result.image); setPreview(result.preview); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
     } catch (reason) { if (mounted.current && token === preparationAttempt.current) setError(reason instanceof Error ? reason.message : "無法讀取照片。"); }
     finally { if (mounted.current && token === preparationAttempt.current) setPreparing(false); }
+  }
+
+  async function loadExample() {
+    if (busy || preparing || cameraPending) return;
+    const token = ++preparationAttempt.current;
+    stopCamera();
+    setPreparing(true);
+    setError("");
+    try {
+      const response = await fetch("/images/skin-photo-example.png", {
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) throw new Error("無法讀取範例照片。");
+      const file = new File([await response.blob()], "skin-photo-example.png", { type: "image/png" });
+      const result = await preparePhoto(file);
+      if (!mounted.current || token !== preparationAttempt.current) return;
+      setImage(result.image);
+      setPreview(result.preview);
+      setNote("");
+      setReport(null);
+      setIsSample(false);
+      setIsExample(true);
+      setExampleFraming(true);
+      setLocalizationBlocked(true);
+    } catch (reason) {
+      if (mounted.current && token === preparationAttempt.current) {
+        setError(reason instanceof Error ? reason.message : "無法讀取範例照片。");
+      }
+    } finally {
+      if (mounted.current && token === preparationAttempt.current) setPreparing(false);
+    }
   }
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -183,7 +211,7 @@ export default function SkinPhotoPage() {
       const health = await availabilityMonitor.current?.check();
       if (!mounted.current || controller.signal.aborted || health?.status !== "ready") return;
       stopCamera(); setReport(null);
-      if (sample) { setPreview("/skin-photo-demo.jpg"); setImage(""); setIsSample(true); setLocalizationBlocked(true); }
+      if (sample) { setPreview("/skin-photo-demo.jpg"); setImage(""); setIsSample(true); setIsExample(false); setLocalizationBlocked(true); }
       timer = window.setTimeout(() => controller.abort(), 95000);
       const response = await fetch(photoApiUrl, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sample ? { sample: true } : { image_base64: image, note }), signal: controller.signal });
@@ -203,16 +231,22 @@ export default function SkinPhotoPage() {
     } finally { if (timer !== undefined) window.clearTimeout(timer); if (mounted.current) setBusy(false); if (request.current === controller) request.current = null; }
   }
 
-  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; stopCamera(); setPreparing(false); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setLocalizationBlocked(false); }
+  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; stopCamera(); setPreparing(false); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(false); }
 
-  const findingGroups = groupFindings(report?.observation?.observations || []);
-  const limitations = uniqueStatements(report?.observation?.limitations || []);
+  function retake() {
+    if (busy || preparing) return;
+    if (isExample) {
+      setReport(null);
+      setExampleFraming(true);
+    } else {
+      void openCamera();
+    }
+  }
   const availabilityLabel = availability.checking ? "確認連線中" : availability.status === "ready" ? "可開始分析" : availability.status === "busy" ? "分析服務忙碌中" : availability.status === "login_required" ? "請先登入" : availability.status === "auth_unavailable" ? "登入狀態待確認" : availability.status === "origin_not_allowed" ? "網站串接待修正" : availability.status === "access_denied" ? "請求未獲允許" : "分析暫不可用";
 
   return <div className={`${styles.page} skin-photo-page`}>
     <Link className={styles.back} href="/skin-report">← 返回膚況日記</Link>
-    <header className={styles.heading}><span className={styles.eyebrow}>BLINK PHOTO LAB <span>實驗功能</span></span>
-      <h1>用照片，記下今天的膚況。</h1><p>拍一張，或選一張照片，先整理看得到的特徵，再由你確認。</p></header>
+    <header className={styles.heading}><h1>照片膚況分析</h1></header>
     <div className={styles.columns}>
       <section className={styles.card} aria-label="提供膚況照片">
         <div className={styles.cardTitle}><h2>01 <span>提供照片</span></h2><span className={styles.status}>{availabilityLabel}</span></div>
@@ -233,51 +267,58 @@ export default function SkinPhotoPage() {
             {fillLight && <label htmlFor="photo-fill-intensity">面板強度<input id="photo-fill-intensity" type="range" min="30" max="100" value={fillIntensity} onChange={event => setFillIntensity(Number(event.target.value))} /><span>{fillIntensity}%</span></label>}
             <p>只讓預覽外圍的螢幕面板變亮，無法控制裝置硬體亮度。拍攝不套用美白、銳化或對比增強。</p></div>
           <div className={styles.cameraActions}><button type="button" disabled={busy || preparing} onClick={() => void takePhoto()}>拍下這張</button><button type="button" onClick={stopCamera}>關閉相機</button></div>
+        </div> : exampleFraming ? <div className={styles.camera}>
+          <div className={styles.cameraStage} aria-label="範例照片取景">
+            <img src={preview} alt="用於示範取景與分析的虛構人物照片" />
+            <span className={styles.sourceBadge}>範例照片</span>
+            <FaceGuide />
+          </div>
+          <div className={styles.exampleActions}>
+            <button className={styles.primary} type="button" onClick={() => setExampleFraming(false)}>使用這張照片</button>
+            <button className={styles.textButton} type="button" onClick={clearPhoto}>取消</button>
+          </div>
         </div> : preview ? <div className={styles.preview}><LocalPhotoGuide mediaRef={previewImage} kind="image" sourceKey={preview} localizationBlocked={localizationBlocked}>
-          <img ref={previewImage} src={preview} alt={isSample ? "公開授權的皮膚例圖，不是你的照片" : "已選取、尚待確認的膚況照片"} />
-        </LocalPhotoGuide><span>{isSample ? "公開例圖・非你的膚況" : "已選照片・只在按下分析後傳送"}</span></div> :
-          <div className={styles.empty}><CameraIcon/><strong>從一張清楚的照片開始</strong><p>均勻光線、關閉美肌與濾鏡，<br/>讓想觀察的部位清楚入鏡。</p></div>}
-        <div className={styles.actions}><button className={styles.primary} type="button" disabled={busy || preparing || cameraPending} onClick={() => fileInput.current?.click()}>選擇照片</button>
-          <button className={styles.secondary} type="button" disabled={busy || preparing || cameraPending} onClick={() => void openCamera()}><CameraIcon/>開啟相機</button></div>
+          <img ref={previewImage} src={preview} alt={isExample ? "本次準備分析的虛構人物範例照片" : isSample ? "公開授權的皮膚例圖，不是你的照片" : "已選取、尚待確認的膚況照片"} />
+        </LocalPhotoGuide><span>{isExample ? "範例照片・確認後再開始分析" : isSample ? "公開例圖・非你的膚況" : "已選照片・只在按下分析後傳送"}</span></div> :
+          <div className={styles.empty}><CameraIcon/><strong>拍攝一張正面照片</strong><p>均勻光線，關閉美肌與濾鏡。</p></div>}
+        <details className={styles.privacyNotice}><summary>照片與隱私</summary><p>照片只會在你按下分析後送至伺服器，原圖不留存，也不會用於訓練。</p></details>
+        {!cameraOpen && !exampleFraming && <div className={styles.actions}><button className={styles.primary} type="button" disabled={busy || preparing || cameraPending} onClick={() => fileInput.current?.click()}>選擇照片</button>
+          <button className={styles.secondary} type="button" disabled={busy || preparing || cameraPending} onClick={() => void openCamera()}><CameraIcon/>開啟相機</button></div>}
         {cameraPending && <button className={styles.textButton} type="button" onClick={stopCamera}>取消等候相機權限</button>}
         {cameraMessage && <div className={styles.notice} role="status"><p>{cameraMessage}</p><button className={styles.textButton} type="button" disabled={busy || preparing} onClick={() => nativeCamera.current?.click()}>使用手機相機或選取照片</button></div>}
-        <PublicPhotoExamples onSelect={handlePreparedFile} disabled={busy || preparing || cameraPending} onLoadingChange={setExampleLoading} />
-        <button className={styles.sample} type="button" disabled={busy || preparing || !canAnalyze} onClick={() => void analyze(true)}>先用公開例圖，實際測試一次 <span>↗</span></button>
+        {!cameraOpen && !exampleFraming && !image && !isSample &&
+          <button className={styles.sample} type="button" disabled={busy || preparing || cameraPending} onClick={() => void loadExample()}>使用範例照片 <span aria-hidden="true">→</span></button>}
+        {!cameraOpen && !exampleFraming && <details className={styles.privacyNotice}>
+          <summary>其他公開例圖</summary>
+          <PublicPhotoExamples onSelect={handlePreparedFile} disabled={busy || preparing || cameraPending} onLoadingChange={setExampleLoading} />
+          <button className={styles.sample} type="button" disabled={busy || preparing || !canAnalyze} onClick={() => void analyze(true)}>先用公開例圖，實際測試一次 <span>↗</span></button>
+        </details>}
         {isSample && <p className={styles.attribution}>例圖：Dr.Gandikota Raghurama Rao，<a href="https://commons.wikimedia.org/wiki/File:0601_Acne_Vulgaris.jpg" target="_blank" rel="noreferrer">CC BY 4.0</a>。此處只作測試。</p>}
         {preparing && <p role="status">正在處理照片…</p>}
-        {image && <div className={styles.analyzeForm}><label htmlFor="photo-note">想補充的感受 <span>選填</span></label>
-          <textarea id="photo-note" maxLength={500} disabled={busy} value={note} onChange={event => setNote(event.target.value)} placeholder="例如：這幾天有點刺，洗臉後比較明顯。" />
-          <p>按下分析後，照片會傳至 BLINK AI 伺服器處理。原圖不留存，也不會用於訓練。</p>
-          <button className={styles.primary} disabled={busy || preparing || !canAnalyze} type="button" onClick={() => void analyze(false)}>{busy ? availability.checking ? "確認分析連線…" : "正在觀察照片…" : "開始分析這張照片"}</button>
-          <button className={styles.textButton} disabled={busy || preparing} type="button" onClick={clearPhoto}>移除這張照片</button></div>}
+        {image && !cameraOpen && !exampleFraming && <div className={styles.analyzeForm}>
+          <details className={styles.privacyNotice}>
+            <summary>補充感受（選填）</summary>
+            <label htmlFor="photo-note">補充說明</label>
+            <textarea id="photo-note" maxLength={500} disabled={busy} value={note} onChange={event => setNote(event.target.value)} placeholder="例如：洗臉後有緊繃感，已持續三天。" />
+          </details>
+          <button className={styles.primary} disabled={busy || preparing || !canAnalyze} type="button" onClick={() => void analyze(false)}>{busy ? availability.checking ? "確認分析連線…" : "正在觀察照片…" : "開始分析"}</button>
+          <div className={styles.photoOptions}>
+            <button className={styles.textButton} disabled={busy || preparing} type="button" onClick={retake}>{isExample ? "返回取景" : "重新拍攝"}</button>
+            <button className={styles.textButton} disabled={busy || preparing} type="button" onClick={clearPhoto}>移除照片</button>
+          </div></div>}
       </section>
       <section className={styles.card} aria-label="照片分析結果" aria-live="polite" aria-busy={busy}>
-        <div className={styles.cardTitle}><h2>02 <span>一起看結果</span></h2></div>
+        <div className={styles.cardTitle}><h2>02 <span>分析結果</span></h2></div>
         {error ? <div className={styles.error} role="alert"><strong>這次尚未完成</strong><p>{error}</p>{error.includes("登入") && <Link href="/login?next=%2Fskin-photo" target="_blank" rel="noopener noreferrer">另開分頁登入 →</Link>}</div> : busy ?
           <div className={styles.wait}><span className={styles.pulse}/><h3>{availability.checking ? "正在確認分析連線" : "正在觀察這張照片"}</h3><p>{availability.checking ? "連線確認後才會傳送照片。" : "正在整理可見特徵與照片限制，請稍候。"}</p></div> : !report ?
-          <div className={styles.explain}><span className={styles.smallLabel}>可以先觀察什麼？</span><h3>看得到的，先整理。<br/>不確定的，留待確認。</h3><div className={styles.tags}>{Object.values(labels).map(label => <span key={label}>{label}</span>)}</div><p>結果會包含可能的部位、可見描述與補充問題。照片無法取代你實際的感受，也不是疾病診斷。</p><div className={styles.hint}>還沒準備照片？左側的「公開例圖」會實際呼叫分析，讓你先看流程。</div></div> :
-          <div className={styles.result}>
-            <span className={styles.smallLabel}>{report.input_source === "public_sample" ? "公開例圖的分析結果" : "這張照片的觀察"}</span>
-            <h3>{report.status === "needs_confirmation" ? "這張照片的觀察摘要" : report.status === "invalid_model_output" ? "這次沒有可採用的分析。" : "換一張照片，會更清楚。"}</h3>
-            {findingGroups.length > 0 && <p className={styles.summaryLead}>整理出 {findingGroups.length} 類待確認特徵。同類特徵已合併，展開可查看各部位的依據。</p>}
-            {findingGroups.map(group => <article className={styles.groupedFinding} key={group.tag}>
-              <div className={styles.groupedTitle}><strong>{labels[group.tag] || "待確認特徵"}</strong></div>
-              <div className={styles.regionChips} aria-label="涉及部位">{group.regions.map(region => <span key={region}>{regions[region] || "部位待確認"}</span>)}</div>
-              {group.findings.length === 1 ? <p className={styles.singleEvidence}>{group.findings[0].evidence}</p> :
-                <details className={styles.evidenceDetails}><summary>查看各部位描述 · {group.findings.length}</summary><dl>{group.findings.map((finding,index) => <div key={index}><dt>{regions[finding.region] || "部位待確認"}</dt><dd>{finding.evidence}</dd></div>)}</dl></details>}
-            </article>)}
-            {report.status === "invalid_model_output" && <p>模型回覆未通過格式檢查，這次結果不會採用。請換一張照片再試。</p>}
-            {report.observation?.image_scope === "non_skin" && <p>照片中沒有可供分析的皮膚區域，請改用清楚的膚況照片。</p>}
-            {report.status === "needs_confirmation" && report.observation?.observations.length === 0 && <p>這張照片沒有可確認的候選特徵；不代表已確認皮膚正常。</p>}
-            {(limitations.length > 0 || report.observation?.follow_up_question) && <div className={styles.nextStep}>
-              <strong>接下來可以做什麼</strong>
-              {report.observation?.follow_up_question && <p>{report.observation.follow_up_question}</p>}
-              {limitations.length > 0 && <details open={report.status !== "needs_confirmation"}><summary>查看判讀限制</summary><ul>{limitations.map((item,index) => <li key={index}>{item}</li>)}</ul></details>}
-            </div>}
-            <p className={styles.footer}>結果尚未存入日記。{report.inference_seconds ? ` 本次觀察約 ${Math.round(report.inference_seconds)} 秒。` : ""}</p>
-            <Link className={styles.diary} href="/skin-record">確認後，前往填寫膚況紀錄 →</Link>
-            <a className={styles.researchLink} href="/skin-research/index.html" target="_blank" rel="noreferrer">查看模型訓練與比較紀錄 ↗</a>
-          </div>}
+          <div className={styles.explain}><h3>可辨識特徵</h3><div className={styles.tags}>{Object.values(labels).map(label => <span key={label}>{label}</span>)}</div><p>結果會包含可能的部位、可見描述與補充問題。照片無法取代你實際的感受，也不是疾病診斷。</p></div> :
+          <PhotoAnalysisResult
+            report={report}
+            preview={preview}
+            isExample={isExample || isSample}
+            onRetake={retake}
+            onReselect={() => fileInput.current?.click()}
+          />}
         <PhotoModelMetrics />
       </section>
     </div>
