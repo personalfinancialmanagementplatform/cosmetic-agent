@@ -1,0 +1,20 @@
+{
+  "inventory_products": 1527,
+  "updated_products": 288,
+  "full_formula_products": 229,
+  "new_full_formula_products": 121,
+  "refreshed_full_formula_products": 108,
+  "full_formula_by_existing_catalog_group": {
+    "ceramide": 61,
+    "hyaluronic acid": 174,
+    "glycerin": 20
+  },
+  "formulas_containing_ceramide_named_tokens": 92,
+  "pending_by_reason": {
+    "missing_or_ambiguous_ingredients": 2,
+    "needs_variant_review": 59,
+    "missing_exact_source_url": 14,
+    "not_fetched_source_timeout": 1223
+  },
+  "pending_total": 1298
+}

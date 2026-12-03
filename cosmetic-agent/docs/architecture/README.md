@@ -16,6 +16,8 @@
 這些是已保存的驗收／操作紀錄，本次文件整理沒有重新執行線上驗收。
 
 - [知識地圖成分接商品：乾燥、保濕與三種成分](KNOWLEDGE_PRODUCTS_2026-12-02.md)
+- [三種成分商品來源補齊紀錄與待補清單](PRODUCT_INGREDIENT_SOURCES_2026-12-03.md)
+- [三種成分商品來源第二批：累計覆蓋與剩餘 170 筆](PRODUCT_INGREDIENT_SOURCES_R2_2026-12-03.md)
 - [B1 補齊與回讀證據](TOPIC_B_B1_B4_RELEASE_2026-12-02.md)
 - [B4 皮膚炎補充與回讀證據](TOPIC_B_B4_RELEASE_2026-12-02.md)
 - [B1–B5 基礎資料補齊與範圍邊界](TOPIC_B_COMPLETION_2026-12-02.md)
