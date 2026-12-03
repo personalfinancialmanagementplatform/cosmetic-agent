@@ -115,11 +115,15 @@ export function FeatureCarousel() {
     const track = featureTrackRef.current;
     if (!track) return;
 
-    const target = track.querySelectorAll<HTMLElement>("[data-feature-card]")[index];
+    const target = track.querySelectorAll<HTMLElement>("[data-feature-card]")[
+      index
+    ];
     if (!target) return;
 
     target.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
       block: "nearest",
       inline: "center",
     });
@@ -185,7 +189,11 @@ export function FeatureCarousel() {
               </span>
 
               <div className="feature-icon">
-                <Icon name={card.icon} variant="home" className="feature-icon-image" />
+                <Icon
+                  name={card.icon}
+                  variant="home"
+                  className="feature-icon-image"
+                />
               </div>
 
               <h2>{card.title}</h2>
