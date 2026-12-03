@@ -29,7 +29,9 @@ export function updateFeatureDepth(track: HTMLElement) {
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
-  const supportsDepth = window.matchMedia("(max-width: 768px), (min-width: 791px)").matches;
+  const supportsDepth = window.matchMedia(
+    "(max-width: 768px), (min-width: 791px)",
+  ).matches;
 
   if (!supportsDepth || prefersReducedMotion) {
     const closestIndex = getClosestFeatureIndex(track);

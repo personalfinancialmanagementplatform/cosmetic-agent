@@ -1,0 +1,21 @@
+{
+  "after_sha256": "1f3bf501f4b8fcb600bbe41eaee638ccbb6451a25f55d9dfc1f049fa72202796",
+  "archive_directory": "/Users/OWNER/Documents/ChatGPT/bli/ops/archive/b5-product-routine-aura-20261202T120850Z",
+  "before_sha256": "b4a9c5546474ffd5209ed91398117585125716de572709572b73ce2ec52ad15d",
+  "clinical_approval": false,
+  "completed_at_utc": "2026-12-02T12:09:34.250471+00:00",
+  "database": "neo4j",
+  "instance": "d0b78ab0",
+  "model_requests": 0,
+  "new_nodes": 13,
+  "new_relationships": 22,
+  "patch_id": "kg-topic-b5-product-routine-20261202",
+  "patch_sha256": "69bef76a3d0a59cf434c4f025a4c630140e2f985c5b80a7558c8ac80b203454e",
+  "review_scope": "general-education",
+  "reviewed_by": "source-check-b5-product-routine-20261202",
+  "status": "committed-and-readback-verified",
+  "unrelated_graph_data_unchanged": true,
+  "updated_nodes": 0,
+  "updated_relationships": 0,
+  "website_verified": false
+}

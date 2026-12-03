@@ -1,0 +1,911 @@
+{
+  "clinical_approval": false,
+  "edges": [
+    {
+      "clinical_approval": false,
+      "evidence_reference": "屬封閉性成分，可減少皮膚水分蒸散。",
+      "evidence_status": "verified",
+      "id": "ingredient_petrolatum-has_function-function_occlusion",
+      "label": "配方作用",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "ingredient_petrolatum",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Occlusives",
+      "target": "function_occlusion",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為保濕配方的成分選項。",
+      "evidence_status": "verified",
+      "id": "ingredient_petrolatum-supports_need-need_hydration",
+      "label": "可支援照護需求",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "SUPPORTS_NEED",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "成分不等於產品整體效果或適用保證。"
+      ],
+      "source": "ingredient_petrolatum",
+      "source_ids": [
+        "aad_dry_skin_care",
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Moisturiser ingredients; Occlusives",
+      "target": "need_hydration",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "須依整體配方、用法及膚況評估，不推論單一成分必然致痘。",
+      "evidence_status": "verified",
+      "id": "ingredient_petrolatum-requires_caution-warning_occlusive_suitability",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "ingredient_petrolatum",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Adverse effects",
+      "target": "warning_occlusive_suitability",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "屬封閉性成分，可減少皮膚水分蒸散。",
+      "evidence_status": "verified",
+      "id": "ingredient_dimethicone-has_function-function_occlusion",
+      "label": "配方作用",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "ingredient_dimethicone",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Occlusives",
+      "target": "function_occlusion",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "可作為保濕配方的成分選項。",
+      "evidence_status": "verified",
+      "id": "ingredient_dimethicone-supports_need-need_hydration",
+      "label": "可支援照護需求",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "SUPPORTS_NEED",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "成分不等於產品整體效果或適用保證。"
+      ],
+      "source": "ingredient_dimethicone",
+      "source_ids": [
+        "aad_dry_skin_care",
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Moisturiser ingredients; Occlusives",
+      "target": "need_hydration",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "須依整體配方、用法及膚況評估，不推論單一成分必然致痘。",
+      "evidence_status": "verified",
+      "id": "ingredient_dimethicone-requires_caution-warning_occlusive_suitability",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "ingredient_dimethicone",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Adverse effects",
+      "target": "warning_occlusive_suitability",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "甘油可吸引並保留角質層水分。",
+      "evidence_status": "verified",
+      "id": "ingredient_glycerin-has_function-function_hydration",
+      "label": "配方作用",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "ingredient_glycerin",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Humectants",
+      "target": "function_hydration",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "鎖水是保濕配方可使用的作用之一。",
+      "evidence_status": "verified",
+      "id": "need_hydration-requires_function-function_occlusion",
+      "label": "照護所需作用",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_FUNCTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。",
+        "不是所有保濕產品都必須具相同成分或封閉程度。"
+      ],
+      "source": "need_hydration",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Components of moisturisers",
+      "target": "function_occlusion",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "照護無改善或產品引起持續疼痛時需評估。",
+      "evidence_status": "verified",
+      "id": "concern_dry_flaky_skin-requires_caution-warning_persistent_dryness_assessment",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_dry_flaky_skin",
+      "source_ids": [
+        "aad_dry_skin_care"
+      ],
+      "source_locator": "When should I see a dermatologist?",
+      "target": "warning_persistent_dryness_assessment",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "乾冷暴露可能加重已乾燥皮膚。",
+      "evidence_status": "verified",
+      "id": "concern_dry_flaky_skin-has_trigger-trigger_cold_dry_weather",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_dry_flaky_skin",
+      "source_ids": [
+        "aad_dry_skin_care"
+      ],
+      "source_locator": "Protect dry skin from cold, dry air",
+      "target": "trigger_cold_dry_weather",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "清洗方式需避免加重乾燥。",
+      "evidence_status": "verified",
+      "id": "concern_dry_flaky_skin-relevant_to_care-care_brief_warm_bathing",
+      "label": "照護方向",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_dry_flaky_skin",
+      "source_ids": [
+        "aad-atopic-skin-care",
+        "aad_dry_skin_care"
+      ],
+      "source_locator": "Bathing and moisturising",
+      "target": "care_brief_warm_bathing",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "短時間溫水清洗配合保濕可納入日常照護。",
+      "evidence_status": "verified",
+      "id": "concern_atopic_dermatitis-relevant_to_care-care_brief_warm_bathing",
+      "label": "照護方向",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_atopic_dermatitis",
+      "source_ids": [
+        "aad-atopic-skin-care"
+      ],
+      "source_locator": "Bathing",
+      "target": "care_brief_warm_bathing",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "找出自己的發作誘因以協助照護規劃。",
+      "evidence_status": "verified",
+      "id": "concern_atopic_dermatitis-relevant_to_care-care_personal_trigger_diary",
+      "label": "照護方向",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_atopic_dermatitis",
+      "source_ids": [
+        "aad-atopic-treatment"
+      ],
+      "source_locator": "Triggers",
+      "target": "care_personal_trigger_diary",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "部分患者可能受壓力或刺激物影響，需個別確認。",
+      "evidence_status": "verified",
+      "id": "concern_atopic_dermatitis-has_trigger-trigger_stress",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_atopic_dermatitis",
+      "source_ids": [
+        "aad-atopic-treatment"
+      ],
+      "source_locator": "Triggers",
+      "target": "trigger_stress",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "部分患者可能受壓力或刺激物影響，需個別確認。",
+      "evidence_status": "verified",
+      "id": "concern_atopic_dermatitis-has_trigger-trigger_irritant_contact",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_atopic_dermatitis",
+      "source_ids": [
+        "aad-atopic-treatment"
+      ],
+      "source_locator": "Triggers",
+      "target": "trigger_irritant_contact",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "來源列為可能誘因，個人情況不同。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-has_trigger-trigger_stress",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Learn and avoid what triggers your flare-ups",
+      "target": "trigger_stress",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "來源列為可能誘因，個人情況不同。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-has_trigger-trigger_cold_dry_weather",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Learn and avoid what triggers your flare-ups",
+      "target": "trigger_cold_dry_weather",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "來源列為可能誘因，個人情況不同。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-has_trigger-trigger_hot_water",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Learn and avoid what triggers your flare-ups",
+      "target": "trigger_hot_water",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "來源列為可能誘因，個人情況不同。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-has_trigger-trigger_irritant_contact",
+      "label": "可能誘因",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "HAS_TRIGGER",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Learn and avoid what triggers your flare-ups",
+      "target": "trigger_irritant_contact",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "記錄發作前情境有助辨認個人誘因。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-relevant_to_care-care_personal_trigger_diary",
+      "label": "照護方向",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Keeping a journal",
+      "target": "care_personal_trigger_diary",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "避免熱水造成額外乾燥；清洗方式依個人耐受調整。",
+      "evidence_status": "verified",
+      "id": "concern_seborrheic_dermatitis-relevant_to_care-care_brief_warm_bathing",
+      "label": "照護方向",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "RELEVANT_TO_CARE",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_seborrheic_dermatitis",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "source_locator": "Avoid hot showers and baths",
+      "target": "care_brief_warm_bathing",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "原因尚未完全確定，不用單一誘因概括。",
+      "evidence_status": "verified",
+      "id": "concern_perioral_dermatitis-requires_caution-warning_perioral_cause_uncertain",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_perioral_dermatitis",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "What causes perioral dermatitis?",
+      "target": "warning_perioral_cause_uncertain",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    },
+    {
+      "clinical_approval": false,
+      "evidence_reference": "部分封閉型產品可能加重口周皮膚炎，選用需評估。",
+      "evidence_status": "verified",
+      "id": "concern_perioral_dermatitis-requires_caution-warning_occlusive_suitability",
+      "label": "注意事項",
+      "owner": "B",
+      "publication_status": "published",
+      "relation": "REQUIRES_CAUTION",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "scope_limits": [
+        "一般衛教；症狀不能反向確診，照護關係不等於個別處方。"
+      ],
+      "source": "concern_perioral_dermatitis",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "source_locator": "Adverse effects of emollients",
+      "target": "warning_occlusive_suitability",
+      "user_visible": true,
+      "work_package": "B1,B4"
+    }
+  ],
+  "existing_node_references": [
+    {
+      "expected_properties": {
+        "entity_type": "CareNeed",
+        "kg_id": "care_personal_trigger_diary",
+        "name": "記錄個人發作誘因",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad_rosacea_triggers_2026"
+        ]
+      },
+      "id": "care_personal_trigger_diary",
+      "type": "CareNeed"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "SkinConcern",
+        "kg_id": "concern_atopic_dermatitis",
+        "name": "異位性皮膚炎",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad-atopic-symptoms",
+          "aad-atopic-treatment"
+        ]
+      },
+      "id": "concern_atopic_dermatitis",
+      "type": "SkinConcern"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "SkinConcern",
+        "kg_id": "concern_dry_flaky_skin",
+        "name": "乾燥脫皮",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad-dry-skin-care",
+          "aad_dry_skin_care"
+        ]
+      },
+      "id": "concern_dry_flaky_skin",
+      "type": "SkinConcern"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "SkinConcern",
+        "kg_id": "concern_perioral_dermatitis",
+        "name": "口周皮膚炎",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad-perioral_dermatitis-2026"
+        ]
+      },
+      "id": "concern_perioral_dermatitis",
+      "type": "SkinConcern"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "SkinConcern",
+        "kg_id": "concern_seborrheic_dermatitis",
+        "name": "脂漏性皮膚炎",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad-seborrheic_dermatitis-2026"
+        ]
+      },
+      "id": "concern_seborrheic_dermatitis",
+      "type": "SkinConcern"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Function",
+        "kg_id": "function_hydration",
+        "name": "保濕補水",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "ontology_v1",
+          "aad_pick_moisturizer_2026",
+          "aad_dry_skin_treatment"
+        ]
+      },
+      "id": "function_hydration",
+      "type": "Function"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Ingredient",
+        "kg_id": "ingredient_glycerin",
+        "name": "甘油",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "catalog_snapshot_2026_10_02",
+          "aad_dry_skin_care"
+        ]
+      },
+      "id": "ingredient_glycerin",
+      "type": "Ingredient"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "CareNeed",
+        "kg_id": "need_hydration",
+        "name": "保濕",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "care_pathway_ontology_v1",
+          "aad_dry_skin_care",
+          "aad_pick_moisturizer_2026"
+        ]
+      },
+      "id": "need_hydration",
+      "type": "CareNeed"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Trigger",
+        "kg_id": "trigger_irritant_contact",
+        "name": "刺激物接觸",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad_contact_causes"
+        ]
+      },
+      "id": "trigger_irritant_contact",
+      "type": "Trigger"
+    },
+    {
+      "expected_properties": {
+        "entity_type": "Trigger",
+        "kg_id": "trigger_stress",
+        "name": "壓力",
+        "publication_status": "published",
+        "review_status": "verified",
+        "source_ids": [
+          "aad_rosacea_triggers_2026"
+        ]
+      },
+      "id": "trigger_stress",
+      "type": "Trigger"
+    }
+  ],
+  "nodes": [
+    {
+      "aliases": [
+        "封閉作用",
+        "occlusion"
+      ],
+      "clinical_approval": false,
+      "description": "在皮膚表面形成疏水層，減少水分蒸散；與吸引水分的補水作用不同。",
+      "id": "function_occlusion",
+      "name": "鎖水與減少水分散失",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "鎖水與減少水分散失",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "type": "Function",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [
+        "Petrolatum",
+        "petroleum jelly",
+        "凡士林",
+        "礦脂"
+      ],
+      "clinical_approval": false,
+      "description": "保濕配方中的封閉性成分，須依部位、膚況及產品選用。",
+      "id": "ingredient_petrolatum",
+      "name": "礦脂（Petrolatum）",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "礦脂（Petrolatum）",
+      "source_ids": [
+        "dermnet_moisturisers",
+        "aad_petroleum_jelly"
+      ],
+      "type": "Ingredient",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [
+        "Dimethicone",
+        "聚二甲基矽氧烷"
+      ],
+      "clinical_approval": false,
+      "description": "可用於保濕或屏障配方的封閉性成分。",
+      "id": "ingredient_dimethicone",
+      "name": "聚二甲基矽氧烷（Dimethicone）",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "聚二甲基矽氧烷（Dimethicone）",
+      "source_ids": [
+        "dermnet_moisturisers"
+      ],
+      "type": "Ingredient",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "封閉型產品可能加重部分人的痘痘、口周皮膚炎或毛囊問題，不宜一律厚敷。",
+      "id": "warning_occlusive_suitability",
+      "name": "厚重封閉型保養須評估適用性",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "厚重封閉型保養須評估適用性",
+      "source_ids": [
+        "dermnet_moisturisers",
+        "aad_petroleum_jelly"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "一般照護仍無改善，或塗抹產品持續刺痛時，應找醫師確認其他原因。",
+      "id": "warning_persistent_dryness_assessment",
+      "name": "乾燥持續或擦保養品疼痛應評估",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "乾燥持續或擦保養品疼痛應評估",
+      "source_ids": [
+        "aad_dry_skin_care"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [
+        "熱水洗臉",
+        "熱水洗澡"
+      ],
+      "clinical_approval": false,
+      "description": "熱水洗澡或清洗可能加重乾燥，並是部分脂漏性皮膚炎患者的誘因。",
+      "id": "trigger_hot_water",
+      "name": "熱水清洗情境",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "熱水清洗情境",
+      "source_ids": [
+        "aad_seborrheic_selfcare"
+      ],
+      "type": "Trigger",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [
+        "乾冷天氣"
+      ],
+      "clinical_approval": false,
+      "description": "寒冷乾燥環境可能使部分人的乾燥或皮膚炎加重。",
+      "id": "trigger_cold_dry_weather",
+      "name": "寒冷乾燥氣候",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "寒冷乾燥氣候",
+      "source_ids": [
+        "aad_dry_skin_care",
+        "aad_seborrheic_selfcare"
+      ],
+      "type": "Trigger",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [
+        "溫水清洗"
+      ],
+      "clinical_approval": false,
+      "description": "採用短時間溫水洗澡及適合的保濕照護，減少乾燥刺激。",
+      "id": "care_brief_warm_bathing",
+      "name": "短時間溫水清洗",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "短時間溫水清洗",
+      "source_ids": [
+        "aad-atopic-skin-care"
+      ],
+      "type": "CareNeed",
+      "work_package": "B1,B4"
+    },
+    {
+      "aliases": [],
+      "clinical_approval": false,
+      "description": "原因未完全確定；產品或用藥可能相關，不能把相關性當作每位患者的確定原因。",
+      "id": "warning_perioral_cause_uncertain",
+      "name": "口周皮膚炎原因需個別評估",
+      "owner": "B",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "review_status": "verified",
+      "short_label": "口周皮膚炎原因需個別評估",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "type": "SafetyWarning",
+      "work_package": "B1,B4"
+    }
+  ],
+  "owner": "B",
+  "patch_id": "kg-topic-b1-b4-supplement-20261202",
+  "review_scope": "general-education",
+  "review_status": "approved",
+  "reviewed_at": "2026-12-02",
+  "reviewed_by": "source-check-b1-b4-supplement-20261202",
+  "sources": [
+    {
+      "id": "aad-atopic-skin-care",
+      "title": "AAD — Atopic dermatitis skin care",
+      "url": "https://www.aad.org/public/diseases/eczema/types/atopic-dermatitis/atopic-dermatitis-coping"
+    },
+    {
+      "id": "aad-atopic-treatment",
+      "title": "AAD — Atopic dermatitis diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/eczema/types/atopic-dermatitis/treatment"
+    },
+    {
+      "id": "aad-perioral_dermatitis-2026",
+      "title": "AAD — Perioral dermatitis",
+      "url": "https://www.aad.org/public/diseases/a-z/perioral-dermatitis"
+    },
+    {
+      "id": "aad_dry_skin_care",
+      "title": "AAD — Dry skin care",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin"
+    },
+    {
+      "id": "aad_petroleum_jelly",
+      "title": "AAD — Petroleum jelly skin care and limits",
+      "url": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/petroleum-jelly"
+    },
+    {
+      "id": "aad_seborrheic_selfcare",
+      "title": "AAD — Seborrheic dermatitis self-care",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-self-care"
+    },
+    {
+      "id": "dermnet_moisturisers",
+      "title": "DermNet — Emollients and moisturisers",
+      "url": "https://dermnetnz.org/topics/emollients-and-moisturisers"
+    }
+  ],
+  "update_edge_triples": [],
+  "update_node_ids": [],
+  "work_package": "B1,B4"
+}

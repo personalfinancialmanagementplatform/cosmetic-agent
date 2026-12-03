@@ -1,0 +1,500 @@
+{
+  "patch_id": "kg-topic-b4-dermatitis-20261202",
+  "review_status": "approved",
+  "reviewed_by": "source-check-b4-20261202",
+  "reviewed_at": "2026-12-02",
+  "review_scope": "general-education",
+  "clinical_approval": false,
+  "owner": "B",
+  "work_package": "B4",
+  "sources": [
+    {
+      "id": "aad-atopic-symptoms",
+      "title": "AAD — Atopic dermatitis symptoms",
+      "url": "https://www.aad.org/public/diseases/eczema/types/atopic-dermatitis/symptoms"
+    },
+    {
+      "id": "aad-atopic-skin-care",
+      "title": "AAD — Atopic dermatitis skin care",
+      "url": "https://www.aad.org/public/diseases/eczema/types/atopic-dermatitis/atopic-dermatitis-coping"
+    },
+    {
+      "id": "aad-atopic-treatment",
+      "title": "AAD — Atopic dermatitis diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/eczema/types/atopic-dermatitis/treatment"
+    },
+    {
+      "id": "aad-perioral_dermatitis-2026",
+      "title": "AAD — Red rash around your mouth could be perioral dermatitis",
+      "url": "https://www.aad.org/public/diseases/a-z/perioral-dermatitis"
+    },
+    {
+      "id": "aad-seborrheic_dermatitis-2026",
+      "title": "AAD — Seborrheic dermatitis: Signs and symptoms",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-symptoms"
+    },
+    {
+      "id": "aad-seborrheic-treatment",
+      "title": "AAD — Seborrheic dermatitis: Diagnosis and treatment",
+      "url": "https://www.aad.org/public/diseases/a-z/seborrheic-dermatitis-treatment"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "concern_atopic_dermatitis",
+      "type": "SkinConcern",
+      "name": "異位性皮膚炎",
+      "short_label": "異位性皮膚炎",
+      "description": "可反覆出現搔癢、乾燥或鱗屑的皮膚炎；外觀因年齡與膚色而異，需由醫師評估。",
+      "aliases": [
+        "異位性濕疹",
+        "atopic dermatitis"
+      ],
+      "source_ids": [
+        "aad-atopic-symptoms",
+        "aad-atopic-treatment"
+      ],
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis",
+      "type": "SkinConcern",
+      "name": "口周皮膚炎",
+      "short_label": "口周皮膚炎",
+      "description": "口周可見痘痘樣皮疹，也可能影響鼻周或眼周；可伴乾燥脫屑、搔癢或灼熱，需醫師辨別。",
+      "aliases": [
+        "口周皮炎",
+        "perioral dermatitis"
+      ],
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "warning_dermatitis_needs_clinical_assessment",
+      "type": "SafetyWarning",
+      "name": "皮疹相似，需專業評估",
+      "short_label": "皮疹相似，需專業評估",
+      "description": "搔癢、脫屑與痘痘樣皮疹不能單獨確定疾病；診斷需結合病史與皮膚檢查。",
+      "aliases": [
+        "皮疹不能自行確診"
+      ],
+      "source_ids": [
+        "aad-atopic-treatment",
+        "aad-perioral_dermatitis-2026",
+        "aad-seborrheic-treatment"
+      ],
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "warning_perioral_prescribed_steroid_review",
+      "type": "SafetyWarning",
+      "name": "口周皮疹的類固醇用藥須與醫師確認",
+      "short_label": "口周皮疹的類固醇用藥須與醫師確認",
+      "description": "若正在使用處方外用類固醇，調整或停用前先詢問開藥醫師；不可依圖譜自行停藥或反覆恢復使用。",
+      "aliases": [
+        "口周皮疹用藥評估"
+      ],
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "warning_seborrheic_maintenance_plan",
+      "type": "SafetyWarning",
+      "name": "脂漏性皮膚炎控制後仍需個別維持計畫",
+      "short_label": "脂漏性皮膚炎控制後仍需個別維持計畫",
+      "description": "症狀控制後，醫師可能調整治療以維持效果及減少發作；不可將短期改善視為永久治癒。",
+      "aliases": [
+        "脂漏性皮膚炎維持照護"
+      ],
+      "source_ids": [
+        "aad-seborrheic-treatment"
+      ],
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    }
+  ],
+  "edges": [
+    {
+      "id": "concern_atopic_dermatitis-has_symptom-symptom_skin_itching",
+      "source": "concern_atopic_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-atopic-symptoms"
+      ],
+      "source_locator": "Once atopic dermatitis begins — Itchy skin",
+      "evidence_reference": "搔癢是異位性皮膚炎可能出現的表現。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_atopic_dermatitis-has_symptom-symptom_visible_flaking",
+      "source": "concern_atopic_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_visible_flaking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-atopic-symptoms"
+      ],
+      "source_locator": "Once atopic dermatitis begins — Dry, scaly areas",
+      "evidence_reference": "異位性皮膚炎可有乾燥、鱗屑區域。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_atopic_dermatitis-relevant_to_care-need_hydration",
+      "source": "concern_atopic_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "need_hydration",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-atopic-skin-care",
+        "aad-atopic-treatment"
+      ],
+      "source_locator": "7 skin care tips — Moisturize after bathing; treatment — moisturizer",
+      "evidence_reference": "保濕是異位性皮膚炎照護的一部分。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "合適配方須個別選擇，不代表特定成分必定適用。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_atopic_dermatitis-relevant_to_care-care_skin_barrier_support",
+      "source": "concern_atopic_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_skin_barrier_support",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-atopic-skin-care"
+      ],
+      "source_locator": "7 skin care tips — tip 1, hydration and barrier",
+      "evidence_reference": "來源將保持水分與屏障功能連結，本圖歸為屏障照護方向。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "圖譜照護分類，不是療效保證。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_atopic_dermatitis-requires_caution-warning_dermatitis_needs_clinical_assessment",
+      "source": "concern_atopic_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_dermatitis_needs_clinical_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-atopic-treatment"
+      ],
+      "source_locator": "How do dermatologists diagnose atopic dermatitis?",
+      "evidence_reference": "醫師需結合皮膚檢查與病史評估異位性皮膚炎。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-has_symptom-symptom_acne_like_breakouts",
+      "source": "concern_perioral_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_acne_like_breakouts",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "What exactly is perioral dermatitis? — acne-like breakouts",
+      "evidence_reference": "口周皮膚炎可呈痘痘樣小疹子。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "此處只支持痘痘樣外觀，不表示一定有膿疱，也不等同痤瘡。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-has_symptom-symptom_skin_itching",
+      "source": "concern_perioral_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_skin_itching",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "What exactly is perioral dermatitis? — itching",
+      "evidence_reference": "口周皮疹可能搔癢，也可能沒有搔癢。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-has_symptom-symptom_burning_stinging",
+      "source": "concern_perioral_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "What exactly is perioral dermatitis? — burning sensation",
+      "evidence_reference": "口周皮疹可能灼熱。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "來源支持灼熱，不表示人人刺痛。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-has_symptom-symptom_visible_flaking",
+      "source": "concern_perioral_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_visible_flaking",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "What exactly is perioral dermatitis? — dry and flaky skin",
+      "evidence_reference": "皮疹部位可出現乾燥脫屑。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-relevant_to_care-care_gentle_fragrance_free_cleansing",
+      "source": "concern_perioral_dermatitis",
+      "relation": "RELEVANT_TO_CARE",
+      "target": "care_gentle_fragrance_free_cleansing",
+      "label": "照護方向",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "How do dermatologists treat perioral dermatitis? — skin care",
+      "evidence_reference": "醫師可能建議溫和無香精清潔，並調整保養。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "不能以清潔取代必要治療。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-requires_caution-warning_perioral_prescribed_steroid_review",
+      "source": "concern_perioral_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_perioral_prescribed_steroid_review",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "Continue to apply prescription medication",
+      "evidence_reference": "處方外用類固醇調整或停用前須詢問開藥醫師。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "不得將此提醒套用為所有皮膚炎禁用類固醇。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_perioral_dermatitis-requires_caution-warning_dermatitis_needs_clinical_assessment",
+      "source": "concern_perioral_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_dermatitis_needs_clinical_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-perioral_dermatitis-2026"
+      ],
+      "source_locator": "How do dermatologists treat perioral dermatitis? — examine rash",
+      "evidence_reference": "由皮膚科醫師檢查皮疹並制定適合的計畫。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_seborrheic_dermatitis-has_symptom-symptom_burning_stinging",
+      "source": "concern_seborrheic_dermatitis",
+      "relation": "HAS_SYMPTOM",
+      "target": "symptom_burning_stinging",
+      "label": "可能表現",
+      "source_ids": [
+        "aad-seborrheic_dermatitis-2026"
+      ],
+      "source_locator": "What are the signs and symptoms? — Burning or itching",
+      "evidence_reference": "脂漏性皮膚炎可能有灼熱。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "來源支持灼熱，並非所有患者都有刺痛。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_seborrheic_dermatitis-requires_caution-warning_dermatitis_needs_clinical_assessment",
+      "source": "concern_seborrheic_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_dermatitis_needs_clinical_assessment",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-seborrheic-treatment"
+      ],
+      "source_locator": "How do dermatologists diagnose seborrheic dermatitis?",
+      "evidence_reference": "脂漏性皮膚炎的評估需結合症狀、病史及皮膚檢查。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    },
+    {
+      "id": "concern_seborrheic_dermatitis-requires_caution-warning_seborrheic_maintenance_plan",
+      "source": "concern_seborrheic_dermatitis",
+      "relation": "REQUIRES_CAUTION",
+      "target": "warning_seborrheic_maintenance_plan",
+      "label": "注意事項",
+      "source_ids": [
+        "aad-seborrheic-treatment"
+      ],
+      "source_locator": "How do dermatologists treat seborrheic dermatitis? — maintain results",
+      "evidence_reference": "症狀控制後，醫師可能調整治療以維持效果。",
+      "scope_limits": [
+        "一般衛教，不代表個別診斷或處方；症狀不能反向推斷疾病。",
+        "本條為維持照護資訊，不包含藥物選擇、劑量或嬰兒照護指示。"
+      ],
+      "evidence_status": "verified",
+      "user_visible": true,
+      "owner": "B",
+      "work_package": "B4",
+      "review_status": "verified",
+      "publication_status": "published",
+      "review_scope": "general-education",
+      "clinical_approval": false
+    }
+  ]
+}
