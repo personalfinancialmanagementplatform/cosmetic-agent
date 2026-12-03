@@ -2322,7 +2322,7 @@ html {
 .home-page .home-brand-primary {
   display: block;
   color: #60483d;
-  font-family: "Fredoka BLINK", "Arial Rounded MT Bold", sans-serif !important;
+  font-family: "Fredoka BLINK", "GenSen Rounded TW", "Arial Rounded MT Bold", sans-serif !important;
   font-size: clamp(52px, 5vw, 76px);
   font-weight: 700;
   line-height: 0.88;
@@ -2497,7 +2497,7 @@ html {
 /* BLINK MOBILE PROFILE / KNOWLEDGE / CHAT POLISH — 2026-11-01 */
 @media (max-width: 790px) {
   body:has(.profile-page) .main-content,
-  body:has(.knowledge-map-page) .main-content {
+  body:has([data-knowledge-map]) .main-content {
     background-color: #f6f2f7 !important;
     background-image: radial-gradient(
       circle at 1px 1px,
@@ -2620,4 +2620,73 @@ html {
   outline: 0 !important;
   background: rgba(255, 255, 255, 0.8) !important;
   box-shadow: 0 5px 16px rgba(85, 67, 91, 0.05) !important;
+}
+
+.home-page .home-brand-primary.home-slogan-mobile {
+  display: none !important;
+}
+
+/* Put the weather above the unframed greeting on phones. */
+@media (max-width: 768px) {
+  .home-page .home-slogan-desktop {
+    display: none;
+  }
+
+  .home-page .home-brand-primary.home-slogan-mobile {
+    display: block !important;
+  }
+
+  .home-page .home-hero-layout {
+    position: relative !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 4px 0 0 !important;
+    grid-template-rows: minmax(0, 1fr) var(--home-title-zone) !important;
+    gap: var(--home-zone-gap) !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .home-page .home-hero-layout::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .home-page .home-hero-layout > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .home-page .home-greeting-card.home-hero {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 18px !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    order: 2;
+    justify-content: center !important;
+  }
+
+  .home-page .home-weather-card.hero-weather {
+    order: 1;
+  }
+
+  .home-page .home-greeting-card.home-hero::before,
+  .home-page .home-greeting-card.home-hero::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  .home-page .home-greeting-card .hero-copy,
+  .home-page .home-brand-title {
+    width: 100% !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
 }

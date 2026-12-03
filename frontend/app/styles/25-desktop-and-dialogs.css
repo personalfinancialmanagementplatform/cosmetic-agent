@@ -10,7 +10,7 @@
 
 .home-page .home-brand-primary {
   max-width: 13em;
-  font-family: "Fredoka BLINK", "Arial Rounded MT Bold", "PingFang TC", sans-serif !important;
+  font-family: "Fredoka BLINK", "GenSen Rounded TW", "Arial Rounded MT Bold", "PingFang TC", sans-serif !important;
   font-size: clamp(34px, 3.7vw, 54px);
   font-weight: 700 !important;
   line-height: 1.04 !important;
@@ -609,7 +609,7 @@
 
   .home-page .feature-card::before,
   .home-page .feature-card::after {
-    opacity: 0.34 !important;
+    content: none !important;
   }
 
   .home-page .feature-icon {

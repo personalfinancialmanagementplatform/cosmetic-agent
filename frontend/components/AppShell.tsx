@@ -79,7 +79,7 @@ const navItems: NavItem[] = [
       "膚況紀錄",
 
     icon:
-      "chart",
+      "clipboard",
   },
 
   {
@@ -90,7 +90,7 @@ const navItems: NavItem[] = [
       "美妝知識地圖",
 
     icon:
-      "search",
+      "knowledge",
   },
 
   {
@@ -110,7 +110,7 @@ function SidebarImageIcon({
 }: {
   name: IconName;
 }) {
-  return <Icon name={name} />;
+  return <Icon name={name} variant="sidebar" />;
 }
 
 /* =========================================================

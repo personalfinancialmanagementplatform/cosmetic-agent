@@ -1151,6 +1151,13 @@
   }
 }
 
+@media (max-width: 790px) {
+  .page,
+  .graphPanel {
+    background: transparent;
+  }
+}
+
 @media (min-width: 791px) {
   .page {
     width: min(1311.111111px, 100%);

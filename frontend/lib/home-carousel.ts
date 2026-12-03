@@ -21,7 +21,7 @@ export function getClosestFeatureIndex(track: HTMLElement): number {
   return closestIndex;
 }
 
-export function updateMobileFeatureDepth(track: HTMLElement) {
+export function updateFeatureDepth(track: HTMLElement) {
   const cards = Array.from(
     track.querySelectorAll<HTMLElement>("[data-feature-card]"),
   );
@@ -29,10 +29,9 @@ export function updateMobileFeatureDepth(track: HTMLElement) {
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
-  if (
-    !window.matchMedia("(max-width: 768px)").matches ||
-    prefersReducedMotion
-  ) {
+  const supportsDepth = window.matchMedia("(max-width: 768px), (min-width: 791px)").matches;
+
+  if (!supportsDepth || prefersReducedMotion) {
     const closestIndex = getClosestFeatureIndex(track);
     cards.forEach((card, index) => {
       card.classList.remove("is-carousel-active");
