@@ -1,0 +1,19 @@
+{
+  "batch_id": "product-ingredient-sources-20261203",
+  "patch_sha256": "a995a406b0f28554b56edaf2d0d30118a29a6992f6fb06350cf75bd5ab3bad95",
+  "status": "committed-and-readback-verified",
+  "updated_products": 288,
+  "complete_formula_products": 229,
+  "disclosure_only_products": 59,
+  "created_exact_contains_edges": 174,
+  "created_edges_by_term": {
+    "glycerin": 171,
+    "hyaluronic acid": 3,
+    "ceramide": 0
+  },
+  "completed_at": "2026-12-03T09:06:32.012372+00:00",
+  "before_sha256": "17ee3d4713b79a0c7f82b01fd07043731ecae97c76460980700b9a67f4141d41",
+  "after_sha256": "addd34738296f53d5bddaed642367a00cf03267505ba0d0e7aac5ae2586a313f",
+  "frontend_changed": false,
+  "model_requests": 0
+}
