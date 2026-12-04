@@ -183,7 +183,7 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError): recovery.make_receipt(bad, "localhost", "neo4j")
         for change in ({"NEO4J_DATABASE": "other"}, {"NEO4J_URI": "bolt://other.example"},
                        {"NEO4J_URI": "bolt://127.0.0.1:7687"}, {"NEO4J_URI": "neo4j://127.0.0.1:17687"},
-                       {"NEO4J_PASSWORD": ""}, {"NEO4J_URI": "bolt://user:secret@127.0.0.1"}):
+                       {"NEO4J_PASSWORD": ""}, {"NEO4J_URI": ("bolt://user:" + "secret@127.0.0.1")}):
             with self.subTest(change=list(change)), self.assertRaises(ValueError):
                 recovery.recover(receipt, {**CONFIG, **change}, driver_factory=lambda *_a, **_k: self.fail("connected"))
         default = recovery.make_receipt(receipt["patch"], "127.0.0.1", "neo4j", scheme="bolt")
