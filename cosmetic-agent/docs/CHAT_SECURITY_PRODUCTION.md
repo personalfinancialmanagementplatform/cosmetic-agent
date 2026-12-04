@@ -27,7 +27,7 @@
 安裝相依套件後設定：
 
 ```dotenv
-REDIS_URL=rediss://使用者:密碼@Redis主機:6379/0
+REDIS_URL=rediss://<username>:<password>@<redis-host>:6379/0
 CHAT_LIMIT_REQUIRE_REDIS=1
 ```
 

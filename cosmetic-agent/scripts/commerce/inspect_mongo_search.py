@@ -2,11 +2,18 @@
 
 
 def main():
+    import os
+
+    uri = os.environ.get("MONGODB_URI", "").strip()
+    if not uri:
+        raise SystemExit("MONGODB_URI is required; no connection or model was started.")
+    if not uri.startswith(("mongodb://", "mongodb+srv://")):
+        raise SystemExit("MONGODB_URI must use mongodb:// or mongodb+srv://.")
+
     from FlagEmbedding import BGEM3FlagModel
     from pymongo import MongoClient
 
     model = BGEM3FlagModel("BAAI/bge-m3", use_fp16=True)
-    uri = "mongodb+srv://REMOVED:REMOVED@cluster0.csgpxpp.mongodb.net/cosmetic_rag?appName=Cluster0"
     client = MongoClient(uri)
     col = client["cosmetic_rag"]["products"]
 
