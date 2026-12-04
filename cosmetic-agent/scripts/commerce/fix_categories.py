@@ -5,9 +5,16 @@ def main():
     """
     根據商品名稱自動判斷品類，更新 MongoDB products collection
     """
+    import os
+
+    uri = os.environ.get("MONGODB_URI", "").strip()
+    if not uri:
+        raise SystemExit("MONGODB_URI is required; no connection or model was started.")
+    if not uri.startswith(("mongodb://", "mongodb+srv://")):
+        raise SystemExit("MONGODB_URI must use mongodb:// or mongodb+srv://.")
+
     from pymongo import MongoClient, UpdateOne
 
-    uri = "mongodb+srv://REMOVED:REMOVED@cluster0.csgpxpp.mongodb.net/cosmetic_rag?appName=Cluster0"
 
     KEEP_CODES = {
         "41501化妝水",

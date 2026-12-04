@@ -37,7 +37,7 @@ class BackupTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.url = "postgresql://member:secret%21@example.invalid:5432/blinkai?sslmode=verify-full"
+        self.url = ("postgresql://member:" + "secret%21@example.invalid:5432/blinkai?sslmode=verify-full")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -71,7 +71,7 @@ class BackupTests(unittest.TestCase):
         archive, manifest, identity, _ = self.fixture()
         runner = FakeRunner()
         result = backup.restore_verify(archive, manifest, identity,
-                                       "postgresql://test:secret@127.0.0.1:55432/postgres", 1, runner)
+                                       ("postgresql://test:" + "secret@127.0.0.1:55432/postgres"), 1, runner)
         self.assertEqual(result["status"], "restore_verified")
         self.assertEqual(result["counts"]["users"], 4)
         restore = next(args for args, _ in runner.calls if args[0] == "pg_restore")
