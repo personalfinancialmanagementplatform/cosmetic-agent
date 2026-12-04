@@ -45,3 +45,14 @@ TAIDE 與舊 router 預設停用。模型埠不可直接公開，也不要用臨
 
 舊的一體式 GPU 前後端、`8011` 開發服務、`8003/8004` 與
 `/var/lib/jenkins/tomod` 操作說明已移除，避免誤啟動歷史拓撲。
+
+
+## 憑證提交防護
+
+開發者在自己的 clone 執行一次 `git config --local core.hooksPath .githooks`，啟用提交前檢查。若原本已有 hook 管理器，先整合現有 hook，不直接覆蓋設定。
+
+`python3 cosmetic-agent/scripts/check_repository_layout.py --staged` 直接檢查 Git 暫存區，避免工作目錄已清乾淨、暫存區卻仍有金鑰的情況。既有 source-quality CI 另檢查整份目前來源。檢查涵蓋典型 API key、私鑰標頭與含密碼的資料庫 URI，只輸出檔案與行號。這是有限格式檢查，不是完整秘密掃描；hook 可被略過，因此管理員還應將 source-quality 設為合併必要檢查。
+
+舊 MongoDB 維護工具只接受環境變數 `MONGODB_URI`，缺少設定時在載入 MongoDB／模型 SDK 前結束。此設定不是目前 BLINK 執行所必需，停用的服務請保留空白，不要補回歷史憑證。這些腳本不屬於自動測試或平台啟動流程。
+
+憑證曾公開時，先由帳號擁有者撤銷／輪替；刪除字串、改私有、通過 CI 都不代表舊憑證已失效。MongoDB／Firecrawl 即使停用也需要處理舊憑證；OpenAI／Neo4j 由其擁有者輪替並更新私密部署設定。勿將真實值貼進 issue、PR、日誌或聊天，勿未協調就 force-push 重寫歷史。
