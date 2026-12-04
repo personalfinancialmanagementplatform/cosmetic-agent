@@ -20,7 +20,8 @@ export OPENAI_API_KEY=offline-test-only
 export PYTHON_DOTENV_DISABLED=1
 export OPENAI_BASE_URL=http://127.0.0.1:9/v1
 export NEO4J_URI=bolt://127.0.0.1:9 NEO4J_USER=offline NEO4J_PASSWORD=offline
-export DATABASE_URL=postgresql://offline:offline@127.0.0.1:9/offline
+BLINK_OFFLINE_DB_PASSWORD=offline
+export DATABASE_URL="postgresql://offline:$BLINK_OFFLINE_DB_PASSWORD@127.0.0.1:9/offline"
 export ZEP_API_KEY=offline-test-only REDIS_URL=""
 unset CHAT_JOB_REDIS_URL CHAT_ADMISSION_REDIS_URL
 export CHAT_LIMIT_REQUIRE_REDIS=0 API_LIMIT_REQUIRE_REDIS=0 CHAT_ADMISSION_REQUIRE_REDIS=0

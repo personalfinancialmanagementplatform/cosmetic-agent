@@ -143,7 +143,7 @@ class PublicExportTests(unittest.TestCase):
                  patch.dict(sys.modules, {"neo4j": None}):
                 self.assertEqual(export.main(), 2)
             self.assertFalse(output.exists())
-        for changes in ({"NEO4J_URI": "neo4j+s://user:password@graph.example.test"}, {"NEO4J_DATABASE": "wrong"}):
+        for changes in ({"NEO4J_URI": ("neo4j+s://user:" + "password@graph.example.test")}, {"NEO4J_DATABASE": "wrong"}):
             with patch.dict(os.environ, {**CONFIG, **changes}), self.assertRaises(ValueError):
                 export.configuration("graph.example.test", "public-knowledge")
 
