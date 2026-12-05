@@ -14,6 +14,7 @@ openai>=1.99,<3            # responses.parse (Structured Outputs) for Terra + lo
 neo4j>=5.20,<6             # Neo4j Aura knowledge graph
 zep-cloud>=3.0,<4          # thread API (client.thread.*)
 psycopg[binary]==3.3.5     # PostgreSQL 3 driver used by repositories
+psycopg-pool==3.3.0       # Shared process-local connection pool
 argon2-cffi>=23.1          # argon2id password hashes
 redis>=5,<9
 python-dotenv>=1.0

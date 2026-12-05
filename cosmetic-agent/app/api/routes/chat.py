@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -15,7 +16,7 @@ from app.schemas.chat import ChatRequest, normalize_conversation_id
 from app.services.chat_job_store import chat_job_store
 from app.services.weather_context_service import prepare_freshness_context
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
-from core.observability import observe_pipeline_stage
+from core.observability import observe_pipeline_stage, log_event
 
 
 @dataclass(frozen=True)
@@ -192,6 +193,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 conversation_flow=req.flow,
                 action=req.action,
                 freshness_context=freshness_context,
+                request_id=_request_id(request),
+                history_snapshot=history_for_limit,
             )
             if isinstance(result, dict):
                 result["conversation_limit"] = deps.completed_conversation_limit(
@@ -275,6 +278,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 conversation_flow=req.flow,
                 action=req.action,
                 freshness_context=freshness_context,
+                request_id=_request_id(request),
+                history_snapshot=history_for_limit,
             )
         except KnowledgeServiceUnavailable as error:
             return _knowledge_unavailable_response(error)
@@ -496,6 +501,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                         action=req.action,
                         on_delta=on_delta,
                         freshness_context=freshness_context,
+                        request_id=_request_id(request),
+                        history_snapshot=history_for_limit,
                     )
 
                 async def produce() -> None:
@@ -540,7 +547,15 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                                 message=payload["message"],
                                 result=payload,
                             )
-                    except Exception:
+                    except Exception as error:
+                        log_event(
+                            event="chat_stream_failed",
+                            message="Chat stream producer failed",
+                            level=logging.ERROR,
+                            status="error",
+                            error_type=type(error).__name__,
+                            stage="stream_producer",
+                        )
                         payload = {"message": "目前暫時無法完成回覆，請稍後再試。"}
                         await queue_event("error", payload)
                         if request_id is not None:

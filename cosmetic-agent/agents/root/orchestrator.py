@@ -13,6 +13,7 @@ import json
 import re
 import sys
 import time
+import inspect
 from contextvars import ContextVar
 from functools import wraps
 from pathlib import Path
@@ -173,26 +174,16 @@ _knowledge_delta_callback = ContextVar("knowledge_delta_callback", default=None)
 
 def _with_knowledge_stream(process):
     """Keep callbacks isolated when pooled worker threads process different users."""
+    signature = inspect.signature(process)
 
     @wraps(process)
-    def wrapped(
-        self,
-        user_input,
-        conversation_flow=None,
-        action=None,
-        on_delta=None,
-        freshness_context=None,
-    ):
-        token = _knowledge_delta_callback.set(on_delta)
+    def wrapped(*args, **kwargs):
+        # Forward the full process contract, including future request-scoped
+        # parameters. Bind once per call to preserve positional callback callers.
+        bound = signature.bind(*args, **kwargs)
+        token = _knowledge_delta_callback.set(bound.arguments.get("on_delta"))
         try:
-            return process(
-                self,
-                user_input,
-                conversation_flow=conversation_flow,
-                action=action,
-                on_delta=on_delta,
-                freshness_context=freshness_context,
-            )
+            return process(*args, **kwargs)
         finally:
             _knowledge_delta_callback.reset(token)
 
@@ -1386,6 +1377,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         response_metadata = {
             "quick_replies": result.get("quick_replies", []),
             "cards": result.get("cards", []),
+            "products": result.get("products") or [],
             "route": result.get("route"),
             "action": result.get("action"),
             "replace_products": result.get("replace_products", False),

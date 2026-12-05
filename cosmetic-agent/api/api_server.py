@@ -123,7 +123,11 @@ from core.usage_tracking import install_usage_tracking
 install_usage_tracking()
 
 app = FastAPI(title="BLINK AI MAS API", version="0.1")
+from app.api.database_errors import register_database_error_handlers
+register_database_error_handlers(app)
 configure_tracing(app)
+from app.services.zep_sync import install_zep_sync
+install_zep_sync(app)
 _CHAT_SECURITY_LOGGER = logging.getLogger("blink.chat_security")
 _CHAT_GUARD = ChatGuard()
 _CHAT_SECURITY_LOG_LIMITER = FixedWindowLimiter(max_buckets=10_000)

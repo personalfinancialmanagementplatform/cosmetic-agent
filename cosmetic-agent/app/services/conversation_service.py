@@ -114,20 +114,28 @@ class ConversationService:
     def delete(self, *, user_id: str, conversation_id: str) -> str:
         normalized_id = self._normalize_conversation_id(conversation_id)
         agent = self._agent_provider(user_id=user_id, conversation_id=normalized_id)
-        agent.memory.delete_conversation(normalized_id)
-        shared_state = getattr(agent, "_conversation_state_store", None)
-        if shared_state is not None:
-            shared_state.delete(user_id, normalized_id)
-        self._sessions.pop((user_id, normalized_id), None)
-        if os.getenv("AUTH_STORAGE_BACKEND", "postgres").strip().lower() == "postgres":
-            from database.postgres.repositories.conversation import (
-                postgres_conversation_repository,
-            )
+        durable = getattr(agent.memory, "durable_sync", False)
+        if durable:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            chat_memory_repository.pause_for_delete(user_id, normalized_id)
+        try:
+            agent.memory.delete_conversation(normalized_id)
+            shared_state = getattr(agent, "_conversation_state_store", None)
+            if shared_state is not None:
+                shared_state.delete(user_id, normalized_id)
+            self._sessions.pop((user_id, normalized_id), None)
+            if os.getenv("AUTH_STORAGE_BACKEND", "postgres").strip().lower() == "postgres":
+                from database.postgres.repositories.conversation import (
+                    postgres_conversation_repository,
+                )
 
-            postgres_conversation_repository.delete(
-                user_id=user_id,
-                conversation_id=normalized_id,
-            )
+                postgres_conversation_repository.delete(
+                    user_id=user_id,
+                    conversation_id=normalized_id,
+                )
+        finally:
+            if durable:
+                chat_memory_repository.pause_for_delete(user_id, normalized_id, paused=False)
         return normalized_id
 
     def history(
