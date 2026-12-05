@@ -90,7 +90,7 @@ export default function HomePage() {
                 今天有什麼需要協助的呢
               </span>
               <span className="home-brand-primary home-slogan-mobile">
-                有什麼需要幫助的呢？
+                有什麼需要協助的呢？
               </span>
             </h1>
           </div>
