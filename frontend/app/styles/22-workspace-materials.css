@@ -218,7 +218,7 @@
 .record-layered-assistant .record-assistant-panel,
 .record-layered-assistant .record-assistant-trigger {
   border-color: rgba(99, 74, 67, 0.10);
-  background: rgba(255, 253, 249, 0.84);
+  background: #f7f7f7;
   box-shadow: none;
 }
 
@@ -316,8 +316,12 @@ body:has(.report-ios-diary)::after {
 .report-ios-diary .report-face-panel,
 .report-ios-diary .report-destination-button:not(.is-care) {
   border-color: rgba(77, 103, 96, 0.12);
-  background: rgba(255, 253, 249, 0.88);
+  background: #f7f7f7;
   box-shadow: none;
+}
+
+.report-ios-diary .report-face-panel {
+  background-color: #f7f7f7 !important;
 }
 
 /* Mint glass replaces the previous vivid purple in both top destinations. */

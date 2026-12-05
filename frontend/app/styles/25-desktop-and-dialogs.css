@@ -732,7 +732,15 @@
     background: #eeebf0;
   }
 
+  .record-layered-shell,
+  .record-layered-assistant .record-assistant-trigger,
+  .report-ios-diary .report-week-diary,
+  .report-ios-diary .report-destination-button:not(.is-care) {
+    background-color: #fcfcfc;
+  }
+
   .report-ios-diary .report-face-panel {
+    background-color: #fcfcfc !important;
     padding: 18px 16px;
     outline: none;
   }

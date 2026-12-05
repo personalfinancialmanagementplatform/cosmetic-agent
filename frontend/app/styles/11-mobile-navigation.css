@@ -45,12 +45,7 @@
     border-bottom:
       1.5px solid
       rgba(85, 63, 54, 0.15);
-    background:
-      linear-gradient(
-        135deg,
-        rgba(247, 252, 249, 0.98),
-        rgba(255, 253, 248, 0.98)
-      );
+    background: #f7f7f7;
     box-shadow:
       0 8px 24px
       rgba(71, 54, 69, 0.08);
