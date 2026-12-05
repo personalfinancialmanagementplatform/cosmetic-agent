@@ -91,14 +91,6 @@ from tools.auth.oauth_onboarding import (
     verify_onboarding_token,
 )
 from tools.auth.oauth_origin import is_local_oauth_request, local_oauth_callback_url
-from tools.auth.password_reset import (
-    InvalidPasswordResetCodeError,
-    PasswordResetError,
-    PasswordResetNotConfiguredError,
-    PasswordResetRateLimitedError,
-    VerifiedEmailRequiredError,
-    create_password_reset_service,
-)
 
 # ── skin_tracking 新架構組裝（同學的 composition 層）──
 try:
@@ -950,9 +942,11 @@ from database.repositories.password_auth import (
 from database.repositories.password_reset import (
     InvalidPasswordResetCodeError as PostgresInvalidPasswordResetCodeError,
     PasswordResetError as PostgresPasswordResetError,
+    PasswordResetUnavailableError,
     PasswordResetRateLimitedError as PostgresPasswordResetRateLimitedError,
 )
 from tools.auth.postgres_password_recovery import (
+    PasswordRecoveryNotConfiguredError,
     create_postgres_password_recovery_service,
 )
 from tools.auth.postgres_email_registration import (
@@ -985,7 +979,7 @@ register_password_entry_routes(
 register_password_management_routes(
     require_auth_session=_require_auth_session,
     password_auth_service_factory=create_password_auth_service,
-    password_reset_service_factory=create_password_reset_service,
+    password_reset_service_factory=create_postgres_password_recovery_service,
     auth_session_service_factory=create_auth_session_service,
     issue_auth_session=_issue_auth_session,
     client_host=_client_host,
@@ -996,11 +990,12 @@ register_password_management_routes(
     login_rate_limited_error=LoginRateLimitedError,
     password_not_set_error=PasswordNotSetError,
     password_auth_error=PasswordAuthError,
-    password_reset_not_configured_error=PasswordResetNotConfiguredError,
-    verified_email_required_error=VerifiedEmailRequiredError,
-    password_reset_rate_limited_error=PasswordResetRateLimitedError,
-    invalid_password_reset_code_error=InvalidPasswordResetCodeError,
-    password_reset_error=PasswordResetError,
+    password_reset_not_configured_error=PasswordRecoveryNotConfiguredError,
+    verified_email_required_error=PasswordResetUnavailableError,
+    password_reset_rate_limited_error=PostgresPasswordResetRateLimitedError,
+    invalid_password_reset_code_error=PostgresInvalidPasswordResetCodeError,
+    password_reset_error=PostgresPasswordResetError,
+    reset_password_validation_error=PostgresPasswordValidationError,
 )
 register_username_routes(
     require_auth_session=_require_auth_session,

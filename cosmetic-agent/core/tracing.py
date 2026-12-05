@@ -15,6 +15,18 @@ _LOGGER = logging.getLogger("blink.tracing")
 _CONFIGURED = False
 _TRACER: Any = None
 
+def current_span_fields() -> dict[str, str]:
+    """Only IDs; safe to attach to a log while its span is active."""
+    try:
+        from opentelemetry import trace
+        context = trace.get_current_span().get_span_context()
+        if context.is_valid:
+            return {"trace_id": format(context.trace_id, "032x"),
+                    "span_id": format(context.span_id, "016x")}
+    except Exception:
+        pass
+    return {}
+
 def _enabled(name: str, default: bool = False) -> bool:
     value = os.getenv(name)
     if value is None:
@@ -42,6 +54,7 @@ def _set_state(app: Any, *, enabled: bool, reason: str, sample_rate: float) -> N
         "enabled": enabled,
         "reason": reason,
         "sample_rate": sample_rate,
+        "chat_sample_rate": min(1.0, max(0.0, float(os.getenv("OTEL_CHAT_TRACE_SAMPLE_RATE", str(sample_rate))))),
         "export": "better_stack_otlp_http" if enabled else None,
     }
 
@@ -73,23 +86,25 @@ def configure_tracing(app: Any) -> bool:
         return False
     try:
         from opentelemetry import trace
+        from core.trace_export import MetadataOnlyExporter
         from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
         from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
         from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from opentelemetry.sdk.trace.sampling import ParentBased, TraceIdRatioBased
+        from core.trace_sampling import ChatTraceSampler
         resource = Resource.create({
             "service.name": os.getenv("OTEL_SERVICE_NAME", "blink-backend"),
             "service.version": os.getenv("APP_RELEASE", "unversioned"),
             "deployment.environment": os.getenv("APP_ENV", "development"),
         })
-        provider = TracerProvider(resource=resource, sampler=ParentBased(root=TraceIdRatioBased(sample_rate)))
-        exporter = OTLPSpanExporter(
+        chat_sample_rate = min(1.0, max(0.0, float(os.getenv("OTEL_CHAT_TRACE_SAMPLE_RATE", str(sample_rate)))))
+        provider = TracerProvider(resource=resource, sampler=ChatTraceSampler(sample_rate, chat_sample_rate))
+        exporter = MetadataOnlyExporter(OTLPSpanExporter(
             endpoint=endpoint,
             headers={"Authorization": f"Bearer {token}"},
             timeout=float(os.getenv("OTEL_EXPORT_TIMEOUT_SECONDS", "3")),
-        )
+        ))
         provider.add_span_processor(BatchSpanProcessor(
             exporter,
             max_queue_size=2048,
@@ -103,7 +118,7 @@ def configure_tracing(app: Any) -> bool:
             app,
             tracer_provider=provider,
             excluded_urls="healthz,api/v1/live,api/v1/ready,metrics,api/auth",
-        server_request_hook=_server_request_hook,
+            server_request_hook=_server_request_hook,
         )
         optional = (
             ("opentelemetry.instrumentation.httpx", "HTTPXClientInstrumentor"),
@@ -119,7 +134,7 @@ def configure_tracing(app: Any) -> bool:
                 _LOGGER.warning("tracing_dependency_instrumentation_failed dependency=%s error=%s", class_name, type(exc).__name__)
         _CONFIGURED = True
         _set_state(app, enabled=True, reason="configured", sample_rate=sample_rate)
-        _LOGGER.info("tracing_configured service=%s sample_rate=%s", os.getenv("OTEL_SERVICE_NAME", "blink-backend"), sample_rate)
+        _LOGGER.info("tracing_configured service=%s sample_rate=%s chat_sample_rate=%s", os.getenv("OTEL_SERVICE_NAME", "blink-backend"), sample_rate, chat_sample_rate)
         return True
     except Exception as exc:
         _set_state(app, enabled=False, reason=f"initialization_failed:{type(exc).__name__}", sample_rate=sample_rate)
@@ -144,7 +159,7 @@ def record_completed_stage(*, pipeline: str, stage: str, status: str, duration: 
                 "blink.duration_ms": round(duration * 1000, 2),
             },
         )
-        if safe_status not in {"success", "ok", "completed"}:
+        if safe_status not in {"success", "ok", "completed", "reused", "skipped"}:
             span.set_status(Status(StatusCode.ERROR, safe_status))
         span.end(end_time=end_ns)
     except Exception:
