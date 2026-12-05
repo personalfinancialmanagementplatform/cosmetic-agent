@@ -3,7 +3,7 @@ import { serverMemberAuthOrigin } from "@/lib/api-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const service = "http://127.0.0.1:8025";
+const service = () => `${serverMemberAuthOrigin()}/api/skin-photo`;
 const visits = new Map<string, number[]>();
 const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store" },
@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, {
 
 export async function GET() {
   try {
-    const response = await fetch(service + "/health", { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    const response = await fetch(service(), { cache: "no-store", signal: AbortSignal.timeout(10000) });
     if (!response.ok) return json({ ready: false }, 503);
     return json(await response.json());
   } catch { return json({ ready: false }, 503); }
@@ -71,9 +71,17 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== "object" || typeof body.image_base64 !== "string") {
       return json({ error: "missing_image" }, 400);
     }
-    // No body/image logging or storage; the local service deletes its temporary file.
-    const response = await fetch(service + "/analyze", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    // No body/image logging or storage; the backend forwards the image only to
+    // the ephemeral inference service and deletes its temporary file.
+    const upstreamHeaders = new Headers({
+      "Content-Type": "application/json",
+      cookie: request.headers.get("cookie") || "",
+      origin: origin || "",
+      "x-forwarded-host": request.headers.get("host") || "",
+      "x-forwarded-proto": request.nextUrl.protocol.replace(":", ""),
+    });
+    const response = await fetch(service(), {
+      method: "POST", headers: upstreamHeaders,
       body: JSON.stringify({ image_base64: body.image_base64, note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
       cache: "no-store", signal: AbortSignal.timeout(90000),
     });
