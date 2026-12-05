@@ -317,6 +317,7 @@ def register_password_management_routes(
     password_reset_rate_limited_error: type[Exception],
     invalid_password_reset_code_error: type[Exception],
     password_reset_error: type[Exception],
+    reset_password_validation_error: type[Exception],
 ) -> None:
     """Register password setup, change, verification, and reset routes."""
 
@@ -399,7 +400,7 @@ def register_password_management_routes(
     def request_password_reset(request: Request) -> dict[str, Any]:
         session_account = require_auth_session(request)
         try:
-            result = password_reset_service_factory().request_code(
+            result = password_reset_service_factory().request_member_code(
                 user_id=session_account["user_id"]
             )
         except password_reset_not_configured_error as error:
@@ -420,16 +421,13 @@ def register_password_management_routes(
     ) -> dict[str, Any]:
         session_account = require_auth_session(request)
         try:
-            password_reset_service_factory().consume_code(
+            user_id = str(password_reset_service_factory().confirm_member_code(
                 user_id=session_account["user_id"],
                 challenge_id=req.challenge_id,
                 code=req.code,
-            )
-            account = password_auth_service_factory().reset_password(
-                user_id=session_account["user_id"],
                 new_password=req.new_password,
-            )
-        except password_validation_error as error:
+            ))
+        except reset_password_validation_error as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
         except invalid_password_reset_code_error as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
@@ -440,11 +438,11 @@ def register_password_management_routes(
         except password_auth_error as error:
             raise HTTPException(status_code=500, detail="重設密碼失敗") from error
 
-        auth_session_service_factory().revoke_all_for_user(account["user_id"])
+        # The shared PostgreSQL transaction already revoked existing sessions.
         issue_auth_session(
             request=request,
             response=response,
-            user_id=account["user_id"],
+            user_id=user_id,
             auth_method="email_reset",
         )
-        return {"ok": True, **account}
+        return {"ok": True, "user_id": user_id, "username": session_account["username"]}

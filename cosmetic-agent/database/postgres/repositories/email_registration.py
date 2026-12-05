@@ -118,7 +118,7 @@ class PostgresEmailRegistrationRepository:
         normalize_username(username)
         validate_new_password(password)
         failure: Exception | None = None
-        email: str | None = None
+        account = None
         with self._connection_factory() as connection:
             self._lock(connection, f"email-registration-challenge:{challenge_id}")
             row = connection.execute(
@@ -143,16 +143,18 @@ class PostgresEmailRegistrationRepository:
                 )
                 failure = InvalidEmailRegistrationCodeError("驗證碼不正確")
             else:
-                email = row["email"]
+                account = self._passwords.register(
+                    username=username, verified_email=row["email"], password=password,
+                    connection=connection,
+                )
                 connection.execute(
                     "UPDATE email_registration_challenges SET consumed_at = now() WHERE id = %s",
                     (challenge_id,),
                 )
         if failure is not None:
             raise failure
-        assert email is not None
-        account = self._passwords.register(username=username, verified_email=email, password=password)
-        return RegisteredAccount(user_id=account.user_id, username=account.username, email=email)
+        assert account is not None
+        return RegisteredAccount(user_id=account.user_id, username=account.username, email=row["email"])
 
     def invalidate(self, *, challenge_id: UUID) -> None:
         with self._connection_factory() as connection:

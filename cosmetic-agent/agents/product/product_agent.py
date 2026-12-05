@@ -1347,6 +1347,10 @@ def _product_series_key(name: str) -> str:
     """
     value = str(name or "").strip().lower()
 
+    # Exact bilingual brand alias; do not use fuzzy matching across products.
+    # Retailers list the same lotion as Hada-Labo肌研 / 肌研.
+    value = re.sub(r"^hada[\s-]*labo\s*(?:肌研)?", "肌研", value)
+
     # 品牌名稱格式差異
     value = re.sub(
         r"mentholatum",

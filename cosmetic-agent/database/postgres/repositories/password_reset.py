@@ -90,30 +90,33 @@ class PostgresPasswordResetRepository:
             (key,),
         )
 
-    def issue(self, *, email: str) -> PasswordResetDispatch:
-        normalized_email = _normalize_email(email)
+    def issue(self, *, email: str | None = None, user_id: UUID | None = None) -> PasswordResetDispatch:
+        if (email is None) == (user_id is None):
+            raise ValueError("Provide exactly one reset identity")
+        normalized_email = _normalize_email(email) if email is not None else None
         code = self._code_factory()
         if len(code) != 6 or not code.isdigit():
             raise ValueError("驗證碼產生器必須回傳六位數字")
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=_CODE_TTL_MINUTES)
 
         with self._connection_factory() as connection:
-            self._lock(connection, f"password-reset-email:{normalized_email}")
+            self._lock(connection, f"password-reset:{user_id or normalized_email}")
             owner = connection.execute(
-                """
-                SELECT ue.user_id
+                f"""
+                SELECT ue.user_id, ue.email
                 FROM user_emails AS ue
                 JOIN users AS u ON u.id = ue.user_id
-                WHERE lower(ue.email) = %s
+                WHERE {"ue.user_id = %s AND ue.is_primary = true" if user_id is not None else "lower(ue.email) = %s"}
                   AND ue.verified_at IS NOT NULL
                   AND u.status = 'active'
                   AND u.deleted_at IS NULL
                 FOR UPDATE OF ue, u
                 """,
-                (normalized_email,),
+                (user_id if user_id is not None else normalized_email,),
             ).fetchone()
             if owner is None:
-                raise PasswordResetUnavailableError("無法處理密碼重設請求")
+                raise PasswordResetUnavailableError("帳號需要已驗證的 Email 才能重設密碼")
+            normalized_email = owner["email"]
 
             recent_count = connection.execute(
                 "SELECT count(*) AS count FROM password_reset_challenges "
@@ -152,6 +155,7 @@ class PostgresPasswordResetRepository:
         challenge_id: UUID,
         code: str,
         new_password: str,
+        expected_user_id: UUID | None = None,
     ) -> UUID:
         password_hash = self._hasher.hash(_validate_new_password(new_password))
         failure: PasswordResetError | None = None
@@ -171,6 +175,7 @@ class PostgresPasswordResetRepository:
             ).fetchone()
             invalid = (
                 challenge is None
+                or (expected_user_id is not None and challenge["user_id"] != expected_user_id)
                 or challenge["consumed_at"] is not None
                 or challenge["expires_at"] <= datetime.now(timezone.utc)
                 or challenge["attempt_count"] >= challenge["max_attempts"]
@@ -189,6 +194,11 @@ class PostgresPasswordResetRepository:
                 failure = InvalidPasswordResetCodeError("驗證碼不正確")
             else:
                 user_id = challenge["user_id"]
+                if connection.execute(
+                    "SELECT id FROM users WHERE id = %s AND status = 'active' "
+                    "AND deleted_at IS NULL FOR UPDATE", (user_id,),
+                ).fetchone() is None:
+                    raise InvalidPasswordResetCodeError("驗證碼已失效，請重新取得")
                 connection.execute(
                     """
                     INSERT INTO password_credentials (
@@ -208,6 +218,11 @@ class PostgresPasswordResetRepository:
                     "UPDATE password_reset_challenges "
                     "SET consumed_at = now() WHERE id = %s AND consumed_at IS NULL",
                     (challenge_id,),
+                )
+
+                connection.execute(
+                    "UPDATE auth_sessions SET revoked_at = now() "
+                    "WHERE user_id = %s AND revoked_at IS NULL", (user_id,),
                 )
 
         if failure:
