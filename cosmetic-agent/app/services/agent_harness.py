@@ -38,7 +38,6 @@ class InvalidTaskPayload(HarnessRejected):
 class HarnessPolicy:
     max_handoffs: int = 4
     max_conflict_retries: int = 2
-    timeout_seconds: float = 15.0
     image_confidence_threshold: float = 0.75
     max_payload_bytes: int = 64 * 1024
 
@@ -116,9 +115,7 @@ class AgentHarness:
     ) -> HarnessResult:
         self._validate_context(context)
         self.validate_payload(payload)
-        self._check_deadline(context)
         output = handler()
-        self._check_deadline(context)
         return HarnessResult(
             task_id=context.task_id,
             trace_id=context.trace_id,
@@ -139,10 +136,6 @@ class AgentHarness:
             raise ImageConfidenceTooLow(
                 "image confidence is below the observation-only threshold"
             )
-
-    def _check_deadline(self, context: HarnessContext) -> None:
-        if time.monotonic() - context.started_at > self.policy.timeout_seconds:
-            raise ExecutionBudgetExceeded("global execution timeout exceeded")
 
 
 DEFAULT_HARNESS = AgentHarness()

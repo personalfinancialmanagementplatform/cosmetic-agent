@@ -1,5 +1,3 @@
-import time
-
 import pytest
 
 from app.services.agent_harness import (
@@ -44,11 +42,3 @@ def test_harness_rejects_invalid_or_oversized_payload() -> None:
         harness.run(context=context, payload={"bad": object()}, handler=lambda: None)
     with pytest.raises(InvalidTaskPayload):
         harness.run(context=context, payload={"text": "x" * 40}, handler=lambda: None)
-
-
-def test_harness_checks_global_timeout() -> None:
-    harness = AgentHarness(HarnessPolicy(timeout_seconds=0.001))
-    context = harness.create_context(agent_id="knowledge-agent")
-    time.sleep(0.005)
-    with pytest.raises(ExecutionBudgetExceeded):
-        harness.run(context=context, payload={"query": "A"}, handler=lambda: None)

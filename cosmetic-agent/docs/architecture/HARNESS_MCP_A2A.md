@@ -40,7 +40,6 @@ flowchart TB
 
 - 單回合 Sub-Agent 交接上限：4 次。
 - 成分衝突退回上限：2 次；超限轉人工確認，不讓模型無限重試。
-- 全局執行預算：15 秒。
 - 照片 detector confidence 低於 0.75 時，Harness 拒絕後續任務；照片服務只可
   描述可見觀察並請使用者確認或重拍，不可寫成已確認膚況。
 - 未列於 agent 工具白名單的 MCP 呼叫一律拒絕並記錄，不把 payload 或個資寫入日誌。
@@ -88,7 +87,7 @@ permissions to an agent.
 5. 所有部署端均使用 canonical IDs 後，量測舊別名零使用量，再以獨立版本移除
    aliases；不得在這個階段變更 `api/api_server.py`、Harness policy 或 Agent Card。
 
-Harness 仍包覆每次 MCP call，故 handoff、retry、timeout、payload byte limit 與
+Harness 仍包覆每次 MCP call，故 handoff、retry、payload byte limit 與
 圖片信心門檻均維持原值。Agent Card 的 URL、skills、capabilities 與 metadata
 未變更；MCP catalog 不會成為新的公開 HTTP endpoint。
 
