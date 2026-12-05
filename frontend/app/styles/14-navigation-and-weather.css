@@ -554,7 +554,6 @@
   border-radius: 22px;
   background: rgba(255, 253, 248, .86);
   box-shadow: 0 10px 24px rgba(71, 54, 69, .1);
-  backdrop-filter: blur(12px);
 }
 .skin-workspace-tabs-wide {
   width: 100%;
