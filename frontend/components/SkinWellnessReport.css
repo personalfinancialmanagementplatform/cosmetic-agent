@@ -301,3 +301,7 @@
 
 /* weekly-purple-surface */
 @media(max-width:767px){body .app-shell main.main-content.main-content:has(.wellness-page){background-color:#f6f2f7!important;background-image:radial-gradient(circle at 1px 1px,rgba(139,126,145,.16) 0,rgba(139,126,145,.16) 1.35px,transparent 1.7px)!important;background-size:28px 28px!important}}
+
+@media screen and (min-width: 791px) {
+  .wellness-page:has(.skin-wellness-report) .report-subpage-nav { display: none; }
+}

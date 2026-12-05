@@ -407,9 +407,11 @@ button.provider-link-card:hover {
 }
 
 .password-toggle-icon {
-  width: 14px;
-  height: 14px;
-  flex: 0 0 14px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  background-color: currentColor;
+  mask: url("/brands/password-key.png") center / contain no-repeat;
 }
 
 .account-security-panel .provider-link-card {

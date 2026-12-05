@@ -149,13 +149,6 @@
   flex: 0 0 auto;
 }
 
-.account-security-panel .password-toggle-icon {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  filter: contrast(1.18) drop-shadow(0 0 .45px #836a8d);
-}
-
 .account-password-modal-icon img {
   width: 21px;
   height: 21px;
@@ -421,18 +414,18 @@
 .sidebar .nav-icon:has(.sidebar-image-icon[src="/blink-home-icon.png"]) { opacity: 1 !important; filter: none !important; }
 
 
-/* Fredoka brand wordmark only */
--face { font-family: "Fredoka"; src: url("/fonts/fredoka-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
--face { font-family: "Fredoka"; src: url("/fonts/fredoka-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-.sidebar .brand-main { font-family: "Fredoka", sans-serif !important; font-size: 34px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: .01em !important; font-variation-settings: "wght" 700, "wdth" 100 !important; }
+.sidebar .brand-main {
+  font-family: "Fredoka BLINK", "GenSen Rounded TW", "Arial Rounded MT Bold", sans-serif !important;
+  font-size: 34px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+}
+
 .sidebar .brand-sub { font-size: 11px !important; letter-spacing: 2px !important; line-height: 1.25 !important; }
 
 .feature-icon-image { width: 44px; height: 44px; object-fit: contain; display: block; }
 
-
-/* Baloo 2 brand trial */
--face { font-family: "Baloo 2"; src: url("/fonts/baloo-2-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
-.sidebar .brand-main { font-family: "Baloo 2", sans-serif !important; font-size: 34px !important; font-weight: 800 !important; line-height: 1 !important; letter-spacing: .01em !important; font-variation-settings: normal !important; }
 
 .home-hero.retro-frame::before { border: 1.5px dashed rgba(112, 170, 152, .34); }
 

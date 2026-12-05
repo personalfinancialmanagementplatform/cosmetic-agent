@@ -19,8 +19,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     inset 0 -1px 0 rgba(112, 77, 126, 0.08),
     0 7px 20px rgba(90, 60, 75, 0.10);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
 }
 
 .record-layered-page .skin-workspace-tabs::before,

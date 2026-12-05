@@ -101,7 +101,11 @@ export function SkinWellnessReport({ records, range, onRangeChange, recommendati
   const verifiedProducts = activeAnalysis?.verified_products?.filter(product => safeUrl(product.source_url)) ?? [];
   const productCount = verifiedProducts.length || recommendations?.products.length || 0;
 
-  return <><CompactSkinReport model={model} from={from} to={to} dateOptions={dateOptions} onRangeChange={onRangeChange} analysis={activeAnalysis} /><article className={"skin-wellness-report wr " + compactStyles.fullReport} aria-label="個人七日膚況分析報告">
+  return <><CompactSkinReport model={model} from={from} to={to} dateOptions={dateOptions} onRangeChange={onRangeChange} analysis={activeAnalysis} />
+  <article
+    className={"skin-wellness-report wr " + compactStyles.fullReport}
+    aria-label="個人七日膚況分析報告"
+  >
     <header className="wr-header">
       <div><h1>膚況週報</h1></div>
       <label className="wr-period"><span>七日觀察期間</span><select aria-label="選擇週報截止日期" value={to} onChange={event => {

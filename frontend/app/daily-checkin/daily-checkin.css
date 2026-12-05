@@ -85,6 +85,7 @@ body:has(.daily-page) .main-content:has(.daily-page) {
 
   .daily-page.daily-page {
     max-width: 1311.111111px;
+    padding-top: clamp(26px, 4.5dvh, 46px) !important;
     height: auto;
     justify-content: flex-start;
     gap: clamp(16px, 2.5vh, 26px);
