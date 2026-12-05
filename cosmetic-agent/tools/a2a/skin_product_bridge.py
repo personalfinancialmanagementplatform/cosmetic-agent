@@ -7,10 +7,12 @@ main recommendation response.
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 import re
 from typing import Any
 
 from database.postgres.repositories.skin_record import postgres_skin_record_store
+from core.turn_data import turn_value
 
 
 # Values must be product_agent CONCERN_SYNONYM keys (the 2026-09-19 mapping).
@@ -48,6 +50,17 @@ def _condition(record: dict[str, Any]) -> str:
 def get_skin_context(
     user_id: str,
     purpose: str = "product_recommendation",
+) -> dict[str, Any] | None:
+    """Reuse one owner's snapshot within this turn; never across requests."""
+    return deepcopy(turn_value(
+        ("skin_product_context", str(user_id), purpose),
+        lambda: _load_skin_context(user_id, purpose),
+    ))
+
+
+def _load_skin_context(
+    user_id: str,
+    purpose: str,
 ) -> dict[str, Any] | None:
     """Return the existing bridge contract, backed only by PostgreSQL."""
     if not user_id:

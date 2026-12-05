@@ -131,14 +131,60 @@ class ZepMemoryAdapter:
         self._committed = False
         self._legacy_visibility = {}
         self._metadata_cache: Optional[dict] = None
-        self._pg_turn_id = uuid4().hex
-        metadata = self._get_user_metadata()
+        self._pg_turn_id = None
+        self._turn_history_snapshot = None
+        self._request_active = False
+        local_state = None
+        if self.durable_sync:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            local_state = chat_memory_repository.state(self.user_id, self.conversation_id)
+        metadata = ({"profile": local_state['profile'], "conversations": [local_state['index_entry']]}
+                    if local_state else self._get_user_metadata())
+        if local_state:
+            self._metadata_cache = deepcopy(metadata)
         self._load_profile(metadata)
         self._committed = any(
             item.get("conversation_id") == self.conversation_id
             for item in metadata.get("conversations", []) or []
         )
 
+
+    @property
+    def durable_sync(self):
+        from app.services.zep_sync import enabled
+        return enabled() and not self.user_id.startswith("guest-")
+
+    def start_request(self, request_id=None, *, history_snapshot=None):
+        # API requests propagate the already validated Idempotency-Key. Direct
+        # internal callers get a new key, never a cached agent-lifetime key.
+        self._pg_turn_id = request_id or uuid4().hex
+        self._request_active = True
+        self._turn_history_snapshot = deepcopy(
+            history_snapshot if history_snapshot is not None else self.get_history(lastn=200)
+        )
+        self._async_turn_persist = bool(self._turn_history_snapshot)
+
+    def end_request(self):
+        self._request_active = False
+        self._turn_history_snapshot = None
+
+    def _persist_async_message(self, role, content, metadata=None):
+        from database.postgres.repositories.chat_memory import chat_memory_repository
+        if not self._request_active:
+            self.start_request()
+        entry = next((item for item in (self._metadata_cache or {}).get("conversations", [])
+                      if item.get("conversation_id") == self.conversation_id), {})
+        message = chat_memory_repository.append(
+            user_id=self.user_id, conversation_id=self.conversation_id,
+            request_id=self._pg_turn_id, role=role, content=content,
+            metadata=metadata or {}, profile=deepcopy(self._profile),
+            baseline=self._turn_history_snapshot or [], index_entry=entry,
+        )
+        if not any(item.get('id') == message['id'] for item in self._turn_history_snapshot):
+            self._turn_history_snapshot.append(message)
+        self._committed = True
+        from app.services.zep_sync import notify_sync_worker
+        notify_sync_worker()
 
     # =====================================================
     # ID Utilities
@@ -532,6 +578,9 @@ class ZepMemoryAdapter:
         會保留 conversations 與其他 metadata，
         不會整份覆蓋掉。
         """
+
+        if self.durable_sync and self._request_active:
+            return  # Included atomically with the next assistant message/outbox job.
 
         try:
             metadata = (
@@ -1002,8 +1051,16 @@ class ZepMemoryAdapter:
         if offset < 0:
             raise ValueError("offset must not be negative")
 
+        if self.durable_sync:
+            self._metadata_cache = None
         metadata = self._get_user_metadata()
         conversations = list(metadata.get("conversations") or [])
+        if self.durable_sync:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            merged = {item['conversation_id']: item for item in conversations}
+            for item in chat_memory_repository.indexes(self.user_id):
+                merged[item['conversation_id']] = item
+            conversations = list(merged.values())
         conversations.sort(
             key=lambda item: item.get("updated_at", ""),
             reverse=True,
@@ -1045,6 +1102,13 @@ class ZepMemoryAdapter:
         title = " ".join(title.split())
         if not title or len(title) > 80:
             raise ValueError("標題需為 1～80 個字")
+        if self.durable_sync:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            entry = chat_memory_repository.rename(self.user_id, conversation_id, title)
+            if entry is not None:
+                from app.services.zep_sync import notify_sync_worker
+                notify_sync_worker()
+                return entry
         metadata = self._get_user_metadata()
         for item in metadata.get("conversations", []) or []:
             if item.get("conversation_id") == conversation_id:
@@ -1105,6 +1169,9 @@ class ZepMemoryAdapter:
             for item in conversations
         )
 
+        if self.durable_sync:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            conversation_exists = conversation_exists or chat_memory_repository.state(self.user_id, target_conversation_id) is not None
         if not conversation_exists:
             return False
 
@@ -1123,17 +1190,18 @@ class ZepMemoryAdapter:
             )
 
         except Exception as error:
-            # Fail closed: do not hide a thread that may still contain data.
-            # Only the provider exception type is logged; its message may
-            # contain internal identifiers and must not reach API clients.
-            print(
-                "[ZepMemoryAdapter] "
-                "conversation thread delete failed: "
-                f"{type(error).__name__}"
-            )
-            raise ConversationStorageError(
-                "對話刪除暫時無法完成，請稍後再試。"
-            ) from None
+            if not (self.durable_sync and getattr(error, "status_code", None) == 404):
+                # Fail closed: do not hide a thread that may still contain data.
+                # Only the provider exception type is logged; its message may
+                # contain internal identifiers and must not reach API clients.
+                print(
+                    "[ZepMemoryAdapter] "
+                    "conversation thread delete failed: "
+                    f"{type(error).__name__}"
+                )
+                raise ConversationStorageError(
+                    "對話刪除暫時無法完成，請稍後再試。"
+                ) from None
 
         metadata[
             "conversations"
@@ -1346,11 +1414,22 @@ class ZepMemoryAdapter:
         if not normalized:
             raise ValueError("user message 不可為空")
 
+        if not self._request_active:
+            self.start_request()
+        if self.durable_sync:
+            self._async_turn_persist = self._async_turn_persist or self._is_user_submission(normalized)
+            if self._async_turn_persist:
+                self._persist_async_message("user", normalized)
+            return
+
         if self._is_user_submission(normalized):
             self._mirror_message_to_postgres(
                 role="user",
                 content=normalized,
             )
+
+        if self._turn_history_snapshot is not None:
+            self._turn_history_snapshot.append({"role": "user", "content": normalized})
 
         message = _new_message(
             role="user",
@@ -1384,6 +1463,11 @@ class ZepMemoryAdapter:
         normalized = (content or "").strip()
         if not normalized:
             raise ValueError("assistant message 不可為空")
+
+        if self.durable_sync:
+            if getattr(self, "_async_turn_persist", False):
+                self._persist_async_message("assistant", normalized, metadata)
+            return
 
         message = _new_message(
             role="assistant",
@@ -1452,9 +1536,13 @@ class ZepMemoryAdapter:
             if not user_text:
                 return
 
-            self.add_user_message(user_text)
-            if assistant_text:
-                self.add_assistant_message(assistant_text)
+            self.start_request()
+            try:
+                self.add_user_message(user_text)
+                if assistant_text:
+                    self.add_assistant_message(assistant_text)
+            finally:
+                self.end_request()
 
         except Exception as error:
             print(
@@ -1474,9 +1562,7 @@ class ZepMemoryAdapter:
         """
 
         try:
-            history = self.get_history(
-                lastn=40,
-            )
+            history = deepcopy(self._turn_history_snapshot) if self._turn_history_snapshot is not None else self.get_history(lastn=40)
 
             # begin_turn() 會先保存本輪 user message，再取得 context。
             # 本輪問題會另外傳給模型，因此從歷史 context 移除它。
@@ -1525,6 +1611,12 @@ class ZepMemoryAdapter:
         取得目前 Thread 最近的原始訊息，
         供前端還原對話。
         """
+
+        if self.durable_sync:
+            from database.postgres.repositories.chat_memory import chat_memory_repository
+            state = chat_memory_repository.state(self.user_id, self.conversation_id)
+            if state is not None:
+                return state['history'][-max(1, min(int(lastn), 200)):]
 
         safe_lastn = max(
             1,
@@ -1590,7 +1682,8 @@ class ZepMemoryAdapter:
                 continue
 
             message_id = (
-                getattr(
+                getattr(message, "uuid_", None)
+                or getattr(
                     message,
                     "uuid",
                     None,
@@ -1631,6 +1724,7 @@ class ZepMemoryAdapter:
                     ),
                     "quick_replies": quick_replies,
                     "cards": cards,
+                    "products": self._read_list_metadata(metadata, "products"),
                 }
             )
 
