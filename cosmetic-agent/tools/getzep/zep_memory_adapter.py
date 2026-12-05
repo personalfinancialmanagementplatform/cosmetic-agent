@@ -1391,6 +1391,13 @@ class ZepMemoryAdapter:
             content=normalized,
             metadata=self._prepare_message_metadata(metadata),
         )
+        # PostgreSQL is the durable local copy.  Persist before contacting Zep
+        # so an expired key or a Zep outage cannot lose a completed reply.
+        self._mirror_message_to_postgres(
+            role="assistant",
+            content=normalized,
+            metadata=metadata,
+        )
         if not self._committed:
             if not self._pending_has_user_submission:
                 self._pending_messages.append(message)
@@ -1405,11 +1412,6 @@ class ZepMemoryAdapter:
             self._committed = True
             self.touch_conversation(first_message=self._pending_title)
             self._pending_title = ""
-            self._mirror_message_to_postgres(
-                role="assistant",
-                content=normalized,
-                metadata=metadata,
-            )
             return
 
         self.client.thread.add_messages(
@@ -1417,13 +1419,6 @@ class ZepMemoryAdapter:
             messages=[message],
         )
         self.touch_conversation()
-        self._mirror_message_to_postgres(
-            role="assistant",
-            content=normalized,
-            metadata=metadata,
-        )
-
-
     def add_turn_to_zep(
         self,
         user_content: str,
@@ -1517,6 +1512,65 @@ class ZepMemoryAdapter:
             return ""
 
 
+    def _postgres_history(
+        self,
+        *,
+        lastn: int,
+    ) -> list[dict]:
+        """Read the durable mirror when Zep is unavailable.
+
+        Guest identifiers are intentionally not PostgreSQL user UUIDs.  Their
+        long-term memory is disabled, so an unavailable Zep service degrades to
+        an empty history while the Redis chat guard still enforces request and
+        concurrency limits.
+        """
+        if os.getenv("AUTH_STORAGE_BACKEND", "postgres").strip().lower() != "postgres":
+            return []
+        try:
+            from database.postgres.repositories.conversation_message import (
+                postgres_conversation_message_repository,
+            )
+
+            rows = postgres_conversation_message_repository.history(
+                user_id=self.user_id,
+                conversation_id=self.conversation_id,
+                lastn=lastn,
+            )
+        except (TypeError, ValueError):
+            return []
+        except Exception as error:
+            print(
+                "[ZepMemoryAdapter] PostgreSQL history fallback failed: "
+                f"{type(error).__name__}"
+            )
+            return []
+
+        history: list[dict] = []
+        for row in rows:
+            role = str(row.get("role") or "")
+            content = str(row.get("content") or "")
+            if role not in {"user", "assistant"} or not content:
+                continue
+            metadata = row.get("metadata")
+            if not isinstance(metadata, dict):
+                metadata = {}
+            created_at = row.get("created_at")
+            if hasattr(created_at, "isoformat"):
+                created_at = created_at.isoformat()
+            history.append(
+                {
+                    "id": str(row.get("id") or ""),
+                    "role": role,
+                    "content": content,
+                    "metadata": metadata,
+                    "created_at": str(created_at) if created_at else None,
+                    "quick_replies": self._read_list_metadata(metadata, "quick_replies"),
+                    "cards": self._read_list_metadata(metadata, "cards"),
+                }
+            )
+        return history
+
+
     def get_history(
         self,
         lastn: int = 100,
@@ -1543,9 +1597,12 @@ class ZepMemoryAdapter:
                     safe_lastn,
             )
         except Exception as error:
-            if getattr(error, "status_code", None) == 404:
-                return []
-            raise
+            status = getattr(error, "status_code", None)
+            print(
+                "[ZepMemoryAdapter] Zep history unavailable; using PostgreSQL "
+                f"fallback (status={status or 'unknown'})"
+            )
+            return self._postgres_history(lastn=safe_lastn)
 
         messages = (
             getattr(
