@@ -183,23 +183,6 @@
     padding: 18px 16px 48px;
     background: #f7f4ef;
   }
-  .app-shell:has(.report-page) .mobile-app-bar {
-    background: rgba(250,248,244,.96);
-    border-bottom: 1px solid rgba(82,63,54,.10);
-    box-shadow: none;
-  }
-  .app-shell:has(.report-page) .mobile-menu-button {
-    background: transparent;
-    border: 1px solid rgba(82,63,54,.16);
-    border-radius: 12px;
-    box-shadow: none;
-  }
-  .app-shell:has(.report-page) .mobile-app-brand strong {
-    text-shadow: none;
-    font-family: ui-serif, "Noto Serif TC", "Songti TC", serif;
-    font-size: 20px;
-    letter-spacing: .02em;
-  }
 
   .report-page .page-header {
     margin: 0 0 18px;
@@ -448,9 +431,6 @@
     background:
       radial-gradient(circle at 15px 15px, rgba(112,170,152,.075) 0 1.2px, transparent 1.5px) 0 0 / 30px 30px,
       #f8f5ef;
-  }
-  .app-shell:has(.report-page) .mobile-app-bar {
-    background: linear-gradient(135deg, rgba(247,252,249,.97), rgba(255,253,248,.97));
   }
   .report-page .eyebrow-badge {
     color: var(--lavender-700);
