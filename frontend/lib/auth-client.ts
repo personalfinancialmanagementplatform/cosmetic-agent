@@ -236,14 +236,33 @@ function publishLogout(): void {
 }
 
 export async function logoutCurrentSession(): Promise<void> {
-  const response = await authFetch(browserMemberAuthUrl("/logout"), {
-    method: "POST",
-    credentials: "include",
-    cache: "no-store",
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok && response.status !== 401) {
-    throw new Error("Logout failed");
+  try {
+    const response = await authFetch(browserMemberAuthUrl("/logout"), {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok && response.status !== 401) {
+      throw new Error("Logout failed");
+    }
+  } catch {
+    // The server may have revoked the session after the proxy timed out.
+    // Check once without cached identity; never repeat the mutation or treat
+    // a network/server error (including 403) as proof of logout.
+    invalidateAuthIdentity();
+    let revoked = false;
+    try {
+      const session = await authFetch(browserMemberAuthUrl("/session"), {
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      revoked = session.status === 401;
+    } catch {
+      // Keep the session visibly unconfirmed if verification is unavailable.
+    }
+    if (!revoked) throw new Error("無法確認登出是否完成，請重新整理頁面確認登入狀態。");
   }
   invalidateAuthIdentity();
   clearSensitiveSessionStorage();

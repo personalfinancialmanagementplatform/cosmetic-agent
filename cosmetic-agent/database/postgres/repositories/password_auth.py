@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
@@ -90,12 +90,15 @@ class PostgresPasswordAuthRepository:
             return False
 
     # ── registration ───────────────────────────────────────────────
-    def register(self, *, username: str, verified_email: str, password: str) -> PasswordAccount:
+    def register(
+        self, *, username: str, verified_email: str, password: str,
+        connection: Any | None = None,
+    ) -> PasswordAccount:
         normalized_username = normalize_username(username)
         normalized_email = normalize_email(verified_email)
         password_hash = self._hasher.hash(validate_new_password(password))
 
-        with self._connection_factory() as connection:
+        with (nullcontext(connection) if connection is not None else self._connection_factory()) as connection:
             for key in sorted((f"username:{normalized_username}", f"email:{normalized_email}")):
                 self._lock(connection, key)
             if connection.execute(
