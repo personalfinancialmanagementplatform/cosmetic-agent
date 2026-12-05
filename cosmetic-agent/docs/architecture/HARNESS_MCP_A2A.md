@@ -1,8 +1,8 @@
 # BLINK Harness、MCP 與 A2A 架構
 
-狀態：Phase 1/2 基礎元件已落地。商品推薦→知識風險檢查已接入；其他既有
-工具將依測試範圍逐步遷移。MCP 目前使用同程序 adapter，保留既有 Python
-工具介面；授權、工具契約與稽核集中於 registry，之後可換成標準 MCP transport。
+狀態：資料責任邊界已拆分並以最小權限 registry 落地。MCP 目前使用同程序
+adapter，保留既有 Python 與 HTTP 介面；授權、工具契約與稽核集中於 registry，
+之後可替換為標準 MCP transport。商品推薦→成分風險與 Root→膚況摘要已接入。
 
 ```mermaid
 flowchart TB
@@ -22,10 +22,14 @@ flowchart TB
     CARD[GET /.well-known/agent-card.json<br/>A2A skills 宣告] <--> H
 
     subgraph MCP[MCP 最小權限工具層]
-      MP[blink-profile<br/>profile.read／preference.read]
-      MC[blink-product<br/>catalog.search／review.read]
-      MK[blink-knowledge<br/>knowledge.search／risk.check]
-      MS[blink-skin<br/>context.read／photo.observe／record.write]
+      MP[blink-member-profile<br/>profile.read／preference.read]
+      PC[blink-product-catalog<br/>catalog.search]
+      PR[blink-product-reviews<br/>review.read]
+      KG[blink-knowledge-graph<br/>knowledge.search]
+      IP[blink-ingredient-policy<br/>risk.check]
+      SH[blink-skin-history<br/>context.read]
+      SO[blink-skin-observation<br/>photo.observe]
+      SR[blink-skin-records<br/>record.write]
     end
 
     H -->|授權後 tool call| MCP
@@ -41,6 +45,52 @@ flowchart TB
   描述可見觀察並請使用者確認或重拍，不可寫成已確認膚況。
 - 未列於 agent 工具白名單的 MCP 呼叫一律拒絕並記錄，不把 payload 或個資寫入日誌。
 - Agent Card 只宣告實際支援的能力；不宣告推播通知，也不宣稱醫療診斷。
+
+## MCP 資料責任與 Agent 白名單
+
+每個 server 只封裝一個資料來源與負責單位；`record.write` 由專屬 server
+持有，避免照片觀察或商品推薦取得寫入權限。
+
+| Canonical MCP server | 資料來源 | 負責單位 | 工具 |
+|---|---|---|---|
+| `blink-member-profile` | PostgreSQL `user_profiles`、`quiz_attempts` | Member Profile | `profile.read`、`preference.read` |
+| `blink-product-catalog` | Neo4j 商品目錄／已審核商品資料 | Product Catalogue | `catalog.search` |
+| `blink-product-reviews` | 已審核商品評論資料 | Product Insights | `review.read` |
+| `blink-knowledge-graph` | Neo4j knowledge graph／GraphRAG | Knowledge Engineering | `knowledge.search` |
+| `blink-ingredient-policy` | 已審核成分政策與法規證據 | Safety & Compliance | `risk.check` |
+| `blink-skin-history` | PostgreSQL `skin_records` | Skin Tracking | `context.read` |
+| `blink-skin-observation` | 影像觀察模型 | Vision Safety | `photo.observe` |
+| `blink-skin-records` | PostgreSQL `skin_records` | Skin Tracking | `record.write` |
+
+| Agent | Canonical allowlist |
+|---|---|
+| `root-orchestrator` | `blink-skin-history:context.read` |
+| `product-recommendation` | `blink-member-profile:preference.read`、`blink-product-catalog:catalog.search`、`blink-product-reviews:review.read`、`blink-ingredient-policy:risk.check`、`blink-skin-history:context.read` |
+| `knowledge-agent` | `blink-knowledge-graph:knowledge.search`、`blink-ingredient-policy:risk.check` |
+| `skin-observation` | `blink-skin-history:context.read`、`blink-skin-observation:photo.observe` |
+| `skin-tracking` | `blink-skin-history:context.read`、`blink-skin-records:record.write` |
+
+`mcp_registry.py` only accepts canonical IDs in allowlists. It maps the former
+`blink-profile`、`blink-product`、`blink-knowledge` and `blink-skin` tool paths
+at call time to their canonical destination. This keeps existing in-process
+callers working during migration without granting legacy names or broader
+permissions to an agent.
+
+## 遷移順序與相容性護欄
+
+1. 建立 canonical server catalog、白名單與舊路徑轉接；不更改公開 HTTP API。
+2. 遷移已存在的 A2A 商品→風險檢查至 `blink-ingredient-policy:risk.check`。
+3. 遷移 Root 的膚況摘要讀取至 `blink-skin-history:context.read`；保留既有
+   `skin_product_bridge` handler 與回傳格式。
+4. 逐一將商品目錄／評論、GraphRAG 查詢、照片觀察及膚況寫入的直接 Python
+   呼叫移至對應 canonical tool。每一項先以同一 handler 做 shadow 驗證，再移除
+   呼叫端的舊路徑。
+5. 所有部署端均使用 canonical IDs 後，量測舊別名零使用量，再以獨立版本移除
+   aliases；不得在這個階段變更 `api/api_server.py`、Harness policy 或 Agent Card。
+
+Harness 仍包覆每次 MCP call，故 handoff、retry、timeout、payload byte limit 與
+圖片信心門檻均維持原值。Agent Card 的 URL、skills、capabilities 與 metadata
+未變更；MCP catalog 不會成為新的公開 HTTP endpoint。
 
 ## A2A Agent Card
 

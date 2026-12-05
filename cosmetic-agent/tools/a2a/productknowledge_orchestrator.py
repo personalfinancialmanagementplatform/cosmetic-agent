@@ -55,7 +55,7 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     try:
         mcp_result = DEFAULT_MCP_REGISTRY.call(
             agent_id="product-recommendation",
-            server_id="blink-knowledge",
+            server_id="blink-ingredient-policy",
             tool_id="risk.check",
             payload={
                 "query": intent.raw_query,

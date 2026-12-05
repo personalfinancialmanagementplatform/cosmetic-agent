@@ -48,6 +48,8 @@ class MCPServerSpec:
     id: str
     description: str
     tools: tuple[MCPToolSpec, ...]
+    data_source: str = ""
+    owner: str = ""
 
 
 class MCPRegistry:
@@ -56,25 +58,39 @@ class MCPRegistry:
         *,
         servers: Iterable[MCPServerSpec],
         permissions: Mapping[str, Iterable[str]],
+        legacy_tool_aliases: Mapping[tuple[str, str], tuple[str, str]] | None = None,
         harness: AgentHarness = DEFAULT_HARNESS,
     ) -> None:
-        self._servers = {server.id: server for server in servers}
+        server_list = tuple(servers)
+        self._servers = {server.id: server for server in server_list}
+        if len(self._servers) != len(server_list):
+            raise ValueError("MCP server ids must be unique")
         self._tools = {
             f"{server.id}:{tool.id}": tool
             for server in self._servers.values()
             for tool in server.tools
         }
+        if len(self._tools) != sum(len(server.tools) for server in server_list):
+            raise ValueError("MCP tool ids must be unique within each server")
         self._permissions = {
             agent_id: frozenset(tool_ids)
             for agent_id, tool_ids in permissions.items()
         }
+        self._legacy_tool_aliases = dict(legacy_tool_aliases or {})
         self._harness = harness
+        self._validate_permissions()
+        self._validate_legacy_aliases()
 
     def server_catalog(self) -> tuple[MCPServerSpec, ...]:
         return tuple(self._servers.values())
 
     def allowed_tools(self, agent_id: str) -> frozenset[str]:
+        """Return canonical qualified tools; legacy names are call-only aliases."""
         return self._permissions.get(agent_id, frozenset())
+
+    def resolve_tool(self, *, server_id: str, tool_id: str) -> tuple[str, str]:
+        """Resolve one compatibility alias to its source-owned canonical tool."""
+        return self._legacy_tool_aliases.get((server_id, tool_id), (server_id, tool_id))
 
     def call(
         self,
@@ -89,6 +105,11 @@ class MCPRegistry:
         conflict_retries: int = 0,
         image_confidence: float | None = None,
     ) -> HarnessResult:
+        requested_server_id, requested_tool_id = server_id, tool_id
+        server_id, tool_id = self.resolve_tool(
+            server_id=requested_server_id,
+            tool_id=requested_tool_id,
+        )
         qualified_id = f"{server_id}:{tool_id}"
         if qualified_id not in self._tools:
             raise MCPToolNotFound(f"unknown MCP tool: {qualified_id}")
@@ -109,9 +130,39 @@ class MCPRegistry:
             handoffs=handoffs,
             conflict_retries=conflict_retries,
             image_confidence=image_confidence,
-            metadata={"mcp.server": server_id, "mcp.tool": tool_id},
+            metadata={
+                "mcp.server": server_id,
+                "mcp.tool": tool_id,
+                "mcp.requested_server": requested_server_id,
+                "mcp.requested_tool": requested_tool_id,
+            },
         )
         return self._harness.run(context=context, payload=payload, handler=handler)
+
+    def _validate_permissions(self) -> None:
+        unknown = sorted(
+            tool_id
+            for tool_ids in self._permissions.values()
+            for tool_id in tool_ids
+            if tool_id not in self._tools
+        )
+        if unknown:
+            raise ValueError(
+                "MCP permissions reference unknown canonical tools: "
+                + ", ".join(unknown)
+            )
+
+    def _validate_legacy_aliases(self) -> None:
+        unknown = sorted(
+            f"{server_id}:{tool_id}"
+            for server_id, tool_id in self._legacy_tool_aliases.values()
+            if f"{server_id}:{tool_id}" not in self._tools
+        )
+        if unknown:
+            raise ValueError(
+                "MCP legacy aliases reference unknown canonical tools: "
+                + ", ".join(unknown)
+            )
 
     @staticmethod
     def _validate_input(tool: MCPToolSpec, payload: Mapping[str, Any]) -> None:
@@ -140,76 +191,120 @@ _STRING = {"type": "string", "minLength": 1}
 DEFAULT_MCP_REGISTRY = MCPRegistry(
     servers=(
         MCPServerSpec(
-            id="blink-profile",
+            id="blink-member-profile",
             description="會員膚質、偏好與禁忌成分的唯讀切片",
             tools=(
                 MCPToolSpec("profile.read", "讀取最小必要會員輪廓", {"type": "object"}),
                 MCPToolSpec("preference.read", "讀取偏好與禁忌成分", {"type": "object"}),
             ),
+            data_source="PostgreSQL user_profiles、quiz_attempts",
+            owner="Member Profile",
         ),
         MCPServerSpec(
-            id="blink-product",
-            description="商品目錄與評論資料",
+            id="blink-product-catalog",
+            description="商品目錄與結構化商品屬性",
             tools=(
                 MCPToolSpec("catalog.search", "依結構化需求搜尋商品", {"type": "object"}),
-                MCPToolSpec("review.read", "讀取商品評論摘要", {"type": "object"}),
             ),
+            data_source="Neo4j product catalogue / reviewed product feed",
+            owner="Product Catalogue",
         ),
         MCPServerSpec(
-            id="blink-knowledge",
-            description="GraphRAG、美妝知識與成分風險規則",
+            id="blink-product-reviews",
+            description="商品評論摘要；不提供會員個別評論資料",
+            tools=(
+                MCPToolSpec("review.read", "讀取商品評論摘要", {"type": "object"}),
+            ),
+            data_source="Reviewed product-review feed",
+            owner="Product Insights",
+        ),
+        MCPServerSpec(
+            id="blink-knowledge-graph",
+            description="GraphRAG 美妝知識與可追溯證據節點",
             tools=(
                 MCPToolSpec(
                     "knowledge.search",
                     "查詢可追溯的知識節點",
                     {"type": "object", "properties": {"query": _STRING}, "required": ["query"]},
                 ),
+            ),
+            data_source="Neo4j knowledge graph / GraphRAG",
+            owner="Knowledge Engineering",
+        ),
+        MCPServerSpec(
+            id="blink-ingredient-policy",
+            description="成分衝突、法規旗標與風險證據規則",
+            tools=(
                 MCPToolSpec(
                     "risk.check",
                     "回傳成分衝突、法規旗標與證據節點",
                     {"type": "object", "properties": {"query": _STRING}, "required": ["query"]},
                 ),
             ),
+            data_source="Reviewed ingredient-policy and regulatory evidence",
+            owner="Safety & Compliance",
         ),
         MCPServerSpec(
-            id="blink-skin",
-            description="膚況觀察、照片品質與時序紀錄",
+            id="blink-skin-history",
+            description="已確認的個人膚況時序摘要",
             tools=(
                 MCPToolSpec("context.read", "讀取一致版本的膚況摘要", {"type": "object"}),
+            ),
+            data_source="PostgreSQL skin_records",
+            owner="Skin Tracking",
+        ),
+        MCPServerSpec(
+            id="blink-skin-observation",
+            description="照片品質與非診斷膚況觀察",
+            tools=(
                 MCPToolSpec("photo.observe", "產生非診斷照片觀察", {"type": "object"}),
+            ),
+            data_source="Image observation model",
+            owner="Vision Safety",
+        ),
+        MCPServerSpec(
+            id="blink-skin-records",
+            description="已確認的膚況紀錄寫入；不得由觀察服務直接寫入",
+            tools=(
                 MCPToolSpec("record.write", "寫入已確認的膚況紀錄", {"type": "object"}, read_only=False),
             ),
+            data_source="PostgreSQL skin_records",
+            owner="Skin Tracking",
         ),
     ),
     permissions={
         "root-orchestrator": {
-            "blink-profile:profile.read",
-            "blink-profile:preference.read",
-            "blink-product:catalog.search",
-            "blink-product:review.read",
-            "blink-knowledge:knowledge.search",
-            "blink-knowledge:risk.check",
-            "blink-skin:context.read",
-            "blink-skin:photo.observe",
+            "blink-skin-history:context.read",
         },
         "product-recommendation": {
-            "blink-profile:preference.read",
-            "blink-product:catalog.search",
-            "blink-product:review.read",
-            "blink-knowledge:risk.check",
-            "blink-skin:context.read",
+            "blink-member-profile:preference.read",
+            "blink-product-catalog:catalog.search",
+            "blink-product-reviews:review.read",
+            "blink-ingredient-policy:risk.check",
+            "blink-skin-history:context.read",
         },
         "knowledge-agent": {
-            "blink-knowledge:knowledge.search",
-            "blink-knowledge:risk.check",
+            "blink-knowledge-graph:knowledge.search",
+            "blink-ingredient-policy:risk.check",
         },
         "skin-observation": {
-            "blink-skin:photo.observe",
-            "blink-skin:context.read",
+            "blink-skin-observation:photo.observe",
+            "blink-skin-history:context.read",
         },
         "skin-tracking": {
-            "blink-skin:context.read",
-            "blink-skin:record.write",
+            "blink-skin-history:context.read",
+            "blink-skin-records:record.write",
         },
+    },
+    legacy_tool_aliases={
+        ("blink-profile", "profile.read"): ("blink-member-profile", "profile.read"),
+        ("blink-profile", "preference.read"): ("blink-member-profile", "preference.read"),
+        ("blink-product", "catalog.search"): ("blink-product-catalog", "catalog.search"),
+        ("blink-product", "review.read"): ("blink-product-reviews", "review.read"),
+        ("blink-knowledge", "knowledge.search"): ("blink-knowledge-graph", "knowledge.search"),
+        ("blink-knowledge", "risk.check"): ("blink-ingredient-policy", "risk.check"),
+        ("blink-skin", "context.read"): ("blink-skin-history", "context.read"),
+        ("blink-skin", "photo.observe"): ("blink-skin-observation", "photo.observe"),
+        ("blink-skin", "record.write"): ("blink-skin-records", "record.write"),
     },
 )

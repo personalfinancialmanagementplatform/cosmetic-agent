@@ -78,6 +78,7 @@ from app.services.temporal_freshness import (
     classify_freshness_query,
 )
 from app.services.weather_context_service import build_weather_reply
+from app.services.mcp_registry import DEFAULT_MCP_REGISTRY
 from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
 
@@ -99,11 +100,23 @@ except Exception as e:
 
 
 try:
-    from tools.a2a.skin_product_bridge import get_skin_context
+    from tools.a2a.skin_product_bridge import get_skin_context as _read_skin_context
 except Exception as _e:
     print(f"[WARNING] skin_product_bridge 載入失敗：{_e}")
-    def get_skin_context(*a, **k):
+    def _read_skin_context(*a, **k):
         return None
+
+
+def _get_skin_context_for_root(user_id: str) -> dict | None:
+    """Read the existing skin-context bridge through the least-privilege MCP gate."""
+    result = DEFAULT_MCP_REGISTRY.call(
+        agent_id="root-orchestrator",
+        server_id="blink-skin-history",
+        tool_id="context.read",
+        payload={"user_id": str(user_id or "")},
+        handler=lambda: _read_skin_context(user_id),
+    )
+    return result.output
 
 
 load_dotenv()
@@ -2969,7 +2982,7 @@ class RootAgentOrchestrator:
             IntentType.RECOMMENDATION,
             IntentType.PRICE_COMPARISON,
         }:
-            skin_context = get_skin_context(self.memory.user_id)
+            skin_context = _get_skin_context_for_root(self.memory.user_id)
             self._apply_skin_product_context(skin_context)
             history_concerns = list((skin_context or {}).get("concern_hints") or [])
             if history_concerns and not intent.concern:
@@ -3221,7 +3234,7 @@ class RootAgentOrchestrator:
         """分派並回傳"""
         # A2A：膚況追蹤 context 併入訴求（有紀錄才生效）
         skin_context_started = time.perf_counter()
-        skin_ctx = get_skin_context(self.memory.user_id)
+        skin_ctx = _get_skin_context_for_root(self.memory.user_id)
         observe_pipeline_stage(
             "root",
             "skin_context",

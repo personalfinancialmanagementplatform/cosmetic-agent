@@ -4,6 +4,9 @@ from app.services.mcp_registry import (
     DEFAULT_MCP_REGISTRY,
     MCPInputValidationError,
     MCPPermissionDenied,
+    MCPRegistry,
+    MCPServerSpec,
+    MCPToolSpec,
     MCPToolNotFound,
 )
 
@@ -55,4 +58,86 @@ def test_tool_input_schema_is_enforced_before_handler() -> None:
             tool_id="risk.check",
             payload={},
             handler=lambda: {"must_not": "run"},
+        )
+
+
+def test_server_catalog_is_split_by_data_source_and_owner() -> None:
+    servers = {server.id: server for server in DEFAULT_MCP_REGISTRY.server_catalog()}
+
+    assert set(servers) == {
+        "blink-member-profile",
+        "blink-product-catalog",
+        "blink-product-reviews",
+        "blink-knowledge-graph",
+        "blink-ingredient-policy",
+        "blink-skin-history",
+        "blink-skin-observation",
+        "blink-skin-records",
+    }
+    assert [tool.id for tool in servers["blink-product-catalog"].tools] == [
+        "catalog.search"
+    ]
+    assert [tool.id for tool in servers["blink-product-reviews"].tools] == [
+        "review.read"
+    ]
+    assert servers["blink-skin-history"].data_source == "PostgreSQL skin_records"
+    assert servers["blink-skin-records"].owner == "Skin Tracking"
+    assert servers["blink-skin-records"].tools[0].read_only is False
+
+
+def test_agent_allowlists_are_canonical_and_least_privilege() -> None:
+    assert DEFAULT_MCP_REGISTRY.allowed_tools("root-orchestrator") == {
+        "blink-skin-history:context.read",
+    }
+    assert DEFAULT_MCP_REGISTRY.allowed_tools("product-recommendation") == {
+        "blink-member-profile:preference.read",
+        "blink-product-catalog:catalog.search",
+        "blink-product-reviews:review.read",
+        "blink-ingredient-policy:risk.check",
+        "blink-skin-history:context.read",
+    }
+    assert DEFAULT_MCP_REGISTRY.allowed_tools("knowledge-agent") == {
+        "blink-knowledge-graph:knowledge.search",
+        "blink-ingredient-policy:risk.check",
+    }
+    assert DEFAULT_MCP_REGISTRY.allowed_tools("skin-observation") == {
+        "blink-skin-observation:photo.observe",
+        "blink-skin-history:context.read",
+    }
+    assert DEFAULT_MCP_REGISTRY.allowed_tools("skin-tracking") == {
+        "blink-skin-history:context.read",
+        "blink-skin-records:record.write",
+    }
+
+
+def test_legacy_tool_names_resolve_without_expanding_permissions() -> None:
+    assert DEFAULT_MCP_REGISTRY.resolve_tool(
+        server_id="blink-knowledge", tool_id="risk.check"
+    ) == ("blink-ingredient-policy", "risk.check")
+
+    result = DEFAULT_MCP_REGISTRY.call(
+        agent_id="product-recommendation",
+        server_id="blink-knowledge",
+        tool_id="risk.check",
+        payload={"query": "維他命 A 醇"},
+        handler=lambda: {"risk_level": "MEDIUM"},
+    )
+
+    assert result.output == {"risk_level": "MEDIUM"}
+    assert "blink-knowledge:risk.check" not in DEFAULT_MCP_REGISTRY.allowed_tools(
+        "product-recommendation"
+    )
+
+
+def test_registry_rejects_permission_references_to_unknown_canonical_tools() -> None:
+    with pytest.raises(ValueError, match="unknown canonical tools"):
+        MCPRegistry(
+            servers=(
+                MCPServerSpec(
+                    id="source-owned",
+                    description="test source",
+                    tools=(MCPToolSpec("read", "test", {"type": "object"}),),
+                ),
+            ),
+            permissions={"agent": {"source-owned:missing"}},
         )

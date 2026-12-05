@@ -1281,11 +1281,21 @@ def _a2a_knowledge_query(ingredients: list, concerns: list, category: str) -> di
     """
     try:
         from agents.knowledge.knowledge_agent import run as knowledge_agent_run
-        result = knowledge_agent_run(
-            user_query=f"這些成分{'、'.join(ingredients[:3])}用於{category}，有什麼需要注意的？",
-            is_a2a=True,
-            user_skin_type="normal",
-        )
+        from app.services.mcp_registry import DEFAULT_MCP_REGISTRY
+
+        query = f"這些成分{'、'.join(ingredients[:3])}用於{category}，有什麼需要注意的？"
+        result = DEFAULT_MCP_REGISTRY.call(
+            agent_id="product-recommendation",
+            server_id="blink-ingredient-policy",
+            tool_id="risk.check",
+            payload={"query": query},
+            handoffs=1,
+            handler=lambda: knowledge_agent_run(
+                user_query=query,
+                is_a2a=True,
+                user_skin_type="normal",
+            ),
+        ).output
         payload = result.get("payload", {})
         return {
             "allowed_claims":      payload.get("allowed_claims", []),
