@@ -11,6 +11,8 @@
 - [圖譜 Schema 與欄位契約](KNOWLEDGE_GRAPH_SCHEMA.md)
 - [2026-12-02 GitHub 整潔度與程式診斷](ENGINEERING_AUDIT.md#portfolio-audit-2026-12-02)
 
+- [會員、商品與監控修正交付](FEATURE_SYNC_DELIVERY.md)
+
 ## 最近交付證據
 
 這些是已保存的驗收／操作紀錄，本次文件整理沒有重新執行線上驗收。

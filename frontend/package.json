@@ -16,7 +16,8 @@
     "lint": "eslint app components hooks lib --max-warnings=0",
     "typecheck:strict": "tsc --project tsconfig.strict.json",
     "format:check": "prettier --check app/page.tsx app/chat/page.tsx app/products/page.tsx components/chat components/home hooks lib/chat lib/home-carousel.ts eslint.config.mjs tsconfig.strict.json",
-    "test:cleanup": "node --test --test-concurrency=1 --test-timeout=5000 tests/home-carousel.mjs tests/chat-request-flow.mjs tests/chat-performance.mjs tests/recommendation-truthfulness.mjs tests/source-contracts.mjs test/unlocked-user-content.test.cjs tests/legacy-entry-routes.mjs tests/chat-entry.mjs"
+    "test:cleanup": "node --test --test-concurrency=1 --test-timeout=5000 tests/home-carousel.mjs tests/chat-request-flow.mjs tests/chat-performance.mjs tests/recommendation-truthfulness.mjs tests/source-contracts.mjs test/unlocked-user-content.test.cjs tests/legacy-entry-routes.mjs tests/chat-entry.mjs",
+    "test:email-flows": "node --test --test-concurrency=1 --test-timeout=5000 tests/email-registration.mjs tests/logout-recovery.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",

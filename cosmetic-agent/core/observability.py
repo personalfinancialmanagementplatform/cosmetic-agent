@@ -370,6 +370,10 @@ class JsonFormatter(logging.Formatter):
             "message": _redact_text(record.getMessage()),
             "request_id": REQUEST_ID.get(),
         }
+        from core.tracing import current_span_fields
+        span_fields = current_span_fields()
+        if span_fields:
+            payload["span"] = span_fields
 
         for key in (
             "event",
@@ -434,7 +438,21 @@ def configure_logging(
         try:
             from logtail import LogtailHandler
 
-            remote_handler = LogtailHandler(
+            class SanitizedLogtailHandler(LogtailHandler):
+                def emit(self, record):
+                    # Logtail copies raw extras as well as formatted text. Send
+                    # a fresh record so raw request/token/exception fields do
+                    # not bypass JsonFormatter's scrubbing.
+                    payload = json.loads(JsonFormatter().format(record))
+                    safe = logging.LogRecord(record.name, record.levelno, "", 0,
+                                             json.dumps(payload, ensure_ascii=False), (), None)
+                    safe.created = record.created
+                    for key in ("span", "event", "status", "error_type"):
+                        if key in payload:
+                            setattr(safe, key, payload[key])
+                    super().emit(safe)
+
+            remote_handler = SanitizedLogtailHandler(
                 source_token=log_source_token,
                 host=log_ingesting_host,
                 buffer_capacity=500,
@@ -445,7 +463,7 @@ def configure_logging(
                 drop_extra_events=True,
             )
             remote_handler.setLevel(logging.WARNING)
-            remote_handler.setFormatter(JsonFormatter())
+            remote_handler.setFormatter(logging.Formatter("%(message)s"))
             remote_handler._blink_better_stack_handler = True  # type: ignore[attr-defined]
             logger.addHandler(remote_handler)
         except Exception:
