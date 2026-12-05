@@ -441,6 +441,8 @@ class ConversationMemoryService:
             )
 
         except Exception as error:
+            if getattr(self.adapter, "durable_sync", False):
+                raise
             self._log(
                 "WARNING",
                 "寫入 user message 失敗，"
@@ -607,6 +609,8 @@ class ConversationMemoryService:
             return True
 
         except Exception as error:
+            if getattr(self.adapter, "durable_sync", False):
+                raise
             self._log(
                 "WARNING",
                 "寫入 assistant message 失敗："
