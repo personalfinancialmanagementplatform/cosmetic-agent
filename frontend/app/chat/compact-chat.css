@@ -221,6 +221,25 @@ body .chat-main-content .pure-chat-page .chat-send-button {
   line-height: 1;
 }
 
+@media (min-width: 791px) {
+  body .chat-main-content .pure-chat-page .chat-input-form {
+    min-height: 72px;
+    padding-block: 10px max(10px, env(safe-area-inset-bottom)) !important;
+    grid-template-columns: minmax(0, 1fr) 50px;
+  }
+
+  body .chat-main-content .pure-chat-page .chat-input-form textarea,
+  body .chat-main-content .pure-chat-page .chat-input-form textarea:focus {
+    min-height: 50px !important;
+    padding-block: 13px !important;
+  }
+
+  body .chat-main-content .pure-chat-page .chat-send-button {
+    width: 50px !important;
+    height: 50px !important;
+  }
+}
+
 @media (max-width: 790px) {
   body .main-content.chat-main-content {
     height: calc(var(--mobile-viewport-height, 100dvh) - 64px - env(safe-area-inset-top)) !important;

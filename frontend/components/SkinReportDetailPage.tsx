@@ -164,7 +164,7 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
   }
 
   return (
-    <div className={`content-wrap report-page report-detail-page${mode === "care" ? " wellness-page" : ""}`}>
+    <div className={`content-wrap report-page report-detail-page${mode === "care" ? " wellness-page" : " report-history-page"}`}>
       <header className="report-subpage-nav">
         <Link href="/skin-report" aria-label="返回膚況分析總覽">
           <Icon name="arrow" />

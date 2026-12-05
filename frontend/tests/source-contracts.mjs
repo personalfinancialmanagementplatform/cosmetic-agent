@@ -16,10 +16,10 @@ assert.match(globalCss, /body :where\(\*\)\s*\{\s*font-family:\s*"GenSen Rounded
 assert.ok(readFileSync(new URL("../public/fonts/gensen-rounded/GenSenRounded2TW-R.woff2", import.meta.url)).length > 0);
 
 const quizPage = read("app/personality-quiz/page.tsx");
-assert.match(quizPage, /登入會員即可同步到基本資料/, "人格測驗說明須區分訪客結果");
 assert.match(quizPage, /← 返回首頁/, "訪客可直接返回首頁");
 
 const quiz = read("components/CustomerQuiz.tsx");
+assert.match(quiz, /訪客結果，尚未寫入會員資料/, "人格測驗結果須說明訪客結果的保存範圍");
 assert.match(quiz, /result\.persisted === false/, "結果頁須依是否持久化分流");
 assert.match(quiz, /完成並返回首頁/, "訪客結果須返回首頁");
 assert.match(quiz, /完成並返回基本資料/, "會員結果須返回基本資料");

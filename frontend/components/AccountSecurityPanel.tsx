@@ -429,7 +429,7 @@ export function AccountSecurityPanel() {
                 setNotice("");
               }}
             >
-              <img src="/brands/password-key-lavender.png" alt="" className="password-toggle-icon" aria-hidden="true" />
+              <span className="password-toggle-icon" aria-hidden="true" />
               <span>{account.password_set ? "變更密碼" : "設定密碼"}</span>
             </button>
           </div>
@@ -513,7 +513,7 @@ export function AccountSecurityPanel() {
               >
                 <header className="account-password-modal-header">
                   <span className="account-password-modal-icon" aria-hidden="true">
-                    <img src="/brands/password-key-lavender.png" alt="" aria-hidden="true" />
+                    <span className="password-toggle-icon" />
                   </span>
                   <div>
                     <small>ACCOUNT SECURITY</small>

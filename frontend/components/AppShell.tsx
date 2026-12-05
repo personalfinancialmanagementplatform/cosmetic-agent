@@ -1454,13 +1454,6 @@ const isLoginPage =
                       {item.label}
                     </span>
 
-                    <span
-                      className="nav-arrow"
-                      aria-hidden="true"
-                    >
-                      ›
-                    </span>
-
                   </a>
                 );
               }
@@ -1509,13 +1502,6 @@ const isLoginPage =
 
                   <span>
                     {item.label}
-                  </span>
-
-                  <span
-                    className="nav-arrow"
-                    aria-hidden="true"
-                  >
-                    ›
                   </span>
 
                 </Link>

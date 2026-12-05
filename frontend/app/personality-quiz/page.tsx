@@ -31,7 +31,6 @@ function PersonalityQuizContent() {
       <PageHeader
         eyebrow="PERSONALITY QUIZ"
         title="消費人格測驗"
-        description="依照平時購買保養品的習慣作答；完成後會顯示分析，登入會員即可同步到基本資料。"
       />
 
       <div className="personality-quiz-toolbar">
@@ -54,6 +53,49 @@ function PersonalityQuizContent() {
       <style jsx>{`
         .personality-quiz-page {
           padding-bottom: 48px;
+        }
+
+        .personality-quiz-page :global(.lace-divider) {
+          display: flex;
+          align-items: center;
+        }
+
+        .personality-quiz-page :global(.lace-divider::before),
+        .personality-quiz-page :global(.lace-divider::after) {
+          content: "";
+          position: static;
+          flex: 1;
+          border-top: 3px dotted rgba(112, 170, 152, .5);
+        }
+
+        .personality-quiz-page :global(.lace-divider span) {
+          background: transparent;
+        }
+
+        .personality-quiz-page :global(.eyebrow-badge) {
+          background: #a98ab6;
+        }
+
+        .personality-quiz-page :global(.customer-quiz-card) {
+          background: #fcfaff;
+        }
+
+        .personality-quiz-page :global(.customer-quiz-option) {
+          background: #fff;
+        }
+
+        .personality-quiz-page :global(.customer-quiz-option.selected),
+        .personality-quiz-page :global(.customer-quiz-result) {
+          background: #f0e8f4;
+        }
+
+        .personality-quiz-page :global(.customer-quiz-progress-value) {
+          background: #a98ab6;
+        }
+
+        .personality-quiz-page :global(.customer-quiz-primary-button),
+        .personality-quiz-page :global(.customer-quiz-next-button) {
+          background: #735481;
         }
 
         .personality-quiz-toolbar {
