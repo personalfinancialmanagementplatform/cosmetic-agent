@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { API_ORIGIN } from "@/lib/api-origin";
 import styles from "./SkinPhoto.module.css";
 import { FaceGuide } from "./FaceGuide";
 import { PhotoAnalysisResult, type Report } from "./PhotoAnalysisResult";
@@ -75,7 +76,9 @@ export default function SkinPhotoPage() {
   useEffect(() => {
     mounted.current = true;
     const controller = new AbortController();
-    void fetch("/api/skin-photo", { cache: "no-store", signal: controller.signal })
+    void fetch(`${API_ORIGIN}/api/skin-photo`, {
+      cache: "no-store", credentials: "include", signal: controller.signal,
+    })
       .then(response => response.json()).then(result => { if (mounted.current) setReady(Boolean(result.ready)); })
       .catch(() => { if (mounted.current) setReady(false); });
     const hide = () => { if (document.hidden) stopCamera(); };
@@ -163,10 +166,13 @@ export default function SkinPhotoPage() {
     const controller = new AbortController(); request.current = controller;
     const timer = window.setTimeout(() => controller.abort(), 95000);
     try {
-      const response = await fetch("/api/skin-photo", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image_base64: image, note }), signal: controller.signal });
+      const response = await fetch(`${API_ORIGIN}/api/skin-photo`, {
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_base64: image, note }), signal: controller.signal,
+      });
       const result = await response.json();
-      if (!response.ok) throw new Error(messages[result.error] || "這次分析未完成，請稍後再試。");
+      const errorCode = result.error || result.detail?.code;
+      if (!response.ok) throw new Error(messages[errorCode] || "這次分析未完成，請稍後再試。");
       if (mounted.current) { setReport(result as Report); setReady(true); window.scrollTo({ top: 0 }); }
     } catch (reason) {
       if (mounted.current) setError(reason instanceof Error && reason.name === "AbortError" ? "分析等待較久，已停止等待；請稍後再試。" : reason instanceof Error ? reason.message : "這次分析未完成。");
