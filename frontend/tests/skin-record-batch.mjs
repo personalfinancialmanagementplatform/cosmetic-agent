@@ -13,7 +13,7 @@ function rig(shared=new Map()) {
   vm.runInNewContext(code,ctx,{timeout:1000});
   const calls=[],progress=[];
   const ops={send:async input=>({ok:true,request_id:input.requestId,record_id:randomUUID()})};
-  const deps={storage:()=>({getItem:k=>shared.get(k)??null,setItem:(k,v)=>shared.set(k,v)}),
+  const deps={checkSupport:async()=>{},storage:()=>({getItem:k=>shared.get(k)??null,setItem:(k,v)=>shared.set(k,v)}),
     uuid:randomUUID,digest:async v=>createHash("sha256").update(v).digest("hex"),
     send:async input=>{calls.push(input);return ops.send(input);}};
   const saver=ctx.exports.createSkinRecordBatchSaver(deps);
@@ -71,4 +71,38 @@ test("journal stores only hashes and opaque IDs, not clinical input",async()=>{
   const r=rig();await r.save();const stored=JSON.stringify([...r.shared]);
   assert.equal(stored.includes("private-health-note"),false);
   assert.equal(stored.includes("乾燥"),false);assert.equal(stored.includes("額頭"),false);
+});
+
+test("old backend is rejected before any journal preparation or POST",async()=>{
+  const r=rig();r.deps.checkSupport=async()=>{throw Error("unsupported");};
+  await assert.rejects(r.save());assert.equal(r.calls.length,0);assert.equal(r.shared.size,0);
+  assert.deepEqual(r.states(),["pending","pending","pending"]);
+});
+test("real API adapter rejects legacy capability response and forwards keyed writes",async()=>{
+  const requests=[];let response={ok:true,records:[]};
+  const batch={exports:{}};vm.runInNewContext(code,batch,{timeout:1000});
+  const apiCode=ts.transpileModule(readFileSync(new URL("../lib/skin-tracking-api.ts",import.meta.url),"utf8"),{
+    compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},
+  }).outputText;
+  const api={exports:{},URLSearchParams,require(name){
+    if(name==="@/lib/skin-record-batch")return batch.exports;
+    if(name==="@/lib/api-origin")return {API_ORIGIN:"http://offline.invalid"};
+    if(name==="@/lib/query-cache")return {invalidateQuery(){},queryCached(){assert.fail("Unexpected query");}};
+    if(name==="@/lib/fetch-with-body-deadline")return {
+      RequestDeadlineExceeded:class extends Error{},
+      fetchWithBodyDeadline:async(url,init)=>{requests.push({url,init});return {ok:true,json:async()=>response};},
+    };
+    assert.fail("Unexpected import: "+name);
+  }};
+  vm.runInNewContext(apiCode,api,{timeout:1000});
+  await assert.rejects(api.exports.assertSkinRecordRetrySupport("owner"),/尚未完成更新/);
+  assert.equal(requests.length,1);assert.match(requests[0].url,/capabilities_only=true/);
+  response={ok:true,user_id:"different",capabilities:{idempotent_create:true}};
+  await assert.rejects(api.exports.assertSkinRecordRetrySupport("owner"),e=>e.status===403);
+  response={ok:true,user_id:"owner",capabilities:{idempotent_create:true}};
+  await api.exports.assertSkinRecordRetrySupport("owner");
+  const requestId=randomUUID();await api.exports.createSkinRecord({...records[0],requestId,userId:"owner"});
+  const body=JSON.parse(requests.at(-1).init.body);
+  assert.equal(body.request_id,requestId);assert.equal(body.user_id,"owner");
+  assert.equal(requests.at(-1).init.credentials,"include");
 });

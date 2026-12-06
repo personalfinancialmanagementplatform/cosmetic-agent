@@ -104,11 +104,18 @@ def create_skin_record_router(
         user_id: str = "anonymous",
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
+        capabilities_only: bool = False,
     ):
         """歷史紀錄查詢（date_from/date_to 格式 YYYY-MM-DD，可省略）"""
         try:
+            owner = owner_resolver(request, user_id)
+            if capabilities_only:
+                # Same read endpoint, no record query or extra database connection.
+                return {"ok": True, "user_id": owner, "capabilities": {
+                    "idempotent_create": service.supports_idempotent_create(),
+                }}
             records = service.list(
-                user_id=owner_resolver(request, user_id),
+                user_id=owner,
                 date_from=date_from,
                 date_to=date_to,
             )

@@ -4,7 +4,7 @@ import type {
   SkinTrackingResponse
 } from "@/types/skin-tracking";
 
-import type { SkinRecordInput } from "@/lib/skin-record-batch";
+import { SkinSaveUnsupportedError, type SkinRecordInput } from "@/lib/skin-record-batch";
 
 import { API_ORIGIN } from "@/lib/api-origin";
 import { invalidateQuery, queryCached } from "@/lib/query-cache";
@@ -67,6 +67,17 @@ export async function sendSkinTrackingMessage(
   }
   invalidateQuery("report:");
   return (await response.json()) as SkinTrackingResponse;
+}
+
+export async function assertSkinRecordRetrySupport(userId: string): Promise<void> {
+  const params = new URLSearchParams({ user_id: userId, capabilities_only: "true" });
+  const response = await apiFetch(`${API_BASE}/api/skin-records?${params}`, { cache: "no-store" });
+  if (!response.ok) throw new SkinTrackingApiError(response.status, "Skin save capability check failed");
+  const data = await response.json();
+  if (data?.ok !== true || data?.capabilities?.idempotent_create !== true) {
+    throw new SkinSaveUnsupportedError();
+  }
+  if (data.user_id !== userId) throw new SkinTrackingApiError(403, "Member changed");
 }
 
 export async function createSkinRecord(input: SkinRecordInput): Promise<Record<string, unknown>> {

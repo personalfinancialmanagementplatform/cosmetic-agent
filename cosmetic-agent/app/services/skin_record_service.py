@@ -97,6 +97,9 @@ class SkinRecordService:
         result = self._save_record(self._store_provider(), user_id, draft)
         return result or {}
 
+    def supports_idempotent_create(self) -> bool:
+        return bool(getattr(self._store_provider(), "supports_idempotent_create", False))
+
     def list(
         self,
         *,
