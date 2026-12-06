@@ -74,6 +74,8 @@ except Exception as _e:
     from agents.product.product_agent import run as _fallback_product_agent_run
 
     def product_agent_run(*args, **kwargs):
+        for key in ("checked_safety", "user_id", "conversation_id"):
+            kwargs.pop(key, None)
         result = _fallback_product_agent_run(*args, **kwargs)
         return {**result, "status": "degraded", "error_code": "risk_check_unavailable",
                 "retryable": True, "safety_check_status": "degraded",
@@ -98,6 +100,7 @@ from app.services.weather_context_service import build_weather_reply
 from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
+from app.services.product_safety_reuse import capture_product_safety
 from app.services.mcp_registry import invoke_tool
 from app.services.tool_call_budget import (
     ManagedToolError,
@@ -559,6 +562,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         self,
         intent: IntentParseResult,
         excluded_product_ids: Optional[set[str]] = None,
+        checked_safety=None,
     ) -> dict:
         disliked = list(self.memory.get("disliked_ingredients", []) or [])
         # Explicit requirements in this request must reach the same hard
@@ -604,6 +608,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         result = invoke_tool(
             "product.search", product_agent_run, intent,
             agent_id="product-recommendation", payload={"query": intent.raw_query},
+            **({"checked_safety": checked_safety, "user_id": self.user_id,
+                "conversation_id": self.conversation_id} if checked_safety is not None else {}),
             disliked_ingredients=disliked,
             memory_context="\n".join(part for part in memory_parts if part),
             preference_context=self.user_analysis_context,
@@ -1209,7 +1215,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         if k_reply:
             reply += f"【成分安全諮詢】\n{k_reply}\n\n"
 
-        product_result = self._run_product_agent(intent)
+        checked_safety = capture_product_safety(
+            knowledge_result, intent, user_id=self.user_id,
+            conversation_id=self.conversation_id,
+        )
+        product_result = self._run_product_agent(intent, checked_safety=checked_safety)
         self.state.last_products = product_result.get("products", [])
 
         if product_result.get("products"):

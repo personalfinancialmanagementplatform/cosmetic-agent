@@ -86,6 +86,11 @@ _active_budget: ContextVar[ToolCallBudget | None] = ContextVar(
 )
 
 
+def current_tool_trace_id() -> str | None:
+    budget = _active_budget.get()
+    return budget.trace_id if budget is not None else None
+
+
 @contextmanager
 def tool_call_turn(*, max_calls: int = DEFAULT_MAX_CALLS, max_retries: int = DEFAULT_MAX_RETRIES):
     """Nested agents reuse the outer budget; the next turn starts from zero."""

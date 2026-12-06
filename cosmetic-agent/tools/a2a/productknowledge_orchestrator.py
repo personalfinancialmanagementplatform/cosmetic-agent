@@ -28,6 +28,7 @@ if base_path not in sys.path:
     sys.path.insert(0, base_path)
 from schemas.intent import IntentParseResult
 from app.services.mcp_registry import invoke_tool
+from app.services.product_safety_reuse import CheckedProductSafety
 from app.services.tool_call_budget import (
     LIMIT_NOTICE, FAILURE_NOTICE, ToolCallLimitExceeded, ManagedToolError,
 )
@@ -38,12 +39,22 @@ from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
 from tools.a2a.product_knowledge_gate import product_knowledge_gate
 
 
-def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
+def _call_knowledge_agent_for_safety(
+    intent: IntentParseResult, *, checked_safety=None, user_id=None, conversation_id=None,
+) -> dict:
     """
     商品分析 → 知識庫的 A2A 呼叫本體。
-    先問 Gate 是否需要補強；失敗保留商品結果，由共用回合回報未完成。
+    優先沿用本回合有效的安全諮詢，否則由 Gate 決定是否補查。
+    失敗保留商品結果，由共用回合回報未完成。
     """
     empty_result = {"warnings": [], "ingredient_info": None}
+
+    if checked_safety is not None and isinstance(checked_safety, CheckedProductSafety):
+        reused = checked_safety.result_for(intent, user_id=user_id, conversation_id=conversation_id)
+        if reused is not None:
+            payload = reused["payload"]
+            return {"warnings": payload.get("warnings", []),
+                    "ingredient_info": payload.get("ingredient_info")}
 
     gate_result = product_knowledge_gate.needs_knowledge_agent(intent.raw_query)
     print(f"🧭 [A2A Gate] {gate_result['reason']}")
@@ -96,6 +107,10 @@ def run(
     memory_context: str = "",
     preference_context: dict = None,
     excluded_product_ids: list = None,
+    *,
+    checked_safety=None,
+    user_id=None,
+    conversation_id=None,
 ) -> dict:
     """
     對外唯一入口，介面跟原本 product_agent_run 完全一致，可直接替換呼叫處。
@@ -115,7 +130,9 @@ def run(
     )
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證
-    knowledge_safety = _call_knowledge_agent_for_safety(intent)
+    knowledge_safety = _call_knowledge_agent_for_safety(
+        intent, checked_safety=checked_safety, user_id=user_id, conversation_id=conversation_id,
+    )
     knowledge_warnings = knowledge_safety.get("warnings", [])
 
     # Step 3：合併 warnings（去重），其餘欄位維持商品分析原本的結果
