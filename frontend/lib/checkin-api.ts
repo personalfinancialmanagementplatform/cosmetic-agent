@@ -410,8 +410,9 @@ async function fetchCheckinHistory(
 
 
 
-export function getCheckinStatus(userId: string): Promise<CheckinStatus> {
+export function getCheckinStatus(userId: string, options: { force?: boolean } = {}): Promise<CheckinStatus> {
   const normalizedUserId = userId.trim();
+  if (options.force) invalidateQuery(`checkin:status:${normalizedUserId}`);
   return queryCached(
     `checkin:status:${normalizedUserId}`,
     () => fetchCheckinStatus(normalizedUserId),

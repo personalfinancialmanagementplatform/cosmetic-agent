@@ -35,6 +35,8 @@ import {
 } from "@/lib/auth-client";
 
 
+import { createCheckinSync, initialCheckinSyncState } from "@/lib/checkin-sync";
+
 const TOTAL_DAYS = 14;
 
 const CHECKIN_CACHE_PREFIX =
@@ -47,13 +49,6 @@ function getCheckinCacheKey(
   return `${CHECKIN_CACHE_PREFIX}${userId}`;
 }
 
-
-function isStatusForUser(
-  value: CheckinStatus | null,
-  userId: string
-): value is CheckinStatus {
-  return value?.user_id === userId;
-}
 
 const FALLBACK_DAILY_CONTENTS:
 DailyContentsResponse["contents"] = {
@@ -115,42 +110,9 @@ export default function DailyCheckinPage() {
     useRouter();
 
 
-  const [
-    userId,
-    setUserId,
-  ] =
-    useState("");
-
-
-  const [
-    status,
-    setStatus,
-  ] =
-    useState<CheckinStatus | null>(
-      null
-    );
-
-
-  const [
-    loaded,
-    setLoaded,
-  ] =
-    useState(false);
-
-
-  const [
-    submitting,
-    setSubmitting,
-  ] =
-    useState(false);
-
-
-  const [
-    syncUnavailable,
-    setSyncUnavailable,
-  ] =
-    useState(false);
-
+  const [sync, setSync] = useState(initialCheckinSyncState);
+  const syncRef = useRef<ReturnType<typeof createCheckinSync> | null>(null);
+  const { status, loaded, submitting, refreshing, syncUnavailable } = sync;
 
   const [
     dailyContents,
@@ -225,153 +187,34 @@ export default function DailyCheckinPage() {
   }
 
 
-  /* =======================================================
-     第一次進頁面：向後端取得簽到狀態
-     ======================================================= */
-
+  // Reuse the existing session/status APIs; recovery never submits a check-in.
   useEffect(() => {
-
-    let cancelled =
-      false;
-
-
-    async function loadCheckin() {
-
-      let identity;
-      try {
-        identity = await getCurrentAuthIdentity();
-      } catch (error) {
-        console.error("Failed to resolve current member session:", error);
-        if (!cancelled) {
-          setLoaded(true);
-          setSyncUnavailable(true);
-          showToast("目前無法確認登入狀態，請檢查連線後重試。");
-        }
-        return;
-      }
-
-      if (!identity) {
-        if (!cancelled) {
-          router.replace(
-            "/login?next=%2Fdaily-checkin"
-          );
-        }
-        return;
-      }
-
-      const uid = identity.userId;
-
-
-      setUserId(
-        uid
-      );
-
-
-      const cachedStatus =
-        readSession<CheckinStatus | null>(
-          getCheckinCacheKey(uid),
-          null
-        );
-
-
-      if (
-        !cancelled &&
-        isStatusForUser(cachedStatus, uid)
-      ) {
-        setStatus(
-          cachedStatus
-        );
-      }
-
-
-      try {
-
-        const result =
-          await getCheckinStatus(
-            uid
-          );
-
-
-        if (
-          !isStatusForUser(result, uid)
-        ) {
-          throw new Error(
-            "簽到資料與目前登入帳號不一致"
-          );
-        }
-
-
-        if (
-          !cancelled
-        ) {
-          setStatus(
-            result
-          );
-
-          writeSession(
-            getCheckinCacheKey(uid),
-            result
-          );
-
-          setSyncUnavailable(
-            false
-          );
-        }
-
-      } catch (error) {
-
-        console.error(
-          "Failed to load daily check-in status:",
-          error
-        );
-
-
-        if (
-          !cancelled
-        ) {
-
-          setSyncUnavailable(
-            true
-          );
-
-
-          showToast(
-            isStatusForUser(cachedStatus, uid)
-              ? "目前顯示上次同步的簽到紀錄，連線恢復後再更新。"
-              : error instanceof Error
-                ? error.message
-                : "無法取得簽到資料"
-          );
-
-        }
-
-      } finally {
-
-        if (
-          !cancelled
-        ) {
-          setLoaded(
-            true
-          );
-        }
-
-      }
-
-    }
-
-
-    loadCheckin();
-
-
+    const coordinator = createCheckinSync({
+      identity: () => getCurrentAuthIdentity({ force: true }),
+      load: uid => getCheckinStatus(uid, { force: true }),
+      cached: uid => readSession<CheckinStatus | null>(getCheckinCacheKey(uid), null),
+      save: (uid, value) => writeSession(getCheckinCacheKey(uid), value),
+      changed: setSync,
+      unauthenticated: () => router.replace("/login?next=%2Fdaily-checkin"),
+      online: () => navigator.onLine !== false,
+      visible: () => !document.hidden,
+    });
+    syncRef.current = coordinator;
+    const visibility = () => document.hidden ? coordinator.pause() : coordinator.resume();
+    window.addEventListener("online", coordinator.resume);
+    window.addEventListener("offline", coordinator.offline);
+    window.addEventListener("focus", coordinator.resume);
+    document.addEventListener("visibilitychange", visibility);
+    void coordinator.refresh();
     return () => {
-
-      cancelled =
-        true;
-
+      coordinator.dispose();
+      syncRef.current = null;
+      window.removeEventListener("online", coordinator.resume);
+      window.removeEventListener("offline", coordinator.offline);
+      window.removeEventListener("focus", coordinator.resume);
+      document.removeEventListener("visibilitychange", visibility);
     };
-
-  }, []);
-
+  }, [router]);
 
   /* =======================================================
      清除 Toast Timer
@@ -465,93 +308,20 @@ export default function DailyCheckinPage() {
      ======================================================= */
 
   async function handleCheckin() {
-
-    if (
-      !loaded ||
-      !status ||
-      !userId ||
-      submitting ||
-      !status.can_check_in
-    ) {
-      return;
-    }
-
-
+    const coordinator = syncRef.current;
+    const uid = coordinator?.beginCheckin();
+    if (!coordinator || !uid) return;
     try {
-
-      setSubmitting(
-        true
-      );
-
-
-      const result =
-        await submitDailyCheckin(
-          userId
-        );
-
-
-      /*
-       * 前端不自行 +10P，
-       * 也不自行決定 Day 幾。
-       *
-       * 完全使用後端最新狀態。
-       */
-      if (
-        !isStatusForUser(
-          result.status,
-          userId
-        )
-      ) {
-        throw new Error(
-          "簽到資料與目前登入帳號不一致"
-        );
-      }
-
-
-      setStatus(
-        result.status
-      );
-
-
-      writeSession(
-        getCheckinCacheKey(userId),
-        result.status
-      );
-
-
-      setSyncUnavailable(
-        false
-      );
-
-
-      showToast(
-        result.message
-      );
-
-    } catch (error) {
-
-      console.error(
-        "Daily check-in failed:",
-        error
-      );
-
-
-      showToast(
-        error instanceof Error
-          ? error.message
-          : "簽到失敗，請稍後再試"
-      );
-
-    } finally {
-
-      setSubmitting(
-        false
-      );
-
+      const result = await submitDailyCheckin(uid);
+      if (syncRef.current !== coordinator) return;
+      coordinator.completeCheckin(result.status);
+      showToast(result.message);
+    } catch {
+      if (syncRef.current !== coordinator) return;
+      coordinator.failCheckin();
+      showToast("簽到結果尚未確認，請先重新整理狀態。");
     }
-
   }
-
 
   /* =======================================================
      Button Text
@@ -562,6 +332,8 @@ export default function DailyCheckinPage() {
       ? "載入中..."
       : submitting
         ? "簽到中..."
+        : refreshing
+          ? "確認簽到狀態中..."
         : syncUnavailable
           ? "同步暫時中斷"
           : cycleCompleted
@@ -711,6 +483,12 @@ export default function DailyCheckinPage() {
             =============================================== */}
 
         <div className="checkin-action-area">
+          {syncUnavailable && sync.error && <p role="status">{sync.error}</p>}
+          <button type="button" className="text-button" disabled={refreshing || submitting}
+            onClick={() => void syncRef.current?.refresh()}>
+            {refreshing ? "正在重新整理…" : "重新整理狀態"}
+          </button>
+
 
           <button
             type="button"
@@ -729,6 +507,7 @@ export default function DailyCheckinPage() {
               !loaded ||
               !status ||
               submitting ||
+              refreshing ||
               syncUnavailable ||
               cycleCompleted ||
               checkedInToday
@@ -762,7 +541,7 @@ export default function DailyCheckinPage() {
           <p className="next-cycle-note">
 
             ♡ 本輪完成紀錄會保留至今天結束，
-            明天進入頁面時會自動開始第{" "}
+            明天更新狀態後會自動開始第{" "}
             {currentCycle + 1} 輪。
 
           </p>
