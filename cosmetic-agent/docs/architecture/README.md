@@ -15,6 +15,7 @@
 
 - [整回合共用工具呼叫額度](TURN_TOOL_CALL_BUDGET.md)
 - [工具管理、格式驗證與故障回報](MANAGED_TOOL_GATEWAY.md)
+- [膚況資料隔離、確認寫入與草稿續接](SKIN_DRAFT_ISOLATION.md)
 
 ## 最近交付證據
 

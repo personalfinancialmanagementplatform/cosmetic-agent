@@ -13,8 +13,11 @@ root 呼叫方式：
 from __future__ import annotations
 
 import re
+import hashlib
+import json
 import time
 from datetime import date as Date, timedelta
+from uuid import UUID, uuid5
 from typing import Protocol
 
 from agents.skin_tracking.extraction import SkinExtractionProvider
@@ -976,8 +979,22 @@ class SkinTrackingAgent:
         latest_eligibility = None
 
         drafts_to_save = getattr(ss, "drafts", None) or [ss.draft]
-        for d in drafts_to_save:
-            save_result = save_skin_record(self.store, user_id, d)
+        for index, d in enumerate(drafts_to_save):
+            write_draft = dict(d)
+            if ss.confirmation_key:
+                # Generated and persisted before confirmation; retries, including
+                # those after midnight, use the same operation and payload.
+                record_date = ss.confirmation_date
+                fingerprint = hashlib.sha256(json.dumps(
+                    [record_date, d], sort_keys=True, ensure_ascii=False,
+                    separators=(",", ":"), default=str,
+                ).encode()).hexdigest()
+                write_draft["record_date"] = record_date
+                write_draft["_idempotency"] = {
+                    "request_id": str(uuid5(UUID(ss.confirmation_key), str(index))),
+                    "fingerprint": fingerprint,
+                }
+            save_result = save_skin_record(self.store, user_id, write_draft)
             save_messages.append(save_result["message"])
             saved_records.append({"record_id": save_result["record_id"], **d})
             latest_eligibility = save_result["eligibility"]

@@ -21,6 +21,7 @@ from app.services.tool_call_budget import (
     finalize_tool_budget, tool_call_turn, with_tool_call_budget,
 )
 from app.services.mcp_registry import invoke_tool
+from agents.skin_tracking.persistence import persistent_root_skin
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
 from core.turn_data import with_turn_data, turn_value
 
@@ -194,6 +195,16 @@ def test_actual_root_normal_four_call_reply_unchanged():
     assert "status" not in result
 
 
+def test_emergency_skips_skin_draft_restore_even_in_record_flow():
+    agent = fake_agent(lambda *args, **kwargs: {"reply": "emergency", "route": "emergency"})
+    ns = root_process_namespace()
+    ns["classify_dialogue_route"] = lambda _: {"route": "emergency"}
+    ns["restore_root_skin"] = Mock(side_effect=AssertionError("must not access draft store"))
+    result = ns["process"](agent, "offline emergency", conversation_flow="skin_record")
+    assert result["route"] == "emergency"
+    ns["restore_root_skin"].assert_not_called()
+
+
 def test_actual_knowledge_wrapper_preserves_limit_error():
     handler = Mock(return_value={"reply": "answer"})
     ns = load_functions("agents/root/orchestrator.py", {"_run_knowledge_agent"}, dict(
@@ -209,7 +220,7 @@ def test_actual_knowledge_wrapper_preserves_limit_error():
 def test_actual_skin_handler_does_not_clear_or_save_blocked_draft():
     handler = Mock()
     ns = load_functions("agents/root/orchestrator.py", {"_handle_skin_tracking_input"}, dict(
-        invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+        invoke_tool=invoke_tool, ManagedToolError=ManagedToolError, persistent_root_skin=persistent_root_skin,
               call_managed_tool=call_managed_tool, skin_tracking_run=handler,
         ToolCallLimitExceeded=ToolCallLimitExceeded))
     draft = {"phase": "confirm"}

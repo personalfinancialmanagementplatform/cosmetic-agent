@@ -13,6 +13,10 @@ from app.api.routes.skin_records import create_skin_record_router
 from app.services.skin_record_service import SkinRecordService
 from database.postgres.repositories import skin_record as repository
 from tools.agent.tracking.skin_save_tool import save_skin_record
+from agents.skin_tracking.persistence import prepare_pending_state
+from agents.skin_tracking.state import SkinSession
+from agents.skin_tracking.tracking_agent import SkinTrackingAgent
+from core.skin_record_idempotency import SkinRecordRequestConflict
 
 class SkinRecordIdempotencyTests(unittest.TestCase):
     def setUp(self):
@@ -138,5 +142,20 @@ class SkinRecordIdempotencyTests(unittest.TestCase):
         self.store.check_eligibility=lambda *_a,**_k:{}
         self.assertEqual(self.post().status_code,200)
         self.assertEqual((len(self.rows),len(self.areas)),(1,1))
+
+    def test_tracking_confirmed_record_reuses_key_and_rejects_changed_content(self):
+        state = prepare_pending_state({"phase": "confirm", "pending_action": "create", "drafts": [
+            {"intent": "create", "issue": "dryness", "zone": "left_cheek", "severity": 2},
+        ]})
+        agent = SkinTrackingAgent(None, self.store)
+        first = agent._execute_confirmed(SkinSession.from_dict(state), self.owner)
+        second = agent._execute_confirmed(SkinSession.from_dict(state), self.owner)
+        self.assertEqual(first["records"][0]["record_id"], second["records"][0]["record_id"])
+        self.assertEqual((len(self.rows), len(self.areas)), (1, 1))
+        changed = copy.deepcopy(state)
+        changed["drafts"][0]["severity"] = 3
+        with self.assertRaises(SkinRecordRequestConflict):
+            agent._execute_confirmed(SkinSession.from_dict(changed), self.owner)
+        self.assertEqual(len(self.rows), 1)
 
 if __name__ == "__main__": unittest.main()

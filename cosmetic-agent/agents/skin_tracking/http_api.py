@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agents.skin_tracking.extraction import SkinExtractionError
+from agents.skin_tracking.session_store import SkinSessionUnavailable
+from core.skin_record_idempotency import SkinRecordIdempotencyUnavailable
 from agents.skin_tracking.observation_taxonomy import (
     validate_detail_zones,
     validate_tag_slugs,
@@ -64,7 +66,7 @@ def create_router(
     def send_message(payload: ChatRequest, user_id: str = Depends(get_user_id)):
         try:
             return get_tracking_service().send(user_id, payload.session_id, payload.message)
-        except SkinExtractionError as exc:
+        except (SkinExtractionError, SkinSessionUnavailable, SkinRecordIdempotencyUnavailable) as exc:
             # Provider errors may contain request metadata; the browser receives a stable state.
             raise HTTPException(
                 status_code=503,
@@ -73,7 +75,10 @@ def create_router(
 
     @router.get("/sessions/{session_id}")
     def get_session(session_id: str, user_id: str = Depends(get_user_id)):
-        result = get_tracking_service().get_session(user_id, session_id)
+        try:
+            result = get_tracking_service().get_session(user_id, session_id)
+        except SkinSessionUnavailable:
+            raise HTTPException(status_code=503, detail="Skin Tracking is temporarily unavailable") from None
         if result is None:
             raise HTTPException(status_code=410, detail="Session expired")
         return result

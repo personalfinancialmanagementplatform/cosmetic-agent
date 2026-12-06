@@ -22,7 +22,7 @@ from agents.skin_tracking.extraction import (
     SkinExtractionProvider,
 )
 from agents.skin_tracking.service import SkinRecordService, SkinTrackingService
-from agents.skin_tracking.session_store import SkinSessionStore
+from agents.skin_tracking.session_store import SkinSessionStore, runtime_session_store
 from agents.skin_tracking.tracking_agent import ChatModel, SkinRecordRepository, SkinTrackingAgent
 
 _KEYS = {
@@ -141,13 +141,19 @@ class SkinTrackingComponents:
         dependencies = {
             "extractor": {"status": "configured", "model": getattr(self.extractor, "model", "unknown")},
             "store": {"status": "reachable"},
-            "sessions": {"status": "ready", "backend": "memory"},
+            "sessions": {"status": "ready", "backend": "redis" if self.sessions.persistent else "memory"},
         }
         try:
             getattr(self.store, "verify_connectivity")()
         except Exception:
             dependencies["store"] = {"status": "unreachable"}
             return {"status": "not_ready", "dependencies": dependencies}
+        if self.sessions.persistent:
+            try:
+                self.sessions.verify_connectivity()
+            except Exception:
+                dependencies["sessions"] = {"status": "unreachable", "backend": "redis"}
+                return {"status": "not_ready", "dependencies": dependencies}
         return {"status": "ready", "dependencies": dependencies}
 
     def close(self) -> None:
@@ -215,6 +221,7 @@ def build_skin_tracking(
         return assemble_skin_tracking(
             extractor,
             store,
+            sessions=runtime_session_store(settings.session_ttl_seconds),
             report_model=report_model,
             session_ttl_seconds=settings.session_ttl_seconds,
             owns_store=owns_store,

@@ -18,13 +18,8 @@ INSTALLATION_STATE_KEY = "skin_tracking_installed"
 
 
 def resolve_skin_tracking_user_id(request: Request) -> str:
-    """暫用請求標頭識別使用者；之後可由正式登入依賴取代。"""
-    user_id = request.headers.get("X-User-ID", "").strip()
-    if not user_id:
-        return "anonymous"
-    if len(user_id) > 128:
-        raise HTTPException(status_code=422, detail="X-User-ID is too long")
-    return user_id
+    """Fail closed unless the hosting app injects authenticated identity."""
+    raise HTTPException(status_code=401, detail="Authenticated identity required")
 
 
 def install_skin_tracking(

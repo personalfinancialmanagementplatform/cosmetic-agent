@@ -1,8 +1,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from threading import RLock
+from contextlib import contextmanager
+from copy import deepcopy
+from datetime import date, datetime
+from functools import lru_cache
+import hashlib
+import json
+import os
+from threading import RLock, local
 from time import time
+from app.services.tool_call_budget import ManagedToolError
+
+
+class SkinSessionUnavailable(ManagedToolError):
+    """Draft storage cannot safely read or update state."""
+
+    code = "skin_session_unavailable"
 
 
 @dataclass
@@ -22,6 +36,13 @@ class SkinSessionStore:
         self._items: dict[tuple[str, str], SessionEntry] = {}
         self._lock = RLock()
 
+    persistent = False
+
+    @contextmanager
+    def guard(self, session_id: str, user_id: str):
+        with self._lock:
+            yield
+
     def get(self, session_id: str, user_id: str) -> SessionEntry | None:
         key = (user_id, session_id)
         with self._lock:
@@ -31,17 +52,130 @@ class SkinSessionStore:
             if time() - entry.updated_at > self.ttl_seconds:
                 self._items.pop(key, None)
                 return None
-            return entry
+            return deepcopy(entry)
 
     def put(self, session_id: str, user_id: str, state: dict, last_response: dict) -> None:
         with self._lock:
             self._items[(user_id, session_id)] = SessionEntry(
                 user_id,
-                state,
-                last_response,
+                deepcopy(state),
+                deepcopy(last_response),
                 time(),
             )
 
     def delete(self, session_id: str, user_id: str) -> None:
         with self._lock:
             self._items.pop((user_id, session_id), None)
+
+
+class RedisSkinSessionStore:
+    """Owner-scoped drafts. Updates under a lock are fenced atomically."""
+
+    persistent = True
+    _SET_IF_OWNED = """
+    if redis.call('GET', KEYS[2]) ~= ARGV[1] then return 0 end
+    redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3]); return 1
+    """
+    _DELETE_IF_OWNED = """
+    if redis.call('GET', KEYS[2]) ~= ARGV[1] then return 0 end
+    redis.call('DEL', KEYS[1]); return 1
+    """
+
+    def __init__(self, client, ttl_seconds: int = 3600):
+        if type(ttl_seconds) is not int or ttl_seconds < 1:
+            raise ValueError("invalid session TTL")
+        self.client, self.ttl_seconds = client, ttl_seconds
+        self._active = local()
+
+    def verify_connectivity(self) -> None:
+        try:
+            if not self.client.ping():
+                raise ValueError("session store not ready")
+        except Exception:
+            raise SkinSessionUnavailable("skin session unavailable") from None
+
+    @staticmethod
+    def key(session_id: str, user_id: str) -> str:
+        identity = json.dumps([str(user_id), str(session_id)], separators=(",", ":"))
+        return "blink:skin-draft:v1:" + hashlib.sha256(identity.encode()).hexdigest()
+
+    @contextmanager
+    def guard(self, session_id: str, user_id: str):
+        key = self.key(session_id, user_id)
+        lock = self.client.lock(key + ":lock", timeout=120, blocking_timeout=2)
+        try:
+            if not lock.acquire():
+                raise SkinSessionUnavailable("skin session busy")
+        except Exception:
+            raise SkinSessionUnavailable("skin session unavailable") from None
+        self._active.lock = (key, lock)
+        try:
+            yield
+        finally:
+            self._active.lock = None
+            try:
+                lock.release()
+            except Exception:
+                pass
+
+    def get(self, session_id: str, user_id: str) -> SessionEntry | None:
+        try:
+            raw = self.client.get(self.key(session_id, user_id))
+            if raw is None:
+                return None
+            if len(raw.encode("utf-8") if isinstance(raw, str) else raw) > 512 * 1024:
+                raise ValueError("oversized session")
+            data = json.loads(raw)
+            if data.get("user_id") != user_id or not isinstance(data.get("state"), dict) or not isinstance(data.get("last_response"), dict):
+                raise ValueError("invalid session")
+            return SessionEntry(**data)
+        except Exception:
+            raise SkinSessionUnavailable("skin session unavailable") from None
+
+    def _mutate(self, key: str, script: str, *args) -> None:
+        active = getattr(self._active, "lock", None)
+        if not active or active[0] != key:
+            raise SkinSessionUnavailable("skin session lock required")
+        try:
+            lock = active[1]
+            if self.client.eval(script, 2, key, key + ":lock", lock.local.token, *args) != 1:
+                raise ValueError("session lease expired")
+        except Exception:
+            raise SkinSessionUnavailable("skin session could not be saved") from None
+
+    def put(self, session_id: str, user_id: str, state: dict, last_response: dict) -> None:
+        def encode(value):
+            if isinstance(value, (date, datetime)):
+                return value.isoformat()
+            raise TypeError("non JSON draft value")
+        try:
+            raw = json.dumps({"user_id": user_id, "state": state, "last_response": last_response,
+                              "updated_at": time()}, ensure_ascii=False, allow_nan=False, default=encode)
+            if len(raw.encode()) > 512 * 1024:
+                raise ValueError("oversized session")
+        except (ValueError, TypeError):
+            raise SkinSessionUnavailable("invalid skin session") from None
+        self._mutate(self.key(session_id, user_id), self._SET_IF_OWNED, raw, self.ttl_seconds)
+
+    def delete(self, session_id: str, user_id: str) -> None:
+        self._mutate(self.key(session_id, user_id), self._DELETE_IF_OWNED)
+
+
+@lru_cache(maxsize=4)
+def _runtime_store(url: str, ttl_seconds: int):
+    if not url:
+        return SkinSessionStore(ttl_seconds)
+    from redis import Redis
+    return RedisSkinSessionStore(Redis.from_url(url, socket_timeout=2,
+        socket_connect_timeout=2, decode_responses=True), ttl_seconds)
+
+
+def runtime_session_store(ttl_seconds: int | None = None):
+    if ttl_seconds is None:
+        try:
+            ttl_seconds = int(os.getenv("SKIN_TRACKING_SESSION_TTL_SECONDS", "3600"))
+            if ttl_seconds < 1:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise SkinSessionUnavailable("invalid skin session TTL") from None
+    return _runtime_store(os.getenv("REDIS_URL", "").strip(), ttl_seconds)

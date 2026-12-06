@@ -102,6 +102,7 @@ from core.observability import monitor_agent_turn
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
 from app.services.product_safety_reuse import capture_product_safety
 from app.services.mcp_registry import invoke_tool
+from agents.skin_tracking.persistence import persistent_root_skin, restore_root_skin, clear_root_skin
 from app.services.tool_call_budget import (
     ManagedToolError,
     finalize_tool_budget,
@@ -646,6 +647,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         if self.state.active_flow == "skin_record":
             self.state.active_flow = "auto"
 
+    @persistent_root_skin
     def _handle_skin_tracking_input(
         self, user_input: str, action: str | None = None
     ) -> dict:
@@ -965,8 +967,12 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             return result
 
         if action == "cancel":
+            had_skin_draft = bool(self.state.is_waiting_skin_tracking or self.state.skin_session
+                                  or self.state.active_flow == "skin_record")
             self.state.active_flow = "auto"
             self._clear_experience_state()
+            if had_skin_draft:
+                clear_root_skin(self)
             self._clear_skin_tracking_state()
             self.state.is_waiting_clarification = False
             self.state.clarify_dimension = ""
@@ -1069,6 +1075,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             self.state.clarify_dimension = ""
             self.state.is_waiting_confirm = False
             self.state.is_waiting_rank_feedback = False
+            clear_root_skin(self)
             self._clear_skin_tracking_state()
             return self._handle_skin_tracking_input("開始記錄膚況")
         elif action == "cycle_rank_feedback":
@@ -1325,6 +1332,9 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         requested_flow = str(conversation_flow or "").strip().lower()
         if requested_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
             self.state.active_flow = requested_flow
+        if requested_flow == "skin_record" or str(action or "").startswith("record_"):
+            if (classify_dialogue_route(user_input) or {}).get("route") != "emergency":
+                restore_root_skin(self)
         effective_flow = self.state.active_flow or "auto"
         # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
         # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
@@ -1502,6 +1512,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             self.state.clarify_dimension = ""
             self.state.is_waiting_confirm = False
             self.state.is_waiting_rank_feedback = False
+            clear_root_skin(self)
             self._clear_skin_tracking_state()
             return self._handle_skin_tracking_input(user_input)
 

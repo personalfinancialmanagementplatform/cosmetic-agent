@@ -28,8 +28,16 @@ class ProfileContextMixin:
 
     def _profile_summary_for_prompt(self) -> str:
         parts = []
+        # General model context needs skin and recommendation constraints,
+        # not the member's identity, birthday, email or reproductive history.
+        # Direct self-profile answers continue to use the authenticated profile.
+        chat_profile = {
+            key: self.basic_profile[key]
+            for key in ("skinType", "allergens", "otherAllergen", "customerType", "wellnessStatus")
+            if key in self.basic_profile
+        }
         verified_profile = self.profile_bridge.build_prompt_context(
-            self.basic_profile,
+            chat_profile,
         )
         consumer_profile = self.user_analysis_bridge.build_prompt_context(
             self.user_analysis_context,

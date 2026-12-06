@@ -9,6 +9,7 @@ from agents.skin_tracking.observation_taxonomy import (
     extract_observation_metadata,
 )
 from agents.skin_tracking.session_store import SkinSessionStore
+from agents.skin_tracking.persistence import persistent_service_send, prepare_pending_state
 from agents.skin_tracking.tracking_agent import SkinTrackingAgent
 from tools.agent.tracking.report_note_display import build_report_display_notes
 from tools.agent.tracking.skin_report_tool import build_report
@@ -75,6 +76,7 @@ class SkinTrackingService:
         self.agent = agent
         self.sessions = sessions
 
+    @persistent_service_send
     def send(self, user_id: str, session_id: str, message: str) -> dict:
         entry = self.sessions.get(session_id, user_id)
         if message == SKIN_TRIGGER:
@@ -100,14 +102,18 @@ class SkinTrackingService:
             "data": data or None,
         }
         if result.get("done"):
-            self.sessions.delete(session_id, user_id)
+            if self.sessions.persistent:
+                self.sessions.put(session_id, user_id, {}, response)
+            else:
+                self.sessions.delete(session_id, user_id)
         else:
-            self.sessions.put(session_id, user_id, result["session"], response)
+            state = prepare_pending_state(result["session"]) if self.sessions.persistent else result["session"]
+            self.sessions.put(session_id, user_id, state, response)
         return response
 
     def get_session(self, user_id: str, session_id: str) -> dict | None:
         entry = self.sessions.get(session_id, user_id)
-        if not entry:
+        if not entry or entry.last_response.get("done"):
             return None
         return {"session_id": session_id, **entry.last_response}
 
