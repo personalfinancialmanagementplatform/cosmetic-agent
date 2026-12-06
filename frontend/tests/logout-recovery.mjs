@@ -10,7 +10,7 @@ function rig(outcomes) {
   const calls = [], events = [], removed = [];
   const storage = { length: 0, removeItem: key => removed.push(key), setItem: (...args) => events.push(args) };
   const context = { exports: {}, AbortSignal, Date,
-    require: name => { assert.equal(name, '@/lib/api-origin'); return { browserMemberAuthUrl: path => '/api/auth' + path }; },
+    require: name => { if (name === '@/lib/query-cache') return { clearQueryCache() {} }; assert.equal(name, '@/lib/api-origin'); return { browserMemberAuthUrl: path => '/api/auth' + path }; },
     window: { localStorage: storage, sessionStorage: storage },
     fetch: async (url, init) => { calls.push({ url, init }); const result = outcomes.shift(); if (result instanceof Error) throw result; assert.ok(result, 'No unexpected requests'); return result; },
   };
