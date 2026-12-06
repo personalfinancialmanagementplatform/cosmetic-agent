@@ -1,0 +1,14 @@
+# Python 3.11 only; use this profile requirements.lock, not the legacy Python 3.10 installer.
+transformers==5.20.0
+accelerate==1.15.0
+peft==0.21.3
+Pillow==13.0.0
+huggingface-hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+pyarrow==25.0.1
+numpy==2.2.6
+filelock==4.3.3
+torch==2.8.0+rocm6.4
+torchvision==0.23.0+rocm6.4
+pytorch-triton-rocm==3.4.0

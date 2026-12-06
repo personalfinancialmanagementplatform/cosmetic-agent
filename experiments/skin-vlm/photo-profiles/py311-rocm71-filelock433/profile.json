@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "profile": "photo-py311-rocm71-filelock433",
+  "state": "prepared_not_installed_not_activated",
+  "python": "3.11",
+  "platform": "linux_x86_64",
+  "package_count": 45,
+  "native_versions": {
+    "torch": "2.13.0+rocm7.1",
+    "torchvision": "0.28.0+rocm7.1",
+    "triton-rocm": "3.7.1"
+  },
+  "changes": {
+    "filelock": {
+      "from": "4.2.10",
+      "to": "4.3.3"
+    }
+  },
+  "preserved_pillow": "13.0.0",
+  "target_directory_name": "qwen3-vl-photo-secure-t213-r71-filelock433",
+  "source_policy": "preserve current single-warm-v4 photo source/model/parameters; verify active receipt before later migration",
+  "baseline": {
+    "requirements-photo-runtime.txt": "56cf6d19a137acc6fb633d5ca8b50f017087e7fffe3fbc58e7cf1a995783aa3f",
+    "requirements-photo-linux-py311.lock": "8716d3d3802fa8a2b938bd0d7add4336a6211554055ab60351c104da0401cf1e",
+    "requirements-photo-native-rocm71-py311.lock": "677ab1bcbf0e7c8150ed7912f7af0e07a6460e6735d42589c7a87b1999937ee9"
+  },
+  "files": {
+    "requirements.in": "99236645413e1e1ffaade2bc27b52563ab0f9a143aeafec6613f6814b0938113",
+    "requirements.lock": "f251ac49524cec75115716b4b6cccbe6e74b1a357fd174f5e0c54ff5af624015",
+    "python.lock": "a107de8bd044115b439fb35456d857da69a1b9db98c1df029fcb7574b88dd93f",
+    "native.lock": "b04bca98802d22808cfd633e1034cdd1abc532fd037526bdb9a720d4001f252b",
+    "sources.lock": "efb34835874328f9017d14c4bc2d18a89b08301b2bb9f642e6fb989e92ea18dd",
+    "native-sources.lock": "677ab1bcbf0e7c8150ed7912f7af0e07a6460e6735d42589c7a87b1999937ee9",
+    "dependency-metadata.json": "4237322f775b8c5a5517051c02fa78573f6cf2e0f3871509b4e00cb132d93215"
+  },
+  "native_hash_provenance": {
+    "torch": "Preserved prior HTTPS-download local measurement; baseline official index supplied no upstream wheel SHA",
+    "torchvision": "Preserved prior official index hash",
+    "triton-rocm": "Preserved prior official index hash"
+  },
+  "validation": {
+    "python_metadata_dependencies_satisfied": true,
+    "native_metadata_dependencies_verified": true,
+    "active_constraints": 71,
+    "new_environment_installed": false,
+    "photo_cpu_acceptance": false,
+    "model_acceptance": false,
+    "native_wheel_metadata_binding_verified": false
+  },
+  "prohibited_actions": [
+    "install_photo_gpu_runtime.py (automatic GPU test)",
+    "install_training_from_cache.py (old approved lock and automatic GPU test)",
+    "training_py311 installer (wrong 48-package/native profile)",
+    "change current active pointer or fabricate runtime-ready.json"
+  ],
+  "pending": [
+    "verify full wheel bytes and native METADATA match collected evidence before installation",
+    "fresh private target and current actual native/base identity",
+    "complete verified photo wheelhouse",
+    "photo-specific offline integration acceptance",
+    "separately authorized bounded model acceptance and safe cutover"
+  ],
+  "entrypoint": {
+    "path": "../../install_photo_py311_rocm71.py",
+    "default_mode": "check_only",
+    "automatic_gpu_test": false,
+    "automatic_download": false,
+    "activates_service": false
+  }
+}

@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image,UnidentifiedImageError
 from skin_vlm import SkinVLM
 from core import validate
+from photo_admission import PhotoAdmission, PROTOCOL
 
 ROOT=Path(__file__).resolve().parent
 MODEL_PATH=Path(os.getenv('PHOTO_MODEL_PATH',str(ROOT/'model')))
@@ -13,6 +14,8 @@ SAMPLE_PATH=Path(os.getenv('PHOTO_PUBLIC_SAMPLE_PATH',str(ROOT/'data/public_acne
 ADAPTER_PATH=os.getenv('PHOTO_ADAPTER_PATH','').strip() or None
 MAX_BYTES=5*1024*1024
 ENGINE=None
+ADMISSION=PhotoAdmission('/mnt/goodagents/outputs/runtime')
+STARTUP_NONCE=os.getenv('PHOTO_STARTUP_NONCE','')
 STATE={'ready':False,'failed':False,'warmup_complete':False}
 LOCK=threading.Lock()
 EXPECTED_NFS='192.168.57.211:/AMD_vol/pvc-fa442967-d832-4eaa-a341-8d46317d8c11'
@@ -153,10 +156,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path!='/health':return self.reply(404,{'error':'not_found'})
-        return self.reply(200,{'ready':STATE['ready'],'failed':STATE['failed'],'busy':LOCK.locked(),
-            'warmup_complete':STATE.get('warmup_complete',False)})
+        maintenance=ADMISSION.blocked()
+        return self.reply(200,{'ready':STATE['ready'] and not maintenance,
+            'model_ready':STATE['ready'],'failed':STATE['failed'],'busy':LOCK.locked(),
+            'warmup_complete':STATE.get('warmup_complete',False),
+            'maintenance':maintenance,'control_protocol':PROTOCOL,'startup_nonce':STARTUP_NONCE})
 
     def do_POST(self):
+        if self.path!='/analyze':return self.reply(404,{'error':'not_found'})
+        with ADMISSION.lease() as admitted:
+            if not admitted:return self.reply(503,{'error':'inference_unavailable'})
+            return self.analyze_admitted()
+
+    def analyze_admitted(self):
         if self.path!='/analyze':return self.reply(404,{'error':'not_found'})
         self.connection.settimeout(self.server.body_timeout)
         self.deadline_reader.deadline=time.monotonic()+self.server.body_timeout
@@ -215,6 +227,7 @@ if __name__=='__main__':
         if not adapter.resolve().is_relative_to(persistent):raise SystemExit('Adapter is outside the persistent mount')
         if os.getenv('PHOTO_ALLOW_RESEARCH_ADAPTER')!='1':
             raise SystemExit('Research adapters require an explicit research-mode configuration; no automatic deployment')
+    ADMISSION.directory.mkdir(parents=True,exist_ok=True)
     threading.Thread(target=warm,daemon=True).start()
     PhotoHTTPServer((
         host,
