@@ -8,6 +8,7 @@ from datetime import date as Date, timedelta
 from typing import Dict, Any, Optional
 
 from schemas.tracking_schema import RecordDraft
+from core.skin_record_idempotency import SkinRecordIdempotencyUnavailable
 from tools.agent.tracking.skin_record_tool import SkinRecordStore
 
 MIN_REPORT_DAYS = 5
@@ -32,6 +33,9 @@ def save_skin_record(
     if store is None:
         raise ValueError("SkinRecordStore is required")
 
+    idempotency = draft_dict.get("_idempotency")
+    if idempotency and not getattr(store, "supports_idempotent_create", False):
+        raise SkinRecordIdempotencyUnavailable()
     raw_record_date = draft_dict.get("record_date")
     record_date = (
         Date.fromisoformat(str(raw_record_date))
@@ -39,7 +43,7 @@ def save_skin_record(
         else Date.today()
     )
     d = RecordDraft(
-        **{key: value for key, value in draft_dict.items() if key != "record_date"}
+        **{key: value for key, value in draft_dict.items() if key not in {"record_date", "_idempotency"}}
     )
 
     onset = d.onset_date
@@ -47,6 +51,7 @@ def save_skin_record(
         onset = Date.today() - timedelta(days=d.duration_days)
 
     record_id = store.create(user_id, {
+        **({"_idempotency": idempotency} if idempotency else {}),
         "date": record_date,
         "issue": _to_str(d.issue),
         "severity": d.severity,
