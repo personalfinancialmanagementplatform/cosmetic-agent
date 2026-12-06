@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type ReactNode, type CSSProperties } from "react";
 import styles from "./MslModules.module.css";
 import {
   FEATURE_COLORS, LEGEND_GRADIENT, MESH_VERTEX_COUNT, UNSEEN_COLOR, isFeature, mapPoint, mapViewBox, meshPaths, regionColor,
@@ -111,7 +111,7 @@ function MapModule({ regions, active }: { regions: Map<TwinRegionId, TwinRegion>
   </section>;
 }
 
-export default function MslModules({ twin, preview }: { twin: Twin; preview: string }) {
+export default function MslModules({ twin, preview, children }: { twin: Twin; preview: string; children?: ReactNode }) {
   const [active, setActive] = useState<TwinRegionId | null>(null);
   const regions = useMemo(() => new Map(twin.regions.map(region => [region.id, region])), [twin.regions]);
   return <section className={styles.card} aria-labelledby="msl-card-title">
@@ -125,5 +125,6 @@ export default function MslModules({ twin, preview }: { twin: Twin; preview: str
         <ScoreModule twin={twin} active={active} setActive={setActive} />
         <MapModule regions={regions} active={active} />
       </div>}
+    {children}
   </section>;
 }

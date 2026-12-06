@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import styles from "./page.module.css";
 import { useRouter } from "next/navigation";
 import { type TouchEvent, useEffect, useRef, useState } from "react";
 
 import { FaceMap } from "@/components/FaceMap";
 import { Icon } from "@/components/Icon";
 import { createSkinRecordBatchSaver, SkinSaveJournalError, SkinSaveUnsupportedError, type SkinSaveProgress } from "@/lib/skin-record-batch";
+import { decodePhotoDraft, photoDraftKey, type PhotoRecordRow } from "@/lib/skin-photo-draft";
 import { getCurrentAuthIdentity } from "@/lib/auth-client";
 import {
   createSkinRecord,
@@ -233,6 +235,12 @@ export default function SkinRecordPage() {
   const [mappingBusy, setMappingBusy] = useState(false);
   const [mappingNotice, setMappingNotice] = useState("");
   const [note, setNote] = useState("");
+  const [photoDraft, setPhotoDraft] = useState<PhotoRecordRow[] | null>(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoChooserOpen, setPhotoChooserOpen] = useState(false);
+  const photoChooser = useRef<HTMLDialogElement>(null);
+  const [photoSeverityConfirmed, setPhotoSeverityConfirmed] = useState(false);
+  const [draftNotice, setDraftNotice] = useState("");
   const [ownerId, setOwnerId] = useState("");
   const [saveProgress, setSaveProgress] = useState<SkinSaveProgress[]>([]);
   const batchSaver = useRef<ReturnType<typeof createSkinRecordBatchSaver> | null>(null);
@@ -272,6 +280,17 @@ export default function SkinRecordPage() {
   useEffect(() => {
     if (authState !== "ready") return;
     const params = new URLSearchParams(window.location.search);
+    const draftId = params.get("photo_draft");
+    if (draftId) {
+      try {
+        const key = photoDraftKey(draftId);
+        const rows = decodePhotoDraft(window.sessionStorage.getItem(key), ownerId, Date.now());
+        if (rows.length) { setPhotoDraft(rows); setPhotoIndex(-1); setPhotoChooserOpen(true); }
+        else setDraftNotice("照片草稿已過期或無法讀取，請返回分析結果重新帶入。");
+        window.sessionStorage.removeItem(key);
+      } catch { setDraftNotice("無法讀取照片草稿，請返回分析結果重新帶入。"); }
+      params.delete("photo_draft");
+    }
     const activeSessionId = params.get("session_id")?.trim() || makeSessionId();
     setSessionId(activeSessionId);
     setClassificationSessionId(makeSessionId("classify"));
@@ -279,7 +298,14 @@ export default function SkinRecordPage() {
     params.set("session_id", activeSessionId);
     params.delete("message");
     window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
-  }, [authState]);
+  }, [authState, ownerId]);
+
+  useEffect(() => {
+    const dialog = photoChooser.current;
+    if (!dialog) return;
+    if (photoChooserOpen && !dialog.open) dialog.showModal();
+    if (!photoChooserOpen && dialog.open) dialog.close();
+  }, [photoChooserOpen]);
 
   useEffect(() => {
     const carousel = locationCarouselRef.current;
@@ -307,24 +333,76 @@ export default function SkinRecordPage() {
   const severity = severityMeta(severityPercent, issue, issueUsesDefaultSeverity);
   const severityLevel = Math.max(1, Math.min(5, Math.ceil(severityPercent / 20)));
   const severityToneColor = severityTone(severityPercent);
-  const formReady = Boolean(recordDate && selectedSubregions.length > 0 && issue && sessionId && !loadingMode);
+  const formReady = Boolean(recordDate && sessionId && !loadingMode && (photoDraft
+    ? photoIndex >= 0 && !photoDraft[photoIndex]?.confirmed && !photoDraft[photoIndex]?.skipped &&
+      stage === "ready" && selectedSubregions.length > 0 && selectedSubregions.every(validLocation) && ISSUE_OPTIONS.includes(issue) && photoSeverityConfirmed
+    : selectedSubregions.length > 0 && issue));
 
   useEffect(() => {
     setSaveState("idle");
     setStatusMessage("");
     setSaveProgress([]);
-  }, [recordDate, selectedSubregions, issue, severityLevel, note]);
+  }, [recordDate, selectedSubregions, issue, severityLevel, note, photoDraft]);
+
+  function validLocation(value: string) {
+    const {region, label} = locationParts(value);
+    return REGION_ORDER.includes(region) && label.trim().length > 0 && Array.from(label).length <= 5;
+  }
+
+  function recordInput(value: string, condition: string, level: number, notes: string) {
+    const {region, label} = locationParts(value);
+    const fixed = FACE_POINTS[region].some(point => point.label === label);
+    return {recordDate, region: fixed ? label : region, conditions: [condition], severity: level,
+      notes: fixed ? notes.trim() : `部位：${label}；${notes.trim()}`};
+  }
+
+  function loadPhotoRow(row: PhotoRecordRow, index: number) {
+    setPhotoIndex(index); setPhotoChooserOpen(false);
+    const regions = Array.from(new Set(row.locations.map(value => locationParts(value).region)));
+    setSelectedRegion(regions[0] || (row.customLabel === "臉頰" || row.customLabel === "眼周" ? "left_cheek" : "t_zone"));
+    setSelectedRegions(regions);
+    setSelectedSubregions([...row.locations]);
+    setIssue(row.issue); setIssueUsesDefaultSeverity(false);
+    setSeverityPercent(row.severity ? row.severity * 20 : 45);
+    setPhotoSeverityConfirmed(row.severity !== null);
+    setNote(row.notes); setStage("location");
+    setCustomLocationOpen(Boolean(row.customLabel)); setNaturalInput(row.customLabel);
+    setMappingNotice(row.locations.length ? "已帶入部位與膚況，可直接按下一步確認。" : "分析未提供完整部位，請確認位置；不會自動推測左右側。");
+  }
+
+  function currentPhotoRow(): PhotoRecordRow {
+    return {...photoDraft![photoIndex], locations: [...selectedSubregions], issue,
+      severity: photoSeverityConfirmed ? severityLevel : null, notes: note, confirmed: false, skipped: false};
+  }
+
+  function selectPhotoRow(index: number) {
+    if (!photoDraft?.[index] || savingDirect.current || photoDraft[index].confirmed || photoDraft[index].skipped) return;
+    const rows = photoDraft.map((row, i) => i === photoIndex ? currentPhotoRow() : row);
+    setPhotoDraft(rows); loadPhotoRow(rows[index], index);
+  }
+
+  function openPhotoChooser() {
+    if (!photoDraft || savingDirect.current) return;
+    if (photoIndex >= 0) setPhotoDraft(photoDraft.map((row,i) => i === photoIndex ? currentPhotoRow() : row));
+    setPhotoIndex(-1); setPhotoChooserOpen(true);
+  }
+
+  function skipPhotoRow(index: number) {
+    if (!photoDraft?.[index] || savingDirect.current || photoDraft[index].confirmed || photoDraft[index].skipped) return;
+    const rows = photoDraft.map((row,i) => i === index ? {...row, skipped: true} : row);
+    setPhotoDraft(rows); setPhotoIndex(-1);
+    setPhotoChooserOpen(rows.some(row => !row.confirmed && !row.skipped));
+  }
 
   function chooseRegion(region: FaceRegion) {
     if (savingDirect.current) return;
     setSelectedRegion(region);
     setSelectedRegions((current) => current.includes(region) ? current : [...current, region]);
-    setIssue("");
-    setSeverityPercent(45);
+    if (!photoDraft) { setIssue(""); setSeverityPercent(45); }
     setStage("location");
-    setNaturalInput("");
+    setNaturalInput(photoDraft?.[photoIndex]?.customLabel || "");
     setMappingNotice("");
-    setCustomLocationOpen(false);
+    setCustomLocationOpen(Boolean(photoDraft?.[photoIndex]?.customLabel));
     setSaveState("idle");
   }
 
@@ -365,8 +443,7 @@ export default function SkinRecordPage() {
     setSelectedSubregions((current) =>
       current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
     );
-    setIssue("");
-    setSeverityPercent(45);
+    if (!photoDraft) { setIssue(""); setSeverityPercent(45); }
     setStage("location");
     setNaturalInput("");
     setMappingNotice("");
@@ -382,6 +459,7 @@ export default function SkinRecordPage() {
 
   function chooseIssue(value: string, notice = "", useDefaultSeverity = false) {
     setIssue(value);
+    if (photoDraft) setPhotoSeverityConfirmed(false);
     setIssueUsesDefaultSeverity(useDefaultSeverity);
     setStage("severity");
     setNaturalInput("");
@@ -403,15 +481,19 @@ export default function SkinRecordPage() {
         FACE_POINTS[region].map((point) => ({ region, label: point.label }))
       );
       const normalized = normalizeText(clean);
-      const match = candidates.find((candidate) =>
-        normalized.includes(normalizeText(candidate.label)) || normalizeText(candidate.label).includes(normalized)
-      );
+      const match = candidates.find(candidate => normalized === normalizeText(candidate.label));
       if (match) {
         chooseSubregion(match.region, match.label);
         setCustomLocationOpen(false);
         setMappingNotice("已加入固定部位「" + match.label + "」");
       } else {
-        setMappingNotice("找不到固定部位，請點臉上的定位點或推薦字卡。");
+        const label = Array.from(clean).slice(0, 5).join("");
+        if (!label) return;
+        const key = locationKey(selectedRegion, label);
+        setSelectedSubregions(current => current.includes(key) ? current : [...current, key]);
+        setSelectedRegions(current => current.includes(selectedRegion) ? current : [...current, selectedRegion]);
+        setCustomLocationOpen(false);
+        setMappingNotice("已加入自訂部位「" + label + "」，歸在「" + REGION_LABELS[selectedRegion] + "」。");
       }
       return;
     }
@@ -458,6 +540,8 @@ export default function SkinRecordPage() {
 
   async function saveDirectRecord() {
     if (!formReady || !ownerId || savingDirect.current) return;
+    const activePhotoIndex = photoIndex;
+    const photoRow = photoDraft && photoIndex >= 0 ? currentPhotoRow() : null;
     savingDirect.current = true;
     setSaveState("idle");
     setStatusMessage("");
@@ -473,12 +557,15 @@ export default function SkinRecordPage() {
         },
         send: createSkinRecord,
       });
-      await batchSaver.current.save(ownerId, sessionId, selectedLocations.map(location => ({
-        recordDate, region: location.label, conditions: [issue],
-        severity: severityLevel, notes: note.trim(),
-      })), setSaveProgress);
+      await batchSaver.current.save(ownerId, sessionId, photoRow ? photoRow.locations.map(value => recordInput(value, photoRow.issue, photoRow.severity!, photoRow.notes))
+        : selectedSubregions.map(value => recordInput(value, issue, severityLevel, note)), setSaveProgress);
       setSaveState("saved");
       setStatusMessage("所選部位都已儲存完成。");
+      if (photoRow && photoDraft) {
+        const rows = photoDraft.map((row,i) => i === activePhotoIndex ? {...photoRow, confirmed: true} : row);
+        setPhotoDraft(rows); setPhotoIndex(-1);
+        setPhotoChooserOpen(rows.some(row => !row.confirmed && !row.skipped));
+      }
     } catch (error) {
       setSaveState("error");
       setStatusMessage(error instanceof SkinSaveJournalError || error instanceof SkinSaveUnsupportedError ? error.message :
@@ -489,7 +576,28 @@ export default function SkinRecordPage() {
     }
   }
 
+  function renderSaveControls() {
+    return <>
+        <button className="record-entry-save" type="button" disabled={!formReady || saveState === "saved"} onClick={() => void saveDirectRecord()}>
+          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : saveState === "error" ? "繼續儲存未完成部位" : "儲存紀錄"}</span>
+        </button>
+        {saveProgress.length > 0 ? <ul aria-label="各部位儲存結果" aria-live="polite">
+          {saveProgress.map((item, index) => <li key={index}>
+            {item.region}：{{pending: "尚未送出", saving: "儲存中", saved: "已儲存成功", unconfirmed: "尚未確認成功，可安全重送"}[item.state]}
+          </li>)}
+        </ul> : null}
+        {statusMessage ? <p className={"record-entry-status is-" + saveState} role="status">{statusMessage}</p> : null}
+    </>;
+  }
+
   function renderLayerCard() {
+    if (photoDraft && photoIndex === -1) return <section className="record-layer-card is-ready" aria-label="照片紀錄進度">
+      <header><strong>照片紀錄 · {recordDate}</strong></header>
+      <p>已紀錄 {photoDraft.filter(row => row.confirmed).length} 項，暫不紀錄 {photoDraft.filter(row => row.skipped).length} 項。</p>
+      {photoDraft.map((row,index) => <p key={index}>{row.source} — {row.confirmed ? "已儲存" : row.skipped ? "暫不紀錄" : "待選擇"}</p>)}
+      {photoDraft.some(row => !row.confirmed && !row.skipped) && <button type="button" className="record-entry-save" onClick={openPhotoChooser}>選擇要紀錄的膚況</button>}
+    </section>;
+
     if (stage === "location") {
       return (
         <section className="record-location-carousel-shell" aria-live="polite">
@@ -499,9 +607,8 @@ export default function SkinRecordPage() {
             onScroll={handleLocationScroll}
           >
             {REGION_ORDER.map((region) => {
-              const selectedInRegion = FACE_POINTS[region].filter((point) =>
-                selectedSubregions.includes(locationKey(region, point.label))
-              ).length;
+              const selectedInRegion = selectedSubregions.filter(value => locationParts(value).region === region).length;
+              const customLocations = selectedSubregions.filter(value => locationParts(value).region === region && !FACE_POINTS[region].some(point => point.label === locationParts(value).label));
               const isCurrent = selectedRegion === region;
               return (
                 <section
@@ -525,6 +632,8 @@ export default function SkinRecordPage() {
                         </button>
                       );
                     })}
+                    {customLocations.map(value => <button type="button" key={value} className="active" aria-pressed="true"
+                      onClick={() => chooseSubregion(region, locationParts(value).label)}>{locationParts(value).label}（自訂）</button>)}
                     <button
                       type="button"
                       className={"record-custom-location-toggle" + (customLocationOpen && isCurrent ? " active" : "")}
@@ -556,7 +665,7 @@ export default function SkinRecordPage() {
                       <button type="button" aria-label="加入自訂部位" disabled={!naturalInput.trim()} onClick={() => void submitNaturalInput()}>＋</button>
                     </div>
                   ) : null}
-                  {mappingNotice && isCurrent ? <p className={"record-custom-location-notice " + (mappingNotice.includes("找不到") || mappingNotice.includes("無法") ? "is-warning" : "is-positive")}>{mappingNotice}</p> : null}
+                  {mappingNotice && isCurrent ? <p className={styles.locationNotice + " record-custom-location-notice " + (mappingNotice.includes("找不到") || mappingNotice.includes("無法") ? "is-warning" : "is-positive")}>{mappingNotice}</p> : null}
                   <div className="record-multi-footer">
                     <span className={selectedInRegion > 0 ? "is-selected" : "is-pending"}>{selectedInRegion > 0 ? "此區已選 " + selectedInRegion + " 個部位" : "尚未選擇"}</span>
                     <button type="button" disabled={selectedSubregions.length === 0} onClick={confirmSubregions}>下一步</button>
@@ -590,8 +699,8 @@ export default function SkinRecordPage() {
           </header>
 
           <div className="record-layer-options is-issues">
-            {ISSUE_SUGGESTIONS[selectedRegion].map((item) => (
-              <button type="button" key={item} onClick={() => chooseIssue(item)}>{item}</button>
+            {Array.from(new Set([...ISSUE_SUGGESTIONS[selectedRegion], ...(photoDraft && issue ? [issue] : [])])).map((item) => (
+              <button type="button" key={item} className={photoDraft && issue === item ? "active" : ""} aria-pressed={photoDraft ? issue === item : undefined} onClick={() => chooseIssue(item)}>{item}</button>
             ))}
           </div>
           <div className="record-smart-input">
@@ -631,12 +740,12 @@ export default function SkinRecordPage() {
             min="1"
             max="100"
             value={severityPercent}
-            onChange={(event) => setSeverityPercent(Number(event.target.value))}
+            onChange={(event) => { setSeverityPercent(Number(event.target.value)); if (photoDraft) setPhotoSeverityConfirmed(false); }}
             aria-label="膚況明顯程度百分比"
             style={{ background: "linear-gradient(90deg, " + severityToneColor + " 0%, " + severityToneColor + " " + severityPercent + "%, #eee8ee " + severityPercent + "%, #eee8ee 100%)" }}
           />
           <div className="record-severity-scale"><span>輕微</span><span>中等</span><span>嚴重</span></div>
-          <button type="button" className="record-layer-next" style={{ background: severityToneColor }} onClick={() => setStage("ready")}>確認程度</button>
+          <button type="button" className="record-layer-next" style={{ background: severityToneColor }} onClick={() => { setPhotoSeverityConfirmed(true); setStage("ready"); }}>確認程度</button>
         </section>
       );
     }
@@ -656,15 +765,7 @@ export default function SkinRecordPage() {
           <span>補充說明 <small>選填</small></span>
           <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="例如：洗臉後比較明顯" maxLength={120} />
         </label>
-        <button className="record-entry-save" type="button" disabled={!formReady || saveState === "saved"} onClick={() => void saveDirectRecord()}>
-          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : saveState === "error" ? "繼續儲存未完成部位" : "儲存紀錄"}</span>
-        </button>
-        {saveProgress.length > 0 ? <ul aria-label="各部位儲存結果" aria-live="polite">
-          {saveProgress.map((item) => <li key={item.region}>
-            {item.region}：{{pending: "尚未送出", saving: "儲存中", saved: "已儲存成功", unconfirmed: "尚未確認成功，可安全重送"}[item.state]}
-          </li>)}
-        </ul> : null}
-        {statusMessage ? <p className={"record-entry-status is-" + saveState} role="status">{statusMessage}</p> : null}
+        {renderSaveControls()}
       </section>
     );
   }
@@ -695,7 +796,10 @@ export default function SkinRecordPage() {
       </nav>
 
       <fieldset className="record-layered-shell" disabled={loadingMode === "direct"} aria-label="新增膚況紀錄" style={{marginInline: 0, minInlineSize: 0}}>
-        <div className="record-visual-row">
+        {photoDraft && photoIndex >= 0 && <div className={styles.currentPhoto}>
+          <button type="button" className="record-layer-back" onClick={openPhotoChooser}>選擇其他膚況</button>
+        </div>}
+        {photoIndex !== -1 && <div className="record-visual-row">
           <div className="record-face-picker">
             <label className="record-date-square">
               <span className="record-date-binding" aria-hidden="true"><i /><i /></span>
@@ -747,10 +851,24 @@ export default function SkinRecordPage() {
               })}
             </div>
           </div>
-        </div>
+        </div>}
 
+        {draftNotice && <p role="status">{draftNotice}</p>}
         <div className="record-layer-stage">{renderLayerCard()}</div>
       </fieldset>
+
+      <dialog ref={photoChooser} className={styles.chooser} aria-labelledby="photo-choice-title" onCancel={() => setPhotoChooserOpen(false)}>
+        <header><h2 id="photo-choice-title">選擇要紀錄的膚況</h2><button type="button" onClick={() => setPhotoChooserOpen(false)} aria-label="關閉膚況選擇">×</button></header>
+        <p>選一項帶入原本介面；儲存成功後會再顯示其餘項目。</p>
+        {photoDraft?.filter(row => !row.confirmed && !row.skipped).map(row => {
+          const index = photoDraft.indexOf(row);
+          return <section className={styles.choice} key={index}>
+            <strong>{row.source}</strong>
+            <div><button type="button" disabled={Boolean(loadingMode)} onClick={() => selectPhotoRow(index)}>紀錄膚況</button>
+              <button type="button" disabled={Boolean(loadingMode)} onClick={() => skipPhotoRow(index)}>暫不紀錄</button></div>
+          </section>;
+        })}
+      </dialog>
 
       <section className={"record-assistant-panel record-layered-assistant" + (assistantOpen ? " is-open" : "")}>
         <button className="record-assistant-trigger" type="button" aria-expanded={assistantOpen} onClick={() => setAssistantOpen((value) => !value)}>

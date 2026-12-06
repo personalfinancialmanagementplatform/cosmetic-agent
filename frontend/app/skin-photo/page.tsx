@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import styles from "./SkinPhoto.module.css";
 import { FaceGuide } from "./FaceGuide";
-import { PhotoAnalysisResult, type Report } from "./PhotoAnalysisResult";
+import { PhotoAnalysisResult, PhotoRecordLink, type Report } from "./PhotoAnalysisResult";
 import { classifyPhotoAvailability, createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
 import { API_ORIGIN } from "@/lib/api-origin";
-import LocalPhotoGuide from "@/components/skin-photo/LocalPhotoGuide";
+import LocalPhotoGuide, { type PhotoFaceCheck } from "@/components/skin-photo/LocalPhotoGuide";
 import PublicPhotoExamples from "@/components/skin-photo/PublicPhotoExamples";
 import PhotoModelMetrics from "@/components/skin-photo/PhotoModelMetrics";
 import MslModules from "@/components/skin-photo/msl/MslModules";
@@ -53,6 +53,7 @@ async function preparePhoto(file: File): Promise<{ image: string; preview: strin
 }
 
 export default function SkinPhotoPage() {
+  const transferring = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const nativeCamera = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -67,6 +68,13 @@ export default function SkinPhotoPage() {
   const [cameraPending, setCameraPending] = useState(false);
   const [image, setImage] = useState("");
   const [preview, setPreview] = useState("");
+  const [faceCheck, setFaceCheck] = useState<PhotoFaceCheck | null>(null);
+  const photoCheckKey = `${preparationAttempt.current}:${preview}`;
+  const faceCheckBlocked = faceCheck?.sourceKey !== photoCheckKey || faceCheck.status !== "not_multiple";
+  const [qualityReviewedFor, setQualityReviewedFor] = useState<string | null>(null);
+  const qualityReviewBlocked = faceCheck?.sourceKey === photoCheckKey && faceCheck.qualityNeedsReview === true && qualityReviewedFor !== photoCheckKey;
+  const [fullFaceFor, setFullFaceFor] = useState<string | null>(null);
+  const [partialFaceFor, setPartialFaceFor] = useState<string | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [isExample, setIsExample] = useState(false);
   const [exampleFraming, setExampleFraming] = useState(false);
@@ -83,6 +91,9 @@ export default function SkinPhotoPage() {
   const [fillLight, setFillLight] = useState(false);
   const [fillIntensity, setFillIntensity] = useState(75);
   const [localizationBlocked, setLocalizationBlocked] = useState(false);
+  const fullFaceConfirmed = !localizationBlocked && (fullFaceFor === preview ||
+    (faceCheck?.sourceKey === photoCheckKey && faceCheck.status === "not_multiple" &&
+      faceCheck.fullFaceSuggested === true && partialFaceFor !== photoCheckKey));
 
   function stopCamera() {
     attempt.current += 1;
@@ -146,7 +157,7 @@ export default function SkinPhotoPage() {
     stopCamera(); setError(""); setReport(null); setPreparing(true);
     try {
       const result = await preparePhoto(file);
-      if (mounted.current && token === preparationAttempt.current) { setImage(result.image); setPreview(result.preview); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
+      if (mounted.current && token === preparationAttempt.current) { setFullFaceFor(null); setImage(result.image); setPreview(result.preview); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
     } catch (reason) { if (mounted.current && token === preparationAttempt.current) setError(reason instanceof Error ? reason.message : "無法讀取照片。"); }
     finally { if (mounted.current && token === preparationAttempt.current) setPreparing(false); }
   }
@@ -165,7 +176,7 @@ export default function SkinPhotoPage() {
       const file = new File([await response.blob()], "skin-photo-example.png", { type: "image/png" });
       const result = await preparePhoto(file);
       if (!mounted.current || token !== preparationAttempt.current) return;
-      setImage(result.image);
+      setFullFaceFor(null); setImage(result.image);
       setPreview(result.preview);
       setNote("");
       setReport(null);
@@ -204,7 +215,7 @@ export default function SkinPhotoPage() {
   }
 
   async function analyze(sample = false) {
-    if (busy || preparing || !canAnalyze || request.current || (!sample && !image)) return;
+    if (busy || preparing || !canAnalyze || request.current || (!sample && (!image || faceCheckBlocked || qualityReviewBlocked || cameraOpen || exampleFraming))) return;
     const controller = new AbortController(); request.current = controller;
     setBusy(true); setError("");
     let timer: number | undefined;
@@ -213,10 +224,10 @@ export default function SkinPhotoPage() {
       const health = await availabilityMonitor.current?.check();
       if (!mounted.current || controller.signal.aborted || health?.status !== "ready") return;
       stopCamera(); setReport(null);
-      if (sample) { setPreview("/skin-photo-demo.jpg"); setImage(""); setIsSample(true); setIsExample(false); setLocalizationBlocked(true); }
+      if (sample) { setPreview("/skin-photo-demo.jpg"); setFullFaceFor(null); setImage(""); setIsSample(true); setIsExample(false); setLocalizationBlocked(true); }
       timer = window.setTimeout(() => controller.abort(), 95000);
       const response = await fetch(photoApiUrl, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(sample ? { sample: true } : { image_base64: image, note }), signal: controller.signal });
+        body: JSON.stringify(sample ? { sample: true } : { image_base64: image, note, localization_blocked: localizationBlocked, full_face_confirmed: fullFaceConfirmed }), signal: controller.signal });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
         const failureStatus = classifyPhotoAvailability(response.status, result);
@@ -233,7 +244,7 @@ export default function SkinPhotoPage() {
     } finally { if (timer !== undefined) window.clearTimeout(timer); if (mounted.current) setBusy(false); if (request.current === controller) request.current = null; }
   }
 
-  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; stopCamera(); setPreparing(false); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(false); }
+  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; stopCamera(); setPreparing(false); setFullFaceFor(null); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(false); }
 
   function retake() {
     if (busy || preparing) return;
@@ -246,6 +257,7 @@ export default function SkinPhotoPage() {
   }
   const availabilityLabel = availability.checking ? "確認連線中" : availability.status === "ready" ? "可開始分析" : availability.status === "busy" ? "分析服務忙碌中" : availability.status === "login_required" ? "請先登入" : availability.status === "auth_unavailable" ? "登入狀態待確認" : availability.status === "origin_not_allowed" ? "網站串接待修正" : availability.status === "access_denied" ? "請求未獲允許" : "分析暫不可用";
 
+  const recordAction = report && <PhotoRecordLink report={report} isExample={isExample || isSample} transferring={transferring} />;
   return <div className={`${styles.page} skin-photo-page`}>
     <Link className={styles.back} href="/skin-report">← 返回膚況日記</Link>
     <header className={styles.heading}><h1>照片膚況分析</h1></header>
@@ -279,7 +291,7 @@ export default function SkinPhotoPage() {
             <button className={styles.primary} type="button" onClick={() => setExampleFraming(false)}>使用這張照片</button>
             <button className={styles.textButton} type="button" onClick={clearPhoto}>取消</button>
           </div>
-        </div> : preview ? <div className={styles.preview}><LocalPhotoGuide mediaRef={previewImage} kind="image" sourceKey={preview} localizationBlocked={localizationBlocked}>
+        </div> : preview ? <div className={styles.preview}><LocalPhotoGuide mediaRef={previewImage} kind="image" sourceKey={photoCheckKey} localizationBlocked={localizationBlocked} onFaceCheck={setFaceCheck}>
           <img ref={previewImage} src={preview} alt={isExample ? "本次準備分析的虛構人物範例照片" : isSample ? "公開授權的皮膚例圖，不是你的照片" : "已選取、尚待確認的膚況照片"} />
         </LocalPhotoGuide><span>{isExample ? "範例照片・確認後再開始分析" : isSample ? "公開例圖・非你的膚況" : "已選照片・只在按下分析後傳送"}</span></div> :
           <div className={styles.empty}><CameraIcon/><strong>拍攝一張正面照片</strong><p>均勻光線，關閉美肌與濾鏡。</p></div>}
@@ -298,12 +310,25 @@ export default function SkinPhotoPage() {
         {isSample && <p className={styles.attribution}>例圖：Dr.Gandikota Raghurama Rao，<a href="https://commons.wikimedia.org/wiki/File:0601_Acne_Vulgaris.jpg" target="_blank" rel="noreferrer">CC BY 4.0</a>。此處只作測試。</p>}
         {preparing && <p role="status">正在處理照片…</p>}
         {image && !cameraOpen && !exampleFraming && <div className={styles.analyzeForm}>
+          {faceCheckBlocked && <p role="status">{faceCheck?.sourceKey === photoCheckKey && faceCheck.status === "multiple"
+            ? "偵測到多張臉，請更換為單人照片後再分析。"
+            : faceCheck?.sourceKey === photoCheckKey && faceCheck.status === "unavailable"
+              ? "無法完成照片人臉數檢查，暫不送出分析。請重新選擇照片，或改用支援此功能的瀏覽器。"
+              : "正在檢查照片是否有多人，完成後才能開始分析。"}</p>}
+          {faceCheck?.sourceKey === photoCheckKey && faceCheck.qualityNeedsReview && <div>
+            <p>照片可能偏暗、過亮或缺少清楚細節，建議調整光線、對焦後重新拍攝。</p>
+            <label><input type="checkbox" disabled={busy} checked={qualityReviewedFor === photoCheckKey}
+              onChange={event => setQualityReviewedFor(event.target.checked ? photoCheckKey : null)} />我已檢查照片，想分析的皮膚細節仍清楚可見</label>
+          </div>}
+          <label><input type="checkbox" disabled={busy || localizationBlocked} checked={fullFaceConfirmed}
+            onChange={event => { setFullFaceFor(event.target.checked ? preview : null); setPartialFaceFor(event.target.checked ? null : photoCheckKey); }} />照片包含完整正面臉部（額頭、雙頰、鼻子及下巴皆清楚可見）</label>
+          <p>完整單人輪廓通過檢查時會自動勾選；若有遮擋或只拍局部，請取消。部位仍是候選判斷；缺少依據時顯示待確認。</p>
           <details className={styles.privacyNotice}>
             <summary>補充感受（選填）</summary>
             <label htmlFor="photo-note">補充說明</label>
             <textarea id="photo-note" maxLength={500} disabled={busy} value={note} onChange={event => setNote(event.target.value)} placeholder="例如：洗臉後有緊繃感，已持續三天。" />
           </details>
-          <button className={styles.primary} disabled={busy || preparing || !canAnalyze} type="button" onClick={() => void analyze(false)}>{busy ? availability.checking ? "確認分析連線…" : "正在觀察照片…" : "開始分析"}</button>
+          <button className={styles.primary} disabled={busy || preparing || !canAnalyze || faceCheckBlocked || qualityReviewBlocked} type="button" onClick={() => void analyze(false)}>{busy ? availability.checking ? "確認分析連線…" : "正在觀察照片…" : "開始分析"}</button>
           <div className={styles.photoOptions}>
             <button className={styles.textButton} disabled={busy || preparing} type="button" onClick={retake}>{isExample ? "返回取景" : "重新拍攝"}</button>
             <button className={styles.textButton} disabled={busy || preparing} type="button" onClick={clearPhoto}>移除照片</button>
@@ -318,12 +343,13 @@ export default function SkinPhotoPage() {
             report={report}
             preview={preview}
             isExample={isExample || isSample}
+            recordAction={recordAction}
             onRetake={retake}
             onReselect={() => fileInput.current?.click()}
           />}
         <PhotoModelMetrics />
       </section>
     </div>
-    {report?.twin && !busy && !error && <MslModules twin={report.twin} preview={preview} />}
+    {report?.twin && !busy && !error && <MslModules twin={report.twin} preview={preview}>{recordAction}</MslModules>}
   </div>;
 }

@@ -120,6 +120,8 @@ function pageRig({ canAnalyze = true, health = { status: 'ready', checking: fals
   const timer = clock();
   const context = {
     busy: false, preparing: false, canAnalyze, image: state.image, note: state.note, mounted: { current: true }, request: { current: null }, AbortController, Error, TypeError,
+    faceCheckBlocked: false, qualityReviewBlocked: false, cameraOpen: false, exampleFraming: false,
+    localizationBlocked: false, fullFaceConfirmed: false, setFullFaceFor() {}, setIsExample() {},
     photoApiUrl: 'https://api.blinkai.tw/api/skin-photo', classifyPhotoAvailability,
     navigator: { onLine: true }, window: { setTimeout: timer.setTimer, clearTimeout: timer.clearTimer },
     availabilityMonitor: { current: { check: async () => { state.healthChecks += 1; return typeof health === 'function' ? await health() : health; }, setStatus: status => state.statuses.push(status) } },
@@ -143,11 +145,18 @@ for (const sample of [false, true]) {
   assert.equal(occupied.state.posts.length, 0, 'Busy preflight must not send uploaded or sample photos');
   assert.equal(occupied.state.image, 'synthetic-original'); assert.equal(occupied.state.note, 'keep-note');
 }
+for (const guard of ['faceCheckBlocked', 'qualityReviewBlocked', 'cameraOpen', 'exampleFraming']) {
+  const blocked = pageRig();
+  blocked.context[guard] = true;
+  await blocked.context.testAnalyze();
+  assert.equal(blocked.state.healthChecks, 0, guard);
+  assert.equal(blocked.state.posts.length, 0, guard);
+}
 const restored = pageRig(); assert.equal(restored.state.posts.length, 0, 'Readiness changes cannot automatically send a photo');
 await restored.context.testAnalyze(); assert.equal(restored.state.posts.length, 1);
 assert.equal(restored.state.posts[0].url, 'https://api.blinkai.tw/api/skin-photo');
 assert.equal(restored.state.posts[0].options.method, 'POST');
-assert.deepEqual(JSON.parse(restored.state.posts[0].options.body), { image_base64: 'synthetic-original', note: 'keep-note' });
+assert.deepEqual(JSON.parse(restored.state.posts[0].options.body), { image_base64: 'synthetic-original', note: 'keep-note', localization_blocked: false, full_face_confirmed: false });
 assert.deepEqual(restored.state.statuses, ['ready']); assert.equal(restored.timer.tasks.size, 0);
 
 let finishPreflight;
@@ -172,7 +181,7 @@ assert.equal(occupied.state.calls, 2, 'Busy recovery only checks health, never s
 const forbidden = rig(() => Promise.resolve(response(403, {error:'origin_not_allowed'})));
 assert.equal((await forbidden.monitor.check()).status, 'origin_not_allowed');
 await forbidden.timer.advance(60000); assert.equal(forbidden.state.calls, 1, 'Origin configuration errors do not auto-retry'); forbidden.monitor.dispose();
-assert.match(page, /disabled=\{busy \|\| preparing \|\| !canAnalyze\}/);
+assert.match(page, /disabled=\{busy \|\| preparing \|\| !canAnalyze \|\| faceCheckBlocked \|\| qualityReviewBlocked\}/);
 assert.match(page, /window\.removeEventListener\("offline", offline\)/);
 assert.match(page, /monitor\.dispose\(\)/);
 assert.match(page, /target="_blank" rel="noopener noreferrer">另開分頁登入/);

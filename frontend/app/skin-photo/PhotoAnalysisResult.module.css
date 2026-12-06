@@ -48,5 +48,8 @@
 .actions button:first-child{background:#876b93;border-color:#876b93;color:#fff}
 .actions button:hover{filter:brightness(.98)}
 .actions button:focus-visible,.diary:focus-visible,.evidence>summary:focus-visible{outline:2px solid #876b93;outline-offset:3px}
-.diary{display:flex;align-items:center;justify-content:flex-end;gap:7px;text-decoration:none;color:#876b93;font-size:11px;line-height:1.5;padding:11px 0 0}
+.diary{border:0;background:transparent;font-family:inherit;cursor:pointer;margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:7px;text-decoration:none;color:#876b93;font-size:11px;line-height:1.5;padding:11px 0 0}
 @media(max-width:480px){.intro{gap:12px;grid-template-columns:74px minmax(0,1fr)}.portrait{width:74px;height:99px}.introText h3{font-size:16.5px}.lead{padding-top:13px}.findings{margin-top:10px;padding:8px 0 4px}.followUp,.nextStep{margin-top:12px}.evidence{margin-top:13px}.actions{margin-top:12px}}
+
+.regionGroup{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0 3px 8px}
+.regionTag{display:inline-block;border-radius:999px;background:#f3edf7;color:#876b93;padding:3px 8px;font-size:11px;line-height:1.5}

@@ -7,7 +7,7 @@ export type PhotoCaptureQuality = {
   valid:boolean; advisoryOnly:true; calibratedForSkinTones:false;
   region:'face'|'frame'; faceRoiUsed:boolean; sampleCount:number; exposure:CaptureExposure;
   luminance:LuminanceSummary|null; darkFraction:number|null; brightFraction:number|null;
-  relativeSharpness:number|null; blurHint:boolean; hints:CaptureHint[];
+  relativeSharpness:number|null; blurHint:boolean; reviewSuggested:boolean; hints:CaptureHint[];
 };
 
 type Stats = { count:number; histogram:number[]; sum:number; squared:number; dark:number; bright:number; lapSum:number; lapSquared:number; lapCount:number };
@@ -36,7 +36,7 @@ function summarize(value:Stats):LuminanceSummary {
  */
 export function analyzePhotoCaptureQuality(image:CaptureImageData,facePolygon?:readonly NormalizedPoint[]|null):PhotoCaptureQuality {
   const result:PhotoCaptureQuality={valid:false,advisoryOnly:true,calibratedForSkinTones:false,region:'frame',faceRoiUsed:false,sampleCount:0,
-    exposure:'uncertain',luminance:null,darkFraction:null,brightFraction:null,relativeSharpness:null,blurHint:false,hints:[]};
+    exposure:'uncertain',luminance:null,darkFraction:null,brightFraction:null,relativeSharpness:null,blurHint:false,reviewSuggested:true,hints:[]};
   const hint=(code:string,message:string)=>result.hints.push({code,message});
   const {width,height,data}=image??{} as CaptureImageData;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<3||height<3||width*height>40_000_000||!data||data.length!==width*height*4){
@@ -90,9 +90,11 @@ export function analyzePhotoCaptureQuality(image:CaptureImageData,facePolygon?:r
     const lapVariance=Math.max(0,selected.lapSquared/selected.lapCount-(selected.lapSum/selected.lapCount)**2);
     result.relativeSharpness=lapVariance/(variance+1);
     // Do not grade dark/low-contrast skin texture as blur from mean intensity.
-    if(result.faceRoiUsed&&summary.dynamicRange>=30&&lapVariance<12&&result.relativeSharpness<.025){
+    if(summary.dynamicRange>=30&&lapVariance<12&&result.relativeSharpness<.025){
       result.blurHint=true;hint('check_focus','輪廓可能偏柔，請確認對焦並保持相機穩定。');
     }
   }
+  if(variance<=1&&result.exposure==='balanced')hint('check_detail','畫面缺少可辨識細節；請確認對焦與光線，純色區域本身不能判斷是否模糊。');
+  result.reviewSuggested=result.hints.some(h=>['check_light','dark_clipping','bright_clipping','possible_backlight','check_focus','check_detail'].includes(h.code));
   return result;
 }

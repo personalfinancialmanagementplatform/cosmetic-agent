@@ -1,6 +1,11 @@
 "use client";
 
+import { photoSubregion } from "@/lib/photo-regions";
 import Link from "next/link";
+import { useState, type MutableRefObject, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { getCurrentAuthIdentity } from "@/lib/auth-client";
+import { encodePhotoDraft, photoDraftKey, photoRecordRows } from "@/lib/skin-photo-draft";
 import { groupFindings, uniqueStatements } from "./reportSummary";
 import styles from "./PhotoAnalysisResult.module.css";
 import type { Twin } from "@/components/skin-photo/msl/types";
@@ -12,7 +17,7 @@ export type Report = {
   twin?: Twin;
   observation?: {
     image_scope: string;
-    observations: Array<{ tag: string; region: string; evidence: string }>;
+    observations: Array<{ tag: string; region: string; subregion?: string; evidence: string }>;
     limitations: string[];
     follow_up_question: string;
   };
@@ -39,6 +44,7 @@ type Props = {
   report: Report;
   preview: string;
   isExample: boolean;
+  recordAction: ReactNode;
   onRetake: () => void;
   onReselect: () => void;
 };
@@ -77,7 +83,31 @@ function candidatePositions(candidates: DetectorCandidate[]): PositionCandidate[
   });
 }
 
-export function PhotoAnalysisResult({ report, preview, isExample, onRetake, onReselect }: Props) {
+export function PhotoRecordLink({ report, isExample, transferring }: Pick<Props, "report" | "isExample"> & { transferring: MutableRefObject<boolean> }) {
+  const router = useRouter();
+  const [transferError, setTransferError] = useState("");
+  const canTransfer = !isExample && photoRecordRows(report).length > 0;
+  async function openRecord() {
+    if (transferring.current) return;
+    transferring.current = true;
+    setTransferError("");
+    try {
+      const identity = await getCurrentAuthIdentity();
+      if (!identity?.userId) throw Error("請先登入，再帶入照片結果。");
+      const id = window.crypto.randomUUID();
+      window.sessionStorage.setItem(photoDraftKey(id), encodePhotoDraft(report, identity.userId, Date.now()));
+      router.push(`/skin-record?photo_draft=${id}`);
+    } catch { setTransferError("無法帶入結果，請確認已登入且允許分頁儲存後重試。"); }
+    finally { transferring.current = false; }
+  }
+  return <>
+    {canTransfer ? <button type="button" className={styles.diary} onClick={() => void openRecord()}>填寫膚況紀錄 <span aria-hidden="true">→</span></button>
+      : <Link className={styles.diary} href="/skin-record">填寫膚況紀錄 <span aria-hidden="true">→</span></Link>}
+    {transferError && <p role="alert">{transferError}</p>}
+  </>;
+}
+
+export function PhotoAnalysisResult({ report, preview, isExample, recordAction, onRetake, onReselect }: Props) {
   const invalid = report.status === "invalid_model_output";
   const nonSkin = report.observation?.image_scope === "non_skin";
   const groups = groupFindings(report.observation?.observations || []);
@@ -113,7 +143,9 @@ export function PhotoAnalysisResult({ report, preview, isExample, onRetake, onRe
       <div className={styles.sectionLabel}><h4>觀察特徵</h4><span>涉及部位</span></div>
       <dl>{groups.slice(0, 3).map(group => <div key={group.tag}>
         <dt>{tags[group.tag] || "待確認特徵"}</dt>
-        <dd>{group.regions.map(region => regions[region] || "部位待確認").join("、")}</dd>
+        <dd>{group.regions.map(region => <span key={region} className={styles.regionGroup}>{regions[region] || "部位待確認"}
+          {Array.from(new Set(group.findings.filter(finding => finding.region === region).map(finding => photoSubregion(region, finding.subregion)?.label || "細部待確認"))).map(label => <span className={styles.regionTag} key={label}>（{label}）</span>)}
+        </span>)}</dd>
       </div>)}</dl>
       {groups.length > 3 && <p className={styles.more}>另 {groups.length - 3} 類特徵可於分析依據查看</p>}
     </section>}
@@ -154,7 +186,7 @@ export function PhotoAnalysisResult({ report, preview, isExample, onRetake, onRe
         {groups.map(group => <section key={group.tag}>
           <h4>{tags[group.tag] || "待確認特徵"}</h4>
           <dl>{group.findings.map((finding, index) => <div key={index}>
-            <dt>{regions[finding.region] || "部位待確認"}</dt><dd>{finding.evidence}</dd>
+            <dt>{regions[finding.region] || "部位待確認"}{photoSubregion(finding.region, finding.subregion) && <span className={styles.regionTag}>（{photoSubregion(finding.region, finding.subregion)!.label}）</span>}</dt><dd>{finding.evidence}</dd>
           </div>)}</dl>
         </section>)}
         {report.ai_summary && <section><h4>摘要原文</h4>
@@ -173,6 +205,6 @@ export function PhotoAnalysisResult({ report, preview, isExample, onRetake, onRe
       <button type="button" onClick={onRetake}>重新拍攝</button>
       <button type="button" onClick={onReselect}>更換照片</button>
     </div>
-    <Link className={styles.diary} href="/skin-record">填寫膚況紀錄 <span aria-hidden="true">→</span></Link>
+    {recordAction}
   </div>;
 }

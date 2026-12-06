@@ -1,4 +1,4 @@
-export type Finding = { tag: string; region: string; evidence: string };
+export type Finding = { tag: string; region: string; subregion?: string; evidence: string };
 export type FindingGroup = { tag: string; regions: string[]; findings: Finding[] };
 
 const regionOrder = ["forehead", "cheek", "nose", "chin", "eye_area", "unknown"];
@@ -9,7 +9,7 @@ export function groupFindings(findings: Finding[]): FindingGroup[] {
   const groups = new Map<string, FindingGroup>();
   const seen = new Set<string>();
   for (const finding of findings) {
-    const key = JSON.stringify([finding.tag, finding.region, normalize(finding.evidence)]);
+    const key = JSON.stringify([finding.tag, finding.region, finding.subregion || "", normalize(finding.evidence)]);
     if (seen.has(key)) continue;
     seen.add(key);
     let group = groups.get(finding.tag);
