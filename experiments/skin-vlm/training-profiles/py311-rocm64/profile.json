@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "profile": "training-py311-rocm64-pillow13-filelock433",
+  "state": "prepared_not_installed",
+  "install_authorized": false,
+  "target": {
+    "python_implementation": "CPython",
+    "python_minor": "3.11",
+    "python_micro": null,
+    "platform": "linux",
+    "machine": "x86_64",
+    "glibc_min": "2.28",
+    "rocm_hip_major_minor": "6.4"
+  },
+  "package_count": 48,
+  "preserved_native_versions": {
+    "torch": "2.8.0+rocm6.4",
+    "torchvision": "0.23.0+rocm6.4",
+    "pytorch-triton-rocm": "3.4.0"
+  },
+  "required_data_versions": {
+    "pyarrow": "25.0.1",
+    "numpy": "2.2.6"
+  },
+  "changed_package_versions": {
+    "pillow": {
+      "from": "12.3.0",
+      "to": "13.0.0"
+    },
+    "filelock": {
+      "from": "4.1.0",
+      "to": "4.3.3"
+    }
+  },
+  "baseline": {
+    "python_lock": "../../requirements-linux-rocm.lock",
+    "native_lock": "../../rocm-binaries.lock.json",
+    "source": "repository lockfiles; actual school environment not inspected"
+  },
+  "files": {
+    "requirements.lock": {
+      "path": "requirements.lock",
+      "sha256": "94a74a2e299cc26245aa07c0b30a425bed88cc1740fa1d3e9c600ac6c31d236e"
+    },
+    "sources.lock": {
+      "path": "sources.lock",
+      "sha256": "073cc6475c1bc40763f921efd1f69cf3590fb1a4a13b11fc1323f72e503a9333"
+    }
+  },
+  "paths": {
+    "persistent_root": "/mnt/goodagents",
+    "venv_parent": "/mnt/goodagents/blink-runtime/envs",
+    "venv_name": "training-py311-rocm64-pillow13-filelock433",
+    "wheelhouse": null,
+    "scratch": null
+  },
+  "mount": {
+    "expected_source": "192.168.57.211:/AMD_vol/pvc-fa442967-d832-4eaa-a341-8d46317d8c11",
+    "allowed_fstypes": [
+      "nfs",
+      "nfs4"
+    ],
+    "required_options": [
+      "rw"
+    ]
+  },
+  "isolation": {
+    "existing_target": "reject_even_if_empty",
+    "system_site_packages": false,
+    "reuse_cp310_native_directories": false,
+    "inherit_pythonpath_or_library_path": false,
+    "inherit_pip_configuration": false,
+    "shared_writable_model_cache": false,
+    "modify_existing_launchers": false,
+    "nfs_mapped_owner": "explicit private receipt bound to same caller/mount/device/inode/uid, at most 24 hours old; no blanket UID65534 allowlist"
+  },
+  "install": {
+    "requirements": "requirements.lock",
+    "argv_template": [
+      "{venv_python}",
+      "-m",
+      "pip",
+      "install",
+      "--disable-pip-version-check",
+      "--no-index",
+      "--no-deps",
+      "--only-binary=:all:",
+      "--require-hashes",
+      "--no-cache-dir",
+      "--find-links",
+      "{verified_wheelhouse}",
+      "-r",
+      "{requirements_lock}",
+      "--report",
+      "{new_venv}/install-report.json"
+    ],
+    "automatic_retry": false,
+    "source_builds": false,
+    "network": false,
+    "post_install": [
+      "pip check",
+      "compare all distribution metadata with the 48 exact pins"
+    ],
+    "post_install_torch_import": false,
+    "gpu_probe": false,
+    "model_download": false,
+    "training": false
+  },
+  "environment": {
+    "PYTHONNOUSERSITE": "1",
+    "PIP_CONFIG_FILE": "/dev/null",
+    "PIP_NO_INDEX": "1",
+    "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+    "PIP_NO_INPUT": "1",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HOME": "{scratch}/huggingface",
+    "TORCH_HOME": "{scratch}/torch",
+    "TORCH_EXTENSIONS_DIR": "{scratch}/torch-extensions",
+    "TRITON_CACHE_DIR": "{scratch}/triton",
+    "XDG_CACHE_HOME": "{scratch}/xdg",
+    "TMPDIR": "{scratch}/tmp"
+  },
+  "pending_gates": [
+    "separate installation authorization",
+    "fix Python 3.11 micro version and executable provenance",
+    "read-only actual host OS/glibc/C++/ROCm and baseline identity confirmation",
+    "download and independently hash all exact wheels into a new private wheelhouse",
+    "confirm fresh target and dedicated scratch paths on expected mount",
+    "review actual host-specific invocation; new entrypoint exists but has not been run on school host"
+  ],
+  "security_limitations": [
+    "retaining Torch 2.8 does not resolve its existing security advisories",
+    "old environments and old lockfiles remain unchanged; dependency alerts are not automatically resolved"
+  ],
+  "evidence": {
+    "as_of": "2026-12-06",
+    "python_metadata_packages": 48,
+    "active_base_dependency_constraints_checked": 72,
+    "declared_conflicts_found": 0,
+    "wheel_hashes": "official published hashes; artifact bytes not fetched or verified for this profile",
+    "native_metadata_hashes_verified": true,
+    "runtime_acceptance": false
+  },
+  "entrypoint": {
+    "path": "../../install_training_py311_rocm64.py",
+    "default_mode": "check_only",
+    "cache_check_option": "--wheelhouse",
+    "host_check_option": "--check-host",
+    "installation_requires": [
+      "--install",
+      "--confirm-profile training-py311-rocm64-pillow13-filelock433",
+      "--host-reviewed",
+      "--python-version <reviewed-full-version>",
+      "--wheelhouse <verified-private-cache>"
+    ],
+    "preparation_authorization_note": "install_authorized=false records current preparation-only scope; future explicit CLI opt-in is a separate operator action, not an authorization granted by this file",
+    "nfs_owner_evidence_option": "--nfs-owner-evidence"
+  },
+  "user_reported_host": {
+    "source": "user supplied SSH report; not independently rechecked in this task",
+    "date": "2026-12-06",
+    "system_python": "3.10.12",
+    "conda_base_python": "3.12.11",
+    "fastapi_router_python": "3.11.18",
+    "legacy_py310_python": "3.10.18",
+    "vllm_taide_python": "3.10.20",
+    "training_python_candidate": "3.11.18",
+    "candidate_base_path": null,
+    "policy": "Do not reuse active FastAPI/vLLM site-packages or change these runtimes; confirm persistent base interpreter provenance first."
+  }
+}

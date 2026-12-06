@@ -75,14 +75,14 @@ class PhotoControl(unittest.TestCase):
     def test_pid_identity_change_cannot_be_signalled(self):
         self.write()
         with patch.object(control,'live',return_value=False),self.assertRaisesRegex(SystemExit,'identity differs'):
-            self.invoke('stop')
+            control.stop(self.record,self.state)
         self.mocks[-1].assert_not_called()
         self.pidfd_open.assert_not_called();self.pidfd_send.assert_not_called()
 
     def test_pid_reuse_after_descriptor_open_cannot_be_signalled(self):
         self.write()
         with patch.object(control,'live',side_effect=[True,False]),self.assertRaisesRegex(SystemExit,'after pidfd acquisition'):
-            self.invoke('stop')
+            control.stop(self.record,self.state)
         self.pidfd_open.assert_called_once_with(self.record['pid'],0)
         self.pidfd_close.assert_called_once_with(42);self.pidfd_send.assert_not_called();self.mocks[-1].assert_not_called()
         self.assertTrue(self.state.exists())
@@ -93,7 +93,7 @@ class PhotoControl(unittest.TestCase):
             saved=getattr(owner,name);delattr(owner,name)
             try:
                 with patch.object(control,'live',return_value=True),self.assertRaisesRegex(SystemExit,'pidfd support required'):
-                    self.invoke('stop')
+                    control.stop(self.record,self.state)
             finally:setattr(owner,name,saved)
         self.pidfd_send.assert_not_called();self.mocks[-1].assert_not_called();self.assertTrue(self.state.exists())
 
@@ -110,7 +110,7 @@ class PhotoControl(unittest.TestCase):
         self.write()
         for health in [None,{},dict(busy=True),dict(busy=0)]:
             with patch.object(control,'live',return_value=True),patch.object(control,'owns_loopback',return_value=True),patch.object(control,'health',return_value=health),self.assertRaisesRegex(SystemExit,'confirm photo inference is idle'):
-                self.invoke('stop')
+                control.stop(self.record,self.state)
         self.pidfd_send.assert_not_called();self.mocks[-1].assert_not_called();self.assertTrue(self.state.exists())
 
     def test_single_exact_loopback_owner_is_accepted(self):
@@ -121,14 +121,14 @@ class PhotoControl(unittest.TestCase):
     def test_replacement_listener_after_exit_keeps_identity_and_never_signals_again(self):
         self.write()
         with patch.object(control,'live',side_effect=[True,True,*([False]*51)]),patch.object(control,'owns_loopback',return_value=True),patch.object(control,'health',return_value={'busy':False}),patch.object(control,'port_open',return_value=True),patch.object(control.time,'sleep'),self.assertRaisesRegex(SystemExit,'port remains occupied'):
-            self.invoke('stop')
+            control.stop(self.record,self.state)
         self.pidfd_send.assert_called_once_with(42,control.signal.SIGTERM,None,0)
         self.mocks[-1].assert_not_called();self.assertTrue(self.state.exists())
 
     def test_stop_waits_for_socket_release_before_removing_identity(self):
         self.write()
         with patch.object(control,'live',side_effect=[True,True,False,False,False]),patch.object(control,'owns_loopback',return_value=True),patch.object(control,'health',return_value={'busy':False}),patch.object(control,'port_open',side_effect=[True,False,False]) as opened,patch.object(control.time,'sleep') as sleep:
-            self.invoke('stop')
+            control.stop(self.record,self.state)
         self.pidfd_send.assert_called_once_with(42,control.signal.SIGTERM,None,0)
         self.pidfd_open.assert_called_once_with(self.record['pid'],0);self.pidfd_close.assert_called_once_with(42)
         self.mocks[-1].assert_not_called()
@@ -138,7 +138,7 @@ class PhotoControl(unittest.TestCase):
     def test_active_pointer_rejects_legacy_profile(self):
         ready=self.python.parent.parent/'runtime-ready.json';ready.write_text(json.dumps({'profile':'legacy-rocm64'}))
         self.write()
-        with patch.object(control,'live',return_value=True),patch.object(control,'health',return_value={'ready':True,'failed':False}),self.assertRaisesRegex(SystemExit,'secure runtime profile'):
+        with patch.object(control,'live',return_value=True),patch.object(control,'health',return_value={'ready':True,'failed':False}),self.assertRaisesRegex(SystemExit,'maintenance transaction'):
             self.invoke('start','--activate')
         self.assertFalse(self.active.exists())
 

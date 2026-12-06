@@ -19,8 +19,9 @@ class FakeEngine:
 
 class PhotoHTTP(unittest.TestCase):
     def setUp(self):
+        gate_dir=tempfile.TemporaryDirectory();self.addCleanup(gate_dir.cleanup)
         self.engine=FakeEngine();self.engine.release.set()
-        self.patches=[patch.object(service,'ENGINE',self.engine),patch.object(service,'STATE',{'ready':True,'failed':False}),patch.object(service,'LOCK',threading.Lock())]
+        self.patches=[patch.object(service,'ADMISSION',service.PhotoAdmission(gate_dir.name)),patch.object(service,'ENGINE',self.engine),patch.object(service,'STATE',{'ready':True,'failed':False}),patch.object(service,'LOCK',threading.Lock())]
         for p in self.patches:p.start()
         self.server=service.PhotoHTTPServer(('127.0.0.1',0),max_connections=2,header_timeout=.15,body_timeout=.15)
         self.server.daemon_threads=False  # Join this test's handlers before restoring module state.

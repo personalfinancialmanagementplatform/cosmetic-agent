@@ -171,7 +171,26 @@ def active_configuration(runtime,required=False):
         raise ValueError('Durable photo configuration must select canonical instance/port')
     if value.get('source')!=runtime['source'] or value.get('python')!=runtime['python']:
         raise ValueError('Durable photo source/Python differs from the managed live service')
-    metadata=json.loads((Path(runtime['python']).parent.parent/'runtime-ready.json').read_text())
+    ready_path=Path(runtime['python']).parent.parent/'runtime-ready.json'
+    metadata=json.loads(ready_path.read_text())
+    if value.get('profile')=='photo-py311-rocm71-filelock433':
+        from types import SimpleNamespace
+        from photo_lifecycle import Lifecycle, PROFILE
+        # This is an asset baseline, not fresh warmup attestation. runtime_info
+        # independently verifies the current /proc identity. A rollback may
+        # restore this immutable prior receipt; its new boot receipt remains in
+        # the maintenance transaction/archive, not in a copied PID file.
+        maintenance=json.loads((ROOT/'outputs/runtime/photo-model.maintenance.json').read_text())
+        if maintenance.get('schema')!=1 or maintenance.get('blocked') is not False or maintenance.get('phase')!='complete':
+            raise ValueError('Cannot baseline an incomplete photo maintenance transaction')
+        try: binding=Lifecycle(SimpleNamespace(ROOT=ROOT)).candidate_binding(runtime['source'],runtime['python'])
+        except SystemExit as exc:raise ValueError('Photo installation evidence differs') from exc
+        if (sha(ready_path)!=value.get('runtime_ready_sha256') or metadata.get('schema')!=2 or
+                metadata.get('profile')!=PROFILE or metadata.get('warmup_complete') is not True or
+                metadata.get('binding')!=binding or not metadata.get('startup_nonce') or
+                any(metadata.get('identity',{}).get(k)!=runtime[k] for k in ('source','python','port'))):
+            raise ValueError('Durable photo activation receipt differs from the verified profile')
+        return active
     lock=value.get('native_lock_sha256')
     if value.get('profile')!='secure-rocm71' or metadata.get('profile')!=value['profile'] or not isinstance(lock,str) or not re.fullmatch('[a-f0-9]{64}',lock) or metadata.get('native_lock_sha256')!=lock:
         raise ValueError('Durable photo profile/native lock differs from the verified secure environment')
@@ -285,13 +304,16 @@ def pre(args):
     if runtime.get('active_configuration_file'):
         active=Path(runtime['active_configuration_file'])
         records.append((below(active),None,'active-runtime-configuration'))
+        maintenance=ROOT/'outputs/runtime/photo-model.maintenance.json'
+        if maintenance.is_file():records.append((maintenance,None,'photo-maintenance-transaction'))
     records.extend((p,None,'active-serving-source') for p in files_under(source))
     for path in files_under(ROOT/'blink-runtime/src',PUBLIC_SOURCE_SUFFIXES):
         if not path.is_relative_to(source):records.append((path,None,'other-persistent-source-and-locks'))
     for path in (ROOT/'blink-runtime/src').glob('*/source-manifest.json'):
         records.append((below(path),None,'frozen-source-manifest'))
     records.append((python.resolve(),None,'persistent-python-executable'))
-    for name in ['pyvenv.cfg','runtime-ready.json','python-install-report.json']:
+    for name in ['pyvenv.cfg','runtime-ready.json','python-install-report.json',
+                 'installation-record.json','approved-requirements.lock','cpu-acceptance-20261206/result.json']:
         p=python.parent.parent/name
         if p.is_file():records.append((p,None,'runtime-install-metadata'))
     embedding=bge_runtime_info(args.require_bge_config)

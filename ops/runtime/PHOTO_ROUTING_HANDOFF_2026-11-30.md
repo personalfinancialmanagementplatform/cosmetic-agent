@@ -1,5 +1,7 @@
 # 照片路由接線與目前未解除的外部阻塞
 
+> 2026-12-06 現場更新：以下是歷史方案，不能當成目前正式接線。學校nginx已把API交給FastAPI，該正式版本已有app.api.routes.skin_photo的GET/POST /api/skin-photo，不需要Next-only proxy或新增API。請先讀 experiments/skin-vlm/PHOTO_INGRESS_INVENTORY.md；本機Next路徑仍獨立存在。
+
 程式碼保留組員的 hosted API 架構：瀏覽器從 `www.blinkai.tw` 或 `blinkai.tw` 呼叫 `https://api.blinkai.tw/api/skin-photo`。登入 cookie 留在 API 網域；不改成同源網站代理而遺失 API host-only cookie。
 
 預期接線：
