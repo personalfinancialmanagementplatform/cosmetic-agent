@@ -1,6 +1,6 @@
 """Loopback-only, bounded photo inference; uploaded images stay in memory."""
 from __future__ import annotations
-import base64,hashlib,io,json,logging,os,subprocess,threading,time
+import base64,hashlib,http.client,io,ipaddress,json,logging,os,subprocess,threading,time,urllib.parse
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from PIL import Image,UnidentifiedImageError
@@ -21,6 +21,37 @@ DIAGNOSTIC_FIELDS=('generated_tokens','eos_seen','eos_at_end','token_cap_reached
     'time_budget_reached','generate_seconds','synchronize_seconds','valid_output')
 PUBLIC_RESULT_FIELDS={'status','source','requires_user_confirmation','eligible_for_auto_save',
     'severity','observation','quality','error','inference_seconds','input_source'}
+# Optional MedSigLIP region service (experimental, internal accounts only at the web layer).
+MSL_TWIN_FIELDS={'status','source','face','regions','landmarks','image','inference_seconds'}
+MSL_UNAVAILABLE={'status':'unavailable','source':'experimental_msl','face':None,'regions':[],'landmarks':None,'image':None}
+MSL_MAX_RESPONSE=48*1024
+MSL_STATUSES={'ok','no_face','low_quality','unavailable'}
+MSL_FORBIDDEN_PORTS={8000,8001,8002,8003,8010,8025,8200,8201,5432,6389}
+
+def msl_origin(value):
+    """Accept only a loopback http origin without path, query, or credentials."""
+    if not value:return None
+    try:
+        parts=urllib.parse.urlsplit(value.strip())
+        host=ipaddress.ip_address(parts.hostname or '')
+        port=parts.port or 80
+    except ValueError:host=None;port=None
+    if (host is None or not host.is_loopback or parts.scheme!='http' or parts.path not in {'','/'} or parts.query
+            or parts.fragment or parts.username is not None or parts.password is not None or port in MSL_FORBIDDEN_PORTS):
+        logging.error('MSL_URL ignored: it must be a loopback http origin without a path; MSL stays disabled')
+        return None
+    return (str(host),port)
+
+def msl_timeout(value):
+    try:seconds=float(value) if value else 20.0
+    except ValueError:seconds=0.0
+    if not 0<seconds<=60:
+        logging.error('MSL_TIMEOUT_S ignored: expected seconds in (0, 60]; using 20')
+        return 20.0
+    return seconds
+
+MSL=msl_origin(os.getenv('MSL_URL',''))
+MSL_TIMEOUT=msl_timeout(os.getenv('MSL_TIMEOUT_S','')) if MSL else 20.0
 
 def verified_public_sample():
     # This known CC-BY4 file is a startup workload, never evaluation gold.
@@ -51,6 +82,45 @@ def successful_warmup(result,engine):
     return (result.get('status')==expected and result.get('requires_user_confirmation') is True
         and result.get('eligible_for_auto_save') is False
         and getattr(engine,'last_diagnostics',{}).get('generated_tokens',0)>0)
+
+def public_sample_base64():
+    data=SAMPLE_PATH.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=PUBLIC_SAMPLE_SHA256:raise ValueError('Public sample bytes changed')
+    return base64.b64encode(data).decode()
+
+def msl_twin(image_base64):
+    """POST the same in-memory image to MSL; any failure yields an unavailable twin."""
+    started=time.monotonic();deadline=started+MSL_TIMEOUT;outcome='unavailable';twin=dict(MSL_UNAVAILABLE)
+    connection=None
+    try:
+        if image_base64 is None:image_base64=public_sample_base64()
+        connection=http.client.HTTPConnection(*MSL,timeout=MSL_TIMEOUT)
+        connection.request('POST','/analyze',json.dumps({'image_base64':image_base64}).encode(),
+            {'Content-Type':'application/json','Connection':'close'})
+        sock=connection.sock  # getresponse() drops this reference for Connection: close
+        sock.settimeout(max(.001,deadline-time.monotonic()))
+        response=connection.getresponse()
+        if response.status!=200:raise ValueError('http_'+str(response.status))
+        raw=b''
+        while len(raw)<=MSL_MAX_RESPONSE and not response.isclosed():
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise TimeoutError('MSL deadline exceeded')
+            sock.settimeout(remaining)
+            chunk=response.read1(MSL_MAX_RESPONSE+1-len(raw))
+            if not chunk:break
+            raw+=chunk
+        if len(raw)>MSL_MAX_RESPONSE:raise ValueError('response_too_large')
+        payload=json.loads(raw)
+        value=payload.get('twin') if isinstance(payload,dict) and 'twin' in payload else payload
+        if not isinstance(value,dict) or not isinstance(value.get('status'),str):raise ValueError('invalid_twin')
+        twin={key:item for key,item in value.items() if key in MSL_TWIN_FIELDS};outcome=twin['status'] if twin['status'] in MSL_STATUSES else 'unrecognized_status'
+    except Exception as exc:
+        outcome='unavailable:'+(str(exc) if isinstance(exc,ValueError) and str(exc).startswith(('http_','response_','invalid_')) else type(exc).__name__)
+    finally:
+        if connection is not None:connection.close()
+    # Status and timing only: never the image, the response body, or user notes.
+    print('PHOTO_MSL '+json.dumps({'outcome':outcome,'seconds':round(time.monotonic()-started,3)}),flush=True)
+    return twin
 
 def require_persistent_mount():
     persistent=Path('/mnt/goodagents')
@@ -165,6 +235,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400,{'error':'invalid_request_framing'})
         if not STATE['ready']:return self.reply(503,{'error':'model_starting'})
         if not LOCK.acquire(blocking=False):return self.reply(429,{'error':'busy'})
+        msl_image=None;want_twin=False
         try:
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=MAX_BYTES:return self.reply(413,{'error':'image_too_large'})
@@ -174,6 +245,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body,dict):return self.reply(400,{'error':'invalid_body'})
             note=body.get('note','')
             if not isinstance(note,str) or len(note)>500:return self.reply(400,{'error':'invalid_note'})
+            want_twin=body.get('twin') is True  # the web layer sets this only for allowlisted internal accounts
             if body.get('sample') is True:
                 if not SAMPLE_PATH.is_file():return self.reply(503,{'error':'sample_unavailable'})
                 result=analyze_internal(ENGINE,sample=SAMPLE_PATH,note=note)
@@ -184,17 +256,20 @@ class Handler(BaseHTTPRequestHandler):
                 decoded=base64.b64decode(data,validate=True)
                 if not 0<len(decoded)<=3*1024*1024:return self.reply(413,{'error':'image_too_large'})
                 result=analyze_internal(ENGINE,data=decoded,note=note)
-                result['input_source']='user_photo'
+                result['input_source']='user_photo';msl_image=data
             # Keep internal diagnostics/raw fields private even if a future
             # engine accidentally puts them directly into its result object.
             result={key:value for key,value in result.items() if key in PUBLIC_RESULT_FIELDS}
-            return self.reply(200,result)
+            if MSL is None or not want_twin:return self.reply(200,result)
         except (ValueError,TypeError,UnidentifiedImageError,Image.DecompressionBombError,Image.DecompressionBombWarning,OSError):
             return self.reply(400,{'error':'invalid_image'})
         except Exception as exc:
             logging.error('Photo inference failed (%s)',type(exc).__name__)
             return self.reply(503,{'error':'inference_unavailable'})
         finally:LOCK.release()
+        # Qwen's GPU slot is already free; MSL has its own lock and deadline.
+        result['twin']=msl_twin(msl_image)
+        return self.reply(200,result)
 
 if __name__=='__main__':
     import resource
@@ -215,6 +290,7 @@ if __name__=='__main__':
         if not adapter.resolve().is_relative_to(persistent):raise SystemExit('Adapter is outside the persistent mount')
         if os.getenv('PHOTO_ALLOW_RESEARCH_ADAPTER')!='1':
             raise SystemExit('Research adapters require an explicit research-mode configuration; no automatic deployment')
+    if MSL:print('PHOTO_MSL_ENABLED timeout_s='+str(MSL_TIMEOUT),flush=True)
     threading.Thread(target=warm,daemon=True).start()
     PhotoHTTPServer((
         host,

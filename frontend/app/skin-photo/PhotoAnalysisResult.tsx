@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { groupFindings, uniqueStatements } from "./reportSummary";
 import styles from "./PhotoAnalysisResult.module.css";
+import type { Twin } from "@/components/skin-photo/msl/types";
 
 export type Report = {
   status: string;
   input_source?: string;
   inference_seconds?: number;
+  twin?: Twin;
   observation?: {
     image_scope: string;
     observations: Array<{ tag: string; region: string; evidence: string }>;
