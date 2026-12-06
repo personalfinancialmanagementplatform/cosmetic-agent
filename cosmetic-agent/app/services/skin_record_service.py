@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date as Date
 from typing import Any
+import hashlib
+import json
+from uuid import UUID
 
 
 _REGION_TO_ZONE = {
@@ -144,6 +147,7 @@ class SkinRecordService:
         severity: int,
         notes: str,
         record_date: str | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         issue = _CONDITION_TO_ISSUE.get(conditions[0], conditions[0]) if conditions else "stable"
         extra = "、".join(conditions[1:]) if len(conditions) > 1 else ""
@@ -159,5 +163,17 @@ class SkinRecordService:
         if record_date:
             Date.fromisoformat(record_date)
             draft["record_date"] = record_date
-        result = self._save_record(self._store_provider(), user_id, draft)
-        return result or {}
+        if request_id:
+            # Hash original input, before several facial subregions collapse to one zone.
+            # A missing date remains None so a retry after midnight has the same fingerprint.
+            payload = [record_date, region, conditions, severity, notes]
+            draft["_idempotency"] = {
+                "request_id": str(UUID(request_id)),
+                "fingerprint": hashlib.sha256(json.dumps(
+                    payload, ensure_ascii=False, separators=(",", ":")
+                ).encode("utf-8")).hexdigest(),
+            }
+        result = self._save_record(self._store_provider(), user_id, draft) or {}
+        if request_id:
+            result = {**result, "request_id": str(UUID(request_id))}
+        return result

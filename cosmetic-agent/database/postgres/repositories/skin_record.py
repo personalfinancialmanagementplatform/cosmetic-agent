@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import date as Date
 from typing import Any, Optional
-from uuid import UUID
+from uuid import UUID, uuid4, uuid5
+
+from core.skin_record_idempotency import SkinRecordRequestConflict
 
 from database.postgres.connection import postgres_jsonb
 
@@ -13,6 +15,8 @@ from tools.agent.tracking.skin_record_tool import longest_recent_streak
 
 
 class PostgresSkinRecordStore:
+    supports_idempotent_create = True
+
     def close(self) -> None:
         return None
 
@@ -38,22 +42,40 @@ class PostgresSkinRecordStore:
             "record_status": rec.get("record_status", "recorded"),
             "stability_source": rec.get("stability_source"),
         }
+        idempotency = rec.get("_idempotency")
+        record_id = uuid4()
+        if idempotency:
+            # The existing PK serializes simultaneous retries; no read-before-write race.
+            record_id = uuid5(canonical_user_id, "skin-record:" + idempotency["request_id"])
+            record_data["_idempotency"] = dict(idempotency)
         with postgres_connection() as connection:
-            record_id = connection.execute(
+            inserted = connection.execute(
                 """
                 INSERT INTO skin_records (
-                    user_id, concern, severity, started_on, record_data
-                ) VALUES (%s, %s, %s, %s, %s)
+                    id, user_id, concern, severity, started_on, record_data
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING
                 RETURNING id
                 """,
                 (
+                    record_id,
                     canonical_user_id,
                     rec["issue"],
                     rec["severity"],
                     rec.get("onset_date"),
                     postgres_jsonb(record_data),
                 ),
-            ).fetchone()["id"]
+            ).fetchone()
+            if inserted is None:
+                # READ COMMITTED sees the winning committed insert in this next statement.
+                existing = connection.execute(
+                    "SELECT record_data FROM skin_records WHERE id = %s AND user_id = %s",
+                    (record_id, canonical_user_id),
+                ).fetchone()
+                if (not idempotency or not existing or
+                        (existing["record_data"] or {}).get("_idempotency") != idempotency):
+                    raise SkinRecordRequestConflict()
+                return str(record_id)
             connection.execute(
                 "INSERT INTO skin_record_areas (skin_record_id, area_code) "
                 "VALUES (%s, %s)",

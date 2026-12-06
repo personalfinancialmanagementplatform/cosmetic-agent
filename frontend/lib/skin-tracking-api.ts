@@ -4,6 +4,8 @@ import type {
   SkinTrackingResponse
 } from "@/types/skin-tracking";
 
+import type { SkinRecordInput } from "@/lib/skin-record-batch";
+
 import { API_ORIGIN } from "@/lib/api-origin";
 import { invalidateQuery, queryCached } from "@/lib/query-cache";
 import { fetchWithBodyDeadline, RequestDeadlineExceeded } from "@/lib/fetch-with-body-deadline";
@@ -67,14 +69,7 @@ export async function sendSkinTrackingMessage(
   return (await response.json()) as SkinTrackingResponse;
 }
 
-export async function createSkinRecord(input: {
-  recordDate: string;
-  region: string;
-  conditions: string[];
-  severity: number;
-  notes?: string;
-  sessionId?: string;
-}): Promise<Record<string, unknown>> {
+export async function createSkinRecord(input: SkinRecordInput): Promise<Record<string, unknown>> {
   const response = await apiFetch(`${API_BASE}/api/skin-records/frontend`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -84,7 +79,9 @@ export async function createSkinRecord(input: {
       conditions: input.conditions,
       severity: input.severity,
       notes: input.notes || "",
-      session_id: input.sessionId
+      session_id: input.sessionId,
+      user_id: input.userId,
+      request_id: input.requestId
     })
   });
   if (!response.ok) {
