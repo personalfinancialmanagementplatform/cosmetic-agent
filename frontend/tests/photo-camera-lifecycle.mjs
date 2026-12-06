@@ -124,5 +124,7 @@ assert.match(page, /const preparing = preparingPhoto \|\| exampleLoading;/);
 assert.match(page, /onLoadingChange=\{setExampleLoading\}/);
 assert.match(guide, /imageWidth: width, imageHeight: height/, 'Keep normalized geometry bound to the original displayed aspect ratio');
 assert.doesNotMatch(page, /context\.filter|\.filter\s*=|brightness\(/, 'Capture pixels must not be enhanced by a display-light control');
-assert.match(page, /context\.translate\(canvas\.width, 0\); context\.scale\(-1, 1\); context\.drawImage\(current, 0, 0\);/, 'Preserve the existing mirrored camera capture pipeline');
+assert.match(page, /context\.drawImage\(current, 0, 0\);/, 'Camera capture draws the frame as recorded');
+assert.doesNotMatch(page, /context\.scale\(-1|context\.translate\(canvas\.width/, 'Captured pixels stay unmirrored so left/right regions are anatomical');
+assert.match(read('app/skin-photo/SkinPhoto.module.css'), /\.camera video\{[^}]*transform:scaleX\(-1\)/, 'The live camera view stays mirrored');
 console.log('Photo camera lifecycle passed: bounded transfer/admission, cancellation, timeout/error cleanup, one local model, 2D-only output and verified static assets');

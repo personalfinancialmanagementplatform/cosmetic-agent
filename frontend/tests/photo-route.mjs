@@ -26,6 +26,13 @@ const validReport = () => ({
     limitations: ["光線會影響判讀。", "照片無法取代實際感受。"], follow_up_question: "是否有不適？" },
   quality: {width:640,height:480,brightness:100,reasons:[]}, inference_seconds: .5,
 });
+const validTwin = () => ({
+  status: "ok", source: "demo", face: { severity: 48, refer: false },
+  regions: ["forehead","periorbital_left","periorbital_right","perinasal","left_cheek","right_cheek","chin"].map((id, index) =>
+    id === "periorbital_right" ? { id, severity: null, count: null, visible: false } : { id, severity: 20 + index * 6, count: index, visible: true }),
+  landmarks: Array.from({ length: 478 }, (_, index) => [((index % 20) + .5) / 20, (Math.floor(index / 20) + .5) / 25]),
+  image: { width: 640, height: 480 }, inference_seconds: .2,
+});
 const send = (response, status, value, type = "application/json") => {
   response.writeHead(status, { "Content-Type": type });
   response.end(type === "application/json" ? JSON.stringify(value) : value);
@@ -73,6 +80,14 @@ const model = createServer((request, response) => {
     if (modelMode === "rejected") {send(response,200,{...validReport(),status:"needs_retake",observation:{image_scope:"uncertain",observations:[],limitations:["照片品質不足。"],follow_up_question:"請重拍。"}});return;}
     if (modelMode === "non-skin") {send(response,200,{...validReport(),status:"needs_retake",observation:{image_scope:"non_skin",observations:[],limitations:["照片中未見可分析的皮膚。"],follow_up_question:"請提供皮膚照片。"}});return;}
     if (modelMode === "invalid-output") {send(response,200,{status:"invalid_model_output",error:"private model/path token",raw_output:"private output"});return;}
+    if (modelMode === "twin-ok") {send(response,200,{...validReport(),twin:{...validTwin(),path:"private twin path",face:{...validTwin().face,raw:"private"},regions:validTwin().regions.map(region=>({...region,embedding:[1,2]}))}});return;}
+    if (modelMode.startsWith("twin-bad-")) {const twin=validTwin();const mutate={
+      status:()=>{twin.status="done";},source:()=>{twin.source="vendor";},severity:()=>{twin.face.severity=101;},refer:()=>{twin.face.refer=true;},nullRefer:()=>{twin.face.severity=null;twin.face.refer=true;},
+      count:()=>{twin.regions.length=6;},duplicate:()=>{twin.regions[1]={...twin.regions[0]};},range:()=>{twin.regions[0].severity=71;},
+      hidden:()=>{twin.regions[2].severity=30;},landmarks:()=>{twin.landmarks=twin.landmarks.concat([[.5,.5]]);},point:()=>{twin.landmarks[3]=[1.2,.5];},
+      nan:()=>{twin.regions[0].count=-1;},image:()=>{twin.image={width:640.5,height:480};}};mutate[modelMode.slice(9)]();send(response,200,{...validReport(),twin});return;}
+    if (modelMode === "twin-no-face") {send(response,200,{...validReport(),twin:{status:"no_face",source:"experimental_msl",face:null,regions:[],landmarks:null}});return;}
+    if (modelMode === "invalid-output-twin") {send(response,200,{status:"invalid_model_output",error:"private",twin:validTwin()});return;}
     if (modelMode === "private-error") {send(response,500,{error:"private path/token",detail:"must not leak"});return;}
     if (modelMode.startsWith("allowed-")) {const [,status,error]=modelMode.split("-");send(response,Number(status),{error,detail:"private trace"});return;}
     send(response,200,{...validReport(),raw_output:"private output",image_sha256:"private hash",path:"private source",
@@ -90,6 +105,7 @@ const waitUntil = async predicate => {
 
 await listen(trap); await listen(auth); await listen(model);
 const originalService = process.env.PHOTO_MODEL_BASE_URL;
+const originalTwinUsers = process.env.PHOTO_TWIN_USER_IDS;
 const originalTimeout = AbortSignal.timeout;
 let timeoutCap = Infinity;
 AbortSignal.timeout = milliseconds => originalTimeout(Math.min(milliseconds, timeoutCap));
@@ -110,6 +126,8 @@ try {
   });
   let sequence=0;
   const fresh=options=>request("fixture-"+(++sequence),options);
+  // A fresh account that the server-side allowlist names (surrounding entries and spaces are ignored).
+  const internal=options=>{const user="fixture-"+(++sequence);process.env.PHOTO_TWIN_USER_IDS=` someone-else, ${user} ,`;return request(user,options);};
   const denied=async(response,status,error)=>{assert.equal(response.status,status);assert.deepEqual(await response.json(),{error});};
   const authBeforeHealth=authRequests;
   const ready=await GET(); assert.equal(ready.status,200);assert.deepEqual(await ready.json(),{ready:true,busy:false});
@@ -149,6 +167,28 @@ try {
   const invalidPayload=await invalidOutput.json();assert.equal(invalidPayload.status,"invalid_model_output");assert.ok(!("error" in invalidPayload));assert.ok(!("raw_output" in invalidPayload));
   modelMode="rejected";const rejected=await POST(fresh());assert.equal(rejected.status,200);assert.equal((await rejected.json()).observation.image_scope,"uncertain");
   modelMode="non-skin";const nonSkin=await POST(fresh());assert.equal(nonSkin.status,200);assert.equal((await nonSkin.json()).observation.image_scope,"non_skin");
+  modelMode="twin-ok";
+  delete process.env.PHOTO_TWIN_USER_IDS;assert.ok(!("twin" in (await(await POST(fresh())).json())),"Unset allowlist → no twin");
+  process.env.PHOTO_TWIN_USER_IDS="";assert.ok(!("twin" in (await(await POST(fresh())).json())),"Empty allowlist → no twin");
+  process.env.PHOTO_TWIN_USER_IDS="someone-else,fixture";const outside=await(await POST(fresh())).json();
+  assert.ok(!("twin" in lastModelBody),"Accounts outside the allowlist never request MSL from the photo service");
+  assert.ok(!("twin" in outside),"Account outside the allowlist → no twin");assert.deepEqual(outside.observation,validReport().observation,"Qwen report is unaffected");
+  const twinOk=await(await POST(internal())).json();assert.equal(lastModelBody.twin,true,"Allowlisted accounts request MSL");
+  assert.deepEqual(twinOk.twin,validTwin(),"Valid twin passes with only whitelisted fields");assert.deepEqual(twinOk.observation,validReport().observation);
+  for(const bad of ["status","source","severity","refer","nullRefer","count","duplicate","range","hidden","landmarks","point","nan","image"]){
+    modelMode="twin-bad-"+bad;const response=await POST(internal());assert.equal(response.status,200,"Bad twin must not fail the Qwen report: "+bad);
+    const body=await response.json();assert.ok(!("twin" in body),"Bad twin is dropped: "+bad);assert.deepEqual(body.observation,validReport().observation);
+  }
+  modelMode="twin-no-face";assert.deepEqual((await(await POST(internal())).json()).twin,{status:"no_face",source:"experimental_msl",face:null,regions:[],landmarks:null,image:null});
+  modelMode="invalid-output-twin";const invalidTwin=await(await POST(internal())).json();
+  assert.equal(invalidTwin.status,"invalid_model_output");assert.deepEqual(invalidTwin.twin,validTwin());assert.ok(!("error" in invalidTwin));
+  modelMode="ready";assert.ok(!("twin" in (await(await POST(internal())).json())),"No twin upstream → no twin field");
+  modelMode="invalid-output-twin";process.env.PHOTO_TWIN_USER_IDS="someone-else";const outsideInvalid=await(await POST(fresh())).json();
+  assert.equal(outsideInvalid.status,"invalid_model_output");assert.ok(!("twin" in outsideInvalid),"Allowlist also applies to invalid Qwen output");
+  modelMode="twin-ok";process.env.PHOTO_TWIN_USER_IDS="*";const everyone=await(await POST(fresh())).json();
+  assert.equal(lastModelBody.twin,true,"* requests MSL for every signed-in account");assert.deepEqual(everyone.twin,validTwin(),"* → every account gets twin");
+  process.env.PHOTO_TWIN_USER_IDS=" someone-else , * ";assert.deepEqual((await(await POST(fresh())).json()).twin,validTwin(),"* works inside a list");
+  delete process.env.PHOTO_TWIN_USER_IDS;
   modelMode="ready";
   const priorInvalid=modelRequests;
   for(const [body,status,error] of [[{image_base64:""},400,"missing_image"],[{image_base64:"%%=="},400,"invalid_image"],[{image_base64:"AB=="},400,"invalid_image"],[{image_base64:"A".repeat(4*1024*1024+4)},413,"image_too_large"]])await denied(await POST(fresh({body:JSON.stringify(body)})),status,error);
@@ -212,6 +252,8 @@ try {
   console.log("Photo route passed: bounded/sanitized anonymous health and real-schema reports, redirect refusal, auth/upload/upstream abort cleanup, encoding boundaries, stalled/oversized/invalid upstreams and independent admission limits (local fixtures only)");
 } finally {
   AbortSignal.timeout=originalTimeout;
+  if (originalTwinUsers === undefined) delete process.env.PHOTO_TWIN_USER_IDS;
+  else process.env.PHOTO_TWIN_USER_IDS = originalTwinUsers;
   if (originalService === undefined) delete process.env.PHOTO_MODEL_BASE_URL;
   else process.env.PHOTO_MODEL_BASE_URL = originalService;
   await close(auth); await close(model);await close(trap);

@@ -10,6 +10,7 @@ import { API_ORIGIN } from "@/lib/api-origin";
 import LocalPhotoGuide from "@/components/skin-photo/LocalPhotoGuide";
 import PublicPhotoExamples from "@/components/skin-photo/PublicPhotoExamples";
 import PhotoModelMetrics from "@/components/skin-photo/PhotoModelMetrics";
+import MslModules from "@/components/skin-photo/msl/MslModules";
 
 const labels: Record<string, string> = { acne_like_bumps: "痘痘樣突起", redness: "泛紅", dark_marks: "深色痕跡", flaking: "脫屑" };
 const messages: Record<string, string> = {
@@ -194,7 +195,8 @@ export default function SkinPhotoPage() {
     const token = attempt.current;
     const canvas = document.createElement("canvas"); canvas.width = current.videoWidth; canvas.height = current.videoHeight;
     const context = canvas.getContext("2d"); if (!context) return;
-    context.translate(canvas.width, 0); context.scale(-1, 1); context.drawImage(current, 0, 0);
+    // Only the live view is mirrored; analysis needs true left/right.
+    context.drawImage(current, 0, 0);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", .92));
     if (!mounted.current || token !== attempt.current) return;
     if (!blob) { setError("拍攝未完成，請再試一次。"); return; }
@@ -322,5 +324,6 @@ export default function SkinPhotoPage() {
         <PhotoModelMetrics />
       </section>
     </div>
+    {report?.twin && !busy && !error && <MslModules twin={report.twin} preview={preview} />}
   </div>;
 }

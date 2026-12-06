@@ -1,0 +1,126 @@
+.card {
+  margin-top: 24px;
+  border: 1px solid #e5dce8;
+  border-radius: 20px;
+  padding: 24px;
+  background: #fffdfd;
+  box-shadow: 0 8px 34px #76538305;
+  color: #514657;
+  font-size: 13px;
+  line-height: 1.55;
+  min-width: 0;
+}
+.card *,
+.card *::before,
+.card *::after { box-sizing: border-box; }
+.card h2,
+.card h3,
+.card p,
+.card ul { margin: 0; }
+
+.cardTitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.cardTitle h2 { font-size: 12px; color: #b8a6bf; letter-spacing: .04em; display: flex; align-items: center; gap: 10px; }
+.cardTitle h2 span { font-size: 15px; color: #685770; letter-spacing: .02em; }
+.badge { font-size: 11px; border-radius: 20px; padding: 5px 9px; background: #f4eef6; color: #6f5579; white-space: nowrap; }
+
+.state { color: #6f5579; font-size: 13px; padding: 4px 0; }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, .85fr);
+  gap: 28px;
+  align-items: start;
+}
+.module { min-width: 0; }
+.module h3 { color: #7b6287; font-size: 11px; font-weight: 600; line-height: 1.45; margin-bottom: 12px; letter-spacing: .04em; }
+
+/* Mesh overlay: the wrapper keeps the photo's exact aspect so SVG coordinates line up. */
+.photo {
+  position: relative;
+  width: min(100%, calc(380px * var(--msl-aspect, .75)));
+  aspect-ratio: var(--msl-ratio, auto);
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f7f1f7;
+  line-height: 0;
+}
+.photo img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.meshFill { fill-opacity: .5; stroke: #fff; stroke-opacity: .7; stroke-width: .5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.meshLine { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: .5; vector-effect: non-scaling-stroke; }
+.region { transition: fill-opacity .15s ease, opacity .15s ease; }
+.meshFill.active { fill-opacity: .88; stroke-opacity: 1; stroke-width: 1; }
+.meshFill.dim { fill-opacity: .08; stroke-opacity: .35; }
+.meshLine.dim { stroke-opacity: .25; }
+
+/* Overall severity */
+.overall { padding-bottom: 14px; border-bottom: 1px solid #e9dfed; }
+.overallHead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.overallHead strong { font-size: 40px; line-height: 1.1; font-weight: 650; color: #4c3d54; font-variant-numeric: tabular-nums; }
+.overallHead strong.unseenText { font-size: 20px; color: #6b6670; }
+.refer { font-size: 11px; border-radius: 20px; padding: 5px 9px; background: #6e2b58; color: #fff; white-space: nowrap; }
+.scale { margin-top: 12px; }
+.track { position: relative; height: 8px; border-radius: 4px; background: #efe7f1; }
+.referZone { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 4px 4px 0; background: #e3cddb; }
+.referTick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #6e2b58; }
+.marker { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #4c3d54; border: 2px solid #fff; box-shadow: 0 0 0 1px #4c3d54; }
+.ticks { position: relative; display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #6f5f78; font-variant-numeric: tabular-nums; }
+.referLabel { position: absolute; top: 0; transform: translateX(-50%); color: #6e2b58; font-weight: 600; white-space: nowrap; }
+
+/* Region rows share one grid so bars and the 10–70 axis align. */
+.regions,
+.regionAxis { --msl-cols: 4.2em minmax(0, 1fr) 2em 4.6em; }
+.regions { list-style: none; padding: 6px 0 0; }
+.regions li {
+  display: grid;
+  grid-template-columns: var(--msl-cols);
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: 8px;
+  outline: none;
+}
+.regions li.rowActive { background: #f6eff8; }
+.regions li:focus-visible { box-shadow: 0 0 0 2px #876b93; }
+.regionName { font-weight: 550; color: #5e4869; white-space: nowrap; }
+.bar { position: relative; display: block; height: 8px; border-radius: 4px; background: #efe7f1; overflow: hidden; }
+.bar span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.value { text-align: right; font-variant-numeric: tabular-nums; color: #4c3d54; font-weight: 600; }
+.count { color: #6f5f78; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.unseen .regionName { color: #6b6670; }
+.unseenLabel { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; color: #6b6670; font-size: 12px; }
+.unseenLabel::before { content: ""; width: 28px; height: 8px; border-radius: 4px; background: #cfcfd4; }
+.regionAxis { display: grid; grid-template-columns: var(--msl-cols); gap: 10px; }
+.regionAxis > .rangeEnds { grid-column: 2; }
+.rangeEnds { display: flex; justify-content: space-between; font-size: 11px; color: #6f5f78; font-variant-numeric: tabular-nums; }
+
+/* Canonical map */
+.map { display: block; width: 100%; max-width: 240px; height: auto; margin: 0 auto; }
+.mapRegion,
+.mapFeature { stroke: #fff; stroke-width: .35; stroke-linejoin: round; }
+.mapRegion.active { stroke: #4c3d54; stroke-width: .6; }
+.mapRegion.dim,
+.mapFeature.dim { opacity: .35; }
+.legend { display: flex; align-items: flex-start; gap: 14px; margin-top: 14px; }
+.ramp { flex: 1; min-width: 0; }
+.gradient { display: block; height: 10px; border-radius: 5px; margin-bottom: 4px; }
+.swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #6b6670; white-space: nowrap; }
+.swatch i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
+
+@media (min-width: 791px) {
+  .card { border-color: rgba(150, 122, 158, 0.22); background: rgba(255, 255, 255, 0.84); box-shadow: none; }
+}
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grid > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 850px) {
+  .card { padding: 20px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .region { transition: none; }
+}

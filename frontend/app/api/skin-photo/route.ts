@@ -32,7 +32,60 @@ async function upstreamJson(response: Response, signal: AbortSignal, maxBytes: n
   } finally { void response.body?.cancel().catch(() => {}); }
 }
 
-function publicReport(payload: Record<string, unknown>, sample: boolean) {
+const twinRegionIds = ["forehead", "periorbital_left", "periorbital_right", "perinasal", "left_cheek", "right_cheek", "chin"];
+const inRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+const twinDimension = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0 && (value as number) <= 20_000;
+
+/** MedSigLIP region result is optional: anything off-contract drops only `twin`, never the Qwen report. */
+function publicTwin(value: unknown): Record<string, unknown> | undefined {
+  if (!object(value) || typeof value.status !== "string" || !["ok", "no_face", "low_quality", "unavailable"].includes(value.status) ||
+      typeof value.source !== "string" || !["experimental_msl", "demo"].includes(value.source)) return undefined;
+  const twin: Record<string, unknown> = { status: value.status, source: value.source, face: null, regions: [], landmarks: null, image: null };
+  if (value.inference_seconds !== undefined) {
+    if (!inRange(value.inference_seconds, 0, 3600)) return undefined;
+    twin.inference_seconds = value.inference_seconds;
+  }
+  if (value.status !== "ok") return twin;
+  const face = value.face;
+  if (!object(face) || !(face.severity === null || inRange(face.severity, 30, 100)) || typeof face.refer !== "boolean" ||
+      face.refer !== (face.severity !== null && (face.severity as number) >= 61)) return undefined;
+  const regions = value.regions;
+  if (!Array.isArray(regions) || regions.length !== twinRegionIds.length) return undefined;
+  const seen = new Set<string>();
+  const safeRegions = [];
+  for (const region of regions) {
+    if (!object(region) || typeof region.id !== "string" || !twinRegionIds.includes(region.id) || seen.has(region.id) ||
+        typeof region.visible !== "boolean" ||
+        !(region.severity === null || inRange(region.severity, 10, 70)) ||
+        !(region.count === null || inRange(region.count, 0, 10_000)) ||
+        (!region.visible && (region.severity !== null || region.count !== null))) return undefined;
+    seen.add(region.id);
+    safeRegions.push({ id: region.id, severity: region.severity, count: region.count, visible: region.visible });
+  }
+  const landmarks = value.landmarks;
+  if (landmarks !== null && landmarks !== undefined) {
+    if (!Array.isArray(landmarks) || (landmarks.length !== 468 && landmarks.length !== 478) ||
+        !landmarks.every(point => Array.isArray(point) && point.length === 2 && inRange(point[0], 0, 1) && inRange(point[1], 0, 1))) return undefined;
+    twin.landmarks = landmarks.map(point => [point[0], point[1]]);
+  }
+  const image = value.image;
+  if (image !== null && image !== undefined) {
+    if (!object(image) || !twinDimension(image.width) || !twinDimension(image.height)) return undefined;
+    twin.image = { width: image.width, height: image.height };
+  }
+  twin.face = { severity: face.severity, refer: face.refer };
+  twin.regions = safeRegions;
+  return twin;
+}
+
+/** `PHOTO_TWIN_USER_IDS`: unset or empty → nobody gets `twin`; `*` → every signed-in account; otherwise a comma-separated allowlist. */
+function twinAllowed(userId: string) {
+  const allowed = (process.env.PHOTO_TWIN_USER_IDS || "").split(",").map(value => value.trim()).filter(Boolean);
+  return allowed.includes("*") || allowed.includes(userId);
+}
+
+function publicReport(payload: Record<string, unknown>, sample: boolean, includeTwin: boolean) {
   const status = payload.status;
   if (typeof status !== "string" || !["needs_confirmation", "needs_retake", "invalid_model_output"].includes(status)) throw new Error("invalid_upstream");
   const result: Record<string, unknown> = {
@@ -42,6 +95,8 @@ function publicReport(payload: Record<string, unknown>, sample: boolean) {
   if (typeof payload.inference_seconds === "number" && Number.isFinite(payload.inference_seconds) && payload.inference_seconds >= 0) {
     result.inference_seconds = payload.inference_seconds;
   }
+  const twin = includeTwin ? publicTwin(payload.twin) : undefined;
+  if (twin) result.twin = twin;
   // Invalid model text/error details are internal; retain the explicit product state.
   if (status === "invalid_model_output") return result;
   const observation = payload.observation;
@@ -152,11 +207,12 @@ async function analyzePhoto(request: NextRequest) {
       const bytes = Buffer.from(encoded, "base64");
       if (!bytes.length || bytes.toString("base64") !== encoded) return json({ error: "invalid_image" }, 400);
     }
+    const includeTwin = twinAllowed(userId);
     // No body/image logging or storage; the GPU service decodes uploaded bytes in memory.
     const signal = AbortSignal.any([AbortSignal.timeout(90000), request.signal]);
     const response = await fetch(service + "/analyze", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sample, ...(!sample ? { image_base64: body.image_base64 } : {}), note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
+      body: JSON.stringify({ sample, ...(!sample ? { image_base64: body.image_base64 } : {}), note: typeof body.note === "string" ? body.note.slice(0, 500) : "", ...(includeTwin ? { twin: true } : {}) }),
       cache: "no-store", redirect: "error", signal,
     });
     const payload = await upstreamJson(response, signal, 65536, 90000);
@@ -165,7 +221,7 @@ async function analyzePhoto(request: NextRequest) {
       return json({ error: "inference_unavailable" }, 503);
     }
     if (response.status !== 200) return json({ error: "inference_unavailable" }, 503);
-    return json(publicReport(payload, sample));
+    return json(publicReport(payload, sample, includeTwin));
   } catch (error) {
     if (request.signal.aborted) return json({ error: "request_aborted" }, 400);
     if (error instanceof PhotoRequestError) return json({ error: error.code }, error.status);
