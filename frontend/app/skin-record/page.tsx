@@ -6,9 +6,11 @@ import { type TouchEvent, useEffect, useRef, useState } from "react";
 
 import { FaceMap } from "@/components/FaceMap";
 import { Icon } from "@/components/Icon";
+import { createSkinRecordBatchSaver, SkinSaveJournalError, SkinSaveUnsupportedError, type SkinSaveProgress } from "@/lib/skin-record-batch";
 import { getCurrentAuthIdentity } from "@/lib/auth-client";
 import {
   createSkinRecord,
+  assertSkinRecordRetrySupport,
   sendSkinTrackingMessage,
   SkinTrackingApiError
 } from "@/lib/skin-tracking-api";
@@ -117,6 +119,8 @@ function dateParts(value: string) {
 
 function browserErrorMessage(error: unknown): string {
   if (!(error instanceof SkinTrackingApiError)) return "目前無法連線，請稍後再試一次。";
+  if (error.status === 409) return "儲存編號與原內容不一致，請先到歷史紀錄確認。";
+  if (error.status === 403 || error.status === 401) return "登入狀態已變更，請重新登入後開啟紀錄頁。";
   if (error.status === 410) return "這次對話已過期，請重新開始。";
   if (error.status === 422) return "內容無法處理，請換一種說法。";
   if (error.status === 503) return "膚況服務暫時忙碌，請稍後再試。";
@@ -229,6 +233,10 @@ export default function SkinRecordPage() {
   const [mappingBusy, setMappingBusy] = useState(false);
   const [mappingNotice, setMappingNotice] = useState("");
   const [note, setNote] = useState("");
+  const [ownerId, setOwnerId] = useState("");
+  const [saveProgress, setSaveProgress] = useState<SkinSaveProgress[]>([]);
+  const batchSaver = useRef<ReturnType<typeof createSkinRecordBatchSaver> | null>(null);
+  const savingDirect = useRef(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -248,6 +256,7 @@ export default function SkinRecordPage() {
           router.replace("/login?next=%2Fskin-record");
           return;
         }
+        setOwnerId(identity.userId);
         setAuthState("ready");
       })
       .catch((error) => {
@@ -300,7 +309,14 @@ export default function SkinRecordPage() {
   const severityToneColor = severityTone(severityPercent);
   const formReady = Boolean(recordDate && selectedSubregions.length > 0 && issue && sessionId && !loadingMode);
 
+  useEffect(() => {
+    setSaveState("idle");
+    setStatusMessage("");
+    setSaveProgress([]);
+  }, [recordDate, selectedSubregions, issue, severityLevel, note]);
+
   function chooseRegion(region: FaceRegion) {
+    if (savingDirect.current) return;
     setSelectedRegion(region);
     setSelectedRegions((current) => current.includes(region) ? current : [...current, region]);
     setIssue("");
@@ -342,6 +358,7 @@ export default function SkinRecordPage() {
   }
 
   function chooseSubregion(region: FaceRegion, value: string) {
+    if (savingDirect.current) return;
     const key = locationKey(region, value);
     setSelectedRegion(region);
     setSelectedRegions((current) => current.includes(region) ? current : [...current, region]);
@@ -440,29 +457,34 @@ export default function SkinRecordPage() {
   }
 
   async function saveDirectRecord() {
-    if (!formReady) return;
+    if (!formReady || !ownerId || savingDirect.current) return;
+    savingDirect.current = true;
     setSaveState("idle");
     setStatusMessage("");
     setLoadingMode("direct");
-
     try {
-      for (const location of selectedLocations) {
-        await createSkinRecord({
-          recordDate,
-          region: location.label,
-          conditions: [issue],
-          severity: severityLevel,
-          notes: note.trim(),
-          sessionId
-        });
-      }
-
+      batchSaver.current ??= createSkinRecordBatchSaver({
+        checkSupport: assertSkinRecordRetrySupport,
+        storage: () => window.sessionStorage,
+        uuid: () => window.crypto.randomUUID(),
+        digest: async (value) => {
+          const bytes = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+          return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+        },
+        send: createSkinRecord,
+      });
+      await batchSaver.current.save(ownerId, sessionId, selectedLocations.map(location => ({
+        recordDate, region: location.label, conditions: [issue],
+        severity: severityLevel, notes: note.trim(),
+      })), setSaveProgress);
       setSaveState("saved");
-      setStatusMessage("已儲存膚況紀錄");
+      setStatusMessage("所選部位都已儲存完成。");
     } catch (error) {
       setSaveState("error");
-      setStatusMessage(browserErrorMessage(error));
+      setStatusMessage(error instanceof SkinSaveJournalError || error instanceof SkinSaveUnsupportedError ? error.message :
+        "本次儲存未完成。已成功的部位會保留；請保留原內容，再按一次只處理尚未確認的部位。" + browserErrorMessage(error));
     } finally {
+      savingDirect.current = false;
       setLoadingMode(null);
     }
   }
@@ -635,8 +657,13 @@ export default function SkinRecordPage() {
           <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="例如：洗臉後比較明顯" maxLength={120} />
         </label>
         <button className="record-entry-save" type="button" disabled={!formReady || saveState === "saved"} onClick={() => void saveDirectRecord()}>
-          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : "儲存紀錄"}</span>
+          <span>{loadingMode === "direct" ? "正在儲存…" : saveState === "saved" ? "已完成儲存" : saveState === "error" ? "繼續儲存未完成部位" : "儲存紀錄"}</span>
         </button>
+        {saveProgress.length > 0 ? <ul aria-label="各部位儲存結果" aria-live="polite">
+          {saveProgress.map((item) => <li key={item.region}>
+            {item.region}：{{pending: "尚未送出", saving: "儲存中", saved: "已儲存成功", unconfirmed: "尚未確認成功，可安全重送"}[item.state]}
+          </li>)}
+        </ul> : null}
         {statusMessage ? <p className={"record-entry-status is-" + saveState} role="status">{statusMessage}</p> : null}
       </section>
     );
@@ -667,7 +694,7 @@ export default function SkinRecordPage() {
         </Link>
       </nav>
 
-      <section className="record-layered-shell" aria-label="新增膚況紀錄">
+      <fieldset className="record-layered-shell" disabled={loadingMode === "direct"} aria-label="新增膚況紀錄" style={{marginInline: 0, minInlineSize: 0}}>
         <div className="record-visual-row">
           <div className="record-face-picker">
             <label className="record-date-square">
@@ -723,7 +750,7 @@ export default function SkinRecordPage() {
         </div>
 
         <div className="record-layer-stage">{renderLayerCard()}</div>
-      </section>
+      </fieldset>
 
       <section className={"record-assistant-panel record-layered-assistant" + (assistantOpen ? " is-open" : "")}>
         <button className="record-assistant-trigger" type="button" aria-expanded={assistantOpen} onClick={() => setAssistantOpen((value) => !value)}>
