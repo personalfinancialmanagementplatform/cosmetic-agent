@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import vm from 'node:vm';
@@ -23,7 +24,7 @@ function rig(kind, storage=new Map(), props={}) {
  const router={replace:path=>calls.push({name:'navigate',args:[path]}),push(){}};
  const storageAPI={readSession:(key,fallback)=>storage.get(key)??fallback,writeSession:(key,value)=>storage.set(key,structuredClone(value)),removeSession:key=>storage.delete(key),bindUnsavedChangesGuard:()=>()=>{}};
  const events={addEventListener(){},removeEventListener(){}};
- const context={exports:{},console:{warn(){},error(){}},URL,Event,window:{...events,location:{href:'http://localhost:3000/profile',origin:'http://localhost:3000'},dispatchEvent(){}},document:events,fetch(){assert.fail('Network forbidden');},require:name=>{
+ const context={exports:{},crypto:webcrypto,console:{warn(){},error(){}},URL,Event,window:{...events,location:{href:'http://localhost:3000/profile',origin:'http://localhost:3000'},dispatchEvent(){}},document:events,fetch(){assert.fail('Network forbidden');},require:name=>{
   if(name==='react')return hooks;
   if(name==='react/jsx-runtime')return {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
   if(name==='next/navigation')return {useRouter:()=>router};
@@ -120,4 +121,32 @@ test('failed latest quiz read offers retry and never submits or wipes a stored m
 });
 test('profile remains editable when only latest quiz read fails; rejected promise is handled immediately',async()=>{
  const r=rig('profile'),read=defer();r.ops.profile=()=>read.promise;r.ops.latest=async()=>{throw Error('quiz offline');};r.render();await r.flush();read.resolve({name:'server',email:'',allergens:[]});await r.flush();r.input('server','edited');assert.equal(r.storage.get(draftKey).name,'edited');
+});
+
+test('submission recovery: lost acknowledgement keeps the same key across manual retry and reload',async()=>{
+ const r=rig('quiz',new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},selectedOptionId:'c',finished:true}]]));
+ r.ops.submit=async()=>{throw Error('response lost');};r.render();await r.flush();r.click('查看我的消費人格');await r.flush();
+ const key=r.calls.find(c=>c.name==='submit').args[4];assert.match(key,/^[0-9a-f-]{36}$/);assert.equal(r.storage.get(quizKey).submission.requestId,key);
+ r.click('查看我的消費人格');await r.flush();assert.equal(r.calls.filter(c=>c.name==='submit')[1].args[4],key);
+ const reopened=rig('quiz',r.storage);reopened.render();await reopened.flush();reopened.click('查看我的消費人格');await reopened.flush();
+ assert.equal(reopened.calls.find(c=>c.name==='submit').args[4],key);assert.equal(reopened.storage.has(quizKey),false);
+});
+test('submission recovery: deliberate retake gets a new key even for identical answers',async()=>{
+ const old=webcrypto.randomUUID(),r=rig('quiz',new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},selectedOptionId:'c',finished:true,submission:{requestId:old,answers:JSON.stringify([['q1','a'],['q2','c']])}}]]));
+ r.render();await r.flush();r.click('重新作答');await r.flush();r.click('選項 A');await r.flush();r.click('下一題');await r.flush();r.click('選項 C');await r.flush();r.click('完成測驗');await r.flush();r.click('查看我的消費人格');await r.flush();
+ assert.notEqual(r.calls.find(c=>c.name==='submit').args[4],old);
+});
+test('submission recovery: storage failure prevents POST rather than losing retry key',async()=>{
+ const r=rig('quiz',new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},selectedOptionId:'c',finished:true}]]));r.render();await r.flush();
+ r.storage.set=()=>{throw Error('storage full');};r.click('查看我的消費人格');await r.flush();assert.equal(r.calls.filter(c=>c.name==='submit').length,0);
+});
+test('submission recovery: guest does not receive a database submission key',async()=>{
+ const r=rig('quiz',new Map([['blink-customer-quiz-draft:guest-fixture',{currentIndex:1,answers:{q1:'a',q2:'c'},selectedOptionId:'c',finished:true}]]));r.ops.identity=async()=>'guest-fixture';r.ops.submit=async()=>({...completed,persisted:false});r.render();await r.flush();r.click('查看我的消費人格');await r.flush();assert.equal(r.calls.find(c=>c.name==='submit').args[4],undefined);
+});
+test('submission recovery: API transmits the key and rejects mismatched confirmation without invalidating cache',async()=>{
+ const r=apiRig('../lib/quiz-api.ts'),key=webcrypto.randomUUID();r.set({...completed,request_id:key});await r.api.submitQuiz('member',{q1:'a'},undefined,undefined,key);
+ assert.equal(JSON.parse(r.calls[0][1].body).request_id,key);r.invalidated.length=0;r.set({...completed,request_id:webcrypto.randomUUID()});await assert.rejects(r.api.submitQuiz('member',{q1:'a'},undefined,undefined,key));assert.deepEqual(r.invalidated,[]);
+});
+test('submission recovery: a different member cannot restore another member submission key',async()=>{
+ const old=webcrypto.randomUUID(),storage=new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},finished:true,submission:{requestId:old,answers:'[]'}}]]),r=rig('quiz',storage);r.ops.identity=async()=>'other';r.render();await r.flush();assert.match(r.text(),/第一題/);assert.equal(r.calls.filter(c=>c.name==='submit').length,0);assert.equal(storage.get(quizKey).submission.requestId,old);
 });

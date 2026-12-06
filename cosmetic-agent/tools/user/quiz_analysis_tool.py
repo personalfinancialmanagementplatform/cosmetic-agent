@@ -747,6 +747,7 @@ def record_quiz_result(
     selected_answers,
     session_id=None,
     message_id=None,
+    request_id=None,
 ):
     """Analyze and persist a completed quiz in PostgreSQL."""
     if not user_id:
@@ -779,6 +780,7 @@ def record_quiz_result(
         quiz_result=quiz_result,
         session_id=session_id,
         message_id=message_id,
+        request_id=request_id,
     )
 
 
