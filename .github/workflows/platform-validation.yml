@@ -86,6 +86,9 @@ jobs:
       - name: Check-in recovery and Taiwan date rollover (offline only)
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/checkin-sync.mjs
+      - name: Member identity and cache boundaries (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/auth-cache-boundary.mjs
 
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation

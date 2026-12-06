@@ -1,6 +1,7 @@
 "use client";
 
 import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { clearQueryCache } from "@/lib/query-cache";
 
 export type AuthIdentity = {
   userId: string;
@@ -41,6 +42,7 @@ const SENSITIVE_STORAGE_PREFIXES = [
 let cachedIdentity: AuthIdentity | null | undefined;
 let cachedUntil = 0;
 let identityRequest: Promise<AuthIdentity | null> | null = null;
+let identityRevision = 0;
 
 function removeMatchingKeys(storage: Storage, prefixes: string[]): void {
   for (let index = storage.length - 1; index >= 0; index -= 1) {
@@ -117,7 +119,8 @@ export async function getCurrentAuthIdentity(options?: {
   }
   if (identityRequest) return identityRequest;
 
-  identityRequest = (async () => {
+  const revision = identityRevision;
+  const request = (async () => {
     const response = await authFetch(
       browserMemberAuthUrl("/session"),
       {
@@ -127,7 +130,10 @@ export async function getCurrentAuthIdentity(options?: {
       },
     );
 
+    if (revision !== identityRevision) return cachedIdentity ?? null;
     if (response.status === 401 || response.status === 403) {
+      clearQueryCache();
+      clearSensitiveSessionStorage();
       cachedIdentity = null;
       cachedUntil = Date.now() + 5_000;
       return null;
@@ -136,19 +142,31 @@ export async function getCurrentAuthIdentity(options?: {
       throw new Error("Unable to verify the current session");
     }
 
-    cachedIdentity = normalizeIdentity(await response.json());
+    const identity = normalizeIdentity(await response.json());
+    if (revision !== identityRevision) return cachedIdentity ?? null;
+    if (cachedIdentity?.userId !== identity?.userId) {
+      clearQueryCache();
+      if (cachedIdentity !== undefined) clearSensitiveSessionStorage();
+    }
+    cachedIdentity = identity;
     cachedUntil = Date.now() + AUTH_CACHE_TTL_MS;
     return cachedIdentity;
   })();
 
+  identityRequest = request;
   try {
-    return await identityRequest;
+    return await request;
+  } catch (error) {
+    if (revision !== identityRevision) return cachedIdentity ?? null;
+    throw error;
   } finally {
-    identityRequest = null;
+    if (identityRequest === request) identityRequest = null;
   }
 }
 
 export function invalidateAuthIdentity(): void {
+  identityRevision++;
+  clearQueryCache();
   cachedIdentity = undefined;
   cachedUntil = 0;
   identityRequest = null;
@@ -272,10 +290,17 @@ export async function logoutCurrentSession(): Promise<void> {
 export function subscribeToLogout(onLogout: () => void): () => void {
   if (typeof window === "undefined") return () => undefined;
 
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === AUTH_EVENT_KEY) onLogout();
+  const receiveLogout = () => {
+    invalidateAuthIdentity();
+    clearSensitiveSessionStorage();
+    onLogout();
   };
-  const handleMessage = () => onLogout();
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === AUTH_EVENT_KEY) receiveLogout();
+  };
+  const handleMessage = (event: MessageEvent) => {
+    if (event.data?.type === "logout") receiveLogout();
+  };
 
   window.addEventListener("storage", handleStorage);
   const channel =
