@@ -93,7 +93,7 @@ test("explicit refresh bypasses the status cache via the existing endpoint",asyn
   await ctx.exports.getCheckinStatus(" member ",{force:true});
   assert.deepEqual(invalidated,["checkin:status:member"]);assert.equal(calls.length,1);assert.equal(calls[0].url,"/api/checkin/status?user_id=member");assert.equal(calls[0].init.method,"GET");
 });
-test("page wires recovery events and the refresh control, then cleans them up",async()=>{
+test("page omits the manual refresh button and cleans up recovery events",async()=>{
   const events=new Map(),removed=[],effects=[],calls=[];let coordinator;
   const hooks={useState:value=>[value,()=>{}],useRef:value=>({current:value}),useEffect:fn=>effects.push(fn)};
   const ctx={exports:{},console,window:{addEventListener:(n,fn)=>events.set(n,fn),removeEventListener:(n,fn)=>removed.push([n,fn])},document:{hidden:false,addEventListener:(n,fn)=>events.set(n,fn),removeEventListener:(n,fn)=>removed.push([n,fn])},navigator:{onLine:true},require:name=>{
@@ -109,7 +109,7 @@ test("page wires recovery events and the refresh control, then cleans them up",a
   vm.runInNewContext(compile("../app/daily-checkin/page.tsx"),ctx,{timeout:1000});
   const tree=ctx.exports.default();const cleanup=effects[0]();
   function find(node){if(!node||typeof node!=="object")return null;if(node.type==="button"&&node.props.children==="重新整理狀態")return node;const children=node.props?.children;for(const child of [children].flat(Infinity)){const result=find(child);if(result)return result;}return null;}
-  const button=find(tree);assert.ok(button);button.props.onClick();events.get("online")();events.get("focus")();events.get("offline")();ctx.document.hidden=true;events.get("visibilitychange")();
-  cleanup();assert.deepEqual(calls,["refresh","refresh","resume","resume","offline","pause","dispose"]);assert.equal(removed.length,4);
+  assert.equal(find(tree),null);events.get("online")();events.get("focus")();events.get("offline")();ctx.document.hidden=true;events.get("visibilitychange")();
+  cleanup();assert.deepEqual(calls,["refresh","resume","resume","offline","pause","dispose"]);assert.equal(removed.length,4);
   for(const [name,fn] of removed)assert.equal(events.get(name),fn);
 });

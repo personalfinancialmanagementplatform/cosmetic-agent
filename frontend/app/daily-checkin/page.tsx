@@ -319,7 +319,7 @@ export default function DailyCheckinPage() {
     } catch {
       if (syncRef.current !== coordinator) return;
       coordinator.failCheckin();
-      showToast("簽到結果尚未確認，請先重新整理狀態。");
+      showToast("簽到結果尚未確認，請先重新整理頁面。");
     }
   }
 
@@ -484,11 +484,6 @@ export default function DailyCheckinPage() {
 
         <div className="checkin-action-area">
           {syncUnavailable && sync.error && <p role="status">{sync.error}</p>}
-          <button type="button" className="text-button" disabled={refreshing || submitting}
-            onClick={() => void syncRef.current?.refresh()}>
-            {refreshing ? "正在重新整理…" : "重新整理狀態"}
-          </button>
-
 
           <button
             type="button"

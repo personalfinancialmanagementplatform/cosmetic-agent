@@ -102,7 +102,7 @@ export function createCheckinSync(options: Options) {
         options.save(uid, result);
         publish({ status: result, loaded: true, syncUnavailable: false });
       } catch {
-        if (current()) publish({ loaded: true, syncUnavailable: true, error: "暫時無法同步簽到資料。請確認連線後按「重新整理狀態」；系統不會自動替你簽到。" });
+        if (current()) publish({ loaded: true, syncUnavailable: true, error: "暫時無法同步簽到資料。請確認連線後重新整理頁面；系統不會自動替你簽到。" });
       } finally {
         if (!stopped) {
           publish({ refreshing: false });
@@ -148,7 +148,7 @@ export function createCheckinSync(options: Options) {
   }
   function failCheckin() {
     refreshAfterMutation = false;
-    publish({ submitting: false, syncUnavailable: true, error: "這次簽到結果尚未確認，請先重新整理狀態；不會自動重送簽到。" });
+    publish({ submitting: false, syncUnavailable: true, error: "這次簽到結果尚未確認，請先重新整理頁面；不會自動重送簽到。" });
   }
   return {
     refresh, resume, offline, beginCheckin, completeCheckin, failCheckin,
