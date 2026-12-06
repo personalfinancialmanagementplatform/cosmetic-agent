@@ -24,7 +24,7 @@ from tools.agent.dialogue_router import (
         ("我的皮膚", "incomplete"),
         ("可以幫我", "incomplete"),
         ("最近皮膚很乾", "skin_consult"),
-        ("嗨，我想找無香精防曬", None),
+        ("嗨，我想找無香精防曬", "product_search"),
         ("預算 1000、無香精的防曬", None),
         ("cycle_skin_tracking", None),
         ("幫我寫 Python", None),

@@ -3,6 +3,7 @@ import pytest
 from app.services.mcp_registry import (
     DEFAULT_MCP_REGISTRY,
     MCPInputValidationError,
+    MCPOutputValidationError,
     MCPPermissionDenied,
     MCPRegistry,
     MCPServerSpec,
@@ -87,6 +88,8 @@ def test_server_catalog_is_split_by_data_source_and_owner() -> None:
 
 def test_agent_allowlists_are_canonical_and_least_privilege() -> None:
     assert DEFAULT_MCP_REGISTRY.allowed_tools("root-orchestrator") == {
+        "blink-member-profile:profile.read",
+        "blink-member-profile:preference.read",
         "blink-skin-history:context.read",
     }
     assert DEFAULT_MCP_REGISTRY.allowed_tools("product-recommendation") == {
@@ -120,13 +123,28 @@ def test_legacy_tool_names_resolve_without_expanding_permissions() -> None:
         server_id="blink-knowledge",
         tool_id="risk.check",
         payload={"query": "維他命 A 醇"},
-        handler=lambda: {"risk_level": "MEDIUM"},
+        handler=lambda: {
+            "risk_level": "MEDIUM", "conflict_ingredients": [],
+            "regulatory_flag": False, "evidence_node_ids": [],
+        },
     )
 
-    assert result.output == {"risk_level": "MEDIUM"}
+    assert result.output == {
+        "risk_level": "MEDIUM", "conflict_ingredients": [],
+        "regulatory_flag": False, "evidence_node_ids": [],
+    }
     assert "blink-knowledge:risk.check" not in DEFAULT_MCP_REGISTRY.allowed_tools(
         "product-recommendation"
     )
+
+
+def test_risk_check_rejects_incomplete_output_through_legacy_alias() -> None:
+    with pytest.raises(MCPOutputValidationError):
+        DEFAULT_MCP_REGISTRY.call(
+            agent_id="product-recommendation", server_id="blink-knowledge",
+            tool_id="risk.check", payload={"query": "維他命 A 醇"},
+            handler=lambda: {"risk_level": "MEDIUM"},
+        )
 
 
 def test_registry_rejects_permission_references_to_unknown_canonical_tools() -> None:

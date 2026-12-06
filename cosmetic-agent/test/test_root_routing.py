@@ -67,6 +67,80 @@ def test_explicit_skin_consult_keeps_raw_text_across_turns(monkeypatch):
     assert second["route"] == "skin_consult"
 
 
+def _offline_multiturn_root(monkeypatch):
+    """Real turn routing with only external services replaced by fakes."""
+    root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
+    root.state = root_orchestrator.ConversationState()
+    root.user_id = "offline-user"
+    root.conversation_id = "offline-conversation"
+    root._turn_memory = None
+    root._abandoned_skin_draft = False
+    root._log = lambda *args: None
+    root._memory_prompt = lambda: "offline conversation"
+    root._handle_profile_interaction = lambda _text: None
+    monkeypatch.setenv("TEMPORAL_FRESHNESS_GUARD_ENABLED", "0")
+    monkeypatch.setattr(root_orchestrator, "guard_input", lambda _text: {"allowed": True})
+    return root
+
+
+def test_two_consult_turns_keep_user_messages_and_session(monkeypatch):
+    root = _offline_multiturn_root(monkeypatch)
+    calls = []
+    def knowledge(**kwargs):
+        calls.append(kwargs)
+        return {"reply": "模擬知識回覆"}
+    monkeypatch.setattr(root_orchestrator, "knowledge_agent_run", knowledge)
+    first = root._process_current_turn("臉頰乾燥泛紅怎麼辦？", conversation_flow="skin_consult")
+    second = root._process_current_turn("那白天也要加強保濕嗎？", conversation_flow="skin_consult")
+    assert [first["route"], second["route"]] == ["skin_consult", "skin_consult"]
+    assert [item["user_query"] for item in calls] == ["臉頰乾燥泛紅怎麼辦？", "那白天也要加強保濕嗎？"]
+    assert all(item["session_id"] == "offline-user:offline-conversation" for item in calls)
+    assert root.state.turn_count == 2
+
+
+def test_emergency_interrupts_an_existing_consult_before_knowledge_call(monkeypatch):
+    root = _offline_multiturn_root(monkeypatch)
+    calls = []
+    monkeypatch.setattr(root_orchestrator, "knowledge_agent_run", lambda **kw: calls.append(kw) or {"reply": "模擬回覆"})
+    root._process_current_turn("臉頰乾燥怎麼辦？", conversation_flow="skin_consult")
+    result = root._process_current_turn("嘴唇腫而且喘不過氣", conversation_flow="skin_consult")
+    assert result["route"] == "emergency"
+    assert len(calls) == 1
+
+
+def test_followup_comparison_keeps_existing_products(monkeypatch):
+    root = _offline_multiturn_root(monkeypatch)
+    root.state.active_flow = "product_search"
+    root.state.last_products = [
+        {"id": "one", "name": "乳霜甲", "brand": "品牌甲", "price": 300, "ingredients": ["甘油"]},
+        {"id": "two", "name": "乳霜乙", "brand": "品牌乙", "price": 400, "ingredients": ["神經醯胺"]},
+    ]
+    original = list(root.state.last_products)
+    result = root._process_current_turn("比較剛剛這兩款哪個保濕？", conversation_flow="product_search")
+    assert result["stage"] == "product_comparison"
+    assert "乳霜甲" in result["reply"] and "乳霜乙" in result["reply"]
+    assert root.state.last_products == original
+
+
+def test_record_draft_actions_stay_in_order_until_confirmation(monkeypatch):
+    root = _offline_multiturn_root(monkeypatch)
+    root.state.active_flow = "skin_record"
+    root.state.is_waiting_skin_tracking = True
+    root.state.skin_session = {"phase": "collect", "session_id": "offline-draft"}
+    calls = []
+    def handle(action, message):
+        calls.append((action, message, root.state.skin_session["session_id"]))
+        return {"route": "skin_record", "action": action, "reply": "模擬紀錄流程"}
+    root._handle_structured_action = handle
+    turns = [("left_cheek", "record_location"), ("4", "record_severity"),
+             ("確認儲存", "record_confirm")]
+    for message, action in turns:
+        result = root._process_current_turn(message, conversation_flow="skin_record", explicit_action=action)
+        assert result["action"] == action
+    assert calls == [(action, message, "offline-draft") for message, action in turns]
+    assert root.state.turn_count == 3
+
+
 def test_routing_confidence_is_separate_from_task_completeness():
     vague_product = _result(IntentType.FIND_PRODUCT)
 
