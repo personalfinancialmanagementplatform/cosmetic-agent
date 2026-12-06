@@ -71,6 +71,17 @@ class SkinRecordIdempotencyTests(unittest.TestCase):
     def post(self, **overrides):
         return self.client.post("/api/skin-records/frontend", json={**self.payload, **overrides})
 
+    def test_capability_query_has_authenticated_owner_and_no_database_access(self):
+        result=self.client.get("/api/skin-records?capabilities_only=true&user_id=untrusted")
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json()["user_id"],self.owner)
+        self.assertTrue(result.json()["capabilities"]["idempotent_create"])
+        self.assertEqual(self.sql,[])
+        self.store=object()
+        result=self.client.get("/api/skin-records?capabilities_only=true")
+        self.assertFalse(result.json()["capabilities"]["idempotent_create"])
+        self.assertEqual(self.sql,[])
+
     def test_same_request_returns_same_id_and_one_area(self):
         first, second = self.post(), self.post()
         self.assertEqual((first.status_code,second.status_code),(200,200))

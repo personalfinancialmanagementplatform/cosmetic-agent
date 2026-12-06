@@ -6,10 +6,11 @@ import { type TouchEvent, useEffect, useRef, useState } from "react";
 
 import { FaceMap } from "@/components/FaceMap";
 import { Icon } from "@/components/Icon";
-import { createSkinRecordBatchSaver, SkinSaveJournalError, type SkinSaveProgress } from "@/lib/skin-record-batch";
+import { createSkinRecordBatchSaver, SkinSaveJournalError, SkinSaveUnsupportedError, type SkinSaveProgress } from "@/lib/skin-record-batch";
 import { getCurrentAuthIdentity } from "@/lib/auth-client";
 import {
   createSkinRecord,
+  assertSkinRecordRetrySupport,
   sendSkinTrackingMessage,
   SkinTrackingApiError
 } from "@/lib/skin-tracking-api";
@@ -463,6 +464,7 @@ export default function SkinRecordPage() {
     setLoadingMode("direct");
     try {
       batchSaver.current ??= createSkinRecordBatchSaver({
+        checkSupport: assertSkinRecordRetrySupport,
         storage: () => window.sessionStorage,
         uuid: () => window.crypto.randomUUID(),
         digest: async (value) => {
@@ -479,7 +481,7 @@ export default function SkinRecordPage() {
       setStatusMessage("所選部位都已儲存完成。");
     } catch (error) {
       setSaveState("error");
-      setStatusMessage(error instanceof SkinSaveJournalError ? error.message :
+      setStatusMessage(error instanceof SkinSaveJournalError || error instanceof SkinSaveUnsupportedError ? error.message :
         "本次儲存未完成。已成功的部位會保留；請保留原內容，再按一次只處理尚未確認的部位。" + browserErrorMessage(error));
     } finally {
       savingDirect.current = false;

@@ -6,11 +6,15 @@ export type SkinRecordInput = {
 export type SkinSaveProgress = {
   region: string; state: "pending" | "saving" | "saved" | "unconfirmed"; recordId?: string;
 };
+export class SkinSaveUnsupportedError extends Error {
+  constructor() { super("儲存服務尚未完成更新，這次尚未送出新紀錄。請稍後再試。"); }
+}
 export class SkinSaveJournalError extends Error {
   constructor() { super("無法保留重送編號，尚未送出新紀錄。請允許此網站使用分頁儲存空間後再試。"); }
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function createSkinRecordBatchSaver(deps: {
+  checkSupport: (owner: string) => Promise<void>;
   storage: () => Pick<Storage, "getItem" | "setItem">;
   digest: (value: string) => Promise<string>;
   uuid: () => string;
@@ -29,6 +33,8 @@ export function createSkinRecordBatchSaver(deps: {
       const emit = () => changed(progress.map(item => ({...item})));
       try {
         emit();
+        // Mixed frontend/backend releases must fail before any POST, not after a legacy write.
+        await deps.checkSupport(owner);
         const prepared: {key: string; requestId: string}[] = [];
         // Persist every opaque request key BEFORE sending anything. No health text is stored.
         for (const input of snapshot) {
