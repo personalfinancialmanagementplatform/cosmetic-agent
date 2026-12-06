@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
+
+from core.quiz_submission import QuizSubmissionConflict
 
 from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
+from database.postgres.repositories.profile import postgres_profile_repository
 
 
 class PostgresQuizRepository:
@@ -20,6 +25,7 @@ class PostgresQuizRepository:
         quiz_result: dict[str, Any],
         session_id: str | None = None,
         message_id: str | None = None,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         canonical_user_id = UUID(str(user_id))
         event_id = uuid4()
@@ -29,17 +35,47 @@ class PostgresQuizRepository:
             "session_id": session_id,
             "message_id": message_id,
         }
+        attempt_id = uuid4()
+        if request_id:
+            request_id = str(UUID(request_id))
+            attempt_id = uuid5(canonical_user_id, "customer-quiz:" + request_id)
+            fingerprint = hashlib.sha256(json.dumps({
+                "version": quiz_version, "answers": selected_answers,
+                "session_id": session_id, "message_id": message_id,
+            }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            result_data["_submission"] = {"request_id": request_id, "fingerprint": fingerprint}
         with postgres_connection() as connection:
-            attempt_id = connection.execute(
+            inserted = connection.execute(
                 """
                 INSERT INTO quiz_attempts (
-                    user_id, quiz_key, quiz_version, status,
+                    id, user_id, quiz_key, quiz_version, status,
                     result_data, completed_at
-                ) VALUES (%s, 'customer_type', %s, 'completed', %s, now())
+                ) VALUES (%s, %s, 'customer_type', %s, 'completed', %s, now())
+                ON CONFLICT (id) DO NOTHING
                 RETURNING id
                 """,
-                (canonical_user_id, quiz_version, postgres_jsonb(result_data)),
-            ).fetchone()["id"]
+                (attempt_id, canonical_user_id, quiz_version, postgres_jsonb(result_data)),
+            ).fetchone()
+            if inserted is None:
+                # Existing PK serializes concurrent inserts. The next READ COMMITTED
+                # statement observes the winner, including its atomic answers/event.
+                existing = connection.execute(
+                    "SELECT result_data FROM quiz_attempts WHERE id = %s AND user_id = %s "
+                    "AND quiz_key = 'customer_type' AND status = 'completed'",
+                    (attempt_id, canonical_user_id),
+                ).fetchone()
+                saved = (existing or {}).get("result_data") or {}
+                if not request_id or saved.get("_submission") != result_data.get("_submission"):
+                    raise QuizSubmissionConflict()
+                return {
+                    **{key: value for key, value in saved.items()
+                       if key not in {"_submission", "session_id", "message_id"}},
+                    "ok": True, "replayed": True,
+                    "profile_synced": True,
+                    "event_mongo_id": None, "quiz_result_mongo_id": None,
+                    "quiz_result_id": str(attempt_id), "quiz_version": quiz_version,
+                    "request_id": request_id,
+                }
             for question_key, answer in selected_answers.items():
                 connection.execute(
                     "INSERT INTO quiz_answers "
@@ -52,6 +88,12 @@ class PostgresQuizRepository:
                 "VALUES (%s, %s, 'quiz_completed', 'quiz_attempt', %s)",
                 (event_id, canonical_user_id, str(attempt_id)),
             )
+            primary_type = str(quiz_result.get("primary_type") or "").strip()
+            if primary_type:
+                postgres_profile_repository.update_customer_type(
+                    user_id=str(canonical_user_id), customer_type=primary_type,
+                    connection=connection,
+                )
         return {
             "ok": True,
             "event_id": str(event_id),
@@ -60,6 +102,9 @@ class PostgresQuizRepository:
             "quiz_result_mongo_id": None,
             "quiz_version": quiz_version,
             **quiz_result,
+            "request_id": request_id,
+            "replayed": False,
+            "profile_synced": True,
         }
 
     def latest(self, *, user_id: str) -> dict[str, Any]:

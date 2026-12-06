@@ -62,6 +62,8 @@ type QuizQuestionsResponse = {
 export type QuizSubmitResponse = {
   ok: boolean;
   persisted?: boolean;
+  request_id?: string | null;
+  replayed?: boolean;
   storage_scope?: "session" | "database";
 
   event_id?: string;
@@ -242,6 +244,7 @@ export async function submitQuiz(
   selectedAnswers: QuizAnswerMap,
   sessionId?: string,
   messageId?: string,
+  requestId?: string,
 ): Promise<QuizSubmitResponse> {
   const response =
     await apiFetch(
@@ -270,6 +273,7 @@ export async function submitQuiz(
             message_id:
               messageId ??
               null,
+            request_id: requestId ?? null,
           }),
       },
     );
@@ -303,6 +307,9 @@ export async function submitQuiz(
 
   if (!data.primary_type || (!data.quiz_result_id && data.persisted !== false)) {
     throw new Error("無法確認測驗結果已保存，請重新開啟確認。");
+  }
+  if (requestId && data.persisted !== false && data.request_id !== requestId) {
+    throw new Error("無法確認本次測驗已保存，請保留作答並稍後確認。");
   }
   invalidateQuery(`profile:${userId.trim()}`);
   invalidateQuery(`quiz:latest:${userId.trim()}`);

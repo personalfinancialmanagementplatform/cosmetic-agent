@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
+from core.quiz_submission import QuizSubmissionConflict
 
 
 class QuizSubmitRequest(BaseModel):
@@ -16,6 +17,7 @@ class QuizSubmitRequest(BaseModel):
     selected_answers: dict[str, str]
     session_id: Optional[str] = None
     message_id: Optional[str] = None
+    request_id: Optional[UUID] = None
 
 
 def create_quiz_router(
@@ -62,14 +64,21 @@ def create_quiz_router(
         request: Request,
     ) -> dict[str, Any]:
         user_id = canonical_user_id(request, payload.user_id)
-        result = record_result(
-            user_id=user_id,
-            selected_answers=payload.selected_answers,
-            session_id=payload.session_id,
-            message_id=payload.message_id,
-        )
+        if payload.request_id and payload.user_id != user_id:
+            raise HTTPException(status_code=403, detail="請重新登入後再送出測驗")
+        options = {"request_id": str(payload.request_id)} if payload.request_id else {}
+        try:
+            result = record_result(
+                user_id=user_id,
+                selected_answers=payload.selected_answers,
+                session_id=payload.session_id,
+                message_id=payload.message_id,
+                **options,
+            )
+        except QuizSubmissionConflict as error:
+            raise HTTPException(status_code=409, detail="這次送出的答案與原請求不同，請重新作答") from error
         primary_type = str(result.get("primary_type", "") or "").strip()
-        if primary_type and not user_id.startswith("guest-"):
+        if primary_type and not user_id.startswith("guest-") and not result.get("profile_synced") and not result.get("replayed"):
             try:
                 profile_repository().update_customer_type(
                     user_id=user_id,

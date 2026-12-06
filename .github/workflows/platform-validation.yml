@@ -37,6 +37,7 @@ jobs:
           python -I cosmetic-agent/scripts/verify_feature_sync_offline.py trace-export
           python -I cosmetic-agent/scripts/verify_feature_sync_offline.py trace-sampling
           python -I cosmetic-agent/scripts/check_skin_record_saves_offline.py
+          python -I cosmetic-agent/scripts/check_quiz_submission_offline.py
           python -I cosmetic-agent/scripts/check_dev_smtp_config_offline.py
 
   source-quality:
