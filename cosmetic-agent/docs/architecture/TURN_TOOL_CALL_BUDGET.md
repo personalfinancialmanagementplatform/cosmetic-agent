@@ -1,0 +1,66 @@
+# 整回合共用工具呼叫額度
+
+這是移植到 `main` 的獨立呼叫次數限制，不是合併整個 Harness 分支。
+
+## 一回合與上限
+
+一次 `RootAgentOrchestrator.process()` 是一回合，例如使用者送出一則訊息。
+使用者接著回覆確認，是下一回合。每回合最多執行四次受管理的業務呼叫；
+第五次在執行 handler 前拋出 `ToolCallLimitExceeded`。
+
+`app/services/tool_call_budget.py` 使用 ContextVar 保存回合物件；轉交其他
+Agent、進入巢狀 context 都共用同一個物件，不能用新的 context 重設次數。
+新的獨立回合重新計數；正常完成或例外離開時都還原 ContextVar。
+複製 context 到執行緒時共用計數鎖。手動建立的新執行緒需明確傳遞 context；
+不傳遞 context 的呼叫不受這個回合管理。
+
+## 已接入的呼叫邊界
+
+| 名稱 | 既有程式入口 |
+|---|---|
+| member.context | Root 載入會員背景 `_prepare_profile_context` |
+| member.preferences | Root 的偏好預載與必要時重新載入 |
+| skin.history | `get_skin_context` 的快取 miss loader |
+| product.search | Root 呼叫商品 Agent／A2A 商品包裝層 |
+| knowledge.query | Root 呼叫知識 Agent |
+| knowledge.safety | 商品 A2A 層呼叫知識安全補強 |
+| skin.record | Root 呼叫膚況紀錄 Agent，包括蒐集與確認階段 |
+
+成功、失敗的實際 handler 呼叫都消耗一次；被攔下的第五次不執行。
+既有膚況歷史快取命中不會再次扣次數。商品 Agent 轉交知識安全補強，
+會另外消耗一次，兩者共用 Root 的額度。
+
+這不是所有 SQL、模型 SDK、網路請求的計數器。意圖解析、回覆文字生成、
+對話持久化、遙測、認證與獨立 API 不納入此次業務呼叫上限。
+直接單獨使用工具而未進入 `tool_call_turn()` 時，保留既有行為。
+
+## 達上限的行為
+
+- 回傳 `status: degraded`、`error_code: tool_call_limit_exceeded`、`retryable: true`。
+- 回覆明確說明部分查詢／檢查尚未完成，提示縮小需求；不自動重試。
+- 商品已查到、但後續安全補強達上限時，保留商品與警告，不能視為檢查通過。
+- 膚況 Agent 尚未獲准執行時不清空草稿，也不執行寫入。
+- Root 在寫入對話回覆前附加未完成提示；即使下層捕捉例外也仍標示降級。
+- 維持既有聊天 HTTP／SSE 回覆契約；部分結果不是完整成功，呼叫方應檢查
+  `status`。這次沒有改 HTTP 狀態碼或加入新的 SSE error 事件。
+
+例如會員、偏好、膚況歷史、商品搜尋已用四次，接著的知識安全補強會被
+攔下。此次沒有加入工具優先排序或自動略過歷史，因此複雜請求可能得到
+部分結果；不能因為有商品卡片就判定所有檢查都完成。
+
+## 範圍與驗證
+
+沒有帶入 15 秒期限、重試策略、工具白名單、MCP／A2A 外部協定、
+照片流程、前端版面或測試分支的其他意圖修正。沒有變更資料庫 schema。
+
+離線驗證（2026-12-06）：
+
+```sh
+cd cosmetic-agent
+PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 python -B -m pytest tests/services/test_tool_call_budget.py -q -p no:cacheprovider
+```
+
+17 項通過：第五次攔截、巢狀共用、下一回合重設、失敗清理、並行回合隔離、
+複製 context 的競爭限制，以及實際 Root／知識／膚況／A2A／快取函式的
+mock 整合。整合測試編譯實際函式本體並替換依賴，不 import 整個 app，
+不連 GPU、模型或資料庫。這不是完整聊天品質、部署或線上 readiness 驗收。

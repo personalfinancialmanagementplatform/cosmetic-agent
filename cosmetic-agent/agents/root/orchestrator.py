@@ -92,6 +92,12 @@ from app.services.weather_context_service import build_weather_reply
 from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
+from app.services.tool_call_budget import (
+    ToolCallLimitExceeded,
+    call_managed_tool,
+    finalize_tool_budget,
+    with_tool_call_budget,
+)
 
 
 try:
@@ -105,8 +111,8 @@ except Exception as e:
 
 def _run_knowledge_agent(**kwargs) -> dict:
     try:
-        result = knowledge_agent_run(**kwargs)
-    except KnowledgeServiceUnavailable:
+        result = call_managed_tool("knowledge.query", knowledge_agent_run, **kwargs)
+    except (KnowledgeServiceUnavailable, ToolCallLimitExceeded):
         raise
     except Exception as error:
         raise KnowledgeServiceUnavailable() from error
@@ -585,8 +591,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         if excluded_product_ids is None:
             self.state.seen_product_ids.clear()
 
-        result = product_agent_run(
-            intent,
+        result = call_managed_tool(
+            "product.search", product_agent_run, intent,
             disliked_ingredients=disliked,
             memory_context="\n".join(part for part in memory_parts if part),
             preference_context=self.user_analysis_context,
@@ -629,12 +635,16 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         """續接 Skin Tracking 多輪對話，並保存 Agent 回傳的 session。"""
         self.state.active_flow = "skin_record"
         try:
-            result = skin_tracking_run(
+            result = call_managed_tool(
+                "skin.record", skin_tracking_run,
                 user_message=user_input,
                 user_id=self.memory.user_id,
                 session=self.state.skin_session,
                 action=action,
             )
+        except ToolCallLimitExceeded:
+            # A blocked call did not consume or save the pending skin draft.
+            raise
         except Exception as e:
             self._clear_skin_tracking_state()
             self._log("ERROR", f"skin_tracking_agent 執行失敗：{e}")
@@ -1276,6 +1286,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
     @shared_conversation_state
     @_with_knowledge_stream
     @monitor_agent_turn
+    @with_tool_call_budget
     @with_turn_data
     @with_turn_memory
     def process(
@@ -1296,13 +1307,14 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
         # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
         profile_started = time.perf_counter()
-        self._prepare_profile_context(user_input)
+        call_managed_tool("member.context", self._prepare_profile_context, user_input)
         observe_pipeline_stage("root", "profile_context", profile_started)
 
         # 先讀取既有分析，讓本輪 intent parser 與其他 Agent 都能看到
         # 消費人格背景。此步驟不會觸發重新分析，也不改變 Root 路由。
         user_analysis_started = time.perf_counter()
-        self.user_analysis_context = self.user_analysis_bridge.load(
+        self.user_analysis_context = call_managed_tool(
+            "member.preferences", self.user_analysis_bridge.load,
             basic_profile=self.basic_profile,
         )
         observe_pipeline_stage(
@@ -1357,6 +1369,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
                 on_delta=on_delta,
                 freshness_context=freshness_context,
             )
+        except ToolCallLimitExceeded:
+            result = {"reply": "", "stage": "tool_call_limit"}
         except Exception:
             self._pending_profile_sync = None
             if not self.memory.durable_sync:
@@ -1373,6 +1387,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             and isinstance(result.get("reply"), str)
         ):
             result["reply"] = sync_result.acknowledgement + "\n\n" + result["reply"]
+
+        result = finalize_tool_budget(result)
 
         response_metadata = {
             "quick_replies": result.get("quick_replies", []),
@@ -1708,7 +1724,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             self.state.last_products,
         )
         if not self.user_analysis_context:
-            self.user_analysis_context = self.user_analysis_bridge.load(
+            self.user_analysis_context = call_managed_tool(
+                "member.preferences", self.user_analysis_bridge.load,
                 basic_profile=self.basic_profile,
             )
         if feedback_recorded:
@@ -1818,7 +1835,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             source_text=intent.raw_query,
         )
         if not self.user_analysis_context:
-            self.user_analysis_context = self.user_analysis_bridge.load(
+            self.user_analysis_context = call_managed_tool(
+                "member.preferences", self.user_analysis_bridge.load,
                 basic_profile=self.basic_profile,
             )
         self._apply_skin_product_context(skin_ctx)

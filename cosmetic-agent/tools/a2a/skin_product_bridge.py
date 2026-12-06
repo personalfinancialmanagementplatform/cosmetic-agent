@@ -13,6 +13,7 @@ from typing import Any
 
 from database.postgres.repositories.skin_record import postgres_skin_record_store
 from core.turn_data import turn_value
+from app.services.tool_call_budget import call_managed_tool
 
 
 # Values must be product_agent CONCERN_SYNONYM keys (the 2026-09-19 mapping).
@@ -54,7 +55,7 @@ def get_skin_context(
     """Reuse one owner's snapshot within this turn; never across requests."""
     return deepcopy(turn_value(
         ("skin_product_context", str(user_id), purpose),
-        lambda: _load_skin_context(user_id, purpose),
+        lambda: call_managed_tool("skin.history", _load_skin_context, user_id, purpose),
     ))
 
 

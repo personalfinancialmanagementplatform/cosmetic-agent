@@ -27,6 +27,9 @@ base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 from schemas.intent import IntentParseResult
+from app.services.tool_call_budget import (
+    LIMIT_NOTICE, ToolCallLimitExceeded, call_managed_tool,
+)
 
 # 🎯 完全沿用既有的兩個 agent，不做任何修改，純粹當「使用者」去呼叫它們
 from agents.product.product_agent import run as product_agent_run
@@ -52,11 +55,16 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
 
     try:
-        knowledge_result = knowledge_agent_run(
+        knowledge_result = call_managed_tool(
+            "knowledge.safety", knowledge_agent_run,
             user_query=intent.raw_query,
             is_a2a=True,
             user_skin_type=skin_type,
         )
+    except ToolCallLimitExceeded:
+        # Preserve the products already fetched, but never imply safety passed.
+        # Root finalizes this turn as degraded even though we retain partial data.
+        return {"warnings": [LIMIT_NOTICE], "ingredient_info": None}
     except Exception as e:
         print(f"❌ [A2A] 呼叫知識庫 Agent 發生例外，略過這次安全性補強：{e}")
         return empty_result
