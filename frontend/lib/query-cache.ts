@@ -21,7 +21,12 @@ export async function queryCached<T>(
 
   const request = loader()
     .then((value) => {
-      values.set(key, { value, expiresAt: Date.now() + Math.max(0, ttlMs) });
+      // A mutation or cache reset may retire this read while it is pending.
+      // Its original callers still receive the result, but it cannot replace
+      // newer data or repopulate a cache that was deliberately cleared.
+      if (inFlight.get(key) === request) {
+        values.set(key, { value, expiresAt: Date.now() + Math.max(0, ttlMs) });
+      }
       return value;
     })
     .finally(() => {
@@ -34,6 +39,11 @@ export async function queryCached<T>(
 export function invalidateQuery(keyOrPrefix: string): void {
   for (const key of values.keys()) {
     if (key === keyOrPrefix || key.startsWith(keyOrPrefix)) values.delete(key);
+  }
+  // Retire matching reads without cancelling their original callers. The next
+  // read must start after the mutation, not join a pre-mutation request.
+  for (const key of inFlight.keys()) {
+    if (key === keyOrPrefix || key.startsWith(keyOrPrefix)) inFlight.delete(key);
   }
 }
 

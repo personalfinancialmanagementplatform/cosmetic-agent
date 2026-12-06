@@ -80,6 +80,9 @@ jobs:
       - name: Knowledge product transport contracts (mock only)
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/knowledge-products.mjs
+      - name: Cache invalidation ordering (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/query-cache.mjs
 
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation
