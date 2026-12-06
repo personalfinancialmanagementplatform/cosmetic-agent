@@ -644,6 +644,26 @@ def _filter_disliked_ingredients(
     return safe_candidates
 
 
+def _conflicted_candidate_ids(candidates: list[dict], graph_rows: list[dict]) -> list[str]:
+    """Identify rejected candidates with ingredient evidence, excluding unknowns."""
+    graph_ids = {
+        str(row.get("product_id") or "")
+        for row in graph_rows
+        if row.get("ingredient_name_zh") or row.get("ingredient_name_en")
+    }
+    return [
+        product_stable_key(product)
+        for product in candidates
+        if product_stable_key(product)
+        and (
+            str(product.get("id") or "") in graph_ids
+            or any(product.get(field) for field in (
+                "ingredients_list", "key_ingredients", "extracted_ingredients"
+            ))
+        )
+    ]
+
+
 def _warned_product_ids(warnings: list, graph_rows: list[dict]) -> set[str]:
     """Map ingredient warnings back to products instead of penalizing every result."""
     warned_ids: set[str] = set()
@@ -1433,6 +1453,7 @@ def run(
     memory_context: str = "",
     preference_context: dict = None,
     excluded_product_ids: list = None,
+    include_conflict_ids: bool = False,
 ) -> dict:
     """
     藥妝保養品推薦主流程（含內部 Orchestration）
@@ -1481,13 +1502,13 @@ def run(
         candidates = product_search_by_brands(
             explicit_brands,
             category=category,
-            limit=100,
+            limit=100 + len(excluded_product_ids),
         )
     else:
         candidates = product_search(
             query,
             category=category,
-            top_k=candidate_pool,
+            top_k=candidate_pool + len(excluded_product_ids),
             require_trend_evidence=trend_request,
         )
     candidates = filter_unseen_products(candidates, excluded_product_ids)
@@ -1659,6 +1680,7 @@ def run(
     global_warnings = graph_result.get('warnings', [])
 
     if disliked_ingredients:
+        original_candidates = candidates
         candidates = _filter_disliked_ingredients(
             candidates,
             disliked_ingredients,
@@ -1666,11 +1688,17 @@ def run(
         )
         _log("STEP4", f"過濾禁忌成分後剩 {len(candidates)} 筆")
         if not candidates:
+            # Only retry products with actual ingredient evidence. Unknown
+            # ingredients remain excluded, but do not establish a conflict.
+            conflict_ids = _conflicted_candidate_ids(
+                original_candidates, graph_result.get("ingredients", [])
+            )
             return {
                 "products": [],
                 "graph_summary": "",
                 "warnings": global_warnings,
                 "total_candidates": 0,
+                **({"_ingredient_conflict_ids": conflict_ids} if include_conflict_ids else {}),
                 "message": {
                     "main": "已套用你的過敏／禁忌成分，但目前沒有可安全核對的商品。",
                     "sub": "我不會用成分不完整的商品冒充符合；可改品類或指定商品再查。",

@@ -7,6 +7,7 @@ not ask a language model whether a call is safe.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, TypeVar
@@ -139,3 +140,26 @@ class AgentHarness:
 
 
 DEFAULT_HARNESS = AgentHarness()
+
+
+class HandoffBudget:
+    """Per-recommendation counters shared by selection and knowledge handoffs."""
+
+    def __init__(self, harness: AgentHarness = DEFAULT_HARNESS) -> None:
+        self.harness = harness
+        self.trace_id = str(uuid4())
+        self.handoffs = 0
+        self.conflict_retries = 0
+
+    def handoff(self, agent_id: str, *, retry: bool = False) -> None:
+        handoffs = self.handoffs + 1
+        retries = self.conflict_retries + int(retry)
+        self.harness.create_context(
+            agent_id=agent_id, trace_id=self.trace_id,
+            handoffs=handoffs, conflict_retries=retries,
+        )
+        self.handoffs, self.conflict_retries = handoffs, retries
+        logging.getLogger("blink.harness").info(
+            "agent_handoff trace=%s agent=%s handoffs=%d conflict_retries=%d",
+            self.trace_id, agent_id, handoffs, retries,
+        )

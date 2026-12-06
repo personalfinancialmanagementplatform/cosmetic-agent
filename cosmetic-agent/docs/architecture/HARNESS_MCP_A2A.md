@@ -38,10 +38,13 @@ flowchart TB
 
 ## 確定性規則
 
-- 單回合 Sub-Agent 交接上限：4 次。
-- 成分衝突退回上限：2 次；超限轉人工確認，不讓模型無限重試。
-- 照片 detector confidence 低於 0.75 時，Harness 拒絕後續任務；照片服務只可
-  描述可見觀察並請使用者確認或重拍，不可寫成已確認膚況。
+- 商品推薦流程共用交接上限 4 次：每次商品選取及實際進入知識 Agent 各計一次。
+  此計數尚未覆蓋 Root 的其他直接 Agent 呼叫；4 是未經真實流量校準的預設值。
+- 有明確禁忌且候選商品有可核對的衝突成分、又沒有安全候選時，排除衝突商品
+  重選，最多重試 2 次；仍無結果時回傳無法安全核對的訊息，並非轉人工。
+  成分未知的商品仍被排除，但不當成已確認衝突。2 尚未校準。
+- Harness 有 0.75 照片信心預設檢查，但目前照片流程未傳入 detector 信心值，
+  不應宣稱此門檻已生效或經過校準。
 - 未列於 agent 工具白名單的 MCP 呼叫一律拒絕並記錄，不把 payload 或個資寫入日誌。
 - Agent Card 只宣告實際支援的能力；不宣告推播通知，也不宣稱醫療診斷。
 
@@ -87,9 +90,10 @@ permissions to an agent.
 5. 所有部署端均使用 canonical IDs 後，量測舊別名零使用量，再以獨立版本移除
    aliases；不得在這個階段變更 `api/api_server.py`、Harness policy 或 Agent Card。
 
-Harness 仍包覆每次 MCP call，故 handoff、retry、payload byte limit 與
-圖片信心門檻均維持原值。Agent Card 的 URL、skills、capabilities 與 metadata
-未變更；MCP catalog 不會成為新的公開 HTTP endpoint。
+Harness 仍包覆經 registry 的 MCP call；直接呼叫不受 registry 保護。推薦流程的
+交接與重試共用 trace，紀錄計數且不紀錄商品、成分或查詢內容。Agent Card 目前
+仍宣告 `imageConfidenceThreshold`，與照片流程未接入的現況不一致，應另行修正。
+MCP catalog 不會成為新的公開 HTTP endpoint。
 
 ## A2A Agent Card
 

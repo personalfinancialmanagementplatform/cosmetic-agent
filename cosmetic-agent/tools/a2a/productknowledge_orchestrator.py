@@ -32,10 +32,11 @@ from schemas.intent import IntentParseResult
 from agents.product.product_agent import run as product_agent_run
 from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
 from app.services.mcp_registry import DEFAULT_MCP_REGISTRY, MCPToolError
+from app.services.agent_harness import HandoffBudget
 from tools.a2a.product_knowledge_gate import product_knowledge_gate
 
 
-def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
+def _call_knowledge_agent_for_safety(intent: IntentParseResult, budget: HandoffBudget) -> dict:
     """
     商品分析 → 知識庫的 A2A 呼叫本體。
     先問 Gate 要不要問、要問才真的打 API，任何失敗都吞掉、不影響商品分析結果。
@@ -52,6 +53,7 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else "normal"
     print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
 
+    budget.handoff("knowledge-agent")
     try:
         mcp_result = DEFAULT_MCP_REGISTRY.call(
             agent_id="product-recommendation",
@@ -61,7 +63,9 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
                 "query": intent.raw_query,
                 "skin_type": skin_type,
             },
-            handoffs=1,
+            trace_id=budget.trace_id,
+            handoffs=budget.handoffs,
+            conflict_retries=budget.conflict_retries,
             handler=lambda: knowledge_agent_run(
                 user_query=intent.raw_query,
                 is_a2a=True,
@@ -110,17 +114,36 @@ def run(
       2. 呼叫知識庫 Agent 做補強安全性驗證（A2A，is_a2a=True）
       3. 合併兩邊的 warnings，回傳
     """
-    # Step 1：原封不動呼叫既有的商品分析 Agent
-    product_result = product_agent_run(
-        intent,
-        disliked_ingredients=disliked_ingredients,
-        memory_context=memory_context,
-        preference_context=preference_context,
-        excluded_product_ids=excluded_product_ids,
-    )
+    budget = HandoffBudget()
+    excluded = set(str(value) for value in (excluded_product_ids or []))
+    retry = False
+    last_conflict_result = None
+    while True:
+        budget.handoff("product-recommendation", retry=retry)
+        product_result = product_agent_run(
+            intent,
+            disliked_ingredients=disliked_ingredients,
+            memory_context=memory_context,
+            preference_context=preference_context,
+            excluded_product_ids=sorted(excluded),
+            include_conflict_ids=True,
+        )
+        conflict_ids = set(product_result.pop("_ingredient_conflict_ids", [])) - excluded
+        if not conflict_ids:
+            if retry and not product_result.get("products") and last_conflict_result:
+                product_result = last_conflict_result
+            break
+        last_conflict_result = product_result
+        excluded.update(conflict_ids)
+        if budget.conflict_retries >= budget.harness.policy.max_conflict_retries:
+            break
+        # Reserve one handoff for the optional knowledge check.
+        if budget.handoffs >= budget.harness.policy.max_handoffs - 1:
+            break
+        retry = True
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證
-    knowledge_safety = _call_knowledge_agent_for_safety(intent)
+    knowledge_safety = _call_knowledge_agent_for_safety(intent, budget)
     knowledge_warnings = knowledge_safety.get("warnings", [])
 
     # Step 3：合併 warnings（去重），其餘欄位維持商品分析原本的結果
