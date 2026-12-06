@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from email.utils import parseaddr
 import getpass
+from io import StringIO
 import os
 from pathlib import Path
 import secrets
@@ -11,9 +13,36 @@ import smtplib
 import ssl
 import tempfile
 
+from dotenv import dotenv_values
+
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
-SENDER_EMAIL = "contributor-89aaeff4ceb0@example.invalid"
+
+
+def _settings(original: str) -> dict[str, str]:
+    # Reuse the existing canonical .env; importing this script never contacts SMTP.
+    parsed = dotenv_values(stream=StringIO(original), interpolate=False)
+    values = {key: value for key, value in parsed.items() if value is not None}
+    for key in ("SMTP_USERNAME", "SMTP_FROM_EMAIL", "PASSWORD_RESET_SECRET"):
+        if key in os.environ:
+            values[key] = os.environ[key]
+    return values
+
+
+def _sender_identity(settings: dict[str, str]) -> tuple[str, str]:
+    username = settings.get("SMTP_USERNAME", "").strip()
+    sender = settings.get("SMTP_FROM_EMAIL", "").strip() or username
+    for key, value in (("SMTP_USERNAME", username), ("SMTP_FROM_EMAIL", sender)):
+        address = parseaddr(value)[1]
+        if (
+            not value
+            or "\r" in value
+            or "\n" in value
+            or "@" not in address
+            or address != value
+        ):
+            raise SystemExit(f"請先在 .env 設定有效的 {key}；未連線、未修改設定。")
+    return username, sender
 
 
 def _ipv4_socket(host: str, port: int, timeout: float):
@@ -76,7 +105,10 @@ def _write_private(path: Path, content: str) -> None:
 
 
 def main() -> None:
-    print(f"寄件信箱：{SENDER_EMAIL}")
+    existing = ENV_PATH.read_text(encoding="utf-8") if ENV_PATH.exists() else ""
+    settings = _settings(existing)
+    username, sender = _sender_identity(settings)
+    print("使用現有 SMTP_USERNAME 與 SMTP_FROM_EMAIL 設定。")
     app_password = getpass.getpass("請輸入 Gmail 應用程式密碼（畫面不會顯示）：")
     app_password = app_password.replace(" ", "").strip()
     if len(app_password) < 16:
@@ -88,20 +120,21 @@ def main() -> None:
         with IPv4SMTPSSL(
             "smtp.gmail.com", 465, timeout=20, context=context
         ) as server:
-            server.login(SENDER_EMAIL, app_password)
+            server.login(username, app_password)
     except Exception as error:
         raise SystemExit(f"SMTP 驗證失敗，未修改 .env：{type(error).__name__}") from error
 
-    existing = ENV_PATH.read_text(encoding="utf-8") if ENV_PATH.exists() else ""
+    if (ENV_PATH.read_text(encoding="utf-8") if ENV_PATH.exists() else "") != existing:
+        raise SystemExit(".env 在驗證期間已變更，未覆寫設定。")
     values = {
         "SMTP_HOST": "smtp.gmail.com",
         "SMTP_PORT": "465",
-        "SMTP_USERNAME": SENDER_EMAIL,
+        "SMTP_USERNAME": username,
         "SMTP_PASSWORD": app_password,
-        "SMTP_FROM_EMAIL": SENDER_EMAIL,
+        "SMTP_FROM_EMAIL": sender,
         "SMTP_USE_TLS": "false",
         "SMTP_USE_SSL": "true",
-        "PASSWORD_RESET_SECRET": secrets.token_hex(32),
+        "PASSWORD_RESET_SECRET": settings.get("PASSWORD_RESET_SECRET") or secrets.token_hex(32),
     }
     _write_private(ENV_PATH, _updated_env(existing, values))
     print("SMTP 驗證成功，開發環境 .env 已安全更新。")
