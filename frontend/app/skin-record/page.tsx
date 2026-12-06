@@ -694,8 +694,7 @@ export default function SkinRecordPage() {
         </Link>
       </nav>
 
-      <fieldset disabled={loadingMode === "direct"} style={{border: 0, padding: 0, margin: 0, minWidth: 0}}>
-      <section className="record-layered-shell" aria-label="新增膚況紀錄">
+      <fieldset className="record-layered-shell" disabled={loadingMode === "direct"} aria-label="新增膚況紀錄" style={{marginInline: 0, minInlineSize: 0}}>
         <div className="record-visual-row">
           <div className="record-face-picker">
             <label className="record-date-square">
@@ -751,7 +750,6 @@ export default function SkinRecordPage() {
         </div>
 
         <div className="record-layer-stage">{renderLayerCard()}</div>
-      </section>
       </fieldset>
 
       <section className={"record-assistant-panel record-layered-assistant" + (assistantOpen ? " is-open" : "")}>
