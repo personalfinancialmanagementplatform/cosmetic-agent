@@ -204,8 +204,10 @@ export function getCurrentSkinReport(
   periodDays = 14,
   token?: string,
   userId?: string,
+  options?: { force?: boolean },
 ): Promise<SkinReportResponse> {
   const key = `report:current:${userId?.trim() || "self"}:${periodDays}:${reportCacheScope(token)}`;
+  if (options?.force) invalidateQuery(key);
   return queryCached(
     key,
     () => fetchCurrentSkinReport(periodDays, token, userId),
@@ -219,9 +221,11 @@ export function getSkinReportRecommendations(
   token?: string,
   userId?: string,
   dateRange?: { from: string; to: string },
+  options?: { force?: boolean },
 ): Promise<SkinRecommendationsResponse> {
   const range = dateRange ? `${dateRange.from}:${dateRange.to}` : "latest";
   const key = `report:recommendations:${userId?.trim() || "self"}:${periodDays}:${limit}:${range}:${reportCacheScope(token)}`;
+  if (options?.force) invalidateQuery(key);
   return queryCached(
     key,
     () => fetchSkinReportRecommendations(periodDays, limit, token, userId, dateRange),

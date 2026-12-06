@@ -124,14 +124,15 @@ export default function SkinReportPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    void getCurrentAuthIdentity()
+    setPayload(null);
+    void getCurrentAuthIdentity({ force: reloadKey > 0 })
       .then((identity) => {
         if (!active) return null;
         if (!identity) {
           router.replace("/login?next=%2Fskin-report");
           return null;
         }
-        return getCurrentSkinReport(35, undefined, identity.userId);
+        return getCurrentSkinReport(35, undefined, identity.userId, { force: reloadKey > 0 });
       })
       .then((result) => {
         if (!result) return;
@@ -160,8 +161,8 @@ export default function SkinReportPage() {
   );
 
   useEffect(() => {
-    if (!selectedDate && availableDates[0]) setSelectedDate(availableDates[0]);
-  }, [availableDates, selectedDate]);
+    if (payload && !availableDates.includes(selectedDate)) setSelectedDate(availableDates[0] ?? "");
+  }, [availableDates, selectedDate, payload]);
 
   useEffect(() => {
     if (!payload || !selectedDate) return;
