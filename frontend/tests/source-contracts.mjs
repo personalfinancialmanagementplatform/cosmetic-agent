@@ -25,7 +25,7 @@ assert.match(quiz, /完成並返回首頁/, "訪客結果須返回首頁");
 assert.match(quiz, /完成並返回基本資料/, "會員結果須返回基本資料");
 
 const checkin = read("app/daily-checkin/page.tsx");
-const unauthenticatedBlock = checkin.match(/if \(!identity\) \{[\s\S]*?return;[\s\S]*?\}/)?.[0] ?? "";
+const unauthenticatedBlock = read("lib/checkin-sync.ts").match(/if \(!identity\) \{[\s\S]*?return;[\s\S]*?\}/)?.[0] ?? "";
 assert.ok(unauthenticatedBlock, "簽到頁須有未登入保護");
 assert.doesNotMatch(unauthenticatedBlock, /setLoaded\(true\)/, "登入導轉前不得閃出零值簽到卡");
 assert.match(checkin, /正在確認會員與簽到資料/, "簽到頁須顯示安全載入狀態");

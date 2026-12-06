@@ -83,6 +83,9 @@ jobs:
       - name: Cache invalidation ordering (offline only)
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/query-cache.mjs
+      - name: Check-in recovery and Taiwan date rollover (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/checkin-sync.mjs
 
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation
