@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from agents.skin_tracking.execution import managed_skin_service
+from agents.skin_tracking.persistence import persistent_service_send
+
 import os
 from collections import Counter
 from datetime import date as Date, timedelta
@@ -75,6 +78,7 @@ class SkinTrackingService:
         self.agent = agent
         self.sessions = sessions
 
+    @persistent_service_send
     def send(self, user_id: str, session_id: str, message: str) -> dict:
         entry = self.sessions.get(session_id, user_id)
         if message == SKIN_TRIGGER:
@@ -99,15 +103,18 @@ class SkinTrackingService:
             "done": result.get("done", False),
             "data": data or None,
         }
+        for key in ("status", "error_code", "retryable", "trace_id", "task_id"):
+            if key in result:
+                response[key] = result[key]
         if result.get("done"):
-            self.sessions.delete(session_id, user_id)
+            self.sessions.put(session_id, user_id, {}, response)
         else:
             self.sessions.put(session_id, user_id, result["session"], response)
         return response
 
     def get_session(self, user_id: str, session_id: str) -> dict | None:
         entry = self.sessions.get(session_id, user_id)
-        if not entry:
+        if not entry or entry.last_response.get("done"):
             return None
         return {"session_id": session_id, **entry.last_response}
 
@@ -117,16 +124,20 @@ class SkinRecordService:
         self.store = store
         self.llm = llm
 
+    @managed_skin_service
     def list_records(self, user_id: str, date_from=None, date_to=None, issue=None, zone=None):
         records = self.store.query(user_id, date_from, date_to, issue, zone)
         return [self._with_status_defaults(record) for record in records]
 
+    @managed_skin_service
     def update_record(self, user_id: str, record_id: str, fields: dict) -> bool:
         return self.store.update(user_id, record_id, fields)
 
+    @managed_skin_service
     def delete_record(self, user_id: str, record_id: str) -> bool:
         return self.store.delete(user_id, record_id)
 
+    @managed_skin_service
     def current_report(self, user_id: str, period_days: int = 14) -> dict:
         today = Date.today()
         eligibility = self.store.check_eligibility(user_id, today, min_days=5)
@@ -168,6 +179,7 @@ class SkinRecordService:
             "records": report_records,
         }
 
+    @managed_skin_service
     def current_recommendations(
         self,
         user_id: str,
@@ -181,6 +193,7 @@ class SkinRecordService:
             strict_partner=False,
         )
 
+    @managed_skin_service
     def partner_recommendations(
         self,
         user_id: str,

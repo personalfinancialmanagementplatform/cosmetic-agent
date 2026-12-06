@@ -32,20 +32,57 @@ from schemas.intent import IntentParseResult
 from agents.product.product_agent import run as product_agent_run
 from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
 from app.services.mcp_registry import DEFAULT_MCP_REGISTRY, MCPToolError
+from app.services.agent_harness import mark_degraded
 from tools.a2a.product_knowledge_gate import product_knowledge_gate
 
 
-def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
+from dataclasses import dataclass
+from app.services.agent_harness import HarnessResult, current_turn_trace_id
+
+
+@dataclass(frozen=True)
+class CheckedProductSafety:
+    query: str
+    skin_type: str
+    result: HarnessResult
+
+    def matches_current_turn(self, intent):
+        skin = intent.skin_type.value if intent.skin_type.value != 'unknown' else 'normal'
+        return (self.query == intent.raw_query and self.skin_type == skin
+                and current_turn_trace_id() is not None
+                and self.result.trace_id == current_turn_trace_id())
+
+
+def check_safety_with_reply(intent, *, session_id, memory_context):
+    """One validated risk retrieval supplies both the answer and product warnings."""
+    skin = intent.skin_type.value if intent.skin_type.value != 'unknown' else 'normal'
+    result = DEFAULT_MCP_REGISTRY.call(
+        agent_id='product-recommendation', server_id='blink-ingredient-policy', tool_id='risk.check',
+        payload={'query':intent.raw_query, 'skin_type':skin}, handoffs=1,
+        handler=lambda: knowledge_agent_run(user_query=intent.raw_query, user_skin_type=skin,
+            session_id=session_id, memory_context=memory_context, parsed_intent=intent))
+    if result.output.get('status') != 'success':
+        mark_degraded('risk_check_unavailable')
+        raise RuntimeError('risk_check_unavailable')
+    return CheckedProductSafety(intent.raw_query, skin, result)
+
+
+def _call_knowledge_agent_for_safety(intent: IntentParseResult, checked_safety=None) -> dict:
     """
     商品分析 → 知識庫的 A2A 呼叫本體。
     先問 Gate 要不要問、要問才真的打 API，任何失敗都吞掉、不影響商品分析結果。
     """
-    empty_result = {"warnings": [], "ingredient_info": None}
+    empty_result = {"warnings": [], "ingredient_info": None, "status": "skipped"}
+    def failed(code):
+        mark_degraded(code)
+        return {"warnings": ["成分風險檢查未完成，請稍後再試。"],
+                "ingredient_info": None, "status": "degraded", "error_code": code}
 
     gate_result = product_knowledge_gate.needs_knowledge_agent(intent.raw_query)
     print(f"🧭 [A2A Gate] {gate_result['reason']}")
 
-    if not gate_result["decision"]:
+    reusable = checked_safety is not None and checked_safety.matches_current_turn(intent)
+    if not gate_result["decision"] and not reusable:
         print("🧭 [A2A Gate] 判定不需要知識庫，略過這次 A2A 呼叫")
         return empty_result
 
@@ -53,35 +90,44 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
 
     try:
-        mcp_result = DEFAULT_MCP_REGISTRY.call(
-            agent_id="product-recommendation",
-            server_id="blink-ingredient-policy",
-            tool_id="risk.check",
-            payload={
-                "query": intent.raw_query,
-                "skin_type": skin_type,
-            },
-            handoffs=1,
-            handler=lambda: knowledge_agent_run(
-                user_query=intent.raw_query,
-                is_a2a=True,
-                user_skin_type=skin_type,
-            ),
-        )
+        if reusable:
+            mcp_result = checked_safety.result
+        else:
+            mcp_result = DEFAULT_MCP_REGISTRY.call(
+                agent_id="product-recommendation",
+                server_id="blink-ingredient-policy",
+                tool_id="risk.check",
+                payload={
+                    "query": intent.raw_query,
+                    "skin_type": skin_type,
+                },
+                handoffs=1,
+                handler=lambda: knowledge_agent_run(
+                    user_query=intent.raw_query,
+                    is_a2a=True,
+                    user_skin_type=skin_type,
+                ),
+            )
         knowledge_result = mcp_result.output
     except MCPToolError as e:
         print(f"❌ [A2A] MCP 安全層拒絕呼叫，略過這次安全性補強：{e}")
-        return empty_result
+        return failed("risk_check_unavailable")
     except Exception as e:
         print(f"❌ [A2A] 呼叫知識庫 Agent 發生例外，略過這次安全性補強：{e}")
-        return empty_result
+        return failed("risk_check_unavailable")
 
+    if not isinstance(knowledge_result, dict):
+        return failed("risk_check_invalid_result")
     if knowledge_result.get("status") != "success":
         print(f"⚠️ [A2A] 知識庫 Agent 回傳非 success：{knowledge_result.get('status')}")
-        return empty_result
+        return failed("risk_check_unavailable")
 
     payload = knowledge_result.get("payload", {})
+    if not isinstance(payload, dict):
+        return failed("risk_check_invalid_result")
     knowledge_warnings = payload.get("warnings", [])
+    if not isinstance(knowledge_warnings, list) or not all(isinstance(w, str) for w in knowledge_warnings):
+        return failed("risk_check_invalid_result")
     ingredient_info = payload.get("ingredient_info")
 
     if knowledge_warnings:
@@ -92,6 +138,8 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     return {
         "warnings": knowledge_warnings,
         "ingredient_info": ingredient_info,
+        "status": "degraded" if mcp_result.status == "degraded" else "completed",
+        "error_code": mcp_result.error_code,
     }
 
 
@@ -101,6 +149,7 @@ def run(
     memory_context: str = "",
     preference_context: dict = None,
     excluded_product_ids: list = None,
+    checked_safety=None,
 ) -> dict:
     """
     對外唯一入口，介面跟原本 product_agent_run 完全一致，可直接替換呼叫處。
@@ -120,7 +169,7 @@ def run(
     )
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證
-    knowledge_safety = _call_knowledge_agent_for_safety(intent)
+    knowledge_safety = _call_knowledge_agent_for_safety(intent, checked_safety=checked_safety)
     knowledge_warnings = knowledge_safety.get("warnings", [])
 
     # Step 3：合併 warnings（去重），其餘欄位維持商品分析原本的結果
@@ -130,6 +179,9 @@ def run(
 
     return {
         **product_result,
+        **({"status": "degraded", "error_code": knowledge_safety.get("error_code"), "retryable": True}
+           if knowledge_safety.get("status") == "degraded" else {}),
+        "safety_check_status": knowledge_safety.get("status", "skipped"),
         "warnings": merged_warnings,
         # 額外附加知識庫查到的成分資訊，方便上層需要時引用；
         # 不影響原本欄位結構，舊的呼叫方就算不知道這個新欄位也不會壞

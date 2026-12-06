@@ -77,13 +77,15 @@ class ChatJobStore:
             error=None,
         )
 
-    async def fail(self, request_id: str, *, user_id: str, message: str) -> None:
+    async def fail(self, request_id: str, *, user_id: str, message: str, error_details: dict | None = None) -> None:
         await self._update(
             request_id,
             user_id=user_id,
             status="failed",
             result=None,
             error=message,
+            error_details={k: v for k, v in (error_details or {}).items()
+                           if k in {"trace_id", "task_id", "error_code", "retryable"}},
         )
 
     async def _update(self, request_id: str, *, user_id: str, **changes: Any) -> None:
@@ -229,13 +231,15 @@ class RedisChatJobStore:
             error=None,
         )
 
-    async def fail(self, request_id: str, *, user_id: str, message: str) -> None:
+    async def fail(self, request_id: str, *, user_id: str, message: str, error_details: dict | None = None) -> None:
         await self._update(
             request_id,
             user_id=user_id,
             status="failed",
             result=None,
             error=message,
+            error_details={k: v for k, v in (error_details or {}).items()
+                           if k in {"trace_id", "task_id", "error_code", "retryable"}},
         )
 
     async def _update(self, request_id: str, *, user_id: str, **changes: Any) -> None:

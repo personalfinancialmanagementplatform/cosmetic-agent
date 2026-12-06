@@ -371,6 +371,9 @@ class JsonFormatter(logging.Formatter):
 
         for key in (
             "event",
+            "trace_id",
+            "task_id",
+            "error_code",
             "user_id_hash",
             "conversation_id",
             "agent",
@@ -812,8 +815,8 @@ def _install_event_loop_lag_monitor(app: Any) -> None:
         except asyncio.CancelledError:
             pass
 
-    app.add_event_handler("startup", start_monitor)
-    app.add_event_handler("shutdown", stop_monitor)
+    app.router.on_startup.append(start_monitor)
+    app.router.on_shutdown.append(stop_monitor)
 
 
 def _metrics_authorized(request: Request) -> bool:
@@ -867,10 +870,7 @@ def install_observability(
     async def mark_prometheus_process_dead() -> None:
         _mark_prometheus_process_dead()
 
-    app.add_event_handler(
-        "shutdown",
-        mark_prometheus_process_dead,
-    )
+    app.router.on_shutdown.append(mark_prometheus_process_dead)
 
     @app.middleware("http")
     async def observability_middleware(

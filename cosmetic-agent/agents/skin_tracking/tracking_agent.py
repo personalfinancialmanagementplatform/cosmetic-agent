@@ -56,7 +56,9 @@ from tools.agent.tracking.skin_extract_tool import (
     extract_skin_drafts_from_message,
     extract_skin_drafts_with_metadata,
 )
-from tools.agent.tracking.skin_save_tool import save_skin_record
+from tools.agent.tracking.record_write_adapter import write_confirmed_skin_record
+from agents.skin_tracking.execution import ManagedSkinStore, run_skin_operation, skin_turn
+from app.services.agent_harness import trace_failure, mark_degraded
 
 NTH_RE = re.compile(r"第\s*(\d+)\s*筆")
 MIN_REPORT_DAYS = 5
@@ -76,7 +78,7 @@ def _observe_skin_stage(stage: str, callback):
     started_at = time.perf_counter()
     status = 'success'
     try:
-        return callback()
+        return run_skin_operation(stage, callback)
     except Exception:
         status = 'error'
         raise
@@ -120,11 +122,12 @@ class SkinTrackingAgent:
     ):
         """Dependencies are injected so the state machine stays deployment-neutral."""
         self.extractor = extractor
-        self.store = store
+        self.store = ManagedSkinStore(store)
         self.report_model = report_model
 
     # ─── 主入口：一輪對話 ───
 
+    @skin_turn
     def handle(
         self,
         user_message: str,
@@ -975,9 +978,28 @@ class SkinTrackingAgent:
         saved_records = []
         latest_eligibility = None
 
+        # Old sessions need a fresh confirmation token before any write occurs.
+        if not ss.write_key:
+            return self._confirm_card(ss)
         drafts_to_save = getattr(ss, "drafts", None) or [ss.draft]
-        for d in drafts_to_save:
-            save_result = save_skin_record(self.store, user_id, d)
+        for index, d in enumerate(drafts_to_save):
+            try:
+                save_result = ss.completed_writes.get(str(index))
+                if save_result is None:
+                    record = RecordDraft(**{k: v for k, v in d.items() if k != "record_date"}).model_dump(mode="json", exclude_none=True)
+                    record.pop("intent", None)
+                    record["record_date"] = d.get("record_date", str(Date.today()))
+                    save_result = write_confirmed_skin_record(self.store.repository, {
+                        "user_id": user_id, "confirmed": True, "source": "user_reported",
+                        "record": record, "idempotency_key": f"{ss.write_key}:{index}"
+                    }).output
+                    ss.completed_writes[str(index)] = save_result
+            except Exception as error:
+                ids = trace_failure(error, operation="skin_record_write")
+                mark_degraded(getattr(error, "code", "skin_write_unavailable"))
+                return self._out(ss, "部分紀錄尚未完成，請稍後按確認繼續。",
+                    quick_replies=CONFIRM_QUICK_REPLIES,
+                    extra={"records": saved_records, "eligibility": latest_eligibility, **ids})
             save_messages.append(save_result["message"])
             saved_records.append({"record_id": save_result["record_id"], **d})
             latest_eligibility = save_result["eligibility"]
@@ -1100,7 +1122,12 @@ class SkinTrackingAgent:
     # ─── 輸出格式化 ───
 
     def _confirm_card(self, ss: SkinSession) -> dict:
+        from uuid import uuid4
+        ss.write_key = str(uuid4())
+        ss.completed_writes = {}
         drafts = getattr(ss, "drafts", None) or [ss.draft]
+        for draft in drafts:
+            draft.setdefault("record_date", str(Date.today()))
         summaries = []
         handled_indexes = set()
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 import os
+import math
 from typing import Any
 
 
@@ -36,9 +37,16 @@ def postgres_connection(*, autocommit: bool = False) -> Iterator[Any]:
     except ModuleNotFoundError as exc:
         raise RuntimeError("PostgreSQL access requires the optional psycopg package") from exc
 
+    from app.services.agent_harness import bounded_timeout, current_turn_trace_id
+    connect_seconds = max(1, math.ceil(bounded_timeout(5)))
+    options = {}
+    if current_turn_trace_id() is not None:
+        milliseconds = max(1, int(bounded_timeout(15) * 1000))
+        options["options"] = f"-c statement_timeout={milliseconds} -c lock_timeout={milliseconds}"
     with psycopg.connect(
         _database_url(),
-        connect_timeout=5,
+        connect_timeout=connect_seconds,
+        **options,
         autocommit=autocommit,
         row_factory=dict_row,
     ) as connection:

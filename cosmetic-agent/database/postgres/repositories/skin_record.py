@@ -6,6 +6,8 @@ from datetime import date as Date
 from typing import Any, Optional
 from uuid import UUID
 
+from tools.agent.tracking.record_write_identity import record_write_identity, RecordWriteConflict
+
 from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
@@ -29,6 +31,7 @@ class PostgresSkinRecordStore:
 
     def create(self, user_id: str, rec: dict[str, Any]) -> str:
         canonical_user_id = self._uuid(user_id)
+        requested_id, fingerprint = record_write_identity(str(canonical_user_id), rec)
         record_data = {
             "date": str(rec["date"]),
             "zone": rec["zone"],
@@ -38,22 +41,37 @@ class PostgresSkinRecordStore:
             "record_status": rec.get("record_status", "recorded"),
             "stability_source": rec.get("stability_source"),
         }
+        if fingerprint is not None:
+            record_data["_write_fingerprint"] = fingerprint
         with postgres_connection() as connection:
-            record_id = connection.execute(
+            inserted = connection.execute(
                 """
                 INSERT INTO skin_records (
-                    user_id, concern, severity, started_on, record_data
-                ) VALUES (%s, %s, %s, %s, %s)
+                    id, user_id, concern, severity, started_on, record_data
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING
                 RETURNING id
                 """,
                 (
+                    self._uuid(requested_id),
                     canonical_user_id,
                     rec["issue"],
                     rec["severity"],
                     rec.get("onset_date"),
                     postgres_jsonb(record_data),
                 ),
-            ).fetchone()["id"]
+            ).fetchone()
+            if inserted is None:
+                existing = connection.execute(
+                    "SELECT user_id, record_data FROM skin_records WHERE id = %s",
+                    (self._uuid(requested_id),),
+                ).fetchone()
+                if (fingerprint is None or existing is None
+                        or str(existing["user_id"]) != str(canonical_user_id)
+                        or (existing["record_data"] or {}).get("_write_fingerprint") != fingerprint):
+                    raise RecordWriteConflict("record write key already used")
+                return requested_id
+            record_id = inserted["id"]
             connection.execute(
                 "INSERT INTO skin_record_areas (skin_record_id, area_code) "
                 "VALUES (%s, %s)",

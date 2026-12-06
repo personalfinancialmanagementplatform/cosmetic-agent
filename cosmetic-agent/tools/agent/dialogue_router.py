@@ -356,7 +356,7 @@ def _structured_action_from_text(
         or bool(state.get("skin_session_active"))
     )
 
-    if normalized in {"取消", "取消生成", "停止", "停止處理", "算了", "不要了", "cancel"}:
+    if normalized in {"取消", "取消生成", "停止", "停止處理", "算了", "不要了", "先不要存", "不要存", "先不要記錄", "取消紀錄", "取消記錄", "cancel"}:
         return "cancel"
 
     if product_context:
@@ -482,6 +482,31 @@ def conversation_recall_reply(
     return "本對話沒有提過。"
 
 
+def requests_skin_record_write(text: str) -> bool:
+    """Require an affirmative recording request, not a reference to history."""
+    normalized = _normalize(text)
+    for match in re.finditer("|".join(map(re.escape, (*_RECORD_TERMS, "記下"))), normalized):
+        prefix = re.split(r"[，,。；;！？?!]", normalized[:match.start()])[-1]
+        suffix = normalized[match.end():]
+        if re.search(r"(?:不要|不用|不想|不必|不需要|沒有要|不是要|別|先不).{0,8}$", prefix):
+            continue
+        # An affirmative verb immediately before the action outweighs an earlier
+        # history reference: 「參考昨天紀錄，再幫我記錄今天」 is still a write.
+        if re.search(r"(?:幫我|替我|請|想要|想|我要|需要|開始|新增|重新|繼續|順便|先|再)$", prefix):
+            return True
+        if any(term in prefix for term in ("參考", "查看", "查詢", "讀取", "根據", "依照", "歷史", "最近的", "之前的", "昨天的")):
+            continue
+        if (not prefix and not re.match(r"(?:裡|裏|中|的|顯示|內容|資料)", suffix)) or suffix.startswith(("下來", "起來", "一下")):
+            return True
+    return False
+
+
+def _shopping_request(text: str) -> bool:
+    return any(term in text for term in _PRODUCT_TERMS) and any(
+        term in text for term in ("推薦", "推建", "想買", "我要買", "想找", "要找", "幫我找", "選購", "哪款", "改找", "改成", "換成", "換找")
+    )
+
+
 def classify_dialogue_route(
     text: str,
     *,
@@ -509,6 +534,11 @@ def classify_dialogue_route(
     if _has_non_negated_emergency(normalized):
         return {"route": "emergency", "reason": "airway_or_angioedema"}
 
+    # Explicit shopping overrides inferred correction of an unfinished record.
+    # Trusted button actions and emergencies retain precedence.
+    if not action and _shopping_request(normalized) and not requests_skin_record_write(raw):
+        return {"route": "product_search", "reason": "explicit_shopping_request"}
+
     structured_action = (
         normalize_dialogue_action(action)
         or _structured_action_from_text(action or "", flow, step, state)
@@ -531,7 +561,7 @@ def classify_dialogue_route(
     if _looks_incomplete(raw):
         return {"route": "incomplete", "reason": "unfinished_utterance"}
 
-    has_record = any(term in normalized for term in _RECORD_TERMS)
+    has_record = requests_skin_record_write(raw)
     has_skin = any(term in normalized for term in _SKIN_TERMS)
     has_product = any(term in normalized for term in _PRODUCT_TERMS)
     has_symptom = any(term in normalized for term in _SYMPTOM_TERMS)
@@ -542,7 +572,7 @@ def classify_dialogue_route(
     )
     shopping_request = any(
         term in normalized
-        for term in ("推薦", "推建", "想買", "我要買", "想找", "幫我找", "選購", "哪款")
+        for term in ("推薦", "推建", "想買", "我要買", "想找", "要找", "幫我找", "選購", "哪款")
     )
 
     if has_record and has_skin and has_product:

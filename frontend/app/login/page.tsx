@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { browserMemberAuthUrl } from "@/lib/api-origin";
+import { browserMemberAuthUrl, isLoopbackHostname } from "@/lib/api-origin";
 import { getCurrentAuthIdentity } from "@/lib/auth-client";
+import { safeNextPath as normalizeNextPath } from "@/lib/safe-next-path";
+
+const POST_LOGIN_REDIRECT_KEY = "blink_post_login_redirect";
 
 type Mode = "login" | "register";
 type Provider = "google" | "line";
@@ -14,7 +17,7 @@ type RegisterStep = "details" | "verification";
 function safeNextPath(): string {
   if (typeof window === "undefined") return "/";
   const candidate = new URLSearchParams(window.location.search).get("next") || "/";
-  return candidate.startsWith("/") && !candidate.startsWith("//") ? candidate : "/";
+  return normalizeNextPath(candidate);
 }
 
 async function readError(response: Response): Promise<string> {
@@ -55,60 +58,58 @@ export default function LoginPage() {
     setError("");
   }
 
+  const stopProviderMonitor = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => stopProviderMonitor.current?.(), []);
+
   function startProviderLogin(provider: Provider) {
     const nextPath = safeNextPath();
-    sessionStorage.setItem("blink_post_login_redirect", nextPath);
-    const next = encodeURIComponent(nextPath);
-    const localBrowser = ["localhost", "127.0.0.1", "::1"].includes(
-      window.location.hostname,
-    );
-    const providerUrl = localBrowser
-      ? `https://api.blinkai.tw/api/auth/${provider}/login`
-      : browserMemberAuthUrl(`/${provider}/login`);
-    const returnOrigin = localBrowser
-      ? `&return_origin=${encodeURIComponent(window.location.origin)}`
-      : "";
-    const loginUrl = `${providerUrl}?next=${next}${returnOrigin}`;
-
-    if (!localBrowser) {
-      window.location.assign(loginUrl);
+    sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, nextPath);
+    const loginPath = browserMemberAuthUrl(`/${provider}/login?next=${encodeURIComponent(nextPath)}`);
+    if (!isLoopbackHostname(window.location.hostname)) {
+      window.location.assign(loginPath);
       return;
     }
 
-    const popup = window.open(
-      loginUrl,
-      "blink-oauth-login",
-      "popup,width=520,height=720",
-    );
+    stopProviderMonitor.current?.();
+    setError("");
+    const popup = window.open(loginPath, "blink-oauth-login", "popup,width=520,height=720");
     if (!popup) {
       setError("瀏覽器阻擋登入視窗，請允許彈出式視窗後再試一次");
       return;
     }
-
     const startedAt = Date.now();
-    const poll = window.setInterval(() => {
-      if (popup.closed) {
-        window.clearInterval(poll);
-        return;
-      }
+    let active = true;
+    let pending = false;
+    const stop = () => {
+      active = false;
+      window.clearInterval(timer);
+      if (stopProviderMonitor.current === stop) stopProviderMonitor.current = null;
+    };
+    const timer = window.setInterval(async () => {
       if (Date.now() - startedAt > 120_000) {
-        window.clearInterval(poll);
+        stop();
         popup.close();
         setError("登入等待逾時，請再試一次");
         return;
       }
-
-      void getCurrentAuthIdentity({ force: true })
-        .then((identity) => {
-          if (!identity) return;
-          window.clearInterval(poll);
+      if (pending) return;
+      pending = true;
+      try {
+        if (await getCurrentAuthIdentity({ force: true }) && active) {
+          stop();
           popup.close();
           router.replace(`/login/${provider}-success`);
-        })
-        .catch(() => {
-          // OAuth may still be in progress; retry until the timeout above.
-        });
+          return;
+        }
+      } catch {
+        // The member session can still be pending while the provider is open.
+      } finally {
+        pending = false;
+      }
+      if (active && popup.closed) stop();
     }, 1_000);
+    stopProviderMonitor.current = stop;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

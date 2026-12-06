@@ -101,7 +101,11 @@ export function SkinWellnessReport({ records, range, onRangeChange, recommendati
   const verifiedProducts = activeAnalysis?.verified_products?.filter(product => safeUrl(product.source_url)) ?? [];
   const productCount = verifiedProducts.length || recommendations?.products.length || 0;
 
-  return <><CompactSkinReport model={model} from={from} to={to} dateOptions={dateOptions} onRangeChange={onRangeChange} analysis={activeAnalysis} /><article className={"skin-wellness-report wr " + compactStyles.fullReport} aria-label="個人七日膚況分析報告">
+  return <><CompactSkinReport model={model} from={from} to={to} dateOptions={dateOptions} onRangeChange={onRangeChange} analysis={activeAnalysis} />
+  <article
+    className={"skin-wellness-report wr " + compactStyles.fullReport}
+    aria-label="個人七日膚況分析報告"
+  >
     <header className="wr-header">
       <div><h1>膚況週報</h1></div>
       <label className="wr-period"><span>七日觀察期間</span><select aria-label="選擇週報截止日期" value={to} onChange={event => {
@@ -120,6 +124,11 @@ export function SkinWellnessReport({ records, range, onRangeChange, recommendati
       {generated && <p className="wr-generated">更新於 {generated}</p>}
     </section>
 
+    {!analysisLoading && !activeAnalysis && !analysisError && model.scoped.length > 0 && onRetryAnalysis && (
+      <div className="wr-analysis-notice">
+        <button type="button" onClick={onRetryAnalysis}>分析本週膚況</button>
+      </div>
+    )}
     {analysisError && <div className="wr-analysis-notice" role="alert"><p>{analysisError}</p>{onRetryAnalysis && <button type="button" onClick={onRetryAnalysis}>重新分析</button>}</div>}
     {!analysisLoading && activeAnalysis?.status === "fallback" && <div className="wr-analysis-notice"><p>目前顯示依紀錄整理的基礎建議；AI 分析尚未完成。</p>{onRetryAnalysis && <button type="button" onClick={onRetryAnalysis}>重新分析</button>}</div>}
 

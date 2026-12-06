@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./mobile-overrides.css";
-import "./mobile-theme.css";
 import { AppShell } from "@/components/AppShell";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -43,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="zh-Hant">
       <body>
         <AppShell>{children}</AppShell>
-        <SpeedInsights />
+        {process.env.VERCEL === "1" && <SpeedInsights />}
       </body>
     </html>
   );

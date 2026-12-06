@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.chat import ChatRequest, normalize_conversation_id
@@ -48,6 +49,14 @@ async def _release_stream_resources_when_done(
         await ticket.release()
         await finish_chat_security(guard_ticket)
         observe_pipeline_stage("chat", "cancel_release", release_started_at)
+
+def _chat_result_response(result):
+    if isinstance(result, dict) and result.get("status") == "degraded":
+        body = dict(result)
+        body["detail"] = body.get("reply") or "部分查詢未完成，請稍後再試。"
+        return JSONResponse(status_code=503, content=jsonable_encoder(body))
+    return result
+
 
 def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
     router = APIRouter()
@@ -195,7 +204,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 result["conversation_limit"] = deps.completed_conversation_limit(
                     history_for_limit, req.message, result
                 )
-            return result
+            return _chat_result_response(result)
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -314,7 +323,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
             conversation_id
         )
 
-        return result
+        return _chat_result_response(result)
 
 
     @router.post("/api/chat/message/stream")
@@ -441,6 +450,14 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                         if not state["has_delta"] and reply:
                             state["has_delta"] = True
                             await queue_event("delta", {"text": reply})
+                        if result.get("status") == "degraded":
+                            # Keep partial answers/evidence in the terminal event;
+                            # a degraded job must never be recorded as completed.
+                            payload = {**result, "message": reply or "部分查詢未完成，請稍後再試。"}
+                            await queue_event("error", payload)
+                            if request_id is not None:
+                                await chat_job_store.fail(request_id, user_id=user_id, message=payload["message"], error_details=payload)
+                            return
                         await queue_event("done", result)
                         if request_id is not None:
                             await chat_job_store.complete(
@@ -448,14 +465,18 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                                 user_id=user_id,
                                 result=result,
                             )
-                except Exception:
-                    payload = {"message": "目前暫時無法完成回覆，請稍後再試。"}
+                except Exception as error:
+                    from app.services.agent_harness import trace_failure
+                    payload = {"message": "目前暫時無法完成回覆，請稍後再試。",
+                               "error_code": "chat_unavailable", "retryable": True,
+                               **trace_failure(error, operation="chat_stream")}
                     await queue_event("error", payload)
                     if request_id is not None:
                         await chat_job_store.fail(
                             request_id,
                             user_id=user_id,
                             message=payload["message"],
+                            error_details=payload,
                         )
 
             try:

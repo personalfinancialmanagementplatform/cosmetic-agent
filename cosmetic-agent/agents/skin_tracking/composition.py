@@ -22,7 +22,7 @@ from agents.skin_tracking.extraction import (
     SkinExtractionProvider,
 )
 from agents.skin_tracking.service import SkinRecordService, SkinTrackingService
-from agents.skin_tracking.session_store import SkinSessionStore
+from agents.skin_tracking.session_store import SkinSessionStore, runtime_session_store
 from agents.skin_tracking.tracking_agent import ChatModel, SkinRecordRepository, SkinTrackingAgent
 
 _KEYS = {
@@ -217,6 +217,7 @@ def build_skin_tracking(
             store,
             report_model=report_model,
             session_ttl_seconds=settings.session_ttl_seconds,
+            sessions=runtime_session_store(settings.session_ttl_seconds),
             owns_store=owns_store,
         )
     except Exception:

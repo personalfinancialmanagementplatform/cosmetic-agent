@@ -5,9 +5,11 @@ from datetime import date as Date
 from typing import Callable, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from agents.skin_tracking.extraction import SkinExtractionError
+from agents.skin_tracking.execution import skin_http
 from agents.skin_tracking.observation_taxonomy import (
     validate_detail_zones,
     validate_tag_slugs,
@@ -61,9 +63,13 @@ def create_router(
     router = APIRouter(prefix="/api/skin-tracking", tags=["skin-tracking"])
 
     @router.post("/message")
+    @skin_http
     def send_message(payload: ChatRequest, user_id: str = Depends(get_user_id)):
         try:
-            return get_tracking_service().send(user_id, payload.session_id, payload.message)
+            result = get_tracking_service().send(user_id, payload.session_id, payload.message)
+            if result.get("status") == "degraded":
+                return JSONResponse(result, status_code=503, headers={"Cache-Control": "no-store"})
+            return result
         except SkinExtractionError as exc:
             # Provider errors may contain request metadata; the browser receives a stable state.
             raise HTTPException(
@@ -72,6 +78,7 @@ def create_router(
             ) from exc
 
     @router.get("/sessions/{session_id}")
+    @skin_http
     def get_session(session_id: str, user_id: str = Depends(get_user_id)):
         result = get_tracking_service().get_session(user_id, session_id)
         if result is None:
@@ -79,6 +86,7 @@ def create_router(
         return result
 
     @router.get("/records")
+    @skin_http
     def list_records(
         date_from: Optional[Date] = None,
         date_to: Optional[Date] = None,
@@ -98,6 +106,7 @@ def create_router(
         return {"records": records}
 
     @router.patch("/records/{record_id}")
+    @skin_http
     def update_record(
         record_id: str,
         payload: UpdateRecordRequest,
@@ -111,12 +120,14 @@ def create_router(
         return {"updated": True, "record_id": record_id}
 
     @router.delete("/records/{record_id}")
+    @skin_http
     def delete_record(record_id: str, user_id: str = Depends(get_user_id)):
         if not get_record_service().delete_record(user_id, record_id):
             raise HTTPException(status_code=404, detail="Skin record not found")
         return {"deleted": True, "record_id": record_id}
 
     @router.get("/reports/current")
+    @skin_http
     def current_report(
         period_days: int = Query(default=14, ge=5, le=90),
         user_id: str = Depends(get_user_id),
@@ -124,6 +135,7 @@ def create_router(
         return get_record_service().current_report(user_id, period_days)
 
     @router.get("/reports/recommendations")
+    @skin_http
     def current_recommendations(
         period_days: int = Query(default=14, ge=5, le=90),
         limit: int = Query(default=3, ge=1, le=4),
@@ -147,6 +159,7 @@ def create_router(
         )
 
     @router.get("/reports/partner-recommendations")
+    @skin_http
     def partner_recommendations(
         period_days: int = Query(default=14, ge=5, le=90),
         limit: int = Query(default=3, ge=1, le=4),

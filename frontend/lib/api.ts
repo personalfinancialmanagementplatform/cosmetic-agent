@@ -324,6 +324,7 @@ import type {
   ChatCard,
   ConversationLimitStatus,
   ProfileForm,
+  RecommendationProductEvidence,
   QuickReply,
   RootAgentResponse,
   RootRoute,
@@ -349,6 +350,7 @@ export type ChatHistoryMessage = {
   quick_replies?: QuickReply[];
   quickReplies?: QuickReply[];
   cards?: ChatCard[];
+  products?: RecommendationProductEvidence[];
 };
 
 
@@ -371,6 +373,7 @@ export class ConversationLimitReachedError extends Error {
 export class ChatRequestRejectedError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly retryable?: boolean;
   readonly retryAfterSeconds?: number;
 
   constructor(
@@ -378,6 +381,7 @@ export class ChatRequestRejectedError extends Error {
     status: number,
     options: {
       code?: string;
+      retryable?: boolean;
       retryAfterSeconds?: number;
     } = {},
   ) {
@@ -385,6 +389,7 @@ export class ChatRequestRejectedError extends Error {
     this.name = "ChatRequestRejectedError";
     this.status = status;
     this.code = options.code;
+    this.retryable = options.retryable;
     this.retryAfterSeconds = options.retryAfterSeconds;
   }
 }
@@ -795,6 +800,21 @@ export async function sendRootMessage(
     );
 
   if (!response.ok) {
+    if (response.status === 503) {
+      const payload = (await response.json().catch(() => null)) as {
+        status?: string;
+        error_code?: string;
+        retryable?: boolean;
+        message?: string;
+      } | null;
+      if (payload?.status === "degraded") {
+        throw new ChatRequestRejectedError(
+          payload.message || "目前無法取得相關肌膚知識，請稍後再試。",
+          503,
+          { code: payload.error_code, retryable: payload.retryable },
+        );
+      }
+    }
     const body =
       "Request failed";
 
@@ -938,12 +958,22 @@ export async function sendRootMessageStream(
     const payload = JSON.parse(dataLines.join("\n")) as {
       text?: string;
       message?: string;
+      status?: string;
+      error_code?: string;
+      retryable?: boolean;
     } & RootAgentResponse;
     if (eventName === "delta" && payload.text) {
       onDelta(payload.text);
     } else if (eventName === "done") {
       finalResponse = payload;
     } else if (eventName === "error") {
+      if (payload.status === "degraded") {
+        throw new ChatRequestRejectedError(
+          payload.message || "目前無法取得相關肌膚知識，請稍後再試。",
+          503,
+          { code: payload.error_code, retryable: payload.retryable },
+        );
+      }
       throw new Error(payload.message || "串流回覆失敗");
     }
   };

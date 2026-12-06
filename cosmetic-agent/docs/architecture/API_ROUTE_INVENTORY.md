@@ -126,3 +126,12 @@ The report contains request count, 5xx count, p95 latency and last-seen time for
 ## Refresh procedure
 
 Regenerate this ledger after routes or frontend call sites change. Compare the generated OpenAPI list with the previous committed version and preserve protected categories.
+
+## Local Harness candidate (not deployed)
+
+Added GET /api/skin-photo (minimal health) and POST /api/skin-photo (authenticated, rate-limited image forwarding to loopback :8025). No image or inferred observation is saved automatically. Existing chat endpoints return HTTP 503 or terminal SSE error for degraded results while retaining partial output. Historical live inventory counts above have not been regenerated from production.
+
+
+Local uncommitted candidate (2026-12-06): `/api/skin-photo` now validates public model envelopes, including observation taxonomy, quality/status consistency and explicit no-auto-save flags. Invalid model results return 503; unauthenticated requests are rejected before model access. Existing request guards verified with the photo route: cross-site 403, fifth request 429, limiter-unavailable 503 and body limits. Actual 8025 bridge verified with synthetic rejection and a licensed public sample; browser OAuth and member-record persistence were not exercised. No production routes were deployed or restarted.
+
+本機 harness 待審候選：POST /api/skin-records 新增 Idempotency-Key／idempotency_key，缺少操作碼回 428、內容衝突回 409；POST /api/skin-records/frontend 仍接受現有 session_id，或明確 Idempotency-Key。未刪除路由、未部署。

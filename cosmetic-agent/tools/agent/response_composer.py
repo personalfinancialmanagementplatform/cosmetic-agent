@@ -17,6 +17,8 @@ the previous behaviour.
 
 from __future__ import annotations
 
+from app.services.agent_harness import budgeted_client
+
 import json
 import logging
 import os
@@ -183,7 +185,7 @@ class ResponseComposer:
             "protected_terms": terms,
         }
         try:
-            response = self._get_client().responses.create(
+            response = budgeted_client(self._get_client(), float(os.getenv("RESPONSE_COMPOSER_TIMEOUT_SECONDS", "8"))).responses.create(
                 model=self.model,
                 instructions=INSTRUCTIONS,
                 input=json.dumps(payload, ensure_ascii=False),

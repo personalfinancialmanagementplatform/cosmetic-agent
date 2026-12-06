@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from agents.skin_tracking.execution import managed_skin_service
+
 from collections.abc import Callable
 from datetime import date as Date
 from typing import Any
+import hashlib
+import json
 
 
 _REGION_TO_ZONE = {
@@ -71,6 +75,7 @@ class SkinRecordService:
         self._build_report = build_report
         self._render_report_text = render_report_text
 
+    @managed_skin_service
     def create(
         self,
         *,
@@ -81,6 +86,7 @@ class SkinRecordService:
         note: str,
         products: list[str],
         duration_days: int | None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         draft = {
             "intent": "create",
@@ -91,9 +97,11 @@ class SkinRecordService:
             "products": products,
             "duration_days": duration_days,
         }
-        result = self._save_record(self._store_provider(), user_id, draft)
+        result = self._save_record(self._store_provider(), user_id, draft,
+                                   **({"idempotency_key": "api:" + idempotency_key} if idempotency_key else {}))
         return result or {}
 
+    @managed_skin_service
     def list(
         self,
         *,
@@ -107,12 +115,15 @@ class SkinRecordService:
         except TypeError:
             return store.query(user_id, date_from=date_from)
 
+    @managed_skin_service
     def patch(self, *, user_id: str, record_id: str, fields: dict[str, Any]) -> bool:
         return bool(self._store_provider().update(user_id, record_id, fields))
 
+    @managed_skin_service
     def delete(self, *, user_id: str, record_id: str) -> bool:
         return bool(self._store_provider().delete(user_id, record_id))
 
+    @managed_skin_service
     def eligibility(self, *, user_id: str) -> dict[str, Any]:
         progress = dict(
             self._store_provider().check_eligibility(user_id, min_days=5) or {}
@@ -121,6 +132,7 @@ class SkinRecordService:
         progress["days_needed"] = 0
         return progress
 
+    @managed_skin_service
     def build_current_report(self, *, user_id: str) -> tuple[str, Any]:
         store = self._store_provider()
         records = store.query(user_id)
@@ -135,6 +147,7 @@ class SkinRecordService:
             text = str(report)
         return text, report
 
+    @managed_skin_service
     def create_from_frontend(
         self,
         *,
@@ -144,6 +157,8 @@ class SkinRecordService:
         severity: int,
         notes: str,
         record_date: str | None = None,
+        session_id: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         issue = _CONDITION_TO_ISSUE.get(conditions[0], conditions[0]) if conditions else "stable"
         extra = "、".join(conditions[1:]) if len(conditions) > 1 else ""
@@ -159,5 +174,20 @@ class SkinRecordService:
         if record_date:
             Date.fromisoformat(record_date)
             draft["record_date"] = record_date
-        result = self._save_record(self._store_provider(), user_id, draft)
+        if idempotency_key:
+            result = self._save_record(self._store_provider(), user_id, draft,
+                                       idempotency_key="frontend-api:" + idempotency_key)
+        elif session_id:
+            # The browser keeps this ID for the whole form, including retries.
+            # Include the original subregion and content: separate locations and
+            # intentional edits in the same form remain separate create requests.
+            draft.setdefault("record_date", str(Date.today()))
+            operation = json.dumps([session_id, region, draft], sort_keys=True,
+                                   ensure_ascii=False, separators=(",", ":"))
+            key = "frontend:" + hashlib.sha256(operation.encode()).hexdigest()
+            result = self._save_record(self._store_provider(), user_id, draft,
+                                       idempotency_key=key)
+        else:
+            # Legacy callers without a form/request ID retain create semantics.
+            result = self._save_record(self._store_provider(), user_id, draft)
         return result or {}

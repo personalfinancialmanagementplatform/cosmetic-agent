@@ -94,7 +94,7 @@ export function PhotoAnalysisResult({ report, preview, isExample, onRetake, onRe
 
   return <div className={styles.result} aria-label="本次照片觀察結果">
     <div className={styles.intro}>
-      <div className={styles.portrait}><img src={preview} alt={isExample ? "本次分析的虛構人物範例照片" : "本次分析照片"} /></div>
+      <div className={styles.portrait}><img src={preview} alt={isExample ? "本次分析的範例照片" : "本次分析照片"} /></div>
       <div className={styles.introText}>
         <span className={styles.source}>{isExample ? "範例照片" : "本次照片"}</span>
         <h3>{excerpt(headline, 56)}</h3>

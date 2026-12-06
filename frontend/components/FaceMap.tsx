@@ -16,8 +16,8 @@ const FALLBACK_FACE_IMAGE = "/face-map-v20261002/face-open.svg";
 const faceImages = {
   open: "/face-map-v20261104/face-open.png",
   closed: "/face-map-v20261104/face-closed.png",
-  leftCheek: "/face-map-v20261104/face-left-cheek.png",
-  rightCheek: "/face-map-v20261104/face-right-cheek.png"
+  leftCheek: "/face-map-v20261104/face-right-cheek.png",
+  rightCheek: "/face-map-v20261104/face-left-cheek.png"
 } as const;
 
 let preloadedFaceVariants: HTMLImageElement[] | null = null;

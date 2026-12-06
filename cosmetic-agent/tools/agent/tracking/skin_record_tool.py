@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from tools.agent.tracking.record_write_identity import record_write_identity, RecordWriteConflict
 from datetime import date as Date
 from typing import Any, Optional
 
@@ -107,36 +108,49 @@ class SkinRecordStore:
     # ---------- CRUD ----------
 
     def create(self, user_id: str, rec: dict[str, Any]) -> str:
-        record_id = str(uuid.uuid4())
-        cypher = """
-        MERGE (u:User {user_id: $user_id})
-        CREATE (r:SkinRecord {
-            record_id: $record_id, date: date($date),
-            issue: $issue, severity: $severity, zone: $zone,
-            tag_slugs: $tag_slugs, detail_zones: $detail_zones,
-            onset_date: CASE WHEN $onset_date IS NULL THEN NULL ELSE date($onset_date) END,
-            duration_days: $duration_days, note: $note,
-            record_status: $record_status, stability_source: $stability_source,
-            created_at: datetime(), updated_at: datetime()
-        })
-        MERGE (u)-[:HAS_SKIN_RECORD]->(r)
-        WITH r
-        UNWIND $products AS pname
-          MERGE (p:UserProduct {name: pname})
-          MERGE (r)-[:USED_PRODUCT]->(p)
-        """
-        with self.driver.session() as s:
-            s.run(cypher, user_id=user_id, record_id=record_id,
-                  date=str(rec["date"]), issue=rec["issue"],
-                  severity=rec["severity"], zone=rec["zone"],
-                  tag_slugs=validate_tag_slugs(rec.get("tag_slugs")),
-                  detail_zones=validate_detail_zones(rec.get("detail_zones")),
-                  onset_date=str(rec["onset_date"]) if rec.get("onset_date") else None,
-                  duration_days=rec.get("duration_days"),
-                  note=rec.get("note", ""), products=rec.get("products") or [],
-                  record_status=rec.get("record_status", "recorded"),
-                  stability_source=rec.get("stability_source"))
-        return record_id
+        record_id, fingerprint = record_write_identity(user_id, rec)
+        token = str(uuid.uuid4())
+        parameters = dict(
+            record_id=record_id, owner=user_id, fingerprint=fingerprint, token=token,
+            date=str(rec["date"]), issue=rec["issue"], severity=rec["severity"], zone=rec["zone"],
+            tag_slugs=validate_tag_slugs(rec.get("tag_slugs")),
+            detail_zones=validate_detail_zones(rec.get("detail_zones")),
+            onset_date=str(rec["onset_date"]) if rec.get("onset_date") else None,
+            duration_days=rec.get("duration_days"), note=rec.get("note", ""),
+            record_status=rec.get("record_status", "recorded"),
+            stability_source=rec.get("stability_source"),
+        )
+        def write(tx):
+            row = tx.run("""
+                MERGE (r:SkinRecord {record_id: $record_id})
+                ON CREATE SET r.date = date($date), r.issue = $issue,
+                    r.severity = $severity, r.zone = $zone,
+                    r.tag_slugs = $tag_slugs, r.detail_zones = $detail_zones,
+                    r.onset_date = CASE WHEN $onset_date IS NULL THEN NULL ELSE date($onset_date) END,
+                    r.duration_days = $duration_days, r.note = $note,
+                    r.record_status = $record_status, r.stability_source = $stability_source,
+                    r.created_at = datetime(), r.updated_at = datetime(),
+                    r._write_owner = $owner, r._write_fingerprint = $fingerprint,
+                    r._write_token = $token
+                RETURN r._write_owner AS owner, r._write_fingerprint AS fingerprint,
+                       r._write_token AS token
+            """, **parameters).single()
+            if row is None or row["owner"] != user_id or row["fingerprint"] != fingerprint:
+                raise RecordWriteConflict("record write key already used")
+            if row["token"] != token:
+                return record_id
+            tx.run("""
+                MATCH (r:SkinRecord {record_id: $record_id})
+                MERGE (u:User {user_id: $user_id})
+                MERGE (u)-[:HAS_SKIN_RECORD]->(r)
+                WITH r
+                UNWIND $products AS pname
+                MERGE (p:UserProduct {name: pname})
+                MERGE (r)-[:USED_PRODUCT]->(p)
+            """, record_id=record_id, user_id=user_id, products=rec.get("products") or []).consume()
+            return record_id
+        with self.driver.session() as session:
+            return session.execute_write(write)
 
     def query(self, user_id: str, date_from: Optional[str] = None,
               date_to: Optional[str] = None, issue: Optional[str] = None,

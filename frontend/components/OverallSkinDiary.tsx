@@ -254,8 +254,8 @@ export function OverallSkinDiary({
     >
       <div className="overall-diary-heading report-document-heading">
         <div>
-          <h2>{isCareReport ? "膚況保養建議" : "近五天的膚況紀錄"}</h2>
-
+          <h2>{isCareReport ? "膚況保養建議" : "完整膚況紀錄"}</h2>
+          {isCareReport && <p>依所選日期整理照護重點與商品候選。</p>}
         </div>
       </div>
 

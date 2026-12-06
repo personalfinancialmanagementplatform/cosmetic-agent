@@ -30,7 +30,6 @@ from neo4j import GraphDatabase
 from schemas.intent import IntentParseResult
 from tools.search.graph_search import graph_search, format_graph_result
 from tools.search.product_web_search import is_trending_product_query
-from tools.agent.copywriting_tool import generate_copy
 from chatgpt.terra_client import generate_product_intro
 from dotenv import load_dotenv
 
@@ -123,6 +122,9 @@ _driver = None
 # ──────────────────────────────────────────
 # 基礎工具
 # ──────────────────────────────────────────
+
+from app.services.product_followup import catalogue_identity, fragrance_requirement, verified_fragrance_free
+
 
 def product_stable_key(product: dict) -> str:
     """Return one key for search candidates, rendered products, and seen state."""
@@ -637,6 +639,8 @@ def _filter_disliked_ingredients(
         ingredient_text = _normalized_ingredient_text(ingredient_values)
         # 有明確過敏條件時，成分未知的商品不可冒充安全。
         if not ingredient_text:
+            continue
+        if any(_normalized_ingredient_text([x]) in {'香精', '香料', 'fragrance', 'parfum'} for x in disliked_ingredients) and not verified_fragrance_free(product):
             continue
         if any(term in ingredient_text for term in disliked_terms):
             continue
@@ -1441,7 +1445,9 @@ def run(
     search → 分流(partner/external) → A2A知識庫(有成分才查) → 過濾
     → 排序(警告→預算→partner→分數) → 文案 → 輸出
     """
-    disliked_ingredients = disliked_ingredients or []
+    disliked_ingredients = list(disliked_ingredients or [])
+    if fragrance_requirement(intent.raw_query) and '香精' not in disliked_ingredients:
+        disliked_ingredients.append('香精')
     excluded_product_ids = {str(product_id) for product_id in (excluded_product_ids or [])}
 
     query     = ' '.join(intent.query_expansion) if intent.query_expansion else intent.raw_query
@@ -1672,7 +1678,7 @@ def run(
                 "warnings": global_warnings,
                 "total_candidates": 0,
                 "message": {
-                    "main": "已套用你的過敏／禁忌成分，但目前沒有可安全核對的商品。",
+                    "main": "已套用你要避開的成分，但目前沒有足夠資料可核對符合條件的商品。",
                     "sub": "我不會用成分不完整的商品冒充符合；可改品類或指定商品再查。",
                 },
             }
@@ -1854,9 +1860,7 @@ def run(
     seen_names = set()
 
     for product in candidates:
-        normalized_name = _product_series_key(
-            product.get("name", "")
-        )
+        normalized_name = catalogue_identity(product)
 
         if (
             normalized_name

@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from app.security.auth_errors import auth_http
 
 from app.api.schemas.auth import (
     ChangePasswordRequest,
@@ -43,11 +44,16 @@ def register_session_routes(
     """Register session routes while legacy services are injected by the caller."""
 
     @router.get("/session")
+    @auth_http
     def get_auth_session(request: Request) -> dict[str, Any]:
         session_account = require_auth_session(request)
-        account = password_auth_service_factory().get_user_account(
-            session_account["user_id"]
-        )
+        try:
+            account = password_auth_service_factory().get_user_account(
+                session_account["user_id"]
+            )
+        except Exception as error:
+            from app.security.auth_errors import AuthServiceUnavailable
+            raise AuthServiceUnavailable(error, request=request) from None
         if account is None:
             raise HTTPException(status_code=404, detail="找不到會員資料")
         return {
@@ -57,6 +63,7 @@ def register_session_routes(
         }
 
     @router.post("/logout")
+    @auth_http
     def logout_auth_session(request: Request, response: Response) -> dict[str, bool]:
         token = request.cookies.get(session_cookie_name, "")
         auth_session_service_factory().revoke(token)
@@ -75,6 +82,7 @@ def register_provider_management_routes(
     """Register authenticated OAuth provider unlinking."""
 
     @router.delete("/providers/{provider}")
+    @auth_http
     def unlink_oauth_provider(
         provider: str,
         request: Request,
@@ -118,6 +126,7 @@ def register_username_routes(
     """Register username checks without coupling this module to storage code."""
 
     @router.get("/username/availability")
+    @auth_http
     def check_username_availability(username: str) -> dict[str, Any]:
         try:
             available = password_auth_service_factory().is_username_available(username)
@@ -126,6 +135,7 @@ def register_username_routes(
         return {"ok": True, "available": available}
 
     @router.patch("/username")
+    @auth_http
     def change_username(
         req: ChangeUsernameRequest,
         request: Request,
@@ -179,6 +189,7 @@ def register_onboarding_status_route(
             raise HTTPException(status_code=401, detail=str(error)) from error
 
     @router.get("/onboarding/status")
+    @auth_http
     def get_oauth_onboarding_status(
         request: Request,
         response: Response,
@@ -195,6 +206,7 @@ def register_onboarding_status_route(
         return {"ok": True, "provider": payload["provider"], **account}
 
     @router.post("/onboarding/username")
+    @auth_http
     def claim_oauth_username(
         req: UsernameClaimRequest,
         request: Request,
@@ -239,6 +251,7 @@ def register_password_entry_routes(
     """Register account creation and password-login entry points."""
 
     @router.post("/password/register")
+    @auth_http
     def register_password_account(
         req: PasswordRegisterRequest,
         request: Request,
@@ -267,6 +280,7 @@ def register_password_entry_routes(
         return {"ok": True, **account}
 
     @router.post("/password/login")
+    @auth_http
     def login_password_account(
         req: PasswordLoginRequest,
         request: Request,
@@ -321,6 +335,7 @@ def register_password_management_routes(
     """Register password setup, change, verification, and reset routes."""
 
     @router.post("/password/set")
+    @auth_http
     def set_initial_password(
         req: SetPasswordRequest,
         request: Request,
@@ -342,6 +357,7 @@ def register_password_management_routes(
         return {"ok": True, **account, "password_set": True}
 
     @router.post("/password/change")
+    @auth_http
     def change_password(
         req: ChangePasswordRequest,
         request: Request,
@@ -376,6 +392,7 @@ def register_password_management_routes(
         return {"ok": True, **account}
 
     @router.post("/password/verify")
+    @auth_http
     def verify_current_password(
         req: VerifyPasswordRequest,
         request: Request,
@@ -396,6 +413,7 @@ def register_password_management_routes(
         return {"ok": True}
 
     @router.post("/password/reset/request")
+    @auth_http
     def request_password_reset(request: Request) -> dict[str, Any]:
         session_account = require_auth_session(request)
         try:
@@ -413,6 +431,7 @@ def register_password_management_routes(
         return {"ok": True, **result}
 
     @router.post("/password/reset/confirm")
+    @auth_http
     def confirm_password_reset(
         req: ConfirmPasswordResetRequest,
         request: Request,

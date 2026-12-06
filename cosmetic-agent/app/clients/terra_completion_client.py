@@ -8,6 +8,7 @@ from threading import Lock
 from typing import Any
 
 from openai import OpenAI
+from app.services.agent_harness import bounded_timeout, budgeted_client
 
 
 _CLIENT_LOCK = Lock()
@@ -70,9 +71,10 @@ class TerraCompletionClient:
     ) -> str:
         # Keep temperature for call-site compatibility; Responses does not need it.
         del temperature
-        client = self.client
+        default_timeout = float(os.getenv("TERRA_TIMEOUT_SECONDS", "20"))
+        client = budgeted_client(self.client, timeout_seconds if timeout_seconds is not None else default_timeout)
         if timeout_seconds is not None:
-            client = client.with_options(timeout=timeout_seconds, max_retries=0)
+            client = client.with_options(timeout=bounded_timeout(timeout_seconds), max_retries=0)
         response = client.responses.create(
             model=model or self.model,
             input=list(messages),

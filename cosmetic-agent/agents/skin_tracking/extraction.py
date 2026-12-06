@@ -234,7 +234,9 @@ class OpenAISkinExtractor:
 
     def _parse(self, *, instructions: str, user_input: str, text_format: type[BaseModel]) -> BaseModel:
         try:
-            response = self._client.responses.parse(
+            from app.services.agent_harness import budgeted_client
+            client = budgeted_client(self._client, 20.0)
+            response = client.responses.parse(
                 model=self.model,
                 instructions=instructions,
                 input=user_input,

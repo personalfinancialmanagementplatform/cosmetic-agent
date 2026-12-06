@@ -1,15 +1,6 @@
 node_modules
 .next
+out
 .env.local
-.env
+.DS_Store
 *.log
-tsconfig.tsbuildinfo
-.ipynb_checkpoints
-*.bak_*
-*.orig
-*.bak
-.env.*
-**/.ipynb_checkpoints/
-.next-*
-.vercel
-.env*

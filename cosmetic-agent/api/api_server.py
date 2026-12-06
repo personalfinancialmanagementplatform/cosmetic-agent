@@ -246,6 +246,7 @@ _API_RATE_LIMITS = {
     ("POST", "/api/conversations"): RateLimitRule(10, 600),
     ("POST", "/api/skin-records/frontend"): RateLimitRule(20, 60),
     ("POST", "/api/checkin"): RateLimitRule(10, 60),
+    ("POST", "/api/skin-photo"): RateLimitRule(4, 60),
     ("POST", "/api/quiz/submit"): RateLimitRule(10, 60),
     ("POST", "/api/auth/password/login"): RateLimitRule(30, 300),
     ("POST", "/api/auth/password/register"): RateLimitRule(20, 600),
@@ -285,8 +286,9 @@ async def enforce_api_request_limits(request: Request, call_next):
                 content_length = int(raw_length)
             except ValueError:
                 return JSONResponse(status_code=400, content={"detail": "Invalid request size"})
-    if content_length > _MAX_API_BODY_BYTES:
-            return JSONResponse(status_code=413, content={"detail": "Request body too large"})
+    max_body_bytes = 5 * 1024 * 1024 if request.url.path == "/api/skin-photo" else _MAX_API_BODY_BYTES
+    if content_length > max_body_bytes:
+        return JSONResponse(status_code=413, content={"detail": "Request body too large"})
 
     rule = _API_RATE_LIMITS.get((request.method, request.url.path))
 
@@ -720,6 +722,10 @@ def _issue_auth_session(
     )
 
 
+from app.security.auth_errors import AuthServiceUnavailable, auth_unavailable_handler
+app.add_exception_handler(AuthServiceUnavailable, auth_unavailable_handler)
+
+
 def _require_auth_session(
     request: Request,
     *,
@@ -735,8 +741,9 @@ def _require_auth_session(
         raise HTTPException(status_code=403, detail=str(error)) from error
     except InvalidSessionError as error:
         raise HTTPException(status_code=401, detail=str(error)) from error
-    except AuthSessionError as error:
-        raise HTTPException(status_code=500, detail="登入狀態服務暫時無法使用") from error
+    except Exception as error:
+        from app.security.auth_errors import AuthServiceUnavailable
+        raise AuthServiceUnavailable(error, request=request) from None
 
 
 
@@ -862,6 +869,9 @@ app.include_router(create_health_router(lambda: len(_sessions)))
 
 from app.api.routes.agent_card import create_agent_card_router
 app.include_router(create_agent_card_router())
+
+from app.api.routes.skin_photo import create_skin_photo_router
+app.include_router(create_skin_photo_router(require_auth_session=_require_auth_session))
 
 from app.api.routes.daily_content import router as daily_content_router
 from app.api.routes.admin import create_admin_router

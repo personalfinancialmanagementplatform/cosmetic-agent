@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.services.agent_harness import DEFAULT_HARNESS
+
 
 AGENT_SKILLS: tuple[dict[str, Any], ...] = (
     {
@@ -46,6 +48,7 @@ AGENT_SKILLS: tuple[dict[str, Any], ...] = (
 
 
 def build_agent_card(*, service_url: str, version: str = "1.0.0") -> dict[str, Any]:
+    policy = DEFAULT_HARNESS.policy
     normalized_url = service_url.rstrip("/")
     return {
         "name": "BLINK AI Beauty Companion Root Agent",
@@ -73,8 +76,12 @@ def build_agent_card(*, service_url: str, version: str = "1.0.0") -> dict[str, A
         "metadata": {
             "framework": "BLINK Harness + MCP minimum permissions + A2A",
             "medicalDiagnosis": False,
-            "imageConfidenceThreshold": 0.75,
-            "maxAgentHandoffs": 4,
-            "globalTimeoutSeconds": 15,
+            "imageConfidenceThreshold": policy.image_confidence_threshold,
+            "maxAgentHandoffs": policy.max_handoffs,
+            "globalTimeoutSeconds": policy.timeout_seconds,
+            "budgetScope": "root-turn",
+            "maxManagedCalls": policy.max_handoffs,
+            "deadlineMode": "cooperative",
+            "lateResultPolicy": "preserve-and-degrade",
         },
     }

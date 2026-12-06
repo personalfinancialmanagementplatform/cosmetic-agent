@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from typing import Any, Protocol
 
+from app.services.agent_harness import bounded_timeout
+
 import requests
 from requests.adapters import HTTPAdapter
 
@@ -99,7 +101,7 @@ class EmbeddingClient:
             response = self._session.post(
                 self.endpoint,
                 json={"model": self.model, "input": [query]},
-                timeout=self.timeout_seconds,
+                timeout=bounded_timeout(self.timeout_seconds),
             )
             response.raise_for_status()
             payload = response.json()

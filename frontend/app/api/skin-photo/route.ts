@@ -1,92 +1,205 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverMemberAuthOrigin } from "@/lib/api-origin";
+import { PhotoRequestError, PhotoRequestGate, readPhotoJson } from "@/lib/photo-request-limits";
+import { photoCors, photoOriginAllowed, photoPreflight } from "@/lib/photo-origin-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const service = () => `${serverMemberAuthOrigin()}/api/skin-photo`;
-const visits = new Map<string, number[]>();
+const service = serverMemberAuthOrigin();
+const gate = new PhotoRequestGate();
+const healthGate = new PhotoRequestGate(2);
 const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store" },
 });
 
-export async function GET() {
+const object = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const text = (value: unknown, max: number, empty = false): value is string =>
+  typeof value === "string" && (empty || value.trim().length > 0) && Array.from(value).length <= max;
+
+async function upstreamJson(response: Response, signal: AbortSignal, maxBytes: number, timeoutMs: number) {
   try {
-    const response = await fetch(service(), { cache: "no-store", signal: AbortSignal.timeout(10000) });
-    if (!response.ok) return json({ ready: false }, 503);
-    return json(await response.json());
-  } catch { return json({ ready: false }, 503); }
+    if (!/^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|$)/i.test(response.headers.get("content-type") || "") || !response.body) {
+      throw new Error("invalid_upstream");
+    }
+    const payload = await readPhotoJson(response.body, { signal, maxBytes, timeoutMs });
+    if (!object(payload)) throw new Error("invalid_upstream");
+    return payload;
+  } catch {
+    // Malformed/oversized upstream bodies are server failures, not upload errors.
+    throw new Error("invalid_upstream");
+  } finally { void response.body?.cancel().catch(() => {}); }
+}
+
+function publicTrace(payload: Record<string, unknown>) {
+  const trace: Record<string, string> = {};
+  for (const key of ["trace_id", "task_id"]) {
+    if (typeof payload[key] === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload[key])) trace[key] = payload[key];
+  }
+  return trace;
+}
+
+function publicReport(payload: Record<string, unknown>, sample: boolean) {
+  const status = payload.status;
+  if (typeof status !== "string" || !["needs_confirmation", "needs_retake", "invalid_model_output"].includes(status)) throw new Error("invalid_upstream");
+  const result: Record<string, unknown> = {
+    status, source: "experimental_vlm", input_source: sample ? "public_sample" : "user_photo",
+    requires_user_confirmation: true, eligible_for_auto_save: false, severity: null,
+  };
+  Object.assign(result, publicTrace(payload));
+  if (typeof payload.inference_seconds === "number" && Number.isFinite(payload.inference_seconds) && payload.inference_seconds >= 0) {
+    result.inference_seconds = payload.inference_seconds;
+  }
+  // Invalid model text/error details are internal; retain the explicit product state.
+  if (status === "invalid_model_output") return result;
+  const observation = payload.observation;
+  if (!object(observation) || typeof observation.image_scope !== "string" || !["face", "skin_closeup", "non_skin", "uncertain"].includes(observation.image_scope) ||
+      !Array.isArray(observation.observations) || observation.observations.length > 12 ||
+      !Array.isArray(observation.limitations) || observation.limitations.length > 8 ||
+      !observation.limitations.every(value => text(value, 240)) || !text(observation.follow_up_question, 240, true)) throw new Error("invalid_upstream");
+  const skin = observation.image_scope === "face" || observation.image_scope === "skin_closeup";
+  if ((skin && (status !== "needs_confirmation" || observation.limitations.length === 0)) ||
+      (!skin && (status !== "needs_retake" || observation.observations.length !== 0))) throw new Error("invalid_upstream");
+  const findings = observation.observations.map(value => {
+    if (!object(value) || typeof value.tag !== "string" || !["acne_like_bumps", "redness", "dark_marks", "flaking"].includes(value.tag) ||
+        typeof value.region !== "string" || !["forehead", "cheek", "nose", "chin", "eye_area", "unknown"].includes(value.region) || !text(value.evidence, 240)) throw new Error("invalid_upstream");
+    return { tag: value.tag, region: value.region, evidence: value.evidence };
+  });
+  result.observation = { image_scope: observation.image_scope, observations: findings,
+    limitations: observation.limitations, follow_up_question: observation.follow_up_question };
+  const quality = payload.quality;
+  if (object(quality)) {
+    const safeQuality: Record<string, unknown> = {};
+    for (const key of ["width", "height"]) if (Number.isSafeInteger(quality[key]) && (quality[key] as number) > 0 && (quality[key] as number) <= 25_000_000) safeQuality[key] = quality[key];
+    if (typeof quality.brightness === "number" && Number.isFinite(quality.brightness) && quality.brightness >= 0 && quality.brightness <= 255) safeQuality.brightness = quality.brightness;
+    if (Array.isArray(quality.reasons)) safeQuality.reasons = quality.reasons.filter(value => typeof value === "string" && ["too_small", "too_dark", "too_bright", "low_contrast"].includes(value));
+    result.quality = safeQuality;
+  }
+  return result;
+}
+
+const upstreamErrors: Record<number, readonly string[]> = {
+  401: ["login_required"], 403: ["access_denied"],
+  400: ["invalid_image", "missing_image"], 413: ["image_too_large"], 429: ["busy"],
+  503: ["model_starting", "inference_unavailable", "sample_unavailable", "auth_unavailable"],
+};
+
+async function readHealth(request?: NextRequest) {
+  if (!service) return json({ ready: false, error: "inference_unavailable" }, 503);
+  const release = healthGate.enter();
+  if (!release) return json({ ready: false, error: "inference_unavailable" }, 503);
+  try {
+    const signal = AbortSignal.any([AbortSignal.timeout(3000), ...(request ? [request.signal] : [])]);
+    const response = await fetch(service + "/api/skin-photo", { cache: "no-store", redirect: "error", signal });
+    const payload = await upstreamJson(response, signal, 4096, 3000);
+    if (!response.ok || typeof payload.ready !== "boolean" || (payload.failed !== undefined && typeof payload.failed !== "boolean") ||
+        (payload.busy !== undefined && typeof payload.busy !== "boolean")) throw new Error("invalid_upstream");
+    const ready = payload.ready && payload.failed !== true;
+    return json({ ready, ...(typeof payload.busy === "boolean" ? { busy: payload.busy } : {}),
+      ...(!ready ? { error: payload.failed === true ? "inference_unavailable" : "model_starting" } : {}) }, ready ? 200 : 503);
+  } catch { return json({ ready: false, error: "inference_unavailable" }, 503); }
+  finally { release(); }
+}
+
+async function analyzePhoto(request: NextRequest) {
+  // Hosted API cookies stay on the API domain and never reach the model service.
+  if (!photoOriginAllowed(request)) {
+    void request.body?.cancel().catch(() => {});
+    return json({ error: "origin_not_allowed" }, 403);
+  }
+  if (request.signal.aborted) {
+    void request.body?.cancel().catch(() => {});
+    return json({ error: "request_aborted" }, 400);
+  }
+  const release = gate.enter();
+  if (!release) {
+    void request.body?.cancel().catch(() => {});
+    return json({ error: "busy" }, 429);
+  }
+  try {
+    let userId = "";
+    try {
+      const headers = new Headers({ Accept: "application/json" });
+      headers.set("cookie", request.headers.get("cookie") || "");
+      headers.set("x-forwarded-host", request.headers.get("host") || "");
+      headers.set("x-forwarded-proto", request.nextUrl.protocol.replace(":", ""));
+      const signal = AbortSignal.any([AbortSignal.timeout(10000), request.signal]);
+      const auth = await fetch(serverMemberAuthOrigin() + "/api/auth/session", {
+        headers, cache: "no-store", redirect: "error", signal,
+      });
+      if (auth.status === 401) { void auth.body?.cancel().catch(() => {}); return json({ error: "login_required" }, 401); }
+      if (auth.status === 403) { void auth.body?.cancel().catch(() => {}); return json({ error: "access_denied" }, 403); }
+      if (!auth.ok) { void auth.body?.cancel().catch(() => {}); return json({ error: "auth_unavailable" }, 503); }
+      const payload = await upstreamJson(auth, signal, 16384, 10000);
+      const account = payload.account || payload;
+      if (!object(account) || typeof account.user_id !== "string" || !account.user_id.trim() || account.user_id.length > 128) return json({ error: "login_required" }, 401);
+      userId = account.user_id;
+    } catch {
+      if (request.signal.aborted) throw new PhotoRequestError(400, "request_aborted");
+      return json({ error: "auth_unavailable" }, 503);
+    }
+
+    if (!service) return json({ error: "inference_unavailable" }, 503);
+    gate.takeUserQuota(userId);
+    const max = 5 * 1024 * 1024;
+    const length = request.headers.get("content-length");
+    if (length !== null && (!/^\d+$/.test(length) || !Number.isSafeInteger(Number(length)))) return json({ error: "invalid_request" }, 400);
+    if (Number(length || 0) > max) return json({ error: "image_too_large" }, 413);
+    if (!request.body) return json({ error: "missing_image" }, 400);
+    const decoded = await readPhotoJson(request.body, { maxBytes: max, signal: request.signal });
+    if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) return json({ error: "missing_image" }, 400);
+    const body = decoded as Record<string, unknown>;
+    if (body.sample !== true && typeof body.image_base64 !== "string") {
+      return json({ error: "missing_image" }, 400);
+    }
+    const sample = body.sample === true;
+    if (!sample) {
+      const encoded = body.image_base64 as string;
+      if (!encoded.length) return json({ error: "missing_image" }, 400);
+      if (encoded.length > 4 * 1024 * 1024) return json({ error: "image_too_large" }, 413);
+      if (encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return json({ error: "invalid_image" }, 400);
+      const bytes = Buffer.from(encoded, "base64");
+      if (!bytes.length || bytes.toString("base64") !== encoded) return json({ error: "invalid_image" }, 400);
+    }
+    // Route through authenticated backend harness; only its loopback client reaches the GPU.
+    const signal = AbortSignal.any([AbortSignal.timeout(20000), request.signal]);
+    const response = await fetch(service + "/api/skin-photo", {
+      method: "POST", headers: {
+        "Content-Type": "application/json", cookie: request.headers.get("cookie") || "",
+        "x-forwarded-host": request.headers.get("host") || "",
+        "x-forwarded-proto": request.nextUrl.protocol.replace(":", ""),
+      },
+      body: JSON.stringify({ sample, ...(!sample ? { image_base64: body.image_base64 } : {}), note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
+      cache: "no-store", redirect: "error", signal,
+    });
+    const payload = await upstreamJson(response, signal, 65536, 20000);
+    if (!response.ok) {
+      if (typeof payload.error === "string" && upstreamErrors[response.status]?.includes(payload.error)) return json({ error: payload.error, ...publicTrace(payload) }, response.status);
+      return json({ error: "inference_unavailable" }, 503);
+    }
+    if (response.status !== 200) return json({ error: "inference_unavailable" }, 503);
+    return json(publicReport(payload, sample));
+  } catch (error) {
+    if (request.signal.aborted) return json({ error: "request_aborted" }, 400);
+    if (error instanceof PhotoRequestError) return json({ error: error.code }, error.status);
+    return json({ error: "inference_unavailable" }, 503);
+  } finally {
+    void request.body?.cancel().catch(() => {});
+    release();
+  }
+}
+
+export async function GET(request?: NextRequest) {
+  if (request?.headers.get("origin") && !photoOriginAllowed(request)) {
+    return photoCors(json({ ready: false, error: "origin_not_allowed" }, 403), request);
+  }
+  return photoCors(await readHealth(request), request);
 }
 
 export async function POST(request: NextRequest) {
-  // The browser sends to its own origin; cookies never reach the model service.
-  const origin = request.headers.get("origin");
-  let originMatches = false;
-  try {
-    const url = new URL(origin || "");
-    originMatches = ["http:", "https:"].includes(url.protocol) && url.host === (request.headers.get("host") || "").toLowerCase();
-  } catch { /* Missing or malformed Origin is rejected. */ }
-  if (!originMatches) return json({ error: "origin_not_allowed" }, 403);
-  let userId = "";
-  try {
-    const headers = new Headers({ Accept: "application/json" });
-    headers.set("cookie", request.headers.get("cookie") || "");
-    headers.set("x-forwarded-host", request.headers.get("host") || "");
-    headers.set("x-forwarded-proto", request.nextUrl.protocol.replace(":", ""));
-    const auth = await fetch(serverMemberAuthOrigin() + "/api/auth/session", {
-      headers, cache: "no-store", signal: AbortSignal.timeout(10000),
-    });
-    if (auth.status === 401 || auth.status === 403) return json({ error: "login_required" }, 401);
-    if (!auth.ok) return json({ error: "auth_unavailable" }, 503);
-    const payload = await auth.json();
-    const account = payload.account || payload;
-    if (typeof account.user_id !== "string" || !account.user_id.trim()) return json({ error: "login_required" }, 401);
-    userId = account.user_id;
-  } catch { return json({ error: "auth_unavailable" }, 503); }
+  return photoCors(await analyzePhoto(request), request);
+}
 
-  const now = Date.now();
-  const recent = (visits.get(userId) || []).filter(value => now - value < 60000);
-  if (recent.length >= 4) return json({ error: "rate_limited" }, 429);
-  visits.set(userId, [...recent, now]);
-  if (visits.size > 1000) {
-    for (const [key, values] of visits) if (!values.some(value => now - value < 60000)) visits.delete(key);
-  }
-  const max = 5 * 1024 * 1024;
-  if (Number(request.headers.get("content-length") || 0) > max) return json({ error: "image_too_large" }, 413);
-  if (!request.body) return json({ error: "missing_image" }, 400);
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  try {
-    while (true) {
-      const part = await reader.read();
-      if (part.done) break;
-      length += part.value.length;
-      if (length > max) { await reader.cancel(); return json({ error: "image_too_large" }, 413); }
-      chunks.push(part.value);
-    }
-    const bytes = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-    const body = JSON.parse(new TextDecoder().decode(bytes));
-    if (!body || typeof body !== "object" || typeof body.image_base64 !== "string") {
-      return json({ error: "missing_image" }, 400);
-    }
-    // No body/image logging or storage; the backend forwards the image only to
-    // the ephemeral inference service and deletes its temporary file.
-    const upstreamHeaders = new Headers({
-      "Content-Type": "application/json",
-      cookie: request.headers.get("cookie") || "",
-      origin: origin || "",
-      "x-forwarded-host": request.headers.get("host") || "",
-      "x-forwarded-proto": request.nextUrl.protocol.replace(":", ""),
-    });
-    const response = await fetch(service(), {
-      method: "POST", headers: upstreamHeaders,
-      body: JSON.stringify({ image_base64: body.image_base64, note: typeof body.note === "string" ? body.note.slice(0, 500) : "" }),
-      cache: "no-store", signal: AbortSignal.timeout(90000),
-    });
-    return json(await response.json(), response.status);
-  } catch (error) {
-    return json({ error: error instanceof SyntaxError ? "invalid_request" : "inference_unavailable" }, error instanceof SyntaxError ? 400 : 503);
-  }
+export function OPTIONS(request: NextRequest) {
+  return photoPreflight(request);
 }

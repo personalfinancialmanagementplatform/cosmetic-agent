@@ -23,7 +23,9 @@ def _to_str(val: Any) -> str:
 def save_skin_record(
     store: Optional[SkinRecordStore], 
     user_id: str, 
-    draft_dict: Dict[str, Any]
+    draft_dict: Dict[str, Any],
+    *,
+    idempotency_key: str | None = None,
 ) -> Dict[str, Any]:
     """
     [Tool] 將膚況草稿轉換為標準結構並存入 Neo4j，同時計算連勝天數與解鎖狀態
@@ -44,9 +46,9 @@ def save_skin_record(
 
     onset = d.onset_date
     if onset is None and d.duration_days is not None:
-        onset = Date.today() - timedelta(days=d.duration_days)
+        onset = record_date - timedelta(days=d.duration_days)
 
-    record_id = store.create(user_id, {
+    record = {
         "date": record_date,
         "issue": _to_str(d.issue),
         "severity": d.severity,
@@ -59,22 +61,25 @@ def save_skin_record(
         "note": d.note or "",
         "record_status": d.record_status.value,
         "stability_source": d.stability_source.value if d.stability_source else None,
-    })
+    }
+    if idempotency_key is not None:
+        record["_write_key"] = idempotency_key
+    record_id = store.create(user_id, record)
 
-    elig = dict(
-        store.check_eligibility(
-            user_id,
-            record_date,
-            min_days=MIN_REPORT_DAYS,
-        )
-        or {}
-    )
+    try:
+        elig = dict(store.check_eligibility(user_id, record_date, min_days=MIN_REPORT_DAYS) or {})
+    except Exception:
+        # The write is already committed. Do not report it as failed just because
+        # optional streak/report metadata could not be read.
+        elig = {"available": False, "error_code": "eligibility_unavailable"}
     elig["eligible"] = True
     elig["days_needed"] = 0
 
     return {
         "record_id": record_id,
-        "message": "好，今天的膚況我幫你收好了",
+        "written": True,
+        "message": ("膚況已儲存；連續紀錄資訊暫時無法讀取。"
+                    if elig.get("available") is False else "好，今天的膚況我幫你收好了"),
         "quick_replies": [{"label": "前往膚況分析報告", "value": "open_skin_report"}],
         "eligibility": elig,
     }

@@ -116,6 +116,8 @@ input[type="date"] {
 /* BLINK MOBILE OCT18 SKIN WORKSPACE BACKGROUND — conflict-safe */
 @media (max-width: 790px) {
   body:has(.record-page) .main-content,
+  body:has(.personality-quiz-page) .main-content,
+  .login-page:has(.login-mode-switch),
   body:has(.report-page) .main-content {
     background-color: #f6f2f7 !important;
     background-image: radial-gradient(
@@ -157,10 +159,6 @@ input[type="date"] {
     display: block !important;
     width: min(560px, 86%) !important;
     margin: 24px auto 0 !important;
-  }
-
-  .daily-page .lace-divider span {
-    background: #f6f2f7 !important;
   }
 }
 
@@ -1999,7 +1997,7 @@ html {
     align-self: center !important;
     overflow: hidden !important;
     outline: 0 !important;
-    background: rgba(255, 250, 243, 0.74) !important;
+    background: #f7f7f7 !important;
     background-clip: padding-box !important;
     border: 0.5px solid rgba(171, 126, 190, 0.38) !important;
     box-shadow:
@@ -2222,6 +2220,17 @@ html {
 
   .mobile-app-bar .mobile-app-brand small {
     display: none !important;
+  }
+}
+
+@media (max-width: 790px) {
+  .login-page .login-form > .login-mode-switch {
+    margin-bottom: 10px;
+  }
+
+  .login-page .login-form > .login-provider-actions + .text-button {
+    display: inline-block;
+    margin-top: 10px;
   }
 }
 
@@ -2501,7 +2510,7 @@ html {
 /* BLINK MOBILE PROFILE / KNOWLEDGE / CHAT POLISH — 2026-11-01 */
 @media (max-width: 790px) {
   body:has(.profile-page) .main-content,
-  body:has(.knowledge-map-page) .main-content {
+  body:has([data-knowledge-map]) .main-content {
     background-color: #f6f2f7 !important;
     background-image: radial-gradient(
       circle at 1px 1px,
@@ -2626,8 +2635,20 @@ html {
   box-shadow: 0 5px 16px rgba(85, 67, 91, 0.05) !important;
 }
 
-/* BLINK MOBILE HOME WEATHER FIRST / UNFRAMED SLOGAN — 2026-11-03 */
+.home-page .home-brand-primary.home-slogan-mobile {
+  display: none !important;
+}
+
+/* Put the weather above the unframed greeting on phones. */
 @media (max-width: 768px) {
+  .home-page .home-slogan-desktop {
+    display: none;
+  }
+
+  .home-page .home-brand-primary.home-slogan-mobile {
+    display: block !important;
+  }
+
   .home-page .home-hero-layout {
     position: relative !important;
     box-sizing: border-box !important;
@@ -2660,15 +2681,12 @@ html {
     outline: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
+    order: 2;
+    justify-content: center !important;
   }
 
   .home-page .home-weather-card.hero-weather {
     order: 1;
-  }
-
-  .home-page .home-greeting-card.home-hero {
-    order: 2;
-    justify-content: center !important;
   }
 
   .home-page .home-greeting-card.home-hero::before,
@@ -2683,5 +2701,38 @@ html {
     align-items: center !important;
     justify-content: center !important;
     text-align: center !important;
+  }
+}
+
+@media (max-width: 790px) {
+  .profile-page .lace-divider {
+    display: flex;
+    align-items: center;
+  }
+
+  .profile-page .lace-divider::before,
+  .profile-page .lace-divider::after {
+    content: "";
+    position: static;
+    flex: 1;
+    border-top: 3px dotted rgba(112, 170, 152, .5);
+  }
+
+  .profile-page .lace-divider span { background: transparent; }
+
+  .record-page .record-layer-card > header > div > span { display: none; }
+  .record-page .record-layer-options.is-issues { margin-top: 10px; }
+
+  .record-page .record-smart-input > button { background: #876b93; }
+  .record-page .record-smart-input > button:disabled { background: #b7a9bd; }
+
+  .record-page :is(.record-mapping-notice, .record-custom-location-notice).is-positive,
+  .record-page .record-multi-footer > .is-selected {
+    background: #efe6f2;
+    color: #6b5077;
+  }
+
+  .record-page .record-layer-card.is-ready .record-entry-status.is-saved {
+    color: #6b5077;
   }
 }

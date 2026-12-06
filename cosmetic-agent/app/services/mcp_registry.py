@@ -12,7 +12,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, TypeVar
 
-from app.services.agent_harness import AgentHarness, DEFAULT_HARNESS, HarnessResult
+from app.services.agent_harness import AgentHarness, DEFAULT_HARNESS, HarnessResult, mark_degraded, traced_tool_call
+from app.services.mcp_contracts import INPUTS, OUTPUTS, ContractError, bounded_json, validate, validate_output
 
 
 T = TypeVar("T")
@@ -35,12 +36,17 @@ class MCPInputValidationError(MCPToolError):
     code = "mcp_input_validation_error"
 
 
+class MCPOutputValidationError(MCPToolError):
+    code = "mcp_output_validation_error"
+
+
 @dataclass(frozen=True)
 class MCPToolSpec:
     id: str
     description: str
     input_schema: Mapping[str, Any]
     read_only: bool = True
+    output_schema: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +98,7 @@ class MCPRegistry:
         """Resolve one compatibility alias to its source-owned canonical tool."""
         return self._legacy_tool_aliases.get((server_id, tool_id), (server_id, tool_id))
 
+    @traced_tool_call
     def call(
         self,
         *,
@@ -123,7 +130,15 @@ class MCPRegistry:
             raise MCPPermissionDenied(
                 f"agent {agent_id!r} is not authorized for {qualified_id!r}"
             )
-        self._validate_input(self._tools[qualified_id], payload)
+        tool = self._tools[qualified_id]
+        try:
+            self._validate_input(tool, payload)
+            if tool_id == "record.write" and payload.get("source") == "photo":
+                if image_confidence is None or not payload.get("observation_id"):
+                    raise MCPInputValidationError("photo-derived records require observation_id and image_confidence")
+        except MCPInputValidationError:
+            mark_degraded("mcp_input_validation_error")
+            raise
         context = self._harness.create_context(
             agent_id=agent_id,
             trace_id=trace_id,
@@ -137,7 +152,22 @@ class MCPRegistry:
                 "mcp.requested_tool": requested_tool_id,
             },
         )
-        return self._harness.run(context=context, payload=payload, handler=handler)
+        def checked_handler():
+            output = handler()
+            if tool.output_schema is not None:
+                try:
+                    if tool_id in OUTPUTS and tool.output_schema == OUTPUTS[tool_id]:
+                        validate_output(tool_id, output)
+                    else:
+                        bounded_json(output, max_bytes=2 * 1024 * 1024)
+                        validate(output, tool.output_schema, "output")
+                except ContractError as exc:
+                    raise MCPOutputValidationError(str(exc)) from None
+            return output
+        result = self._harness.run(context=context, payload=payload, handler=checked_handler)
+        _LOGGER.info("mcp_call_completed tool=%s trace_id=%s task_id=%s status=%s",
+                     qualified_id, result.trace_id, result.task_id, result.status)
+        return result
 
     def _validate_permissions(self) -> None:
         unknown = sorted(
@@ -166,27 +196,11 @@ class MCPRegistry:
 
     @staticmethod
     def _validate_input(tool: MCPToolSpec, payload: Mapping[str, Any]) -> None:
-        schema = tool.input_schema
-        for required_name in schema.get("required", ()):
-            if required_name not in payload:
-                raise MCPInputValidationError(
-                    f"missing required input for {tool.id}: {required_name}"
-                )
-        properties = schema.get("properties", {})
-        for name, value in payload.items():
-            rule = properties.get(name)
-            if not isinstance(rule, Mapping):
-                continue
-            if rule.get("type") == "string" and not isinstance(value, str):
-                raise MCPInputValidationError(f"{name} must be a string")
-            if (
-                isinstance(value, str)
-                and int(rule.get("minLength", 0)) > len(value)
-            ):
-                raise MCPInputValidationError(f"{name} is shorter than minLength")
-
-
-_STRING = {"type": "string", "minLength": 1}
+        try:
+            bounded_json(payload)
+            validate(payload, tool.input_schema, "input")
+        except ContractError as exc:
+            raise MCPInputValidationError(str(exc)) from None
 
 DEFAULT_MCP_REGISTRY = MCPRegistry(
     servers=(
@@ -194,17 +208,17 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
             id="blink-member-profile",
             description="會員膚質、偏好與禁忌成分的唯讀切片",
             tools=(
-                MCPToolSpec("profile.read", "讀取最小必要會員輪廓", {"type": "object"}),
-                MCPToolSpec("preference.read", "讀取偏好與禁忌成分", {"type": "object"}),
+                MCPToolSpec("profile.read", "讀取最小必要會員輪廓", INPUTS["profile.read"], output_schema=OUTPUTS["profile.read"]),
+                MCPToolSpec("preference.read", "讀取偏好與禁忌成分", INPUTS["preference.read"], output_schema=OUTPUTS["preference.read"]),
             ),
-            data_source="PostgreSQL user_profiles、quiz_attempts",
+            data_source="PostgreSQL user_profiles、user_preferences、quiz_attempts",
             owner="Member Profile",
         ),
         MCPServerSpec(
             id="blink-product-catalog",
             description="商品目錄與結構化商品屬性",
             tools=(
-                MCPToolSpec("catalog.search", "依結構化需求搜尋商品", {"type": "object"}),
+                MCPToolSpec("catalog.search", "依結構化需求搜尋商品", INPUTS["catalog.search"], output_schema=OUTPUTS["catalog.search"]),
             ),
             data_source="Neo4j product catalogue / reviewed product feed",
             owner="Product Catalogue",
@@ -213,7 +227,7 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
             id="blink-product-reviews",
             description="商品評論摘要；不提供會員個別評論資料",
             tools=(
-                MCPToolSpec("review.read", "讀取商品評論摘要", {"type": "object"}),
+                MCPToolSpec("review.read", "讀取商品評論摘要", INPUTS["review.read"], output_schema=OUTPUTS["review.read"]),
             ),
             data_source="Reviewed product-review feed",
             owner="Product Insights",
@@ -225,7 +239,8 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
                 MCPToolSpec(
                     "knowledge.search",
                     "查詢可追溯的知識節點",
-                    {"type": "object", "properties": {"query": _STRING}, "required": ["query"]},
+                    INPUTS["knowledge.search"],
+                    output_schema=OUTPUTS["knowledge.search"],
                 ),
             ),
             data_source="Neo4j knowledge graph / GraphRAG",
@@ -238,7 +253,8 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
                 MCPToolSpec(
                     "risk.check",
                     "回傳成分衝突、法規旗標與證據節點",
-                    {"type": "object", "properties": {"query": _STRING}, "required": ["query"]},
+                    INPUTS["risk.check"],
+                    output_schema=OUTPUTS["risk.check"],
                 ),
             ),
             data_source="Reviewed ingredient-policy and regulatory evidence",
@@ -248,7 +264,7 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
             id="blink-skin-history",
             description="已確認的個人膚況時序摘要",
             tools=(
-                MCPToolSpec("context.read", "讀取一致版本的膚況摘要", {"type": "object"}),
+                MCPToolSpec("context.read", "讀取一致版本的膚況摘要", INPUTS["context.read"], output_schema=OUTPUTS["context.read"]),
             ),
             data_source="PostgreSQL skin_records",
             owner="Skin Tracking",
@@ -257,7 +273,7 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
             id="blink-skin-observation",
             description="照片品質與非診斷膚況觀察",
             tools=(
-                MCPToolSpec("photo.observe", "產生非診斷照片觀察", {"type": "object"}),
+                MCPToolSpec("photo.observe", "產生非診斷照片觀察", INPUTS["photo.observe"], output_schema=OUTPUTS["photo.observe"]),
             ),
             data_source="Image observation model",
             owner="Vision Safety",
@@ -266,7 +282,7 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
             id="blink-skin-records",
             description="已確認的膚況紀錄寫入；不得由觀察服務直接寫入",
             tools=(
-                MCPToolSpec("record.write", "寫入已確認的膚況紀錄", {"type": "object"}, read_only=False),
+                MCPToolSpec("record.write", "寫入已確認的膚況紀錄", INPUTS["record.write"], read_only=False, output_schema=OUTPUTS["record.write"]),
             ),
             data_source="PostgreSQL skin_records",
             owner="Skin Tracking",
@@ -274,6 +290,8 @@ DEFAULT_MCP_REGISTRY = MCPRegistry(
     ),
     permissions={
         "root-orchestrator": {
+            "blink-member-profile:profile.read",
+            "blink-member-profile:preference.read",
             "blink-skin-history:context.read",
         },
         "product-recommendation": {

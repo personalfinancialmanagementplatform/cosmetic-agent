@@ -6,11 +6,23 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from openai import OpenAI
+from app.services.agent_harness import bounded_timeout, budgeted_client
 
 from core.knowledge_response_config import KnowledgeResponseConfig
 
 
 DeltaCallback = Callable[[str], None]
+
+
+def _bounded_stream(stream):
+    try:
+        for item in stream:
+            bounded_timeout(30.0)
+            yield item
+    finally:
+        close = getattr(stream, "close", None)
+        if callable(close):
+            close()
 
 
 class KnowledgeResponseClient:
@@ -24,12 +36,14 @@ class KnowledgeResponseClient:
         max_output_tokens: int,
         reasoning_effort: str,
         sdk_client: Any,
+        timeout_seconds: float = 30.0,
     ) -> None:
         self.provider = provider
         self.model = model
         self.max_output_tokens = max_output_tokens
         self.reasoning_effort = reasoning_effort
         self.sdk_client = sdk_client
+        self.timeout_seconds = timeout_seconds
 
     @classmethod
     def from_config(
@@ -57,6 +71,7 @@ class KnowledgeResponseClient:
             max_output_tokens=config.max_output_tokens,
             reasoning_effort=config.reasoning_effort,
             sdk_client=sdk_client,
+            timeout_seconds=config.timeout_seconds,
         )
 
     def generate(
@@ -90,16 +105,17 @@ class KnowledgeResponseClient:
             "max_output_tokens": self.max_output_tokens,
             "store": False,
         }
+        client = budgeted_client(self.sdk_client, self.timeout_seconds)
         if on_delta is None:
-            response = self.sdk_client.responses.create(**response_kwargs)
+            response = client.responses.create(**response_kwargs)
             return (response.output_text or "").strip()
 
         chunks = []
-        stream = self.sdk_client.responses.create(
+        stream = client.responses.create(
             **response_kwargs,
             stream=True,
         )
-        for event in stream:
+        for event in _bounded_stream(stream):
             if getattr(event, "type", "") != "response.output_text.delta":
                 continue
             delta = getattr(event, "delta", "") or ""
@@ -120,8 +136,9 @@ class KnowledgeResponseClient:
             "messages": messages,
             "max_tokens": self.max_output_tokens,
         }
+        client = budgeted_client(self.sdk_client, self.timeout_seconds)
         if on_delta is None:
-            response = self.sdk_client.chat.completions.create(
+            response = client.chat.completions.create(
                 **response_kwargs
             )
             return (
@@ -129,11 +146,11 @@ class KnowledgeResponseClient:
             ).strip()
 
         chunks = []
-        stream = self.sdk_client.chat.completions.create(
+        stream = client.chat.completions.create(
             **response_kwargs,
             stream=True,
         )
-        for chunk in stream:
+        for chunk in _bounded_stream(stream):
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta.content or ""

@@ -13,6 +13,8 @@ class SkinSession:
     """单一使用者的膚況紀錄對話狀態。"""
 
     phase: str = "collect"
+    write_key: Optional[str] = None
+    completed_writes: dict = field(default_factory=dict)
     draft: dict = field(default_factory=dict)
     drafts: list[dict] = field(default_factory=list)
     last_listed: list = field(default_factory=list)
@@ -30,6 +32,8 @@ class SkinSession:
         ss = cls()
         for k in (
             "phase",
+            "write_key",
+            "completed_writes",
             "draft",
             "drafts",
             "last_listed",

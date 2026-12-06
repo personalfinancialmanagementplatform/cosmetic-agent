@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping, Protocol, Sequence
 
+from app.services.agent_harness import bounded_timeout
+
 import requests
 from requests.adapters import HTTPAdapter
 
@@ -117,7 +119,7 @@ class ChatCompletionClient:
             response = self._session.post(
                 self.endpoint,
                 json=payload,
-                timeout=timeout,
+                timeout=bounded_timeout(timeout),
             )
             response.raise_for_status()
             body = response.json()

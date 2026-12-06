@@ -1,0 +1,875 @@
+/* Profile information hierarchy: compact two-column fields and grouped account settings */
+.profile-basic-grid {
+  max-width: 980px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 20px;
+}
+
+.profile-basic-grid > label {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.profile-basic-grid > label > span {
+  padding-left: 2px;
+}
+
+.profile-field-label {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.profile-field-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: block;
+  object-fit: contain;
+}
+
+.profile-email-control input[readonly] {
+  cursor: default;
+  color: var(--coffee-800);
+  background: rgba(255, 255, 255, .72);
+}
+
+.profile-basic-grid .profile-email-feedback {
+  grid-column: 1;
+  margin-top: -3px;
+}
+
+.profile-basic-grid > .account-security-panel {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+
+.account-security-panel {
+  display: grid;
+  grid-template-columns: minmax(260px, .85fr) minmax(420px, 1.25fr);
+  gap: 16px 18px;
+  padding: 18px;
+  border: 1px solid rgba(173, 141, 185, .34);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(248, 227, 236, .62), transparent 34%),
+    rgba(255, 253, 248, .72);
+  box-shadow: 0 8px 22px rgba(89, 67, 83, .07);
+}
+
+.account-security-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid rgba(173, 141, 185, .24);
+}
+
+.account-security-heading small {
+  display: none;
+  margin-bottom: 2px;
+  color: var(--lavender-700);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.account-security-heading h3 {
+  margin: 0;
+  color: var(--coffee-700);
+  font-family:
+    "PingFang TC",
+    "Noto Sans TC",
+    "Microsoft JhengHei",
+    sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.account-security-heading p {
+  margin: 0;
+  color: #8d7970;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.account-security-panel .account-inline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+}
+
+.account-security-panel .account-inline-row > span {
+  padding: 0 0 0 2px;
+  font-size: 15px;
+}
+
+.account-security-panel .account-provider-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.account-security-panel .provider-link-card {
+  min-width: 0;
+  min-height: 48px;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 9px;
+  border-color: rgba(85, 63, 54, .13);
+  background: rgba(255, 255, 255, .88);
+}
+
+.account-security-panel .provider-brand-mark {
+  border: 0;
+  background: #fff;
+}
+
+.account-security-panel .provider-brand-mark img[src*="google"] {
+  width: 20px;
+  height: 20px;
+}
+
+.account-security-panel .provider-status {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.account-security-panel .password-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.account-password-modal-icon img {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+
+@media (max-width: 880px) {
+  .account-security-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-security-heading,
+  .account-security-panel .account-username-row,
+  .account-security-panel .account-provider-row {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .profile-basic-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .profile-basic-grid > .account-security-panel {
+    grid-column: 1;
+    margin-top: 4px;
+  }
+
+  .account-security-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .account-security-panel {
+    padding: 14px;
+    border-radius: 17px;
+  }
+
+  .account-security-panel .account-provider-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+.skin-profile-section .choice-row,
+.skin-profile-section .profile-soft-divider,
+.skin-profile-section .wellness-heading,
+.skin-profile-section .wellness-grid {
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+.skin-profile-section .choice-row {
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 18px;
+}
+
+.skin-profile-section .allergen-area {
+  width: 100%;
+  max-width: none;
+  gap: 12px;
+}
+
+.selected-allergen-list {
+  gap: 10px;
+}
+
+.selected-allergen-list .allergen-chip {
+  min-width: 76px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 15px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: linear-gradient(#94765d, #725746);
+  color: white;
+  box-shadow: 0 4px 0 #553f36;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.selected-allergen-list .allergen-chip:hover {
+  transform: translateY(-1px);
+  border-color: white;
+  background: linear-gradient(#94765d, #725746);
+  box-shadow: 0 5px 0 #553f36;
+}
+
+.selected-allergen-list .allergen-chip span:last-child {
+  color: white;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.allergen-preset-select,
+.allergen-input-wrap.allergen-composer input {
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 2px solid rgba(85, 63, 54, .17);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .86);
+  color: var(--coffee-800);
+  font-size: 13px;
+  outline: 0;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.allergen-preset-select:focus,
+.allergen-input-wrap.allergen-composer input:focus {
+  border-color: var(--lavender-500);
+  box-shadow: 0 0 0 4px rgba(173, 141, 185, .11);
+}
+
+.allergen-input-wrap.allergen-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.allergen-add-button {
+  min-width: 92px;
+  height: 48px;
+  padding: 0 15px;
+  border: 2px solid rgba(85, 63, 54, .16);
+  border-radius: 14px;
+  background: white;
+  color: var(--coffee-800);
+  box-shadow: 0 3px 0 rgba(85, 63, 54, .08);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, opacity .16s ease;
+}
+
+.allergen-add-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(148, 118, 93, .35);
+}
+
+.allergen-add-button:disabled {
+  opacity: .46;
+  cursor: default;
+}
+
+.profile-soft-divider {
+  height: 1px;
+  margin-top: 27px;
+  margin-bottom: 23px;
+  background: rgba(173, 141, 185, .22);
+}
+
+.wellness-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.wellness-heading strong {
+  color: var(--coffee-700);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wellness-heading > span {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border: 2px solid rgba(173, 141, 185, .24);
+  border-radius: 999px;
+  background: #f4eaf7;
+  color: #75527f;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.wellness-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.wellness-grid label {
+  display: grid;
+  gap: 8px;
+}
+
+.wellness-grid label > span {
+  padding-left: 2px;
+  color: var(--coffee-700);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wellness-grid input,
+.wellness-grid select {
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border: 2px solid rgba(85, 63, 54, .17);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .86);
+  color: var(--coffee-800);
+  font-size: 16px;
+  outline: 0;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.wellness-grid input:focus,
+.wellness-grid select:focus {
+  border-color: var(--lavender-500);
+  box-shadow: 0 0 0 4px rgba(173, 141, 185, .11);
+}
+
+@media (max-width: 880px) {
+  .wellness-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .skin-profile-section .choice-row,
+  .wellness-grid,
+  .allergen-input-wrap.allergen-composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .allergen-add-button {
+    width: fit-content;
+  }
+}
+
+
+/* Keep conversation history label aligned with primary navigation */
+.sidebar .sidebar-chat-toggle-label {
+  font-size: 20px !important;
+  line-height: 1.35 !important;
+  letter-spacing: .04em !important;
+  font-weight: 900 !important;
+}
+
+
+/* Home artwork has generous transparent padding; visually normalize it */
+.sidebar-image-icon[src="/blink-home-icon.png"] {
+  width: 34px !important;
+  height: 34px !important;
+  transform: scale(1.35);
+  opacity: 1 !important;
+  filter: none !important;
+  object-fit: contain;
+}
+
+.sidebar .nav-icon:has(.sidebar-image-icon[src="/blink-home-icon.png"]) { opacity: 1 !important; filter: none !important; }
+
+
+.sidebar .brand-main {
+  font-family: "Fredoka BLINK", "GenSen Rounded TW", "Arial Rounded MT Bold", sans-serif !important;
+  font-size: 34px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: .01em !important;
+}
+
+.sidebar .brand-sub { font-size: 11px !important; letter-spacing: 2px !important; line-height: 1.25 !important; }
+
+.feature-icon-image { width: 44px; height: 44px; object-fit: contain; display: block; }
+
+
+.home-hero.retro-frame::before { border: 1.5px dashed rgba(112, 170, 152, .34); }
+
+
+/* Sidebar navigation compact type */
+.sidebar .nav-item,
+.sidebar .sidebar-chat-toggle-label {
+  font-size: 18px !important;
+}
+
+
+/* Keep account details inside the sidebar when conversation history grows. */
+@media (min-width: 791px) {
+  .sidebar {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .sidebar-chat-section {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .conversation-inline-panel {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .conversation-inline-panel .conversation-list {
+    height: 100%;
+    max-height: none;
+    padding-right: 5px;
+  }
+
+  .sidebar .sidebar-footer {
+    flex: 0 0 auto;
+    padding-top: 14px;
+  }
+}
+
+
+/* Compact, safely inset three-dot conversation menu. */
+.conversation-inline-panel .conversation-item,
+.conversation-inline-panel .conversation-item.is-new-chat {
+  grid-template-columns: minmax(0, 1fr) 25px;
+  column-gap: 6px;
+  padding-right: 16px;
+}
+
+.conversation-inline-panel .conversation-item-more,
+.conversation-inline-panel .conversation-item.is-new-chat .conversation-item-more {
+  width: 25px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  font-size: 0;
+  letter-spacing: 0;
+  transform: translateX(-2px);
+}
+
+.conversation-more-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.conversation-more-dots i {
+  width: 4px;
+  height: 4px;
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.conversation-inline-panel .conversation-item-more:hover,
+.conversation-inline-panel .conversation-item-more:focus-visible,
+.conversation-inline-panel .conversation-item-more[aria-expanded="true"] {
+  transform: translate(-2px, -1px);
+}
+
+/* Skin report request states: keep deployment/auth errors actionable. */
+.report-status-actions {
+  position: relative;
+  z-index: 1;
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-status-actions .glossy-primary {
+  text-decoration: none;
+}
+
+/* =========================================================
+   SIDEBAR ACCOUNT MENU
+   基本資料移至登入會員卡的直式三點選單。
+========================================================= */
+
+.sidebar-account-card--logged-in {
+  position: relative;
+}
+
+.sidebar-account-menu-button {
+  width: 34px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--lavender-700);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.sidebar-account-menu-button > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sidebar-account-menu-button:hover,
+.sidebar-account-menu-button:focus-visible,
+.sidebar-account-menu-button[aria-expanded="true"] {
+  background: rgba(238, 228, 241, 0.82);
+  outline: none;
+}
+
+.sidebar-account-menu {
+  position: absolute;
+  right: 10px;
+  bottom: calc(100% - 4px);
+  z-index: 40;
+  width: 156px;
+  padding: 8px;
+  border: 1px solid rgba(173, 141, 185, 0.42);
+  border-radius: 18px;
+  background: rgba(255, 253, 248, 0.98);
+  box-shadow: 0 16px 34px rgba(71, 54, 69, 0.18);
+}
+
+.sidebar-account-menu-item {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--coffee-800);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-account-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.sidebar-account-menu-item:hover,
+.sidebar-account-menu-item:focus-visible {
+  background: var(--lavender-150);
+  outline: none;
+}
+
+.sidebar-account-menu-item--logout {
+  color: #b44f59;
+}
+
+.sidebar-account-logout-icon {
+  width: 18px;
+  font-size: 18px;
+  line-height: 1;
+  transform: rotate(180deg);
+}
+
+@media (max-width: 790px) {
+  .mobile-sidebar-heading {
+    justify-content: flex-end;
+  }
+
+  .sidebar .brand + .nav-list {
+    margin-top: 24px;
+  }
+
+  .sidebar-account-menu {
+    right: 12px;
+    bottom: calc(100% + 6px);
+  }
+}
+
+/* 2026-09-16: align Zone Record typography with Overall Skin Record */
+.zone-record-name h2,
+.zone-record-heading h2 {
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.zone-record-name p,
+.zone-record-heading > div:first-child p,
+.zone-status-wrap small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zone-diary-copy h3,
+.zone-diary-title h3,
+.zone-diary-copy strong,
+.zone-diary-title strong {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.zone-diary-copy > p,
+.zone-diary-title p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.record-detail-button {
+  font-size: 12px;
+}
+
+.weekly-record-columns li {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* REGISTER RESPONSIVE LAYOUT */
+@media (min-width: 900px) {
+  .login-window-single[data-mode="register"] {
+    width: min(920px, calc(100% - 80px)) !important;
+    padding: 48px 64px 44px !important;
+  }
+
+  .login-form-single[data-mode="register"] {
+    max-width: 790px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 20px;
+  }
+
+  .login-form-single[data-mode="register"] > label {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .login-form-single[data-mode="register"] > .login-heading,
+  .login-form-single[data-mode="register"] > .glossy-primary,
+  .login-form-single[data-mode="register"] > .login-divider,
+  .login-form-single[data-mode="register"] > .register-link,
+  .login-form-single[data-mode="register"] > .privacy-note {
+    grid-column: 1 / -1;
+  }
+}
+
+.login-page[data-mode="register"] {
+  align-items: start;
+}
+
+/* SKIN REPORT FLOW + COMPACT RECENT RECORDS */
+.report-page > .report-hero-grid.report-zone-layout {
+  height: auto;
+  min-height: 650px;
+}
+
+.weekly-record-summary {
+  margin: 8px 0 0;
+  color: var(--brown-700);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.55;
+}
+
+@media (max-width: 680px) {
+  .weekly-record-summary {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+GLOBAL UI SCALE — FINAL
+90% 縮放 + 完整 viewport + 還原原本 1180px 視覺寬度
+========================================================= */
+
+html {
+  zoom: 90%;
+}
+
+/*
+ * 90% zoom 後，viewport 的寬高都會一起縮小。
+ * 100 / 0.9 = 111.111111...
+ */
+body {
+  width: 111.111111vw;
+  min-height: 111.111111dvh;
+}
+
+.app-shell {
+  width: 100%;
+  min-height: 111.111111dvh;
+}
+
+/*
+ * 背景同樣補滿整個視窗。
+ */
+body::before,
+body::after {
+  right: auto;
+  bottom: auto;
+  width: 111.111111vw;
+  height: 111.111111dvh;
+}
+
+/* =========================================================
+DESKTOP
+========================================================= */
+@media (min-width: 791px) {
+
+  /*
+   * 原本：
+   * .main-topbar = 1180px
+   * .content-wrap = 1180px
+   *
+   * 1180px × 90% = 1062px
+   *
+   * 1180 / 0.9 = 1311.111111px
+   *
+   * 經過 zoom 90% 後，
+   * 畫面上的實際視覺寬度就會重新回到 1180px。
+   */
+  .main-topbar,
+  .content-wrap {
+    width: min(1311.111111px, 100%);
+  }
+
+  .sidebar {
+    height: 111.111111dvh;
+  }
+
+  .main-content {
+    min-height: 111.111111dvh;
+  }
+
+  .login-page {
+    min-height: 111.111111dvh;
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height: 111.111111dvh !important;
+    min-height: 111.111111dvh !important;
+  }
+}
+
+/* =========================================================
+MOBILE
+手機版維持原本 RWD，只補 viewport。
+========================================================= */
+@media (max-width: 790px) {
+
+  .app-shell {
+    width: 100%;
+    min-height: 111.111111dvh;
+  }
+
+  .mobile-app-bar {
+    right: auto;
+    width: 111.111111vw;
+  }
+
+  .mobile-sidebar-backdrop {
+    width: 111.111111vw;
+    height: 111.111111dvh;
+  }
+
+  .sidebar {
+    height: 111.111111dvh !important;
+  }
+
+  .main-content {
+    min-height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      );
+  }
+
+  .main-content.chat-main-content,
+  .chat-main-content .pure-chat-page,
+  .chat-main-content .retro-chat-panel {
+    height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+
+    min-height:
+      calc(
+        111.111111dvh -
+        64px -
+        env(safe-area-inset-top)
+      ) !important;
+  }
+}
+
+/* =========================================================
+HOME — Composer 靠近畫面底部
+只調整首頁輸入欄位置，不影響其他排版
+========================================================= */
+
+@media (min-width: 791px) {
+  .home-page .composer-panel {
+    margin-top: 115px;
+  }
+}
+
+/* =========================================================
+SKIN REPORT — Primary warning icon
+將「最常出現的膚況」愛心改成驚嘆號圖片
+========================================================= */
+
+.zone-diary-card.primary .zone-warning-icon-image {
+  width: 22px;
+  height: 18px;
+  display: block;
+  object-fit: contain;
+}

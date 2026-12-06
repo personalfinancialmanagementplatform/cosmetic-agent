@@ -7,6 +7,7 @@ Root Agent Orchestrator v2
 5. 排序不符時繼續對話了解原因
 6. Cycle Loop + Global Memory
 """
+
 import sys
 sys.path.insert(0, '/var/lib/jenkins/tomod/cosmetic-agent')
 
@@ -43,7 +44,6 @@ from tools.user.user_analysis_context_bridge import (
     UserAnalysisContextBridge,
 )
 from tools.agent.clarification_tool import (
-    get_clarification,
     QuickReply,
     SKIN_TYPE_REPLIES,
     CONCERN_REPLIES,
@@ -57,11 +57,26 @@ from schemas.intent import (
     calculate_task_completeness,
 )
 try:
-    from tools.a2a.productknowledge_orchestrator import run as product_agent_run
+    from tools.a2a.productknowledge_orchestrator import (
+        run as product_agent_run,
+        check_safety_with_reply,
+    )
     print("[INIT] 使用 A2A 包裝層（Gate + 知識庫補強）")
 except Exception as _e:
-    print(f"[WARNING] A2A 包裝層載入失敗，直呼 product_agent：{_e}")
-    from agents.product.product_agent import run as product_agent_run
+    print(f"[WARNING] Product safety adapter unavailable ({type(_e).__name__}); using degraded catalogue fallback")
+    from agents.product.product_agent import run as _fallback_product_agent_run
+
+    def product_agent_run(*args, **kwargs):
+        # Catalogue results remain available, but missing safety is not success.
+        mark_degraded("risk_check_unavailable")
+        kwargs.pop("checked_safety", None)
+        result = _fallback_product_agent_run(*args, **kwargs)
+        return {**result, "status": "degraded", "error_code": "risk_check_unavailable",
+                "retryable": True, "safety_check_status": "degraded"}
+
+    def check_safety_with_reply(*args, **kwargs):
+        mark_degraded("risk_check_unavailable")
+        raise RuntimeError("risk_check_unavailable")
 from agents.product.product_agent import clean_ingredient_display, product_stable_key
 from tools.agent.input_guard import guard_input
 from tools.search.product_web_search import (
@@ -79,15 +94,20 @@ from app.services.temporal_freshness import (
 )
 from app.services.weather_context_service import build_weather_reply
 from app.services.mcp_registry import DEFAULT_MCP_REGISTRY
+from app.services.agent_harness import budgeted_client, with_turn_budget, finalize_turn_result, mark_degraded
 from tools.agent.product_turn_resolver import resolve_product_turn
 from core.observability import monitor_agent_turn
+from tools.user.member_read_tools import MemberReadTools
+from app.services.agent_harness import optional_call_available
+from agents.skin_tracking.persistence import persistent_root_skin, restore_root_skin, clear_root_skin
+from app.services.product_followup import catalogue_identity, fragrance_requirement, comparison_reply
 
 
 try:
-    from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
+    from agents.knowledge.knowledge_sub_agent import run as _knowledge_agent_run
 except Exception as e:
     print(f"[WARNING] knowledge_agent 載入失敗：{e}")
-    def knowledge_agent_run(**kwargs):
+    def _knowledge_agent_run(**kwargs):
         return {"reply": "知識庫暫時維護中，請稍後再試。"}
 
 
@@ -105,6 +125,25 @@ except Exception as _e:
     print(f"[WARNING] skin_product_bridge 載入失敗：{_e}")
     def _read_skin_context(*a, **k):
         return None
+
+
+def knowledge_agent_run(**kwargs):
+    """All Root knowledge paths share the current turn's tool budget."""
+    try:
+        result = DEFAULT_MCP_REGISTRY.call(
+            agent_id="knowledge-agent", server_id="blink-knowledge-graph",
+            tool_id="knowledge.search", payload={"query": kwargs.get("user_query", "")},
+            handler=lambda: _knowledge_agent_run(**kwargs),
+        ).output
+    except Exception:
+        mark_degraded("knowledge_unavailable")
+        raise
+    if not isinstance(result, dict):
+        mark_degraded("knowledge_invalid_result")
+        raise ValueError("invalid knowledge result")
+    if result.get("status") not in {"success", "completed"}:
+        mark_degraded("knowledge_unavailable")
+    return result
 
 
 def _get_skin_context_for_root(user_id: str) -> dict | None:
@@ -246,6 +285,7 @@ class ConversationState:
         self.turn_count: int = 0
         self.pain_gain: dict = {}       # Pain & Gain 分析結果
         self.last_products: list = []
+        self.require_fragrance_free = False
         self.seen_product_ids: set[str] = set()   # 上次推薦的商品列表
         self.active_flow: str = "auto"
         self.last_action: str = ""
@@ -292,7 +332,7 @@ def _analyze_pain_gain(user_input: str) -> dict:
 
 
     try:
-        response = _get_openai_client().chat.completions.create(
+        response = budgeted_client(_get_openai_client(), 20.0).chat.completions.create(
             model=OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -547,11 +587,7 @@ def _format_ranked_products(
     for product in products:
         if not isinstance(product, dict):
             continue
-        product_key = str(
-            product.get("name")
-            or product.get("id")
-            or ""
-        ).strip().casefold()
+        product_key = catalogue_identity(product)
         if not product_key or product_key in seen_product_keys:
             continue
         seen_product_keys.add(product_key)
@@ -944,7 +980,7 @@ class RootAgentOrchestrator:
         )
 
         # User Analysis 只提供補充背景與商品排序權重，不參與 Root 路由。
-        # Bridge 內所有資料庫與分析錯誤都會 fail-open，不中斷聊天。
+        # 僅保留明確的行為事件紀錄；會員與偏好讀取改由唯讀 MCP 工具處理。
         self.user_analysis_bridge = UserAnalysisContextBridge(
             user_id=self.user_id,
             conversation_id=self.conversation_id,
@@ -1102,14 +1138,48 @@ class RootAgentOrchestrator:
         return annotated
 
 
-    def refresh_profile_context(self) -> dict:
-        """Reload the canonical member profile and mirror safe fields to Zep."""
-        self.basic_profile = self.profile_bridge.refresh(
-            memory=self.memory,
-        )
+    def refresh_profile_context(self, question: str = "") -> dict:
+        """Load only the authenticated member's safe snapshot through MCP."""
+        tools = getattr(self, '_member_tools', None)
+        if tools is None:
+            tools = self._member_tools = MemberReadTools(self.user_id)
+        result = tools.profile(question)
+        self.basic_profile = result['profile'] or {}
+        self._member_profile_answer = result.get('answer')
         self._profile_load_error = ""
         return self.basic_profile
 
+    def _load_member_preferences(self) -> dict:
+        try:
+            result = self._member_tools.preferences()
+            context = dict(result.get('context') or {})
+            context['avoid_ingredients'] = list(result['disliked_ingredients'])
+            context['customer_type'] = self.basic_profile.get('customerType', '')
+            self._preference_load_error = ""
+            return context
+        except Exception:
+            self._preference_load_error = 'member_context_unavailable'
+            # The registry has already recorded a safe trace and degraded state.
+            return {}
+
+    def _optional_skin_context(self):
+        if getattr(self, '_skin_context_loaded', False):
+            return self._skin_context_snapshot
+        self._skin_context_loaded = True
+        self._skin_context_snapshot = None
+        # Keep slots for catalog.search and its nested risk.check.
+        if not optional_call_available(reserve_after=2):
+            self._context_omissions = ['skin_history:call_budget']
+            return None
+        self._skin_context_snapshot = _get_skin_context_for_root(self.user_id)
+        return self._skin_context_snapshot
+
+
+    def _member_skin_type(self):
+        profile = getattr(self, 'basic_profile', {})
+        if 'skinType' in profile:
+            return profile.get('skinType') or None
+        return self.memory.get('skin_type')
 
     def _profile_summary_for_prompt(self) -> str:
         parts = []
@@ -1147,13 +1217,13 @@ class RootAgentOrchestrator:
         self._pending_profile_sync = None
     
         try:
-            self.refresh_profile_context()
+            self.refresh_profile_context(question=user_input)
         except Exception as error:
             self.basic_profile = {}
-            self._profile_load_error = str(error)
+            self._profile_load_error = "member_context_unavailable"
             self._log(
                 "PROFILE",
-                f"載入基本資料失敗：{error}",
+                "會員資料暫時無法讀取；詳情由安全追蹤編號查詢",
     )
 
 
@@ -1167,9 +1237,8 @@ class RootAgentOrchestrator:
         此函式只讀取資料，不進行任何資料庫寫入。
         """
     
-        profile_reply = self.profile_bridge.answer_profile_question(
-            message=user_input,
-            profile=self.basic_profile,
+        profile_reply = getattr(self, '_member_profile_answer', None) or self.profile_bridge.answer_profile_question(
+            message=user_input, profile=self.basic_profile,
         )
     
         if not profile_reply:
@@ -1195,8 +1264,16 @@ class RootAgentOrchestrator:
         self,
         intent: IntentParseResult,
         excluded_product_ids: Optional[set[str]] = None,
+        checked_safety=None,
     ) -> dict:
-        disliked = list(self.memory.get("disliked_ingredients", []) or [])
+        if self._profile_load_error or getattr(self, '_preference_load_error', ''):
+            return {'products': [], 'message': '目前無法讀取你的會員條件或偏好，暫時無法確認符合條件的商品，請稍後再試。',
+                    'personalization_context': {'applied': []}}
+        disliked = []  # Saved exclusions come from this turn's member tools, not stale Zep values.
+        self.state.require_fragrance_free = fragrance_requirement(
+            intent.raw_query, getattr(self.state, 'require_fragrance_free', False))
+        if self.state.require_fragrance_free and '香精' not in disliked:
+            disliked.append('香精')
         profile_allergens = list(self.basic_profile.get("allergens") or [])
         other_allergen = str(self.basic_profile.get("otherAllergen") or "").strip()
         if other_allergen:
@@ -1230,13 +1307,18 @@ class RootAgentOrchestrator:
         if excluded_product_ids is None:
             self.state.seen_product_ids.clear()
 
-        result = product_agent_run(
-            intent,
-            disliked_ingredients=disliked,
-            memory_context="\n".join(part for part in memory_parts if part),
-            preference_context=self.user_analysis_context,
-            excluded_product_ids=sorted(excluded_product_ids or set()),
-        )
+        result = DEFAULT_MCP_REGISTRY.call(
+            agent_id="product-recommendation", server_id="blink-product-catalog",
+            tool_id="catalog.search", payload={"query": intent.raw_query},
+            handler=lambda: product_agent_run(
+                intent,
+                **({"checked_safety": checked_safety} if checked_safety is not None else {}),
+                disliked_ingredients=disliked,
+                memory_context="\n".join(part for part in memory_parts if part),
+                preference_context=self.user_analysis_context,
+                excluded_product_ids=sorted(excluded_product_ids or set()),
+            ),
+        ).output
         result["personalization_context"] = personalization_context
         products = result.get("products") or []
         self.state.last_products = products
@@ -1286,7 +1368,7 @@ class RootAgentOrchestrator:
                 budget_text = f"NT${budget_text} 以內"
             applied.append("預算：" + budget_text)
 
-        return {"applied": applied}
+        return {"applied": applied, "omitted": list(getattr(self, "_context_omissions", []))}
 
     def _apply_skin_product_context(self, skin_context: dict | None) -> None:
         """Merge deterministic history signals without overwriting saved preferences."""
@@ -1387,12 +1469,14 @@ class RootAgentOrchestrator:
 
 
     def _clear_skin_tracking_state(self):
+        clear_root_skin(self)
         self.state.is_waiting_skin_tracking = False
         self.state.skin_session = None
         if self.state.active_flow == "skin_record":
             self.state.active_flow = "auto"
 
 
+    @persistent_root_skin
     def _handle_skin_tracking_input(self, user_input: str, action: str | None = None) -> dict:
         """續接 Skin Tracking 多輪對話，並保存 Agent 回傳的 session。"""
         try:
@@ -1403,8 +1487,9 @@ class RootAgentOrchestrator:
                 action=action,
             )
         except Exception as e:
-            self._clear_skin_tracking_state()
-            self._log("ERROR", f"skin_tracking_agent 執行失敗：{e}")
+            from app.services.agent_harness import mark_degraded, trace_failure
+            mark_degraded("skin_tracking_unavailable")
+            trace_failure(e, operation="skin_tracking")
             reply = "抱歉，膚況紀錄暫時無法使用，請稍後再試一次。"
             self.state.add_turn("assistant", reply)
             return {
@@ -1461,6 +1546,7 @@ class RootAgentOrchestrator:
 
 
         return {
+            **{k: result[k] for k in ("status", "error_code", "retryable", "trace_id", "task_id") if k in result},
             "reply": reply,
             "quick_replies": self._annotate_skin_quick_replies(
                 result.get("quick_replies", [])
@@ -1798,8 +1884,8 @@ class RootAgentOrchestrator:
             return intent
         current = intent.model_dump()
         changed = False
-        if current['skin_type'] == 'unknown' and self.memory.get('skin_type'):
-            memory_skin = str(self.memory.get('skin_type') or '').strip()
+        if current['skin_type'] == 'unknown' and self._member_skin_type():
+            memory_skin = str(self._member_skin_type() or '').strip()
 
             skin_type_map = {
                 '油性肌': 'oily',
@@ -2181,31 +2267,23 @@ class RootAgentOrchestrator:
 
 
     def _handle_safety_query(self, intent: IntentParseResult) -> str:
-        skin  = intent.skin_type.value
-        reply = ""
+        if self._profile_load_error or getattr(self, '_preference_load_error', ''):
+            return self._handle_find_product(intent)
         try:
-            knowledge_result = knowledge_agent_run(
-                user_query=intent.raw_query,
-                user_skin_type=skin,
-                session_id=f"{self.user_id}:{self.conversation_id}",
-                memory_context=self._memory_prompt(),
-                parsed_intent=intent,
-            )
-            k_reply = knowledge_result.get("reply", "")
-            if k_reply:
-                reply += f"【成分安全諮詢】\n{k_reply}\n\n"
-        except Exception as e:
-            self._log("WARNING", f"knowledge_agent 查詢失敗：{e}")
-
-
-        product_result = self._run_product_agent(intent)
+            checked = check_safety_with_reply(intent,
+                session_id=f"{self.user_id}:{self.conversation_id}", memory_context=self._memory_prompt())
+        except Exception:
+            mark_degraded('risk_check_unavailable')
+            return '目前未能完成成分風險檢查，暫時無法確認適合的商品，請稍後再試。'
+        reply = str(checked.result.output.get('reply') or '')
+        product_result = self._run_product_agent(intent, checked_safety=checked)
         self.state.last_products = product_result.get('products', [])
-
-
+        parts = [f"【成分安全諮詢】\n{reply}"] if reply else []
         if product_result.get('products'):
-            reply += "【相關保養品推薦】\n"
-            reply += _format_ranked_products(product_result, self.state.pain_gain, intent)
-        return reply
+            parts.append('【相關保養品推薦】\n' + _format_ranked_products(product_result, self.state.pain_gain, intent))
+        elif product_result.get('message'):
+            parts.append(product_result['message'])
+        return '\n\n'.join(parts)
 
 
     def _handle_price_comparison(self, intent: IntentParseResult) -> str:
@@ -2245,7 +2323,7 @@ class RootAgentOrchestrator:
         按鈕對應三個 sub-agent 能力：商品推薦 / 藥妝知識 / 膚況記錄
         老用戶根據 Global Memory 個人化建議
         """
-        skin    = self.memory.get('skin_type')
+        skin    = self._member_skin_type()
         cats    = self.memory.get('preferred_categories') or []
         skin_zh = self._skin_label(skin) if skin else None
 
@@ -2283,6 +2361,7 @@ class RootAgentOrchestrator:
 
 
     @monitor_agent_turn
+    @with_turn_budget
     def process(
         self,
         user_input: str,
@@ -2292,21 +2371,32 @@ class RootAgentOrchestrator:
         freshness_context: dict | None = None,
     ) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
+        self._abandoned_skin_draft = False
         requested_flow = str(conversation_flow or "").strip().lower()
         if requested_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
             self.state.active_flow = requested_flow
+        if requested_flow in {"skin_record", "auto", ""} or str(action or "").startswith("record_"):
+            restore_root_skin(self)
         effective_flow = self.state.active_flow or "auto"
-        # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
-        # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
+        # 每一輪建立新的會員快照，避免沿用過期設定；讀取不更新主資料或分析表。
+        self._member_tools = MemberReadTools(self.user_id)
+        self._skin_context_loaded = False
+        self._skin_context_snapshot = None
+        self._context_omissions = []
+        self._member_profile_answer = None
+        self._profile_load_error = self._preference_load_error = ""
+        self.basic_profile = {}
         profile_started = time.perf_counter()
-        self._prepare_profile_context(user_input)
+        if effective_flow != 'skin_record' or self.profile_bridge.answer_profile_question(user_input, {}) is not None:
+            self._prepare_profile_context(user_input)
         observe_pipeline_stage("root", "profile_context", profile_started)
 
         # 先讀取既有分析，讓本輪 intent parser 與其他 Agent 都能看到
         # 消費人格背景。此步驟不會觸發重新分析，也不改變 Root 路由。
         user_analysis_started = time.perf_counter()
-        self.user_analysis_context = self.user_analysis_bridge.refresh(
-            basic_profile=self.basic_profile,
+        self.user_analysis_context = (
+            self._load_member_preferences()
+            if effective_flow in {'product_search', 'auto'} and self._member_profile_answer is None else {}
         )
         observe_pipeline_stage(
             "root",
@@ -2368,6 +2458,10 @@ class RootAgentOrchestrator:
             raise
 
 
+        if self._abandoned_skin_draft:
+            result["reply"] = "已離開未完成的膚況紀錄，草稿沒有儲存。\n\n" + str(result.get("reply") or "")
+            result["abandoned_skin_draft"] = True
+        result = finalize_turn_result(result)
         sync_result = self._pending_profile_sync
         if (
             sync_result is not None
@@ -2489,6 +2583,11 @@ class RootAgentOrchestrator:
         emergency_route = classify_dialogue_route(user_input)
         if emergency_route and emergency_route["route"] == "emergency":
             return self._emergency_result(emergency_route["reason"])
+        if self.state.active_flow in {'product_search', 'auto'} and not explicit_action:
+            comparison = comparison_reply(user_input, self.state.last_products)
+            if comparison:
+                return {'reply': comparison, 'stage': 'product_comparison',
+                        'route': 'product_search', 'quick_replies': [], 'intent': {}}
 
         # 基本資料查詢與純資料更新不交給 LLM 猜測，也必須放在
         # Input Guard 與多輪狀態之前，避免「我是什麼膚質」被誤攔截。
@@ -2507,6 +2606,17 @@ class RootAgentOrchestrator:
         )
         if dialogue_route and dialogue_route["route"] == "emergency":
             return self._emergency_result(dialogue_route["reason"])
+
+        if (
+            self.state.is_waiting_skin_tracking
+            and dialogue_route
+            and dialogue_route["route"] in {"product_search", "skin_consult"}
+        ):
+            self._clear_skin_tracking_state()
+            self._abandoned_skin_draft = True
+            self.state.active_flow = dialogue_route["route"]
+            conversation_flow = self.state.active_flow
+            routing_context = self._routing_context()
 
         if dialogue_route and dialogue_route["route"] == "action":
             return self._handle_structured_action(
@@ -2616,7 +2726,7 @@ class RootAgentOrchestrator:
             for trigger in skin_product_triggers
         ):
             memory_skin = str(
-                self.memory.get("skin_type")
+                self._member_skin_type()
                 or ""
             ).strip()
 
@@ -2982,7 +3092,7 @@ class RootAgentOrchestrator:
             IntentType.RECOMMENDATION,
             IntentType.PRICE_COMPARISON,
         }:
-            skin_context = _get_skin_context_for_root(self.memory.user_id)
+            skin_context = self._optional_skin_context()
             self._apply_skin_product_context(skin_context)
             history_concerns = list((skin_context or {}).get("concern_hints") or [])
             if history_concerns and not intent.concern:
@@ -3163,11 +3273,7 @@ class RootAgentOrchestrator:
             user_input,
             self.state.last_products,
         )
-        self.user_analysis_context = self.user_analysis_bridge.refresh(
-            basic_profile=self.basic_profile,
-            analyze_if_needed=True,
-            force=True,
-        )
+        # Explicit feedback telemetry remains separate; reuse this turn's read-only snapshot.
         reply = _handle_rank_feedback(
             user_input,
             self.state.last_products,
@@ -3234,7 +3340,7 @@ class RootAgentOrchestrator:
         """分派並回傳"""
         # A2A：膚況追蹤 context 併入訴求（有紀錄才生效）
         skin_context_started = time.perf_counter()
-        skin_ctx = _get_skin_context_for_root(self.memory.user_id)
+        skin_ctx = self._optional_skin_context()
         observe_pipeline_stage(
             "root",
             "skin_context",
@@ -3261,10 +3367,7 @@ class RootAgentOrchestrator:
             intent,
             source_text=intent.raw_query,
         )
-        self.user_analysis_context = self.user_analysis_bridge.refresh(
-            basic_profile=self.basic_profile,
-            analyze_if_needed=True,
-        )
+        # Do not refresh/write analysis during a read-only member lookup.
         self._apply_skin_product_context(skin_ctx)
         observe_pipeline_stage(
             "root",

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from urllib.parse import urlencode
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -750,12 +751,17 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
         # OAuth state cookie available at the callback without weakening CSRF
         # state validation or requiring another redirect URI in Google Cloud.
         forwarded_host = (request.headers.get("x-forwarded-host") or "").strip()
-        if forwarded_host and (request.url.hostname or "").lower() in {
-            "localhost",
-            "127.0.0.1",
-            "::1",
-        }:
-            suffix = "?mode=link" if request.query_params.get("mode") == "link" else ""
+        hostname = (request.url.hostname or "").lower()
+        local_request = hostname in {"localhost", "127.0.0.1", "::1"}
+        if local_request and (forwarded_host or hostname != "localhost"):
+            params = {}
+            if request.query_params.get("mode") == "link":
+                params["mode"] = "link"
+            return_origin = _requested_local_return_origin(request)
+            if return_origin:
+                # The callback session cookie is issued on localhost, not 127.0.0.1.
+                params["return_origin"] = "http://localhost:3000"
+            suffix = "?" + urlencode(params) if params else ""
             return RedirectResponse(
                 url=f"http://localhost:8010/api/auth/google/login{suffix}",
                 status_code=307,
@@ -764,6 +770,8 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
         try:
             link_mode = request.query_params.get("mode") == "link"
             return_origin = _requested_local_return_origin(request)
+            if return_origin and local_request:
+                return_origin = "http://localhost:3000"
             if link_mode:
                 deps.require_auth_session(request)
 
@@ -800,7 +808,7 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
                     key=OAUTH_RETURN_ORIGIN_COOKIE_NAME,
                     value=return_origin,
                     httponly=True,
-                    secure=True,
+                    secure=onboarding_cookie_secure(request.url.hostname or ""),
                     samesite="lax",
                     max_age=600,
                     path="/",
@@ -821,6 +829,9 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
                     samesite=onboarding_cookie_samesite(request.url.hostname or ""),
                     path="/",
                 )
+            else:
+                # A cancelled account-link attempt must not turn a later login into linking.
+                response.delete_cookie(key=OAUTH_LINK_COOKIE_NAME, path="/")
 
             return response
 
@@ -1021,13 +1032,8 @@ def create_oauth_router(deps: OAuthRouteDependencies) -> APIRouter:
             raise
 
         except Exception as error:
-            raise HTTPException(
-                status_code=500,
-                detail=(
-                    "Google Login callback 失敗："
-                    f"{error}"
-                ),
-            )
+            from app.security.auth_errors import AuthServiceUnavailable
+            raise AuthServiceUnavailable(error, request=request, code="oauth_callback_unavailable") from None
 
 
     return router

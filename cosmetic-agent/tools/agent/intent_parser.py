@@ -11,6 +11,8 @@ Intent Parser
 6. ambiguity_score 由 calculate_ambiguity_score 計算
 """
 
+from app.services.agent_harness import budgeted_client
+
 import json
 import os
 import re
@@ -965,7 +967,7 @@ def _call_openai(
             "intent_parser.py 裡的 OPENAI_API_KEY 尚未設定"
         )
 
-    client = _get_openai_client()
+    client = budgeted_client(_get_openai_client(), 20.0)
 
     response = client.responses.create(
         model=OPENAI_MODEL,

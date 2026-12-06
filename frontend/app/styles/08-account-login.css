@@ -1,0 +1,541 @@
+/* =========================================================
+   SIDEBAR ACCOUNT - FIX
+========================================================= */
+
+.sidebar-footer {
+  width: 100%;
+
+  margin-top: auto;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+
+  gap: 12px;
+
+  padding: 0 12px 14px;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   Login / Account Card
+========================================================= */
+
+.sidebar-footer .sidebar-account-card {
+  width: 100% !important;
+
+  min-height: 82px;
+
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    28px;
+
+  align-items: center;
+
+  gap: 14px;
+
+  padding: 17px 20px !important;
+
+  box-sizing: border-box;
+
+  border:
+    1.5px solid
+    rgba(148, 195, 181, 0.55);
+
+  border-radius: 22px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.95),
+      rgba(241, 250, 247, 0.92)
+    );
+
+  color: #60484d;
+
+  text-decoration: none !important;
+
+  box-shadow:
+    0 5px 0
+      rgba(105, 83, 89, 0.07),
+    0 10px 20px
+      rgba(92, 74, 96, 0.06);
+}
+
+
+/* 避免舊的 sidebar-footer a 樣式干擾 */
+.sidebar-footer
+.sidebar-account-card:hover {
+  transform: translateY(-1px);
+
+  text-decoration: none !important;
+}
+
+
+/* =========================================================
+   Avatar
+========================================================= */
+
+.sidebar-account-avatar {
+  width: 32px;
+  height: 32px;
+
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 2px solid white;
+
+  border-radius: 50%;
+
+  background:
+    linear-gradient(
+      145deg,
+      #eadff3,
+      #d8c5e7
+    );
+
+  color: #6c5275;
+
+  font-size: 12px;
+  font-weight: 900;
+
+  box-shadow:
+    0 3px 0
+      rgba(103, 75, 115, 0.1);
+}
+
+
+/* =========================================================
+   Account Copy
+========================================================= */
+
+.sidebar-account-copy {
+  min-width: 0;
+
+  display: flex !important;
+  flex-direction: column !important;
+
+  align-items: flex-start !important;
+
+  gap: 3px;
+}
+
+
+.sidebar-account-copy strong {
+  width: 100%;
+
+  color: #684e52;
+
+  font-size: 15px;
+
+  font-weight: 900;
+
+  line-height: 1.25;
+
+  white-space: nowrap;
+}
+
+
+.sidebar-account-copy small {
+  width: 100%;
+
+  color: #9b898d;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  line-height: 1.35;
+
+  white-space: nowrap;
+
+  word-break: keep-all;
+}
+
+
+/* =========================================================
+   Login Arrow
+========================================================= */
+
+.sidebar-account-arrow {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  color: #957aa2;
+
+  font-size: 20px;
+
+  font-weight: 900;
+}
+
+
+/* =========================================================
+   Logout Button
+========================================================= */
+
+.sidebar-footer
+.sidebar-logout-button {
+  padding: 3px 2px;
+
+  border: 0;
+
+  background: transparent;
+
+  color: #8b6b78;
+
+  font-size: 9px;
+
+  font-weight: 900;
+
+  cursor: pointer;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   Copyright
+========================================================= */
+
+.sidebar-footer
+.sidebar-copyright {
+  width: 100%;
+
+  display: block !important;
+
+  text-align: center !important;
+
+  color: #a27f6d;
+
+  font-size: 8px;
+
+  font-weight: 800;
+
+  line-height: 1;
+
+  letter-spacing: 0.25px;
+
+  white-space: nowrap;
+}
+
+/* =========================================================
+   LOGIN - SINGLE COLUMN
+========================================================= */
+
+.login-window-single {
+  width: min(
+    560px,
+    calc(100% - 40px)
+  ) !important;
+
+  min-height: auto !important;
+
+  display: block !important;
+
+  margin: 0 auto;
+
+  padding:
+    48px
+    54px
+    44px !important;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   Login Form
+========================================================= */
+
+.login-window-single
+.login-form-single {
+  width: 100%;
+
+  max-width: 430px;
+
+  margin: 0 auto;
+
+  padding: 0 !important;
+}
+
+
+/* =========================================================
+   Heading
+========================================================= */
+
+.login-heading {
+  margin-bottom: 30px;
+
+  text-align: left;
+}
+
+
+.login-heading
+.eyebrow-badge {
+  margin-bottom: 15px;
+}
+
+
+.login-heading h1 {
+  margin:
+    0 0
+    10px;
+
+  color: #5c4448;
+
+  font-size:
+    clamp(
+      29px,
+      3vw,
+      36px
+    );
+
+  font-weight: 900;
+
+  line-height: 1.2;
+}
+
+
+.login-heading h1 em {
+  color: #8f6ca5;
+
+  font-style: normal;
+
+  font-weight: 900;
+}
+
+
+.login-description {
+  margin: 0;
+
+  color: #97858a;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  line-height: 1.75;
+}
+
+
+/* =========================================================
+   Form spacing
+========================================================= */
+
+.login-form-single label {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-bottom: 18px;
+}
+
+
+/* =========================================================
+   Error
+========================================================= */
+
+.login-error {
+  margin:
+    -4px 0
+    15px;
+
+  color: #a75f68;
+
+  font-size: 12px;
+
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   Main login button
+========================================================= */
+
+.login-form-single
+.glossy-primary {
+  width: 100%;
+
+  margin-top: 4px;
+}
+
+
+/* =========================================================
+   Social buttons
+========================================================= */
+
+.login-form-single
+.social-login {
+  width: 100%;
+}
+
+
+/* =========================================================
+   Mobile
+========================================================= */
+
+@media (
+  max-width: 620px
+) {
+  .login-window-single {
+    width:
+      calc(
+        100% - 28px
+      ) !important;
+
+    padding:
+      42px
+      24px
+      34px !important;
+  }
+
+
+  .login-heading {
+    margin-bottom:
+      24px;
+  }
+
+
+  .login-heading h1 {
+    font-size:
+      28px;
+  }
+}
+
+/* =========================================================
+   SIDEBAR ACCOUNT - LOGGED IN FIX
+========================================================= */
+
+.sidebar-footer
+.sidebar-account-card--logged-in {
+  width: 100% !important;
+
+  min-height: 82px;
+
+  display: grid !important;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto !important;
+
+  align-items: center !important;
+
+  gap: 16px;
+
+  padding: 17px 20px !important;
+
+  box-sizing: border-box;
+
+  border:
+    1.5px solid
+    rgba(148, 195, 181, 0.55);
+
+  border-radius: 22px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.95),
+      rgba(241, 250, 247, 0.92)
+    );
+
+  box-shadow:
+    0 5px 0
+      rgba(105, 83, 89, 0.07),
+    0 10px 20px
+      rgba(92, 74, 96, 0.06);
+}
+
+
+.sidebar-account-card--logged-in
+.sidebar-account-copy {
+  min-width: 0;
+
+  display: flex !important;
+  flex-direction: column !important;
+
+  align-items: flex-start !important;
+
+  gap: 4px;
+}
+
+
+.sidebar-account-card--logged-in
+.sidebar-account-copy strong {
+  color: #684e52;
+
+  font-size: 15px;
+
+  font-weight: 900;
+
+  line-height: 1.25;
+
+  white-space: nowrap;
+}
+
+
+.sidebar-account-card--logged-in
+.sidebar-account-copy small {
+  color: #9b898d;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  line-height: 1.35;
+
+  white-space: nowrap;
+}
+
+
+.sidebar-footer
+.sidebar-account-card--logged-in
+.sidebar-logout-button {
+  align-self: center;
+
+  padding: 7px 11px;
+
+  border:
+    1px solid
+    rgba(150, 124, 160, 0.28);
+
+  border-radius: 999px;
+
+  background:
+    rgba(255, 255, 255, 0.72);
+
+  color: #80677c;
+
+  font-size: 10px;
+
+  font-weight: 900;
+
+  line-height: 1;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+
+.sidebar-footer
+.sidebar-account-card--logged-in
+.sidebar-logout-button:hover {
+  background:
+    rgba(238, 229, 245, 0.75);
+
+  color: #694e5a;
+
+  text-decoration: none;
+}

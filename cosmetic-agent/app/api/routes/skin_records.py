@@ -7,9 +7,10 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.services.skin_record_service import SkinRecordService
+from agents.skin_tracking.execution import skin_http
 
 
 class SkinRecordCreate(BaseModel):
@@ -20,6 +21,7 @@ class SkinRecordCreate(BaseModel):
     note: str = ""
     products: list[str] = []
     duration_days: Optional[int] = None
+    idempotency_key: Optional[str] = Field(default=None, min_length=1, max_length=128)
 
 
 class SkinRecordPatch(BaseModel):
@@ -37,7 +39,7 @@ class FrontendSkinRecord(BaseModel):
     severity: int
     notes: str = ""
     user_id: Optional[str] = None
-    session_id: Optional[str] = None
+    session_id: Optional[str] = Field(default=None, min_length=1, max_length=128)
 
 
 def create_skin_record_router(
@@ -47,7 +49,21 @@ def create_skin_record_router(
 ) -> APIRouter:
     router = APIRouter()
 
+    def operation_key(request, body_key=None):
+        header = request.headers.get("Idempotency-Key")
+        if header and body_key and header != body_key:
+            raise HTTPException(400, detail={"error_code": "idempotency_key_mismatch"})
+        key = header or body_key
+        if not key or not key.strip():
+            raise HTTPException(428, detail={"error_code": "idempotency_key_required",
+                "message": "請提供本次新增操作的 Idempotency-Key；重送時沿用相同值。"})
+        if len(key) > 128 or key != key.strip():
+            raise HTTPException(400, detail={"error_code": "invalid_idempotency_key"})
+        return key
+
+
     @router.post("/api/skin-records")
+    @skin_http
     def create_skin_record(req: SkinRecordCreate, request: Request):
         """膚況紀錄表單直存（結構化路徑，不經 TAIDE）
         走 save_skin_record 以套用同學的標準化＋連勝天數計算"""
@@ -62,15 +78,16 @@ def create_skin_record_router(
                 note=req.note,
                 products=req.products,
                 duration_days=req.duration_days,
+                idempotency_key=operation_key(request, req.idempotency_key),
             )
             return {"ok": True, **result}
         except HTTPException:
             raise
         except Exception:
-            logging.getLogger(__name__).exception("Failed to save skin record")
-            raise HTTPException(status_code=500, detail="存檔失敗") from None
+            raise
 
     @router.get("/api/skin-records")
+    @skin_http
     def list_skin_records(
         request: Request,
         user_id: str = "anonymous",
@@ -88,10 +105,10 @@ def create_skin_record_router(
         except HTTPException:
             raise
         except Exception:
-            logging.getLogger(__name__).exception("Failed to list skin records")
-            raise HTTPException(status_code=500, detail="查詢失敗") from None
+            raise
 
     @router.patch("/api/skin-records/{record_id}")
+    @skin_http
     def patch_skin_record(record_id: str, req: SkinRecordPatch, request: Request):
         """修改紀錄（只更新有帶的欄位）"""
         fields = {key: value for key, value in req.model_dump().items() if key != "user_id" and value is not None}
@@ -109,6 +126,7 @@ def create_skin_record_router(
         return {"ok": True, "updated": list(fields.keys())}
 
     @router.delete("/api/skin-records/{record_id}")
+    @skin_http
     def delete_skin_record(record_id: str, request: Request, user_id: str = "anonymous"):
         deleted = service.delete(
             user_id=owner_resolver(request, user_id),
@@ -119,13 +137,14 @@ def create_skin_record_router(
         return {"ok": True}
 
     @router.get("/api/skin-reports/current")
+    @skin_http
     def current_skin_report(request: Request, user_id: str = "anonymous"):
         """最新膚況分析；保留進度欄位，但內容不再受天數限制。"""
         user_id = owner_resolver(request, user_id)
         try:
             eligibility = service.eligibility(user_id=user_id)
-        except Exception as error:
-            raise HTTPException(500, f"資格查詢失敗：{error}") from error
+        except Exception:
+            raise
         eligibility = {**eligibility, "eligible": True, "days_needed": 0}
         text, report = service.build_current_report(user_id=user_id)
         return {
@@ -137,6 +156,7 @@ def create_skin_record_router(
         }
 
     @router.post("/api/skin-records/frontend")
+    @skin_http
     def create_skin_record_frontend(req: FrontendSkinRecord, request: Request):
         """前端 SkinRecordPayload 直入口（欄位映射後走同一 save）"""
         user_id = owner_resolver(request, req.user_id or req.session_id or "anonymous")
@@ -148,9 +168,11 @@ def create_skin_record_router(
                 severity=req.severity,
                 notes=req.notes,
                 record_date=req.recordDate,
+                session_id=req.session_id,
+                idempotency_key=(operation_key(request) if request.headers.get("Idempotency-Key") or not req.session_id else None),
             )
             return {"ok": True, **result}
-        except Exception as error:
-            raise HTTPException(500, f"存檔失敗：{error}") from error
+        except Exception:
+            raise
 
     return router
