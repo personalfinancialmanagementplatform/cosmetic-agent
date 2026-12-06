@@ -1,5 +1,26 @@
 # 整回合共用工具呼叫額度
 
+
+## Shared retry limit (2026-12-06)
+
+The current main budget allows at most two retries across a turn. A call to a
+previously failed managed tool counts as a retry, whether the failure was an
+exception, invalid output, or a returned error/degraded envelope. Retries also
+consume the existing four-call budget; no automatic retries are introduced.
+Success clears that tool's failed marker but does not refund spent retry slots.
+Nested agents and copied thread contexts share the same counters and lock.
+The next turn starts fresh. Input/permission rejection before execution consumes
+neither a call nor a retry. A blocked retry raises `tool_retry_limit_exceeded`
+before running the handler; existing trace and HTTP/SSE failure handling apply.
+Write failures remain unsafe to repeat unless the existing response says otherwise.
+This limit does not make writes idempotent and does not manage SDK-internal retries.
+
+Product adapter import failure retains catalogue results as degraded with an
+explicit missing-risk-check warning. Unused clarification/copywriting imports
+are removed. The candidate Agent Card settings cleanup is not included: main
+has no Agent Card implementation. No 15-second deadline, history-skipping policy,
+photo flow, or conflict-driven automatic product search is introduced here.
+
 這是移植到 `main` 的獨立呼叫次數限制，不是合併整個 Harness 分支。
 
 ## 一回合與上限
@@ -51,7 +72,7 @@ Agent、進入巢狀 context 都共用同一個物件，不能用新的 context 
 
 ## 範圍與驗證
 
-呼叫額度本身不提供 15 秒期限、重試策略或 MCP／A2A 外部協定；
+呼叫額度本身不提供 15 秒期限、自動重試或 MCP／A2A 外部協定；
 工具白名單與格式檢查由後續的管理入口提供。此計數功能未帶入
 照片流程、前端版面或測試分支的其他意圖修正。沒有變更資料庫 schema。
 

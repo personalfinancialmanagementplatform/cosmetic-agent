@@ -1,5 +1,14 @@
 # 工具管理、格式驗證與故障回報
 
+
+## Shared retry limit update
+
+Managed calls now share a maximum of two retries per turn, also charged to the
+existing four-call budget. There is no automatic retry. See
+[retry semantics and scope](TURN_TOOL_CALL_BUDGET.md#shared-retry-limit-2026-12-06).
+The original gateway delivery described below remains the basis for permissions,
+contracts and HTTP/SSE error handling.
+
 2026-12-06：以 `b2b0ddf` 的 main 為基礎移植五項功能，沒有合併整個 harness 分支。
 
 ## 已接入的範圍
@@ -70,6 +79,6 @@ PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 python -B -m pytest tests/ser
 node cosmetic-agent/tests/frontend_managed_errors.cjs
 ```
 
-本次沒有新增 15 秒期限、自動重試／重試額度、工具優先排序、照片流程、外部 MCP／A2A 通訊或其他意圖修正。
+0b6bdd4 這次移植沒有新增 15 秒期限、自動重試／重試額度、工具優先排序、照片流程、外部 MCP／A2A 通訊或其他意圖修正。
 沒有修改環境金鑰、資料庫 schema、前端版面或 runtime 啟動設定。
 這些結果不代表已完成正式服務部署、GPU 推論、真實登入或完整聊天品質驗收。

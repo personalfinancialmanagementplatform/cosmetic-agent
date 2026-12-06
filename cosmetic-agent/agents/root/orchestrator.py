@@ -52,7 +52,6 @@ from tools.user.user_analysis_context_bridge import (
     UserAnalysisContextBridge,
 )
 from tools.agent.clarification_tool import (
-    get_clarification,
     QuickReply,
     SKIN_TYPE_REPLIES,
     CONCERN_REPLIES,
@@ -71,8 +70,15 @@ try:
 
     print("[INIT] 使用 A2A 包裝層（Gate + 知識庫補強）")
 except Exception as _e:
-    print(f"[WARNING] A2A 包裝層載入失敗，直呼 product_agent：{_e}")
-    from agents.product.product_agent import run as product_agent_run
+    print(f"[WARNING] Product safety adapter unavailable ({type(_e).__name__}); using degraded catalogue fallback")
+    from agents.product.product_agent import run as _fallback_product_agent_run
+
+    def product_agent_run(*args, **kwargs):
+        result = _fallback_product_agent_run(*args, **kwargs)
+        return {**result, "status": "degraded", "error_code": "risk_check_unavailable",
+                "retryable": True, "safety_check_status": "degraded",
+                "warnings": list(result.get("warnings") or []) + [
+                    "成分風險檢查暫時無法完成，以下商品僅為部分查詢結果。"]}
 from agents.product.product_agent import clean_ingredient_display, product_stable_key
 from tools.agent.input_guard import guard_input
 from tools.search.product_web_search import (

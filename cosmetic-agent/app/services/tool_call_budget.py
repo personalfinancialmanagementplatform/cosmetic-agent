@@ -1,7 +1,8 @@
 """A shared, synchronous tool-call budget for one Root.process invocation.
 
 Only explicitly managed domain calls consume slots. This is not a deadline,
-SDK request counter, retry policy, or a replacement for tool authorization.
+SDK request counter or a replacement for tool authorization. Failed tools may
+be retried at most twice per turn; retries also consume the shared call slots.
 """
 from __future__ import annotations
 
@@ -12,12 +13,13 @@ from functools import wraps
 from threading import Lock
 import logging
 from uuid import uuid4
-from typing import Callable, TypeVar
+from typing import Callable, Mapping, TypeVar
 
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 T = TypeVar("T")
 DEFAULT_MAX_CALLS = 4
+DEFAULT_MAX_RETRIES = 2
 LIMIT_NOTICE = "本輪已達工具呼叫上限，部分查詢或檢查尚未完成；請縮小需求後再試。"
 
 
@@ -33,9 +35,17 @@ class ToolCallLimitExceeded(ManagedToolError):
     code = "tool_call_limit_exceeded"
 
 
+class ToolRetryLimitExceeded(ManagedToolError):
+    code = "tool_retry_limit_exceeded"
+
+
 @dataclass
 class ToolCallBudget:
     max_calls: int = DEFAULT_MAX_CALLS
+    max_retries: int = DEFAULT_MAX_RETRIES
+    retries: int = 0
+    failed_tools: set[str] = field(default_factory=set)
+    blocked_code: str | None = None
     calls: int = 0
     blocked: bool = False
     trace_id: str = field(default_factory=lambda: str(uuid4()))
@@ -43,16 +53,32 @@ class ToolCallBudget:
     _lock: Lock = field(default_factory=Lock, repr=False)
 
     def __post_init__(self):
-        if type(self.max_calls) is not int or self.max_calls < 0:
-            raise ValueError("max_calls must be a nonnegative integer")
+        for name in ("max_calls", "max_retries"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 0:
+                raise ValueError(f"{name} must be a nonnegative integer")
 
-    def reserve(self) -> None:
+    def reserve(self, tool_name: str) -> None:
         # Child contexts copied to worker threads share this object and lock.
         with self._lock:
             if self.calls >= self.max_calls:
                 self.blocked = True
+                self.blocked_code = ToolCallLimitExceeded.code
                 raise ToolCallLimitExceeded("turn tool-call limit exceeded")
+            if tool_name in self.failed_tools:
+                if self.retries >= self.max_retries:
+                    self.blocked = True
+                    self.blocked_code = ToolRetryLimitExceeded.code
+                    raise ToolRetryLimitExceeded("turn tool retry limit exceeded")
+                self.retries += 1
             self.calls += 1
+
+    def finish(self, tool_name: str, *, failed: bool) -> None:
+        with self._lock:
+            if failed:
+                self.failed_tools.add(tool_name)
+            else:
+                self.failed_tools.discard(tool_name)
 
 
 _active_budget: ContextVar[ToolCallBudget | None] = ContextVar(
@@ -61,13 +87,13 @@ _active_budget: ContextVar[ToolCallBudget | None] = ContextVar(
 
 
 @contextmanager
-def tool_call_turn(*, max_calls: int = DEFAULT_MAX_CALLS):
+def tool_call_turn(*, max_calls: int = DEFAULT_MAX_CALLS, max_retries: int = DEFAULT_MAX_RETRIES):
     """Nested agents reuse the outer budget; the next turn starts from zero."""
     current = _active_budget.get()
     if current is not None:
         yield current
         return
-    budget = ToolCallBudget(max_calls=max_calls)
+    budget = ToolCallBudget(max_calls=max_calls, max_retries=max_retries)
     token = _active_budget.set(budget)
     try:
         yield budget
@@ -82,9 +108,17 @@ def call_managed_tool(tool_name: str, handler: Callable[..., T], /, *args, **kwa
     caller that wants a limit must explicitly enter tool_call_turn().
     """
     budget = _active_budget.get()
-    if budget is not None:
-        budget.reserve()
-    return handler(*args, **kwargs)
+    if budget is None:
+        return handler(*args, **kwargs)
+    budget.reserve(tool_name)
+    try:
+        output = handler(*args, **kwargs)
+    except Exception:
+        budget.finish(tool_name, failed=True)
+        raise
+    budget.finish(tool_name, failed=isinstance(output, Mapping)
+                  and output.get("status") in {"error", "degraded"})
+    return output
 
 
 def record_tool_failure(error, *, operation="chat", task_id=None, code=None, retryable=True):
@@ -121,7 +155,9 @@ def finalize_tool_budget(result: dict) -> dict:
     result = dict(result)
     result["trace_id"] = budget.trace_id
     if budget.blocked and not budget.failures:
-        record_tool_failure(ToolCallLimitExceeded(), operation="turn")
+        error = (ToolRetryLimitExceeded() if budget.blocked_code == ToolRetryLimitExceeded.code
+                 else ToolCallLimitExceeded())
+        record_tool_failure(error, operation="turn")
     if not budget.failures:
         return result
     result.update(budget.failures[0], status="degraded")

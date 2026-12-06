@@ -35,7 +35,6 @@ from neo4j import GraphDatabase
 from schemas.intent import IntentParseResult
 from tools.search.graph_search import graph_search, format_graph_result
 from tools.search.product_web_search import is_trending_product_query
-from tools.agent.copywriting_tool import generate_copy
 from dotenv import load_dotenv
 
 load_dotenv()
