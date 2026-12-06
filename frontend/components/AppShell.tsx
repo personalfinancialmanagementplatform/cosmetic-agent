@@ -33,7 +33,7 @@ import {
   type ConversationSummary,
 } from "@/lib/api";
 
-import {  getCurrentAuthIdentity,  logoutCurrentSession,  subscribeToLogout,} from "@/lib/auth-client";
+import {  getCurrentAuthIdentity,  invalidateAuthIdentity,  logoutCurrentSession,  subscribeToLogout,} from "@/lib/auth-client";
 
 /* =========================================================
 Navigation Types
@@ -585,6 +585,7 @@ const [currentUserId, setCurrentUserId] = useState("");
 
   useEffect(() => {
     function handleAuthUpdated() {
+      invalidateAuthIdentity();
       void refreshAuthState({ force: true });
     }
 const unsubscribeFromLogout = subscribeToLogout(() => { setCurrentUserId(""); setIsLoggedIn(false); setDisplayName(""); setAuthProvider(""); setConversations([]); router.replace("/"); });
