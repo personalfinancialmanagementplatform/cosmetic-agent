@@ -119,6 +119,7 @@ type CustomerQuizDraft = {
   answers: Record<string, string>;
   selectedOptionId: string | null;
   finished: boolean;
+  submission?: { requestId: string; answers: string } | null;
 };
 
 
@@ -215,6 +216,7 @@ export default function CustomerQuiz({
   const resetConsumed = useRef(false);
   const submitBusy = useRef(false);
   const lifecycle = useRef(0);
+  const submission = useRef<CustomerQuizDraft["submission"]>(null);
 
   /* =======================================================
      Load Quiz Questions
@@ -276,6 +278,11 @@ export default function CustomerQuiz({
           }
         }
         if (cancelled || generation !== lifecycle.current) return;
+        const savedSubmission = draft?.submission;
+        submission.current = savedSubmission &&
+          typeof savedSubmission.requestId === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(savedSubmission.requestId) &&
+          typeof savedSubmission.answers === "string" ? savedSubmission : null;
         setUserId(uid);
         setQuestions(quizQuestions);
         setCurrentIndex(safeIndex);
@@ -333,6 +340,7 @@ export default function CustomerQuiz({
           answers,
           selectedOptionId,
           finished,
+          submission: submission.current,
         },
       );
     } else {
@@ -546,6 +554,7 @@ export default function CustomerQuiz({
   const handleRestart =
     () => {
       if (submitBusy.current) return;
+      submission.current = null;
       setCurrentIndex(
         0,
       );
@@ -620,10 +629,27 @@ export default function CustomerQuiz({
       );
 
 
+      let requestId: string | undefined;
+      if (!userId.startsWith("guest-")) {
+        const signature = JSON.stringify(Object.entries(answers).sort(([a], [b]) => a.localeCompare(b)));
+        if (!submission.current || submission.current.answers !== signature) {
+          submission.current = { requestId: crypto.randomUUID(), answers: signature };
+        }
+        // Persist before POST. Failed storage must not leave a committed write
+        // whose key is lost on reload. Manual retries keep this same key.
+        writeSession<CustomerQuizDraft>(`blink-customer-quiz-draft:${userId}`, {
+          currentIndex, answers, selectedOptionId, finished,
+          submission: submission.current,
+        });
+        requestId = submission.current.requestId;
+      }
       const response =
         await submitQuiz(
           userId,
           answers,
+          undefined,
+          undefined,
+          requestId,
         );
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from contextlib import nullcontext
 from typing import Any
 from uuid import UUID
 
@@ -197,10 +198,13 @@ class PostgresProfileRepository:
         self,
         user_id: str,
         customer_type: str,
+        *,
+        connection: Any = None,
     ) -> dict[str, Any]:
-        """Mirror the latest completed customer quiz into profile_data."""
+        """Mirror quiz type, optionally within the caller's existing transaction."""
         canonical_user_id = self._uuid(user_id)
-        with postgres_connection() as connection:
+        owns_connection = connection is None
+        with (postgres_connection() if owns_connection else nullcontext(connection)) as connection:
             identity = connection.execute(
                 """
                 SELECT 1
@@ -226,7 +230,8 @@ class PostgresProfileRepository:
                     postgres_jsonb({"customerType": str(customer_type or "").strip()}),
                 ),
             )
-        return self.get_profile(user_id) or {}
+        # The quiz caller already has its result; do not borrow a second connection.
+        return (self.get_profile(user_id) or {}) if owns_connection else {}
 
 
 postgres_profile_repository = PostgresProfileRepository()
