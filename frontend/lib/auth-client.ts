@@ -32,6 +32,7 @@ const LEGACY_IDENTITY_KEYS = [
 ];
 
 const SENSITIVE_STORAGE_PREFIXES = [
+  "blink:skin-save:",
   "blink_chat_history:",
   "blink_chat_pending_v1:",
   "blink_chat_assistant_route:",

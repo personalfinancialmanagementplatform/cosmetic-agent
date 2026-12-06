@@ -36,6 +36,7 @@ jobs:
           python -I cosmetic-agent/scripts/verify_feature_sync_offline.py products
           python -I cosmetic-agent/scripts/verify_feature_sync_offline.py trace-export
           python -I cosmetic-agent/scripts/verify_feature_sync_offline.py trace-sampling
+          python -I cosmetic-agent/scripts/check_skin_record_saves_offline.py
 
   source-quality:
     runs-on: ubuntu-latest
@@ -89,6 +90,10 @@ jobs:
       - name: Member identity and cache boundaries (offline only)
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/auth-cache-boundary.mjs
+
+      - name: Partial skin saves and safe retries (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/skin-record-batch.mjs
 
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation

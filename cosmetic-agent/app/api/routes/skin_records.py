@@ -6,6 +6,9 @@ import logging
 from collections.abc import Callable
 from datetime import date as Date
 from typing import Any, Optional
+from uuid import UUID
+
+from core.skin_record_idempotency import SkinRecordRequestConflict, SkinRecordIdempotencyUnavailable
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -32,6 +35,7 @@ class SkinRecordPatch(BaseModel):
 
 
 class FrontendSkinRecord(BaseModel):
+    request_id: Optional[UUID] = None
     recordDate: Optional[str] = None
     region: str = Field(min_length=1)
     conditions: list[str] = Field(min_length=1)
@@ -100,11 +104,18 @@ def create_skin_record_router(
         user_id: str = "anonymous",
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
+        capabilities_only: bool = False,
     ):
         """歷史紀錄查詢（date_from/date_to 格式 YYYY-MM-DD，可省略）"""
         try:
+            owner = owner_resolver(request, user_id)
+            if capabilities_only:
+                # Same read endpoint, no record query or extra database connection.
+                return {"ok": True, "user_id": owner, "capabilities": {
+                    "idempotent_create": service.supports_idempotent_create(),
+                }}
             records = service.list(
-                user_id=owner_resolver(request, user_id),
+                user_id=owner,
                 date_from=date_from,
                 date_to=date_to,
             )
@@ -168,6 +179,8 @@ def create_skin_record_router(
         """前端 SkinRecordPayload 直入口（欄位映射後走同一 save）"""
         user_id = owner_resolver(request, req.user_id or req.session_id or "anonymous")
         try:
+            if req.request_id and req.user_id and req.user_id != user_id:
+                raise HTTPException(403, "登入帳號已變更，請重新開啟紀錄頁")
             result = service.create_from_frontend(
                 user_id=user_id,
                 region=req.region,
@@ -175,10 +188,15 @@ def create_skin_record_router(
                 severity=req.severity,
                 notes=req.notes,
                 record_date=req.recordDate,
+                request_id=str(req.request_id) if req.request_id else None,
             )
             return {"ok": True, **result}
         except HTTPException:
             raise
+        except SkinRecordRequestConflict:
+            raise HTTPException(409, "這次儲存編號已用於其他內容，請確認原紀錄") from None
+        except SkinRecordIdempotencyUnavailable:
+            raise HTTPException(503, "目前儲存服務尚未支援安全重送") from None
         except ValidationError:
             raise HTTPException(422, "膚況紀錄欄位格式不正確") from None
         except Exception as error:
