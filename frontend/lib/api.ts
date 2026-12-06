@@ -1059,14 +1059,14 @@ export async function saveProfile(
   profile: ProfileForm,
   userId: string,
   token?: string,
-): Promise<void> {
+): Promise<Partial<ProfileForm>> {
   if (!userId.trim()) {
     throw new Error("Profile save failed: missing user id");
   }
 
   if (USE_MOCK) {
     await new Promise((resolve) => setTimeout(resolve, 280));
-    return;
+    return profile;
   }
 
   const response = await apiFetch(`${API_BASE}/api/user/profile`, {
@@ -1093,6 +1093,11 @@ export async function saveProfile(
     throw new Error(message);
   }
   invalidateQuery("profile:" + userId.trim());
+  const data = await response.json();
+  if (data?.ok !== true || !data.profile || typeof data.profile !== "object" || Array.isArray(data.profile)) {
+    throw new Error("無法確認基本資料已儲存，請重新讀取確認。");
+  }
+  return data.profile;
 }
 
 async function fetchProfile(
@@ -1125,7 +1130,10 @@ async function fetchProfile(
     ok?: boolean;
     profile?: Partial<ProfileForm>;
   };
-  return data.profile || {};
+  if (data?.ok !== true || !data.profile || typeof data.profile !== "object" || Array.isArray(data.profile)) {
+    throw new Error("基本資料回應格式不正確，請重新讀取。");
+  }
+  return data.profile;
 }
 
 export async function submitDailyCheckin(token?: string): Promise<{ points: number }> {
@@ -1162,8 +1170,9 @@ export function getLatestQuizResult(userId: string): Promise<LatestQuizResponse>
   );
 }
 
-export function getProfile(userId: string): Promise<Partial<ProfileForm>> {
+export function getProfile(userId: string, options: { force?: boolean } = {}): Promise<Partial<ProfileForm>> {
   const normalizedUserId = userId.trim();
+  if (options.force) invalidateQuery(`profile:${normalizedUserId}`);
   return queryCached(
     `profile:${normalizedUserId}`,
     () => fetchProfile(normalizedUserId),

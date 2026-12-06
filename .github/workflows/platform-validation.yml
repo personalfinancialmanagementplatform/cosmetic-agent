@@ -91,6 +91,10 @@ jobs:
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/auth-cache-boundary.mjs
 
+      - name: Member settings and quiz restoration (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/member-settings-restoration.mjs
+
       - name: Partial skin saves and safe retries (offline only)
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/skin-record-batch.mjs

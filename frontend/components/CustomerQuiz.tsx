@@ -5,11 +5,13 @@ import Link from "next/link";
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import {
   getQuizQuestions,
+  getLatestQuizResult,
   submitQuiz,
   type QuizQuestion,
   type QuizSubmitResponse,
@@ -104,6 +106,7 @@ interface CustomerQuizProps {
   onReturnToProfile?: () => void;
 
   resetDraft?: boolean;
+  onResetConsumed?: () => void;
 }
 
 
@@ -123,6 +126,7 @@ export default function CustomerQuiz({
   onCompletedChange,
   onReturnToProfile,
   resetDraft = false,
+  onResetConsumed,
 }: CustomerQuizProps) {
   const [
     questions,
@@ -208,203 +212,86 @@ export default function CustomerQuiz({
     useState(0);
 
 
+  const resetConsumed = useRef(false);
+  const submitBusy = useRef(false);
+  const lifecycle = useRef(0);
+
   /* =======================================================
      Load Quiz Questions
   ======================================================= */
 
   useEffect(() => {
-    let cancelled =
-      false;
-
-
+    let cancelled = false;
+    const generation = ++lifecycle.current;
     async function loadQuiz() {
+      setLoading(true);
+      setError("");
       try {
-        setLoading(
-          true,
-        );
-
-        setError(
-          "",
-        );
-
-
-        const uid =
-          await getOrCreateCheckinUserId();
-
-
-        setUserId(
-          uid,
-        );
-
-
-        const quizQuestions =
-          await getQuizQuestions();
-
-
-        if (
-          !cancelled
-        ) {
-          const draftKey =
-            `blink-customer-quiz-draft:${uid}`;
-
-          const draft =
-            resetDraft
-              ? null
-              : readSession<CustomerQuizDraft | null>(
-                  draftKey,
-                  null,
-                );
-
-          if (
-            resetDraft
-          ) {
-            removeSession(
-              draftKey,
-            );
-          }
-
-          /*
-           * 問卷版本更新時，瀏覽器可能仍保存上一版的三題草稿。
-           * 只保留目前題目與選項都仍然存在的答案，避免把舊 answer_id
-           * 送到新版後端，造成「缺少答案／答案無效」的錯誤。
-           */
-          const validAnswers =
-            draft
-              ? quizQuestions.reduce<
-                  Record<string, string>
-                >(
-                  (
-                    sanitizedAnswers,
-                    question,
-                  ) => {
-                    const answerId =
-                      draft.answers[
-                        question.id
-                      ];
-
-                    if (
-                      answerId &&
-                      question.options.some(
-                        (option) =>
-                          option.id ===
-                          answerId,
-                      )
-                    ) {
-                      sanitizedAnswers[
-                        question.id
-                      ] = answerId;
-                    }
-
-                    return sanitizedAnswers;
-                  },
-                  {},
-                )
-              : {};
-
-          const hasValidAnswers =
-            Object.keys(
-              validAnswers,
-            ).length > 0;
-
-          const safeIndex =
-            draft &&
-            hasValidAnswers
-              ? Math.min(
-                  Math.max(
-                    draft.currentIndex,
-                    0,
-                  ),
-                  Math.max(
-                    quizQuestions.length - 1,
-                    0,
-                  ),
-                )
-              : 0;
-
-          const activeQuestion =
-            quizQuestions[
-              safeIndex
-            ];
-
-          setQuestions(
-            quizQuestions,
-          );
-
-          if (
-            draft
-          ) {
-            setCurrentIndex(
-              safeIndex,
-            );
-
-            setAnswers(
-              validAnswers,
-            );
-
-            setSelectedOptionId(
-              activeQuestion
-                ? validAnswers[
-                    activeQuestion.id
-                  ] ??
-                  null
-                : null,
-            );
-
-            setFinished(
-              draft.finished &&
-                quizQuestions.length > 0 &&
-                quizQuestions.every(
-                  (question) =>
-                    Boolean(
-                      validAnswers[
-                        question.id
-                      ],
-                    ),
-                ),
-            );
+        const uid = await getOrCreateCheckinUserId();
+        if (cancelled) return;
+        const quizQuestions = await getQuizQuestions();
+        if (cancelled) return;
+        if (!quizQuestions.length) throw new Error("目前沒有可用的測驗題目");
+        const draftKey = `blink-customer-quiz-draft:${uid}`;
+        const resultKey = `blink-customer-quiz-result:${uid}`;
+        const startingRetake = resetDraft && !resetConsumed.current;
+        if (startingRetake) {
+          removeSession(draftKey);
+          removeSession(resultKey);
+          // An empty draft distinguishes a new attempt from the previous completed result.
+          writeSession(draftKey, { currentIndex: 0, answers: {}, selectedOptionId: null, finished: false });
+          resetConsumed.current = true;
+          onResetConsumed?.();
+        }
+        const draft = readSession<CustomerQuizDraft | null>(draftKey, null);
+        // Keep an intentionally empty attempt across any number of reloads.
+        if (draft) resetConsumed.current = true;
+        const validAnswers: Record<string, string> = {};
+        for (const question of quizQuestions) {
+          const answer = draft?.answers?.[question.id];
+          if (question.options.some(option => option.id === answer)) validAnswers[question.id] = answer!;
+        }
+        const safeIndex = draft && Number.isInteger(draft.currentIndex)
+          ? Math.min(Math.max(draft.currentIndex, 0), quizQuestions.length - 1) : 0;
+        const activeQuestion = quizQuestions[safeIndex];
+        const pendingSelection = activeQuestion.options.some(option => option.id === draft?.selectedOptionId)
+          ? draft!.selectedOptionId : validAnswers[activeQuestion.id] ?? null;
+        let restored: QuizSubmitResponse | null = null;
+        if (!draft) {
+          if (uid.startsWith("guest-")) {
+            const local = readSession<QuizSubmitResponse | null>(resultKey, null);
+            if (local?.ok && local.persisted === false && local.primary_type) restored = local;
+          } else {
+            const latest = await getLatestQuizResult(uid);
+            if (latest.has_completed && latest.result) {
+              restored = {
+                ok: true, persisted: true, storage_scope: "database",
+                quiz_result_id: latest.result.quiz_result_id ?? undefined,
+                quiz_version: latest.result.quiz_version ?? undefined,
+                primary_type: latest.result.primary_type ?? undefined,
+                secondary_type: latest.result.secondary_type ?? undefined,
+                scores: latest.result.scores, confidence: latest.result.confidence,
+              };
+            }
           }
         }
-      } catch (
-        error
-      ) {
-        console.error(
-          "Failed to load quiz questions:",
-          error,
-        );
-
-
-        if (
-          !cancelled
-        ) {
-          setError(
-            error instanceof Error
-              ? error.message
-              : "無法取得測驗題目",
-          );
-        }
+        if (cancelled || generation !== lifecycle.current) return;
+        setUserId(uid);
+        setQuestions(quizQuestions);
+        setCurrentIndex(safeIndex);
+        setAnswers(validAnswers);
+        setSelectedOptionId(pendingSelection);
+        setFinished(Boolean(restored || (draft?.finished && quizQuestions.every(question => validAnswers[question.id]))));
+        setResult(restored);
+      } catch (error) {
+        if (!cancelled) setError(error instanceof Error ? error.message : "無法取得測驗資料");
       } finally {
-        if (
-          !cancelled
-        ) {
-          setLoading(
-            false,
-          );
-        }
+        if (!cancelled) setLoading(false);
       }
     }
-
-
     void loadQuiz();
-
-
-    return () => {
-      cancelled =
-        true;
-    };
-  }, [
-    loadAttempt,
-    resetDraft,
-  ]);
+    return () => { cancelled = true; lifecycle.current++; };
+  }, [loadAttempt, resetDraft, onResetConsumed]);
 
   const hasDraftProgress =
     useMemo(
@@ -429,7 +316,7 @@ export default function CustomerQuiz({
   useEffect(() => {
     if (
       !userId ||
-      loading ||
+      loading || error ||
       result
     ) {
       return;
@@ -438,9 +325,7 @@ export default function CustomerQuiz({
     const draftKey =
       `blink-customer-quiz-draft:${userId}`;
 
-    if (
-      hasDraftProgress
-    ) {
+    if (hasDraftProgress || resetConsumed.current) {
       writeSession<CustomerQuizDraft>(
         draftKey,
         {
@@ -461,6 +346,7 @@ export default function CustomerQuiz({
     finished,
     hasDraftProgress,
     loading,
+    error,
     result,
     selectedOptionId,
     userId,
@@ -659,6 +545,7 @@ export default function CustomerQuiz({
 
   const handleRestart =
     () => {
+      if (submitBusy.current) return;
       setCurrentIndex(
         0,
       );
@@ -691,9 +578,11 @@ export default function CustomerQuiz({
       if (
         userId
       ) {
-        removeSession(
-          `blink-customer-quiz-draft:${userId}`,
-        );
+        resetConsumed.current = true;
+        writeSession(`blink-customer-quiz-draft:${userId}`, {
+          currentIndex: 0, answers: {}, selectedOptionId: null, finished: false,
+        });
+        removeSession(`blink-customer-quiz-result:${userId}`);
       }
 
 
@@ -712,12 +601,14 @@ export default function CustomerQuiz({
   async function handleSubmitQuiz() {
     if (
       !userId ||
-      submitting
+      submitting || submitBusy.current || loading || !finished
     ) {
       return;
     }
 
 
+    submitBusy.current = true;
+    const generation = lifecycle.current;
     try {
       setSubmitting(
         true,
@@ -736,9 +627,11 @@ export default function CustomerQuiz({
         );
 
 
-      setResult(
-        response,
-      );
+      if (generation !== lifecycle.current) return;
+      setResult(response);
+      if (response.persisted === false) {
+        writeSession(`blink-customer-quiz-result:${userId}`, response);
+      }
 
       removeSession(
         `blink-customer-quiz-draft:${userId}`,
@@ -767,13 +660,15 @@ export default function CustomerQuiz({
       );
 
 
+      if (generation !== lifecycle.current) return;
       setError(
         error instanceof Error
           ? error.message
           : "測驗送出失敗",
       );
     } finally {
-      setSubmitting(
+      submitBusy.current = false;
+      if (generation === lifecycle.current) setSubmitting(
         false,
       );
     }
@@ -1137,6 +1032,7 @@ export default function CustomerQuiz({
           <button
             type="button"
             className="customer-quiz-text-button"
+            disabled={submitting}
             onClick={
               handleRestart
             }
