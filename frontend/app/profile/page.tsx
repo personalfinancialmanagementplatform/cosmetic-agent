@@ -588,6 +588,13 @@ export default function ProfilePage() {
     );
 
 
+  const [profileReady, setProfileReady] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState("");
+  const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
+  const profileSaveBusy = useRef(false);
+  const latestProfile = useRef(profile);
+  useEffect(() => { latestProfile.current = profile; }, [profile]);
+
   /* =======================================================
      Load Profile + Login Identity + Latest Quiz
   ======================================================= */
@@ -598,6 +605,8 @@ export default function ProfilePage() {
 
 
     async function loadPage() {
+      setProfileReady(false);
+      setProfileLoadError("");
       /* ===================================================
          1. 取得目前真正登入中的帳號
       =================================================== */
@@ -619,6 +628,7 @@ export default function ProfilePage() {
       try {
         account =
           await getAccountSecurity();
+        if (cancelled) return;
 
 
         userId =
@@ -712,8 +722,13 @@ export default function ProfilePage() {
       }
 
 
-      const profileRequest = getProfile(userId);
-      const latestQuizRequest = getLatestQuizResult(userId);
+      if (cancelled) return;
+      const profileRequest = getProfile(userId, { force: true });
+      // Attach both rejection handlers immediately; quiz failure must not discard the profile.
+      const latestQuizRequest = getLatestQuizResult(userId).then(
+        value => ({ value, error: null }),
+        error => ({ value: null, error }),
+      );
 
       /* ===================================================
          2. 登入方式 + 帳號 Email
@@ -821,7 +836,10 @@ export default function ProfilePage() {
           "Load server profile failed:",
           error,
         );
+        if (!cancelled) setProfileLoadError("基本資料讀取失敗，草稿已保留。請重新讀取後再編輯。");
+        return;
       }
+      if (cancelled) return;
 
 
       /* ===================================================
@@ -993,6 +1011,7 @@ export default function ProfilePage() {
         setSavedProfile(
           mergedProfile,
         );
+        setProfileReady(true);
 
 
         if (
@@ -1020,8 +1039,10 @@ export default function ProfilePage() {
         );
 
 
-        const response =
-          await latestQuizRequest;
+        const outcome = await latestQuizRequest;
+        if (outcome.error) throw outcome.error;
+        const response = outcome.value;
+        if (!response) throw new Error("無法取得消費人格結果");
 
 
         if (
@@ -1092,6 +1113,7 @@ export default function ProfilePage() {
 
   }, [
     router,
+    profileLoadAttempt,
   ]);
 
 
@@ -1164,7 +1186,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (
-      !currentUserId
+      !currentUserId || !profileReady
     ) {
       return;
     }
@@ -1190,6 +1212,7 @@ export default function ProfilePage() {
 
   }, [
     currentUserId,
+    profileReady,
     isDirty,
     profile,
   ]);
@@ -1526,7 +1549,7 @@ export default function ProfilePage() {
       ||
       !currentUserId
       ||
-      saving
+      saving || profileSaveBusy.current || !profileReady
       ||
       !emailIsValid
     ) {
@@ -1534,6 +1557,7 @@ export default function ProfilePage() {
     }
 
 
+    profileSaveBusy.current = true;
     const profileToSave =
       commitAllergenDraft({
         ...profile,
@@ -1560,11 +1584,15 @@ export default function ProfilePage() {
 
 
     try {
-      await saveProfile(
+      const canonical = await saveProfile(
         profileToSave,
         currentUserId,
       );
 
+
+      const saved = { ...profileToSave, ...canonical };
+      const newerEdits = JSON.stringify(latestProfile.current) !== JSON.stringify(profileToSave);
+      if (!newerEdits) setProfile(saved);
 
       const profileStorageKey =
         `blink-profile:${currentUserId}`;
@@ -1572,20 +1600,20 @@ export default function ProfilePage() {
 
       writeSession(
         profileStorageKey,
-        profileToSave,
+        saved,
       );
 
 
       if (
         (
-          profileToSave.name
+          saved.name
           ?? ""
         ).trim()
       ) {
         writeSession(
           DISPLAY_NAME_KEY,
           (
-            profileToSave.name
+            saved.name
             ?? ""
           ).trim(),
         );
@@ -1600,22 +1628,19 @@ export default function ProfilePage() {
 
 
       setSavedProfile(
-        profileToSave,
+        saved,
       );
 
 
-      setHasEditedThisVisit(
-        false,
-      );
+      setHasEditedThisVisit(newerEdits);
 
 
-      removeSession(
-        `blink-profile-draft:${currentUserId}`,
-      );
+      if (newerEdits) writeSession(`blink-profile-draft:${currentUserId}`, latestProfile.current);
+      else removeSession(`blink-profile-draft:${currentUserId}`);
 
 
       setNotice(
-        "資料已儲存完成 ♡",
+        newerEdits ? "先前內容已儲存，後續修改尚未儲存。" : "資料已儲存完成 ♡",
       );
 
     } catch (
@@ -1635,6 +1660,7 @@ export default function ProfilePage() {
       );
 
     } finally {
+      profileSaveBusy.current = false;
       setSaving(
         false,
       );
@@ -1770,6 +1796,18 @@ export default function ProfilePage() {
     );
   }
 
+
+  if (!profileReady) {
+    return (
+      <div className="content-wrap profile-page" aria-live="polite">
+        <p role={profileLoadError ? "alert" : "status"}>{profileLoadError || "正在讀取基本資料…"}</p>
+        {profileLoadError && <button type="button" onClick={() => {
+          setProfileLoadError("");
+          setProfileLoadAttempt(value => value + 1);
+        }}>重新讀取基本資料</button>}
+      </div>
+    );
+  }
 
   return (
     <div className="content-wrap profile-page">
