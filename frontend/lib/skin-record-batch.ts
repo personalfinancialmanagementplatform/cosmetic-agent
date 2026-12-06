@@ -22,6 +22,7 @@ export function createSkinRecordBatchSaver(deps: {
 }) {
   let busy = false;
   const confirmed = new Map<string, string>();
+  const uncertain = new Set<string>();
   return {
     async save(owner: string, session: string, inputs: SkinRecordInput[],
       changed: (progress: SkinSaveProgress[]) => void): Promise<boolean | null> {
@@ -33,15 +34,21 @@ export function createSkinRecordBatchSaver(deps: {
       const emit = () => changed(progress.map(item => ({...item})));
       try {
         emit();
-        // Mixed frontend/backend releases must fail before any POST, not after a legacy write.
-        await deps.checkSupport(owner);
         const prepared: {key: string; requestId: string}[] = [];
         // Persist every opaque request key BEFORE sending anything. No health text is stored.
-        for (const input of snapshot) {
+        for (const [index, input] of snapshot.entries()) {
           const fingerprint = await deps.digest(JSON.stringify([
             input.recordDate, input.region, input.conditions, input.severity, input.notes || "",
           ]));
           const key = `blink:skin-save:${owner}:${session}:${fingerprint}`;
+          const known = confirmed.get(key);
+          if (known) {
+            progress[index] = {region: input.region, state: "saved", recordId: known};
+            emit();
+          } else if (uncertain.has(key)) {
+            progress[index].state = "unconfirmed";
+            emit();
+          }
           try {
             const storage = deps.storage();
             const previous = storage.getItem(key);
@@ -52,6 +59,9 @@ export function createSkinRecordBatchSaver(deps: {
             prepared.push({key, requestId});
           } catch { throw new SkinSaveJournalError(); }
         }
+        // Preserve earlier acknowledgements even if this read fails during a retry.
+        // Mixed releases still fail BEFORE any POST, never after a legacy write.
+        await deps.checkSupport(owner);
         for (let i = 0; i < snapshot.length; i++) {
           const {key, requestId} = prepared[i];
           const known = confirmed.get(key);
@@ -60,6 +70,7 @@ export function createSkinRecordBatchSaver(deps: {
             emit();
             continue;
           }
+          uncertain.add(key);
           progress[i].state = "saving";
           emit();
           try {
@@ -70,6 +81,7 @@ export function createSkinRecordBatchSaver(deps: {
               throw new Error("Missing keyed save receipt");
             }
             confirmed.set(key, result.record_id);
+            uncertain.delete(key);
             progress[i] = {region: snapshot[i].region, state: "saved", recordId: result.record_id};
             emit();
           } catch (error) {
