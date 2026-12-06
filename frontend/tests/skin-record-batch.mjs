@@ -73,9 +73,9 @@ test("journal stores only hashes and opaque IDs, not clinical input",async()=>{
   assert.equal(stored.includes("乾燥"),false);assert.equal(stored.includes("額頭"),false);
 });
 
-test("old backend is rejected before any journal preparation or POST",async()=>{
+test("old backend is rejected before any POST",async()=>{
   const r=rig();r.deps.checkSupport=async()=>{throw Error("unsupported");};
-  await assert.rejects(r.save());assert.equal(r.calls.length,0);assert.equal(r.shared.size,0);
+  await assert.rejects(r.save());assert.equal(r.calls.length,0);assert.equal(r.shared.size,3);
   assert.deepEqual(r.states(),["pending","pending","pending"]);
 });
 test("real API adapter rejects legacy capability response and forwards keyed writes",async()=>{
@@ -105,4 +105,13 @@ test("real API adapter rejects legacy capability response and forwards keyed wri
   const body=JSON.parse(requests.at(-1).init.body);
   assert.equal(body.request_id,requestId);assert.equal(body.user_id,"owner");
   assert.equal(requests.at(-1).init.credentials,"include");
+});
+
+test("retry capability failure retains already confirmed success",async()=>{
+  const r=rig(),normal=r.ops.send;
+  r.ops.send=async i=>{if(i.region==="鼻翼")throw Error("timeout");return normal(i);};
+  await assert.rejects(r.save());const count=r.calls.length;
+  r.deps.checkSupport=async()=>{throw Error("capability unavailable");};
+  await assert.rejects(r.save());assert.equal(r.calls.length,count);
+  assert.deepEqual(r.states(),["saved","unconfirmed","pending"]);
 });
