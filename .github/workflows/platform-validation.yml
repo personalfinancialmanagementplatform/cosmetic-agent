@@ -95,6 +95,10 @@ jobs:
         working-directory: frontend
         run: node --test --test-concurrency=1 --test-timeout=5000 tests/skin-record-batch.mjs
 
+      - name: Skin report member recovery and range boundaries (offline only)
+        working-directory: frontend
+        run: node --test --test-concurrency=1 --test-timeout=5000 tests/skin-report-recovery.mjs
+
   offline-and-capacity:
     if: github.event_name == 'workflow_dispatch' && inputs.extended_validation
     runs-on: ubuntu-latest
