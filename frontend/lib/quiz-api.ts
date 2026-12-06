@@ -1,3 +1,4 @@
+import { invalidateQuery } from "@/lib/query-cache";
 import { API_ORIGIN } from "@/lib/api-origin";
 import { fetchWithBodyDeadline } from "@/lib/fetch-with-body-deadline";
 
@@ -300,6 +301,11 @@ export async function submitQuiz(
   }
 
 
+  if (!data.primary_type || (!data.quiz_result_id && data.persisted !== false)) {
+    throw new Error("無法確認測驗結果已保存，請重新開啟確認。");
+  }
+  invalidateQuery(`profile:${userId.trim()}`);
+  invalidateQuery(`quiz:latest:${userId.trim()}`);
   return data;
 }
 
@@ -351,7 +357,8 @@ export async function getLatestQuizResult(
 
 
   if (
-    !data.ok
+    data?.ok !== true || typeof data.has_completed !== "boolean" ||
+    (data.has_completed && (!data.result?.quiz_result_id || !data.result.primary_type))
   ) {
     throw new Error(
       "取得消費人格結果失敗",

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import {
   Suspense,
+  useCallback,
+  useState,
 } from "react";
 import {
   useRouter,
@@ -22,9 +24,12 @@ function PersonalityQuizContent() {
   const searchParams =
     useSearchParams();
 
-  const resetDraft =
-    searchParams.get("mode") ===
-    "retake";
+  const [resetDraft] = useState(() => searchParams.get("mode") === "retake");
+  const consumeReset = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("mode");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
 
   return (
     <div className="content-wrap personality-quiz-page">
@@ -40,6 +45,7 @@ function PersonalityQuizContent() {
       </div>
 
       <CustomerQuiz
+        onResetConsumed={consumeReset}
         resetDraft={
           resetDraft
         }
