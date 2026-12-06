@@ -10,14 +10,26 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import wraps
 from threading import Lock
+import logging
+from uuid import uuid4
 from typing import Callable, TypeVar
+
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
 
 T = TypeVar("T")
 DEFAULT_MAX_CALLS = 4
 LIMIT_NOTICE = "本輪已達工具呼叫上限，部分查詢或檢查尚未完成；請縮小需求後再試。"
 
 
-class ToolCallLimitExceeded(RuntimeError):
+FAILURE_NOTICE = "部分查詢或檢查未完成，請稍後再試。"
+_LOGGER = logging.getLogger("blink.tools")
+
+
+class ManagedToolError(RuntimeError):
+    code = "managed_tool_failed"
+
+
+class ToolCallLimitExceeded(ManagedToolError):
     code = "tool_call_limit_exceeded"
 
 
@@ -26,6 +38,8 @@ class ToolCallBudget:
     max_calls: int = DEFAULT_MAX_CALLS
     calls: int = 0
     blocked: bool = False
+    trace_id: str = field(default_factory=lambda: str(uuid4()))
+    failures: list[dict] = field(default_factory=list)
     _lock: Lock = field(default_factory=Lock, repr=False)
 
     def __post_init__(self):
@@ -73,15 +87,72 @@ def call_managed_tool(tool_name: str, handler: Callable[..., T], /, *args, **kwa
     return handler(*args, **kwargs)
 
 
+def record_tool_failure(error, *, operation="chat", task_id=None, code=None, retryable=True):
+    """Attach safe identifiers; never log payloads or exception messages."""
+    budget = _active_budget.get()
+    previous = getattr(error, "_managed_failure", None) or getattr(getattr(error, "__cause__", None), "_managed_failure", None)
+    if previous and (budget is None or previous["trace_id"] == budget.trace_id):
+        return previous
+    failure = {
+        "trace_id": budget.trace_id if budget else str(uuid4()),
+        "task_id": task_id or str(uuid4()),
+        "error_code": code or (error.error_code if isinstance(error, KnowledgeServiceUnavailable) else
+            error.code if isinstance(error, ManagedToolError) else "managed_tool_failed"),
+        "retryable": retryable,
+    }
+    if budget:
+        with budget._lock:
+            budget.failures.append(failure)
+    try:
+        error._managed_failure = failure
+    except (AttributeError, TypeError):
+        pass
+    _LOGGER.warning("Managed operation failed", extra={
+        "event": "managed_tool_failed", "operation": operation,
+        "error_type": type(error).__name__, **failure,
+    })
+    return failure
+
+
 def finalize_tool_budget(result: dict) -> dict:
     budget = _active_budget.get()
-    if budget is None or not budget.blocked:
+    if budget is None:
         return result
     result = dict(result)
-    result.update(status="degraded", error_code=ToolCallLimitExceeded.code, retryable=True)
+    result["trace_id"] = budget.trace_id
+    if budget.blocked and not budget.failures:
+        record_tool_failure(ToolCallLimitExceeded(), operation="turn")
+    if not budget.failures:
+        return result
+    result.update(budget.failures[0], status="degraded")
+    notice = LIMIT_NOTICE if budget.failures[0]["error_code"] == ToolCallLimitExceeded.code else FAILURE_NOTICE
     reply = str(result.get("reply") or "")
-    if LIMIT_NOTICE not in reply:
-        result["reply"] = (reply + "\n\n" + LIMIT_NOTICE).strip()
+    if notice not in reply:
+        result["reply"] = (reply + "\n\n" + notice).strip()
+    return result
+
+
+def failure_payload(result=None, *, error=None):
+    """Public HTTP/SSE error with retained validated partial content."""
+    public_fields = {
+        "reply", "products", "cards", "quick_replies", "intent", "stage", "route",
+        "sessionId", "conversationId", "conversation_limit", "replace_products",
+        "trace_id", "task_id", "error_code", "retryable", "written", "record_id",
+        "write_status", "action", "next_flow", "message",
+    }
+    result = {k: v for k, v in (result or {}).items() if k in public_fields}
+    if error is not None:
+        result.update(record_tool_failure(error))
+        # KnowledgeServiceUnavailable owns a stable public code/message.
+        if isinstance(error, KnowledgeServiceUnavailable):
+            public = error.payload()
+            result.update({k: public[k] for k in ('error_code', 'retryable', 'message') if k in public})
+    result.setdefault("trace_id", str(uuid4()))
+    result.setdefault("task_id", str(uuid4()))
+    result.setdefault("error_code", "managed_tool_failed")
+    result.setdefault("retryable", True)
+    result["status"] = "degraded"
+    result["message"] = result.get("reply") or result.get("message") or FAILURE_NOTICE
     return result
 
 
@@ -92,7 +163,11 @@ def with_tool_call_budget(function):
         with tool_call_turn():
             try:
                 result = function(*args, **kwargs)
-            except ToolCallLimitExceeded:
-                result = {"reply": LIMIT_NOTICE, "stage": "tool_call_limit"}
+            except ManagedToolError as error:
+                record_tool_failure(error, operation="turn")
+                result = {"reply": "", "stage": "tool_failure"}
+            except Exception as error:
+                record_tool_failure(error, operation="turn")
+                raise
             return finalize_tool_budget(result)
     return wrapped

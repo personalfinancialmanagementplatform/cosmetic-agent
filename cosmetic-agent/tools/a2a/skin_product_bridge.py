@@ -1,7 +1,7 @@
 """PostgreSQL skin-history bridge used by product ranking.
 
-The bridge is fail-open: missing data or a database error must never block the
-main recommendation response.
+Missing history is valid. Database failures propagate to the managed gateway
+so incomplete personalization is reported instead of silently counted as success.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from typing import Any
 
 from database.postgres.repositories.skin_record import postgres_skin_record_store
 from core.turn_data import turn_value
-from app.services.tool_call_budget import call_managed_tool
+from app.services.mcp_registry import invoke_tool
 
 
 # Values must be product_agent CONCERN_SYNONYM keys (the 2026-09-19 mapping).
@@ -55,7 +55,8 @@ def get_skin_context(
     """Reuse one owner's snapshot within this turn; never across requests."""
     return deepcopy(turn_value(
         ("skin_product_context", str(user_id), purpose),
-        lambda: call_managed_tool("skin.history", _load_skin_context, user_id, purpose),
+        lambda: invoke_tool("skin.history", _load_skin_context, user_id, purpose,
+            agent_id="root-orchestrator", payload={"user_id": str(user_id), "purpose": purpose}),
     ))
 
 
@@ -122,6 +123,5 @@ def _load_skin_context(
             "preference_hints": preference_hints,
             "budget_max_hint": budget_max_hint,
         }
-    except Exception as exc:
-        print(f"ℹ️ [SkinProductBridge] PostgreSQL context unavailable ({exc})")
-        return None
+    except Exception:
+        raise RuntimeError("Skin history unavailable") from None

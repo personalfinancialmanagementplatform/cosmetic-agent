@@ -9,6 +9,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.encoders import jsonable_encoder
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
@@ -16,6 +17,7 @@ from app.schemas.chat import ChatRequest, normalize_conversation_id
 from app.services.chat_job_store import chat_job_store
 from app.services.weather_context_service import prepare_freshness_context
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
+from app.services.tool_call_budget import ManagedToolError, failure_payload
 from core.observability import observe_pipeline_stage, log_event
 
 
@@ -65,7 +67,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
         id_line = f"id: {event_id}\n" if event_id is not None else ""
         return (
             f"{id_line}event: {event}\n"
-            f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            f"data: {json.dumps(jsonable_encoder(payload), ensure_ascii=False)}\n\n"
         )
 
 
@@ -98,7 +100,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
         )
 
     def _knowledge_unavailable_response(error: KnowledgeServiceUnavailable) -> JSONResponse:
-        return JSONResponse(status_code=503, content=error.payload())
+        return JSONResponse(status_code=503, content=jsonable_encoder(failure_payload(error=error)))
 
     async def _replay_event_stream(
         request_id: str,
@@ -200,9 +202,15 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 result["conversation_limit"] = deps.completed_conversation_limit(
                     history_for_limit, req.message, result
                 )
+            if result.get("status") in {"error", "degraded"}:
+                return JSONResponse(status_code=503, content=jsonable_encoder(failure_payload(result)))
             return result
-        except KnowledgeServiceUnavailable as error:
+        except (KnowledgeServiceUnavailable, ManagedToolError) as error:
             return _knowledge_unavailable_response(error)
+        except HTTPException:
+            raise
+        except Exception as error:
+            return JSONResponse(status_code=503, content=jsonable_encoder(failure_payload(error=error)))
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -281,8 +289,12 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                 request_id=_request_id(request),
                 history_snapshot=history_for_limit,
             )
-        except KnowledgeServiceUnavailable as error:
+        except (KnowledgeServiceUnavailable, ManagedToolError) as error:
             return _knowledge_unavailable_response(error)
+        except HTTPException:
+            raise
+        except Exception as error:
+            return JSONResponse(status_code=503, content=jsonable_encoder(failure_payload(error=error)))
         finally:
             if ticket is not None:
                 await ticket.release()
@@ -324,6 +336,8 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
             conversation_id
         )
 
+        if result.get("status") in {"error", "degraded"}:
+            return JSONResponse(status_code=503, content=jsonable_encoder(failure_payload(result)))
         return result
 
 
@@ -460,13 +474,14 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                     )
                     if not history_for_limit:
                         await deps.guard_conversation_creation(request, user_id)
-                except Exception:
-                    payload = {"message": "目前暫時無法載入對話，請稍後再試。"}
+                except Exception as error:
+                    payload = failure_payload(error=error)
                     if request_id is not None:
                         await chat_job_store.fail(
                             request_id,
                             user_id=user_id,
                             message=payload["message"],
+                            result=payload,
                         )
                     yield _encode_sse("error", payload)
                     return
@@ -530,16 +545,19 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                             if not state["has_delta"] and reply:
                                 state["has_delta"] = True
                                 await queue_event("delta", {"text": reply})
-                            await queue_event("done", result)
-                            if request_id is not None:
-                                await chat_job_store.complete(
-                                    request_id,
-                                    user_id=user_id,
-                                    result=result,
-                                )
-                    except KnowledgeServiceUnavailable as error:
-                        payload = error.payload()
-                        await queue_event("error", payload)
+                            if result.get("status") in {"error", "degraded"}:
+                                payload = failure_payload(result)
+                                if request_id is not None:
+                                    await chat_job_store.fail(request_id, user_id=user_id,
+                                        message=payload["message"], result=payload)
+                                await queue_event("error", payload)
+                            else:
+                                if request_id is not None:
+                                    await chat_job_store.complete(
+                                        request_id, user_id=user_id, result=result)
+                                await queue_event("done", result)
+                    except (KnowledgeServiceUnavailable, ManagedToolError) as error:
+                        payload = failure_payload(error=error)
                         if request_id is not None:
                             await chat_job_store.fail(
                                 request_id,
@@ -547,6 +565,7 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                                 message=payload["message"],
                                 result=payload,
                             )
+                        await queue_event("error", payload)
                     except Exception as error:
                         log_event(
                             event="chat_stream_failed",
@@ -556,14 +575,15 @@ def create_chat_router(deps: ChatRouteDependencies) -> APIRouter:
                             error_type=type(error).__name__,
                             stage="stream_producer",
                         )
-                        payload = {"message": "目前暫時無法完成回覆，請稍後再試。"}
-                        await queue_event("error", payload)
+                        payload = failure_payload(error=error)
                         if request_id is not None:
                             await chat_job_store.fail(
                                 request_id,
                                 user_id=user_id,
                                 message=payload["message"],
+                                result=payload,
                             )
+                        await queue_event("error", payload)
 
                 yield _encode_sse(
                     "status",

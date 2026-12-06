@@ -27,8 +27,9 @@ base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 from schemas.intent import IntentParseResult
+from app.services.mcp_registry import invoke_tool
 from app.services.tool_call_budget import (
-    LIMIT_NOTICE, ToolCallLimitExceeded, call_managed_tool,
+    LIMIT_NOTICE, FAILURE_NOTICE, ToolCallLimitExceeded, ManagedToolError,
 )
 
 # 🎯 完全沿用既有的兩個 agent，不做任何修改，純粹當「使用者」去呼叫它們
@@ -40,7 +41,7 @@ from tools.a2a.product_knowledge_gate import product_knowledge_gate
 def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     """
     商品分析 → 知識庫的 A2A 呼叫本體。
-    先問 Gate 要不要問、要問才真的打 API，任何失敗都吞掉、不影響商品分析結果。
+    先問 Gate 是否需要補強；失敗保留商品結果，由共用回合回報未完成。
     """
     empty_result = {"warnings": [], "ingredient_info": None}
 
@@ -52,21 +53,22 @@ def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
         return empty_result
 
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else "normal"
-    print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
+    print("📞 [A2A] 商品分析呼叫知識庫 Agent")
 
     try:
-        knowledge_result = call_managed_tool(
+        knowledge_result = invoke_tool(
             "knowledge.safety", knowledge_agent_run,
+            agent_id="product-recommendation", payload={"query": intent.raw_query},
             user_query=intent.raw_query,
             is_a2a=True,
             user_skin_type=skin_type,
         )
-    except ToolCallLimitExceeded:
+    except ManagedToolError as error:
         # Preserve the products already fetched, but never imply safety passed.
         # Root finalizes this turn as degraded even though we retain partial data.
-        return {"warnings": [LIMIT_NOTICE], "ingredient_info": None}
+        return {"warnings": [LIMIT_NOTICE if isinstance(error, ToolCallLimitExceeded) else FAILURE_NOTICE], "ingredient_info": None}
     except Exception as e:
-        print(f"❌ [A2A] 呼叫知識庫 Agent 發生例外，略過這次安全性補強：{e}")
+        print(f"❌ [A2A] 知識庫安全性補強失敗：{type(e).__name__}")
         return empty_result
 
     if knowledge_result.get("status") != "success":

@@ -17,9 +17,10 @@ import time
 import pytest
 
 from app.services.tool_call_budget import (
-    LIMIT_NOTICE, ToolCallBudget, ToolCallLimitExceeded, call_managed_tool,
+    FAILURE_NOTICE, ManagedToolError, LIMIT_NOTICE, ToolCallBudget, ToolCallLimitExceeded, call_managed_tool,
     finalize_tool_budget, tool_call_turn, with_tool_call_budget,
 )
+from app.services.mcp_registry import invoke_tool
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
 from core.turn_data import with_turn_data, turn_value
 
@@ -140,6 +141,7 @@ def root_process_namespace():
     ns = dict(with_tool_call_budget=with_tool_call_budget, with_turn_data=with_turn_data,
               with_turn_memory=noop, shared_conversation_state=noop,
               _with_knowledge_stream=noop, monitor_agent_turn=noop,
+              invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
               call_managed_tool=call_managed_tool, finalize_tool_budget=finalize_tool_budget,
               ToolCallLimitExceeded=ToolCallLimitExceeded, time=time,
               observe_pipeline_stage=lambda *a, **k: None,
@@ -151,7 +153,7 @@ def fake_agent(dispatch):
     return SimpleNamespace(
         state=SimpleNamespace(active_flow="auto"), user_id="guest-offline-test",
         basic_profile={}, _pending_profile_sync=None,
-        _prepare_profile_context=Mock(), user_analysis_bridge=SimpleNamespace(load=Mock(return_value={})),
+        _prepare_profile_context=Mock(return_value=None), user_analysis_bridge=SimpleNamespace(load=Mock(return_value={})),
         title_service=SimpleNamespace(maybe_title_conversation=Mock(return_value=False)),
         memory=SimpleNamespace(durable_sync=False),
         memory_service=SimpleNamespace(finish_turn=Mock(), finish_error_turn=Mock()),
@@ -173,6 +175,7 @@ def test_actual_root_turn_limits_and_saves_degraded_reply():
     assert result["status"] == "degraded"
     assert LIMIT_NOTICE in result["reply"]
     assert agent.memory_service.finish_turn.call_args.args[0] == result["reply"]
+    assert agent.memory_service.finish_turn.call_args.kwargs["metadata"]["trace_id"] == result["trace_id"]
     calls.reset_mock()
     process(agent, "next turn")
     assert calls.call_count == 2
@@ -184,25 +187,30 @@ def test_actual_root_normal_four_call_reply_unchanged():
         call_managed_tool("knowledge", lambda: None)
         return {"reply": "normal reply", "products": []}
     agent = fake_agent(dispatch)
-    assert root_process_namespace()["process"](agent, "offline test") == {
-        "reply": "normal reply", "products": []}
+    result = root_process_namespace()["process"](agent, "offline test")
+    assert result["reply"] == "normal reply"
+    assert result["products"] == []
+    assert result["trace_id"]
+    assert "status" not in result
 
 
 def test_actual_knowledge_wrapper_preserves_limit_error():
     handler = Mock(return_value={"reply": "answer"})
     ns = load_functions("agents/root/orchestrator.py", {"_run_knowledge_agent"}, dict(
-        call_managed_tool=call_managed_tool, knowledge_agent_run=handler,
+        invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+              call_managed_tool=call_managed_tool, knowledge_agent_run=handler,
         KnowledgeServiceUnavailable=KnowledgeServiceUnavailable,
         ToolCallLimitExceeded=ToolCallLimitExceeded))
     with tool_call_turn(max_calls=0), pytest.raises(ToolCallLimitExceeded):
-        ns["_run_knowledge_agent"](query="offline")
+        ns["_run_knowledge_agent"](user_query="offline")
     handler.assert_not_called()
 
 
 def test_actual_skin_handler_does_not_clear_or_save_blocked_draft():
     handler = Mock()
     ns = load_functions("agents/root/orchestrator.py", {"_handle_skin_tracking_input"}, dict(
-        call_managed_tool=call_managed_tool, skin_tracking_run=handler,
+        invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+              call_managed_tool=call_managed_tool, skin_tracking_run=handler,
         ToolCallLimitExceeded=ToolCallLimitExceeded))
     draft = {"phase": "confirm"}
     agent = SimpleNamespace(state=SimpleNamespace(skin_session=draft),
@@ -222,8 +230,9 @@ def test_actual_a2a_safety_fifth_call_preserves_products_and_marks_degraded():
         {"run", "_call_knowledge_agent_for_safety"}, dict(
             IntentParseResult=object, product_agent_run=product, knowledge_agent_run=knowledge,
             product_knowledge_gate=SimpleNamespace(needs_knowledge_agent=lambda _: {"reason": "test", "decision": True}),
-            call_managed_tool=call_managed_tool, ToolCallLimitExceeded=ToolCallLimitExceeded,
-            LIMIT_NOTICE=LIMIT_NOTICE))
+            invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+              call_managed_tool=call_managed_tool, ToolCallLimitExceeded=ToolCallLimitExceeded,
+            LIMIT_NOTICE=LIMIT_NOTICE, FAILURE_NOTICE=FAILURE_NOTICE))
     intent = SimpleNamespace(raw_query="offline test", skin_type=SimpleNamespace(value="normal"))
     with tool_call_turn() as budget:
         for _ in range(3):
@@ -240,10 +249,11 @@ def test_actual_a2a_safety_fifth_call_preserves_products_and_marks_degraded():
 
 def test_actual_history_cache_only_reserves_on_cache_miss():
     from copy import deepcopy
-    loader = Mock(return_value={"concern_hints": ["offline"]})
+    loader = Mock(return_value={"concern_hints": ["offline"], "risk_flags": []})
     ns = load_functions("tools/a2a/skin_product_bridge.py", {"get_skin_context"}, dict(
         Any=object, deepcopy=deepcopy, turn_value=turn_value,
-        call_managed_tool=call_managed_tool, _load_skin_context=loader))
+        invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+              call_managed_tool=call_managed_tool, _load_skin_context=loader))
     @with_turn_data
     def request():
         with tool_call_turn() as budget:
@@ -253,3 +263,34 @@ def test_actual_history_cache_only_reserves_on_cache_miss():
     request()
     request()
     assert loader.call_count == 2
+
+
+def test_actual_knowledge_reported_error_keeps_original_task():
+    handler = Mock(return_value={"status": "error", "reply": "temporarily unavailable"})
+    ns = load_functions("agents/root/orchestrator.py", {"_run_knowledge_agent"}, dict(
+        invoke_tool=invoke_tool, knowledge_agent_run=handler,
+        KnowledgeServiceUnavailable=KnowledgeServiceUnavailable, ManagedToolError=ManagedToolError))
+    with tool_call_turn() as turn, pytest.raises(KnowledgeServiceUnavailable) as caught:
+        ns["_run_knowledge_agent"](user_query="offline")
+    assert caught.value._managed_failure == turn.failures[0]
+    assert caught.value._managed_failure["error_code"] == "knowledge_generation_unavailable"
+    assert len(turn.failures) == 1
+
+
+
+def test_actual_preference_failure_is_explicit_in_managed_mode():
+    from typing import Any
+    ns = load_functions("tools/user/user_analysis_context_bridge.py", {"load"}, dict(
+        Any=Any, postgres_connection=Mock(side_effect=RuntimeError("private database error"))))
+    bridge = SimpleNamespace(enabled=True)
+    assert ns["load"](bridge, {"skin_type": "dry"}) == {"skin_type": "dry"}
+    with pytest.raises(RuntimeError, match="^Preference context unavailable$"):
+        ns["load"](bridge, strict=True)
+
+
+def test_actual_history_database_failure_is_not_empty_success():
+    from typing import Any
+    ns = load_functions("tools/a2a/skin_product_bridge.py", {"_load_skin_context"}, dict(
+        Any=Any, postgres_skin_record_store=SimpleNamespace(query=Mock(side_effect=RuntimeError("private")))))
+    with pytest.raises(RuntimeError, match="^Skin history unavailable$"):
+        ns["_load_skin_context"]("fixture", "test")

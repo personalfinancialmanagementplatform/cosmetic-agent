@@ -14,6 +14,7 @@
 - [會員、商品與監控修正交付](FEATURE_SYNC_DELIVERY.md)
 
 - [整回合共用工具呼叫額度](TURN_TOOL_CALL_BUDGET.md)
+- [工具管理、格式驗證與故障回報](MANAGED_TOOL_GATEWAY.md)
 
 ## 最近交付證據
 

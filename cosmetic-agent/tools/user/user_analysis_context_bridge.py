@@ -81,7 +81,7 @@ class UserAnalysisContextBridge:
             # Personalization telemetry must never block the user's main answer.
             return False
 
-    def load(self, basic_profile: dict[str, Any] | None = None) -> dict[str, Any]:
+    def load(self, basic_profile: dict[str, Any] | None = None, *, strict: bool = False) -> dict[str, Any]:
         """Load current preference context without writing an analysis snapshot.
 
         This method is safe to call at the beginning of every chat turn.  It
@@ -130,6 +130,8 @@ class UserAnalysisContextBridge:
                     )
                     quiz_row = cursor.fetchone() or {}
         except Exception:
+            if strict:
+                raise RuntimeError("Preference context unavailable") from None
             return context
 
         profile_data = profile_row.get("profile_data") or {}

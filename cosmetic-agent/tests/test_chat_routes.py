@@ -305,7 +305,10 @@ async def test_knowledge_failure_returns_503_with_safe_structured_body():
     )
 
     assert response.status_code == 503
-    assert json.loads(response.body) == {
+    payload = json.loads(response.body)
+    assert payload.pop("trace_id")
+    assert payload.pop("task_id")
+    assert payload == {
         "status": "degraded",
         "error_code": "embedding_unavailable",
         "retryable": True,
