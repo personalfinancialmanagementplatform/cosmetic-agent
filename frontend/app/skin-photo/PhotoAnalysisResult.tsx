@@ -56,7 +56,7 @@ const regions: Record<string, string> = {
   forehead: "額頭", cheek: "臉頰", nose: "鼻子", chin: "下巴", eye_area: "眼周", unknown: "部位待確認",
 };
 
-/** Keep the compact view readable; every original statement remains in the disclosure. */
+/** Shorten summary copy; full observation evidence is listed by region below. */
 function excerpt(value: string | undefined, length = 100): string {
   const text = (value || "").trim();
   if (text.length <= length) return text;
@@ -120,9 +120,9 @@ export function PhotoAnalysisResult({ report, preview, isExample, recordAction, 
     : nonSkin ? "請改用清楚的膚況照片"
       : !hasFindings ? hasPositions ? "定位結果待你確認" : "尚無可確認的特徵"
         : summary?.headline || "照片觀察摘要";
-  const question = !invalid && !nonSkin ? report.observation?.follow_up_question?.trim() : "";
   const nextStep = summary?.next_step?.trim();
-  const hasEvidence = groups.length > 0 || limitations.length > 0 || Boolean(report.ai_summary) || hasPositions;
+  const evidenceRegions = [...new Set(groups.flatMap(group => group.regions))];
+  const hasEvidence = hasFindings || limitations.length > 0 || Boolean(summary);
 
   return <div className={styles.result} aria-label="本次照片觀察結果">
     <div className={styles.intro}>
@@ -130,7 +130,7 @@ export function PhotoAnalysisResult({ report, preview, isExample, recordAction, 
       <div className={styles.introText}>
         <span className={styles.source}>{isExample ? "範例照片" : "本次照片"}</span>
         <h3>{excerpt(headline, 56)}</h3>
-        {hasFindings && <p>辨識到 {groups.length} 類待確認特徵</p>}
+        {hasFindings && <p>本次照片有 {groups.length} 類觀察特徵</p>}
         {invalid && <p>回傳內容未通過檢查，這次結果不予採用。</p>}
         {nonSkin && <p>照片中沒有可供觀察的皮膚區域。</p>}
         {!invalid && !nonSkin && !hasFindings && <p>{hasPositions ? "文字觀察尚無可確認的特徵，定位標記仍需逐處確認。" : "目前沒有可確認的候選特徵，尚不能判定皮膚狀態。"}</p>}
@@ -141,13 +141,14 @@ export function PhotoAnalysisResult({ report, preview, isExample, recordAction, 
 
     {hasFindings && <section className={styles.findings} aria-label="觀察特徵與部位">
       <div className={styles.sectionLabel}><h4>觀察特徵</h4><span>涉及部位</span></div>
-      <dl>{groups.slice(0, 3).map(group => <div key={group.tag}>
-        <dt>{tags[group.tag] || "待確認特徵"}</dt>
-        <dd>{group.regions.map(region => <span key={region} className={styles.regionGroup}>{regions[region] || "部位待確認"}
-          {Array.from(new Set(group.findings.filter(finding => finding.region === region).map(finding => photoSubregion(region, finding.subregion)?.label || "細部待確認"))).map(label => <span className={styles.regionTag} key={label}>（{label}）</span>)}
-        </span>)}</dd>
+      <dl>{groups.map(group => <div key={group.tag}>
+        <dt>{tags[group.tag] || "其他觀察特徵"}</dt>
+        <dd>{group.regions.map(region => {
+          const labels = Array.from(new Set(group.findings.filter(finding => finding.region === region)
+            .map(finding => photoSubregion(region, finding.subregion)?.label || regions[region] || "未定位")));
+          return labels.map(label => <span key={`${region}:${label}`} className={styles.regionTag}>{label}</span>);
+        })}</dd>
       </div>)}</dl>
-      {groups.length > 3 && <p className={styles.more}>另 {groups.length - 3} 類特徵可於分析依據查看</p>}
     </section>}
 
     {hasPositions && <details className={styles.positions}>
@@ -165,40 +166,34 @@ export function PhotoAnalysisResult({ report, preview, isExample, recordAction, 
       </div>
     </details>}
 
-    {question && <section className={styles.followUp} aria-label="待確認感受">
-      <h4>待你確認</h4><p>{excerpt(question, 84)}</p>
-    </section>}
     {nextStep && <section className={styles.nextStep} aria-label="建議下一步">
       <h4>建議下一步</h4><p>{firstSentence(nextStep)}</p>
     </section>}
-    {limitations.length > 0 && !invalid && <section className={styles.limitations} aria-label="本次判讀限制">
-      <h4>判讀限制</h4><p>{excerpt(limitations[0], 68)}</p>
-    </section>}
-
-    {hasEvidence && <details className={styles.evidence}>
-      <summary>查看分析依據</summary>
+    {hasEvidence && <section className={styles.evidence} aria-label="分區觀察依據">
+      <h4 className={styles.evidenceTitle}>分區觀察依據</h4>
       <div className={styles.evidenceBody}>
-        {hasPositions && report.detector && <section><h4>定位輔助資料</h4>
-          <dl><div><dt>版本</dt><dd>{report.detector.release}</dd></div>
-            <div><dt>有效標記</dt><dd>{positions.length} 處待確認候選位置</dd></div>
-            <div><dt>確認方式</dt><dd>逐處人工確認，不作病灶計數或診斷。</dd></div></dl>
-        </section>}
-        {groups.map(group => <section key={group.tag}>
-          <h4>{tags[group.tag] || "待確認特徵"}</h4>
-          <dl>{group.findings.map((finding, index) => <div key={index}>
-            <dt>{regions[finding.region] || "部位待確認"}{photoSubregion(finding.region, finding.subregion) && <span className={styles.regionTag}>（{photoSubregion(finding.region, finding.subregion)!.label}）</span>}</dt><dd>{finding.evidence}</dd>
-          </div>)}</dl>
+        {hasFindings && evidenceRegions.map(region => <section className={styles.regionEvidence} key={region}>
+          <h4>{regions[region] || "未定位"}</h4>
+          <ul>{groups.flatMap(group => group.findings.filter(finding => finding.region === region).map((finding, index) => {
+            const subregion = photoSubregion(region, finding.subregion)?.label;
+            return <li key={`${group.tag}:${index}`}>
+              <strong>{tags[group.tag] || "其他觀察特徵"}{subregion && subregion !== regions[region] ? ` · ${subregion}` : ""}</strong>
+              <p>{finding.evidence}</p>
+            </li>;
+          }))}</ul>
         </section>)}
-        {report.ai_summary && <section><h4>摘要原文</h4>
-          <p>{report.ai_summary.headline}</p><p>{report.ai_summary.summary}</p>
-          {report.ai_summary.highlights.length > 0 && <ul>{report.ai_summary.highlights.map((item, index) => <li key={index}>{item}</li>)}</ul>}
-          {report.ai_summary.next_step && <p>{report.ai_summary.next_step}</p>}
-          {report.ai_summary.disclaimer && <p>{report.ai_summary.disclaimer}</p>}
+        {limitations.length > 0 && <section className={styles.regionEvidence}>
+          <h4>判讀限制</h4><ul>{limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
         </section>}
-        {question && <section><h4>待確認問題</h4><p>{question}</p></section>}
-        {limitations.length > 0 && <section><h4>照片限制</h4><ul>{limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
+        {summary && <details className={styles.summaryOriginal}>
+          <summary>摘要原文</summary>
+          <p>{summary.headline}</p><p>{summary.summary}</p>
+          {summary.highlights.length > 0 && <ul>{summary.highlights.map((item, index) => <li key={index}>{item}</li>)}</ul>}
+          {summary.next_step && <p>{summary.next_step}</p>}
+          {summary.disclaimer && <p>{summary.disclaimer}</p>}
+        </details>}
       </div>
-    </details>}
+    </section>}
 
     <p className={styles.disclaimer}>影像觀察不代表醫療診斷</p>
     <div className={styles.actions}>

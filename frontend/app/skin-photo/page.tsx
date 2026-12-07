@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import styles from "./SkinPhoto.module.css";
+import { orientPreparedPhoto } from "./photoOrientation";
 import { FaceGuide } from "./FaceGuide";
 import { PhotoAnalysisResult, PhotoRecordLink, type Report } from "./PhotoAnalysisResult";
 import { classifyPhotoAvailability, createPhotoAvailabilityMonitor, type PhotoAvailability } from "./photoAvailability";
@@ -66,6 +67,9 @@ export default function SkinPhotoPage() {
   const mounted = useRef(true);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraPending, setCameraPending] = useState(false);
+  const [cameraFlipped, setCameraFlipped] = useState(false);
+  const [photoFlipped, setPhotoFlipped] = useState(false);
+  const originalPhoto = useRef("");
   const [image, setImage] = useState("");
   const [preview, setPreview] = useState("");
   const [faceCheck, setFaceCheck] = useState<PhotoFaceCheck | null>(null);
@@ -136,7 +140,7 @@ export default function SkinPhotoPage() {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setCameraMessage("這個網址無法開啟網頁相機。請使用 HTTPS 或這台電腦的 localhost 網址；也可以直接選擇照片。"); return;
     }
-    stopCamera(); const token = ++attempt.current; setCameraPending(true);
+    stopCamera(); setCameraFlipped(false); const token = ++attempt.current; setCameraPending(true);
     setCameraMessage("請在瀏覽器提示中選擇允許相機。只會開啟預覽，按下分析前不會傳送照片。");
     try {
       const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1024 }, height: { ideal: 1024 } }, audio: false });
@@ -152,12 +156,14 @@ export default function SkinPhotoPage() {
     }
   }
 
-  async function handlePreparedFile(file: File, context?: { localizationBlocked?: boolean }) {
+  async function handlePreparedFile(file: File, context?: { localizationBlocked?: boolean; flipHorizontally?: boolean }) {
     const token = ++preparationAttempt.current;
     stopCamera(); setError(""); setReport(null); setPreparing(true);
     try {
-      const result = await preparePhoto(file);
-      if (mounted.current && token === preparationAttempt.current) { setFullFaceFor(null); setImage(result.image); setPreview(result.preview); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
+      const original = await preparePhoto(file);
+      const flipped = context?.flipHorizontally === true;
+      const result = await orientPreparedPhoto(original.preview, flipped);
+      if (mounted.current && token === preparationAttempt.current) { originalPhoto.current = original.preview; setPhotoFlipped(flipped); setFullFaceFor(null); setImage(result.image); setPreview(result.preview); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(Boolean(context?.localizationBlocked)); }
     } catch (reason) { if (mounted.current && token === preparationAttempt.current) setError(reason instanceof Error ? reason.message : "無法讀取照片。"); }
     finally { if (mounted.current && token === preparationAttempt.current) setPreparing(false); }
   }
@@ -176,6 +182,7 @@ export default function SkinPhotoPage() {
       const file = new File([await response.blob()], "skin-photo-example.png", { type: "image/png" });
       const result = await preparePhoto(file);
       if (!mounted.current || token !== preparationAttempt.current) return;
+      originalPhoto.current = result.preview; setPhotoFlipped(false);
       setFullFaceFor(null); setImage(result.image);
       setPreview(result.preview);
       setNote("");
@@ -188,6 +195,22 @@ export default function SkinPhotoPage() {
       if (mounted.current && token === preparationAttempt.current) {
         setError(reason instanceof Error ? reason.message : "無法讀取範例照片。");
       }
+    } finally {
+      if (mounted.current && token === preparationAttempt.current) setPreparing(false);
+    }
+  }
+
+  async function changePhotoOrientation(flipped: boolean) {
+    if (busy || preparing || cameraPending || !originalPhoto.current) return;
+    const token = ++preparationAttempt.current;
+    setPreparing(true); setError("");
+    try {
+      const result = await orientPreparedPhoto(originalPhoto.current, flipped);
+      if (!mounted.current || token !== preparationAttempt.current) return;
+      setImage(result.image); setPreview(result.preview); setPhotoFlipped(flipped);
+      setReport(null); setFullFaceFor(null); setPartialFaceFor(null); setQualityReviewedFor(null);
+    } catch (reason) {
+      if (mounted.current && token === preparationAttempt.current) setError(reason instanceof Error ? reason.message : "無法調整照片方向。");
     } finally {
       if (mounted.current && token === preparationAttempt.current) setPreparing(false);
     }
@@ -206,12 +229,12 @@ export default function SkinPhotoPage() {
     const token = attempt.current;
     const canvas = document.createElement("canvas"); canvas.width = current.videoWidth; canvas.height = current.videoHeight;
     const context = canvas.getContext("2d"); if (!context) return;
-    // Only the live view is mirrored; analysis needs true left/right.
+    // Capture the original frame; apply the selected orientation once during preparation.
     context.drawImage(current, 0, 0);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", .92));
     if (!mounted.current || token !== attempt.current) return;
     if (!blob) { setError("拍攝未完成，請再試一次。"); return; }
-    await handlePreparedFile(new File([blob], "camera.jpg", { type: "image/jpeg" }));
+    await handlePreparedFile(new File([blob], "camera.jpg", { type: "image/jpeg" }), { flipHorizontally: cameraFlipped });
   }
 
   async function analyze(sample = false) {
@@ -244,7 +267,7 @@ export default function SkinPhotoPage() {
     } finally { if (timer !== undefined) window.clearTimeout(timer); if (mounted.current) setBusy(false); if (request.current === controller) request.current = null; }
   }
 
-  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; stopCamera(); setPreparing(false); setFullFaceFor(null); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(false); }
+  function clearPhoto() { if (busy || preparing) return; preparationAttempt.current += 1; originalPhoto.current = ""; setPhotoFlipped(false); stopCamera(); setPreparing(false); setFullFaceFor(null); setImage(""); setPreview(""); setReport(null); setError(""); setIsSample(false); setIsExample(false); setExampleFraming(false); setLocalizationBlocked(false); }
 
   function retake() {
     if (busy || preparing) return;
@@ -273,9 +296,13 @@ export default function SkinPhotoPage() {
         <input ref={nativeCamera} type="file" accept="image/*" capture="user" onChange={chooseFile} hidden aria-label="手機相機照片檔案" />
         {cameraOpen ? <div className={styles.camera}>
           <div className={`${styles.fillLightFrame} ${fillLight ? styles.fillLightOn : ""}`} style={fillLight ? { backgroundColor: `rgb(${Math.round(fillIntensity * 2.55)},${Math.round(fillIntensity * 2.55)},${Math.round(fillIntensity * 2.55)})` } : undefined}>
-            <LocalPhotoGuide mediaRef={video} kind="video" sourceKey="camera" mirrored>
-              <video ref={video} autoPlay playsInline muted aria-label="相機預覽" />
+            <LocalPhotoGuide mediaRef={video} kind="video" sourceKey="camera" mirrored={cameraFlipped}>
+              <video ref={video} autoPlay playsInline muted aria-label="相機預覽" style={{ transform: cameraFlipped ? "scaleX(-1)" : "none" }} />
             </LocalPhotoGuide>
+          </div>
+          <div className={styles.orientationControl}>
+            <label><input type="checkbox" checked={cameraFlipped} disabled={busy || preparing} onChange={event => setCameraFlipped(event.target.checked)} />左右翻轉（鏡像）</label>
+            <p>預設不翻轉；若畫面方向相反可勾選，拍下的照片會與預覽一致。</p>
           </div>
           <div className={styles.lightControls}><label><input type="checkbox" checked={fillLight} onChange={event => setFillLight(event.target.checked)} />螢幕補光</label>
             {fillLight && <label htmlFor="photo-fill-intensity">面板強度<input id="photo-fill-intensity" type="range" min="30" max="100" value={fillIntensity} onChange={event => setFillIntensity(Number(event.target.value))} /><span>{fillIntensity}%</span></label>}
@@ -295,6 +322,10 @@ export default function SkinPhotoPage() {
           <img ref={previewImage} src={preview} alt={isExample ? "本次準備分析的虛構人物範例照片" : isSample ? "公開授權的皮膚例圖，不是你的照片" : "已選取、尚待確認的膚況照片"} />
         </LocalPhotoGuide><span>{isExample ? "範例照片・確認後再開始分析" : isSample ? "公開例圖・非你的膚況" : "已選照片・只在按下分析後傳送"}</span></div> :
           <div className={styles.empty}><CameraIcon/><strong>拍攝一張正面照片</strong><p>均勻光線，關閉美肌與濾鏡。</p></div>}
+        {!cameraOpen && !exampleFraming && image && preview && <div className={styles.orientationControl}>
+          <label><input type="checkbox" checked={photoFlipped} disabled={busy || preparing || cameraPending} onChange={event => void changePhotoOrientation(event.target.checked)} />左右翻轉（鏡像）</label>
+          <p>手機照片若方向相反，可在這裡調整。分析會使用目前顯示的方向。</p>
+        </div>}
         <details className={styles.privacyNotice}><summary>照片與隱私</summary><p>照片只會在你按下分析後送至伺服器，原圖不留存，也不會用於訓練。</p></details>
         {!cameraOpen && !exampleFraming && <div className={styles.actions}><button className={styles.primary} type="button" disabled={busy || preparing || cameraPending} onClick={() => fileInput.current?.click()}>選擇照片</button>
           <button className={styles.secondary} type="button" disabled={busy || preparing || cameraPending} onClick={() => void openCamera()}><CameraIcon/>開啟相機</button></div>}

@@ -1,0 +1,144 @@
+.report {
+  --ink: #3e344a;
+  --muted: #6a5f73;
+  --accent: #795c89;
+  --line: #ded6e5;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.report *, .report *::before, .report *::after { box-sizing: border-box; }
+.report h2, .report h3, .report p, .report dl, .report dd, .report ol { margin: 0; }
+.report h2 { font-size: 16px; font-weight: 650; line-height: 1.4; }
+.report h3 { font-size: 13px; font-weight: 650; line-height: 1.45; }
+.report p { font-size: 12px; line-height: 1.5; }
+.report a { color: #604470; text-underline-offset: 3px; }
+.report a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.report.analysis { padding-top: 12px; border-top: 1px solid var(--line); }
+.analysisHeading { padding-bottom: 12px; }
+.analysisMeta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.analysisGrid > .reportSection { border-top: 0; padding-top: 5px; }
+.analysisGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.reportSection { min-width: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.reportSection > h3 { display: flex; align-items: baseline; gap: 9px; margin-bottom: 9px; }
+.reportSection > h3 > span { flex: 0 0 auto; color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.reportSection > h3 small { margin-left: -6px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.factList > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 4px 0; }
+.factList dt { color: var(--muted); font-weight: 400; }
+.factList dd { min-width: 0; overflow-wrap: anywhere; }
+.factList strong { font-weight: 600; }
+.inlineNote { display: inline-block; margin-left: 10px; color: var(--muted); font-size: 12px; }
+.comparisonTable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; }
+.comparisonTable caption { caption-side: bottom; text-align: left; padding-top: 7px; color: var(--muted); font-size: 11px; }
+.comparisonTable th, .comparisonTable td { padding: 7px 3px; text-align: right; vertical-align: top; border-bottom: 1px solid #ebe5ef; }
+.comparisonTable th:first-child { width: 34%; padding-left: 0; text-align: left; }
+.comparisonTable th { font-weight: 500; }
+.comparisonTable thead th { padding-top: 0; color: var(--muted); font-size: 11px; }
+.comparisonTable tbody th span, .comparisonTable td small, .comparisonTable td:last-child strong { display: block; }
+.comparisonTable tbody th span, .comparisonTable td small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.comparisonTable td strong { font-weight: 600; white-space: nowrap; }
+.severityRows > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee8f1; }
+.severityRows > div:last-child { border-bottom: 0; }
+.severityRows dt { font-weight: 500; white-space: nowrap; }
+.severityRows dd { color: #5b5064; }
+.report .sectionNote { margin-top: 7px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.aiSummary { padding: 0 0 12px; }
+.aiSummary h3 { margin-bottom: 5px; }
+.sectionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; margin-bottom: 8px; }
+.sectionHeading > span { color: var(--muted); font-size: 11px; }
+.products { padding: 13px 0; border-top: 1px solid var(--line); }
+.productGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.productGrid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.product:only-child { grid-column: 1 / -1; }
+.product { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
+.productTop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+.productTop strong { color: var(--accent); font-size: 14px; white-space: nowrap; }
+.productTop small { font-size: 10px; font-weight: 400; }
+.report .product h3 { font-size: 14px; }
+.report .product p { font-size: 12px; }
+.productReason { color: var(--muted); }
+.productEvidence { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--muted); }
+.productEvidence b { color: var(--ink); font-weight: 500; }
+.report .fitLine, .report .productNote { font-size: 11px; color: var(--muted); }
+.report .productNote { margin-top: 8px; }
+.sourceLine { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 10px; margin-top: auto; padding-top: 5px; font-size: 11px; color: var(--muted); }
+.report .empty { padding: 8px 0; color: var(--muted); font-size: 13px; }
+.footnote { padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.footnote .factList > div { grid-template-columns: 62px minmax(0, 1fr); }
+@media (max-width: 767px) {
+  .report { font-size: 13px; line-height: 1.6; }
+  .report h2 { font-size: 16px; }
+  .report h3 { font-size: 14px; }
+  .report.analysis { padding-top: 12px; }
+  .analysisGrid { grid-template-columns: minmax(0, 1fr); }
+  .analysisHeading { padding-bottom: 13px; }
+  .analysisMeta { font-size: 11px; gap: 3px 12px; }
+  .reportSection { padding: 14px 0; }
+  .reportSection > h3 { margin-bottom: 10px; }
+  .factList > div { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; padding: 5px 0; }
+  .factList dt { font-size: 12px; }
+  .factList dd { font-size: 13px; }
+  .inlineNote { margin-left: 7px; font-size: 12px; }
+  .comparisonTable { font-size: 13px; }
+  .comparisonTable caption, .comparisonTable td small, .comparisonTable tbody th span, .comparisonTable thead th { font-size: 11px; }
+  .severityRows { font-size: 13px; line-height: 1.55; }
+  .severityRows > div { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+  .report .sectionNote { font-size: 12px; line-height: 1.6; }
+  .report .productGrid { display: block; }
+  .product { padding: 10px 0; }
+  .product + .product { margin-top: 6px; padding-top: 13px; border-top: 1px solid #ebe5ef; }
+  .report .product h3 { font-size: 15px; }
+  .report .product p { font-size: 13px; }
+  .productTop, .productEvidence, .sourceLine { font-size: 12px; }
+  .report .fitLine, .report .productNote { font-size: 11px; }
+  .report .empty { font-size: 13px; }
+  .footnote { font-size: 12px; }
+  .footnote .factList dd { font-size: 12px; }
+}
+@media print {
+  .reportSection, .product, .severityRows > div { break-inside: avoid; }
+}
+
+/* Compact, keyboard-accessible help; the grading table is closed by default. */
+.gradeHelp { position: relative; width: fit-content; margin-left: auto; z-index: 2; }
+.gradeHelp summary { display: inline-flex; align-items: center; min-height: 32px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 16px; color: #604470; font-size: 12px; line-height: 1.5; cursor: pointer; list-style: none; background: #fffdfa; }
+.gradeHelp summary::-webkit-details-marker { display: none; }
+.gradeHelp summary:focus-visible, .gradePopover button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gradePopover { position: absolute; top: calc(100% + 7px); right: 0; width: min(340px, calc(100vw - 64px)); max-height: min(440px, 65vh); overflow-y: auto; padding: 12px 14px; background: #fffdfa; border: 1px solid #d9cede; border-radius: 10px; box-shadow: 0 8px 24px #3e344a24; color: var(--ink); font-size: 12px; }
+.gradePopoverHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.gradePopoverHeading button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 22px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.gradePopover .severityRows { font-size: 12px; line-height: 1.5; }
+.gradePopover .severityRows > div { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+
+.sectionTitleRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.sectionTitleRow h3 { display: flex; align-items: baseline; gap: 9px; }
+.sectionTitleRow h3 > span { color: var(--accent); font-size: 11px; font-weight: 600; }
+.sectionTitleRow summary { white-space: nowrap; }
+.careRows > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid #ebe5ef; }
+.careRows > div:last-child { border-bottom: 0; }
+.careRows dt { color: var(--muted); font-weight: 500; }
+.careRows dd { min-width: 0; }
+.careRows small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.careSources { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.careSources a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 767px) { .careRows > div { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 14px 0; } }
+
+:global(.report-detail-page) .report h3 { font-size: 13px; }
+:global(.report-detail-page) .report p { font-size: 12px; line-height: 1.5; }
+.careRows > div { padding-block: 9px; }
+@media (max-width: 767px) { :global(.report-detail-page) .report p { font-size: 13px; } }
+
+/* Observation and comparison share a row; care uses the full row below. */
+.analysisGrid { align-items: start; }
+.analysisGrid .careSection { grid-column: 1 / -1; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.analysisGrid .careRows > div { grid-template-columns: 140px minmax(0, 1fr); padding: 8px 0; }
+.analysisGrid .careRows dt { margin-bottom: 4px; color: var(--ink); font-weight: 600; }
+.analysisGrid .careRows small { margin-top: 3px; }
+@media (min-width: 768px) { .analysisGrid .factList > div { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; } }
+
+@media (max-width: 767px) { .analysisGrid .careRows > div { grid-template-columns: 86px minmax(0, 1fr); gap: 12px; } }
+
+@media (min-width: 791px) { .analysisGrid > .reportSection:first-child > .factList { padding-left: 12px; } }

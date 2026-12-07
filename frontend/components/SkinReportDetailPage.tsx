@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format, parseISO, subDays } from "date-fns";
+import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { reportRange, reportPeriodDays } from "@/lib/skin-report-period";
 import { Icon } from "@/components/Icon";
 import { OverallSkinDiary } from "@/components/OverallSkinDiary";
 import { SkinWellnessReport, type WeeklyAnalysis } from "@/components/SkinWellnessReport";
@@ -13,7 +14,6 @@ import { getWeeklySkinAnalysis } from "@/lib/weekly-analysis-api";
 import { getCurrentAuthIdentity } from "@/lib/auth-client";
 import {
   getCurrentSkinReport,
-  getSkinReportRecommendations,
   SkinTrackingApiError
 } from "@/lib/skin-tracking-api";
 import {
@@ -21,7 +21,6 @@ import {
   buildSelectedRangeCareTips
 } from "@/lib/skin-report";
 import type {
-  SkinRecommendationsResponse,
   SkinReportResponse
 } from "@/types/skin-tracking";
 
@@ -29,20 +28,12 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
   const router = useRouter();
   const [reloadKey, setReloadKey] = useState(0);
   const reading = useRef(true);
-  const [analysisRequest, setAnalysisRequest] = useState<{ key: string; payload: SkinReportResponse } | null>(null);
-  const [analysisState, setAnalysisState] = useState<{
-    request: { key: string };
-    result?: WeeklyAnalysis;
-    error?: string;
-  } | null>(null);
+  const [analysisState, setAnalysisState] = useState<{ key: string; result?: WeeklyAnalysis; error?: string } | null>(null);
   const [payload, setPayload] = useState<SkinReportResponse | null>(null);
   const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
   const [resolvedUserId, setResolvedUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [recommendationState, setRecommendationState] = useState<{
-    key: string; data: SkinRecommendationsResponse | null; loading: boolean;
-  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,24 +43,19 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
     setPayload(null);
     setResolvedUserId("");
     setSelectedRange(undefined);
-    setAnalysisRequest(null);
     setAnalysisState(null);
     const login = () => router.replace(`/login?next=${encodeURIComponent(`/skin-report/${mode}`)}`);
     void getCurrentAuthIdentity({ force: reloadKey > 0 })
       .then(async (identity) => {
         if (!active) return;
         if (!identity?.userId) { login(); return; }
-        const result = await getCurrentSkinReport(35, undefined, identity.userId, { force: reloadKey > 0 });
+        const result = await getCurrentSkinReport(mode === "care" ? 60 : 35, undefined, identity.userId, { force: reloadKey > 0 });
         if (!active) return;
         setResolvedUserId(identity.userId);
         setPayload(result);
         if (mode === "care") {
-          const requested = new URLSearchParams(window.location.search).get("date");
-          const candidate = requested ? parseISO(requested) : null;
-          const latest = result.records.map(record => record.date).sort().at(-1);
-          const end = candidate && !Number.isNaN(candidate.getTime()) &&
-            format(candidate, "yyyy-MM-dd") === requested ? candidate : latest ? parseISO(latest) : new Date();
-          setSelectedRange({ from: subDays(end, 6), to: end });
+          const days = Number(new URLSearchParams(window.location.search).get("days") || 7);
+          setSelectedRange(reportRange(days));
         }
       })
       .catch((reason) => {
@@ -115,57 +101,25 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
     [selectedSkinRecords]
   );
 
-  // Scope rendered candidates to their owner/range before effects run.
-  const recommendationKey = JSON.stringify([mode, resolvedUserId, rangeFrom, rangeTo, reloadKey]);
-  const canRecommend = mode === "care" && !!resolvedUserId && !!rangeFrom && !!rangeTo && selectedSkinRecords.length > 0;
-  const recommendations = canRecommend && recommendationState?.key === recommendationKey ? recommendationState.data : null;
-  const recommendationsLoading = canRecommend && (recommendationState?.key !== recommendationKey || recommendationState.loading);
-
+  const analysisKey = JSON.stringify([mode, resolvedUserId, rangeFrom, rangeTo, reloadKey]);
+  const currentAnalysis = analysisState?.key === analysisKey ? analysisState : null;
+  const canAnalyze = mode === "care" && !!resolvedUserId && !!rangeFrom && !!rangeTo && selectedSkinRecords.length > 0;
   useEffect(() => {
-    if (!canRecommend || !rangeFrom || !rangeTo) return;
+    if (!canAnalyze || !rangeFrom || !rangeTo || !resolvedUserId) return;
     let active = true;
-    setRecommendationState({ key: recommendationKey, data: null, loading: true });
-    void getSkinReportRecommendations(14, 3, undefined, resolvedUserId, {
-      from: rangeFrom, to: rangeTo
-    }, { force: reloadKey > 0 })
-      .then((data) => {
-        if (active) setRecommendationState({ key: recommendationKey, data, loading: false });
-      })
-      .catch(() => {
-        if (active) setRecommendationState({ key: recommendationKey, loading: false, data: {
-          basis: `依 ${rangeFrom}～${rangeTo} 的膚況紀錄。`, products: [], excluded_ingredients: [],
-          message: "商品資料暫時無法讀取，稍後重新整理即可再試。"
-        }});
-      });
-    return () => { active = false; };
-  }, [canRecommend, recommendationKey, resolvedUserId, rangeFrom, rangeTo, reloadKey]);
-
-  const analysisKey = JSON.stringify([resolvedUserId, rangeFrom, rangeTo]);
-  const currentRequest = analysisRequest?.key === analysisKey && analysisRequest.payload === payload ? analysisRequest : null;
-  const currentAnalysis = analysisState?.request === currentRequest ? analysisState : null;
-
-  useEffect(() => {
-    if (mode !== "care" || !currentRequest || !rangeFrom || !rangeTo || !resolvedUserId) return;
     const controller = new AbortController();
     void getWeeklySkinAnalysis(rangeFrom, rangeTo, controller.signal)
-      .then(result => {
-        if (!controller.signal.aborted) setAnalysisState({ request: currentRequest, result });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setAnalysisState({
-          request: currentRequest,
-          error: "AI 分析暫時無法取得，紀錄與趨勢仍可查看。",
-        });
-      });
-    return () => controller.abort();
-  }, [mode, currentRequest, rangeFrom, rangeTo, resolvedUserId]);
+      .then(result => { if (active) setAnalysisState({ key: analysisKey, result }); })
+      .catch(() => { if (active) setAnalysisState({ key: analysisKey, error: " AI 暫時無法取得，先顯示紀錄解讀。" }); });
+    return () => { active = false; controller.abort(); };
+  }, [canAnalyze, analysisKey, rangeFrom, rangeTo, resolvedUserId]);
 
   function changeWeek(range: DateRange) {
-    setAnalysisRequest(null);
-    setSelectedRange(range);
-    if (!range.from) return;
+    const days = reportPeriodDays(range);
+    setSelectedRange(reportRange(days));
     const url = new URL(window.location.href);
-    url.searchParams.set("date", format(range.to ?? range.from, "yyyy-MM-dd"));
+    url.searchParams.delete("date");
+    url.searchParams.set("days", String(days));
     window.history.replaceState(null, "", url);
   }
 
@@ -193,12 +147,11 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
           records={payload.records}
           range={selectedRange}
           onRangeChange={changeWeek}
-          recommendations={recommendations}
-          recommendationsLoading={recommendationsLoading}
+          recommendations={null}
+          recommendationsLoading={false}
           analysis={currentAnalysis?.result}
           analysisError={currentAnalysis?.error}
-          analysisLoading={Boolean(currentRequest && !currentAnalysis)}
-          onRetryAnalysis={() => setAnalysisRequest({ key: analysisKey, payload })}
+          analysisLoading={canAnalyze && !currentAnalysis}
         />
       ) : payload ? (
         <OverallSkinDiary
@@ -206,8 +159,8 @@ export function SkinReportDetailPage({ mode }: { mode: "history" | "care" }) {
           records={historyRecords}
           careTips={careTips}
           onRangeChange={setSelectedRange}
-          recommendations={recommendations}
-          recommendationsLoading={recommendationsLoading}
+          recommendations={null}
+          recommendationsLoading={false}
         />
       ) : null}
     </div>

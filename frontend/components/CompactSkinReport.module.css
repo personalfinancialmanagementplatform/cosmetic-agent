@@ -16,9 +16,11 @@
 .summary{padding:5px 0 5px 9px;border-left:2px solid #b6a0c3}
 .summary h2{font-size:15px;line-height:1.35;font-weight:650}
 .insufficient{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:#95674c}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:7px;padding:2px 0}
-.stats>div{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px;min-width:0}.stats>div+div{border-left:1px solid var(--line)}
-.stats strong{font-size:20px;line-height:1.2;font-weight:650;color:#7b6286}.stats span{font-size:11px;color:var(--muted);white-space:nowrap}.stats small{font-size:12px;font-weight:500}
+.summaryRow{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:3px 0}
+.summaryRow .summary{flex:1;min-width:0}
+.stats{display:flex;align-items:flex-start;gap:22px;flex:0 0 auto;text-align:center;padding:0}
+.stats>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:54px}.stats>div+div{border:0}
+.stats strong{display:flex;align-items:center;justify-content:center;gap:2px;width:60px;height:32px;flex:0 0 32px;border-radius:999px;border:1px solid #dacde0;background:#f0e8f6;font-size:17px;line-height:1;font-weight:650;color:#745883}.stats span{font-size:11px;color:var(--muted);white-space:nowrap}.stats small{font-size:12px;font-weight:500}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:10px 0 9px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .panel{min-width:0}.chartHeading{display:flex;align-items:baseline;justify-content:space-between;gap:3px}.chartHeading h2{font-size:13px;font-weight:650;line-height:1.3}.chartHeading span{font-size:11px;color:#8b7395}
 .radar,.trend{display:block;width:100%;height:143px;overflow:visible;margin-top:0}
@@ -34,7 +36,6 @@
 @media (max-width:370px){.sheet{padding:12px 11px;gap:7px}.title{font-size:21px}.period select{width:136px;font-size:11.5px}.radar,.trend{height:124px}.care{padding:8px 0}.care h2{margin-bottom:5px}.care ul{gap:4px}.care li{grid-template-columns:65px 1fr;gap:5px}.guidance{gap:10px;padding-top:8px}}
 @media print{.fullReport{display:none!important}.sheet{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid #dce5e4;border-radius:0;break-inside:avoid;box-shadow:none;background:#fff}}
 
-@media (max-width:767px), (min-width:791px){.observation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:8px;border-top:1px solid var(--line)}.observation>div{display:flex;flex-direction:column;gap:3px;align-items:center}.observation>div+div{border-left:1px solid var(--line)}.observation span{font-size:11px;line-height:1.3;color:var(--muted)}.observation strong{font-size:16px;line-height:1.2;font-weight:600;color:#795c89}.observation small{font-size:11px;font-weight:400}}
 
 @media screen and (min-width: 791px) {
   .sheet {
@@ -42,8 +43,8 @@
     --muted: #77665f;
     --line: rgba(100, 75, 67, .14);
     max-width: none;
-    gap: 15px;
-    padding: 24px;
+    gap: 9px;
+    padding: 18px;
     border-color: rgba(77, 103, 96, .12);
     border-radius: 22px;
     background: rgba(255, 253, 249, .88);
@@ -70,3 +71,54 @@
     display: none;
   }
 }
+
+/* Keep the complete date visible outside the narrow native mobile select. */
+@media (max-width: 767px) {
+  .header { flex-wrap: wrap; gap: 9px; }
+  .headingGroup { width: 100%; }
+  .period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; width: 100%; }
+  .period > span { display: block; color: #66596e; font-size: 12px; line-height: 1.5; }
+  .period select { width: 108px; flex: 0 0 108px; min-height: 38px; font-size: 14px; padding: 6px 24px 6px 10px; }
+}
+
+/* Give the trend real horizontal space without changing the radar drawing. */
+@media (min-width: 791px) {
+  .charts { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 24px; }
+}
+@media (max-width: 767px) {
+  .charts { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .trend { width: 100%; height: auto; aspect-ratio: 320 / 174; }
+}
+
+/* Use the supplied artwork as a sprite; retain accessible live zone labels. */
+.zone .zoneIcon { display: block; flex: 0 0 auto; width: 38px; height: 38px; background-image: url('/report/face-zones-20261207.jpg'); background-repeat: no-repeat; background-size: 602.352941% 200.588235%; mix-blend-mode: multiply; }
+.zoneIcon[data-zone="t_zone"] { background-position: 8.782201% 35.087719%; }
+.zoneIcon[data-zone="left_cheek"] { background-position: 34.543326% 35.087719%; }
+.zoneIcon[data-zone="right_cheek"] { background-position: 62.06089% 35.087719%; }
+.zoneIcon[data-zone="chin"] { background-position: 90.163934% 35.087719%; }
+.zone { gap: 5px; padding-block: 6px; }
+.zone > div { flex-wrap: wrap; justify-content: center; }
+.zone p { flex-wrap: wrap; justify-content: center; }
+@media (min-width: 791px) { .zone .zoneIcon { width: 42px; height: 42px; } }
+@media (max-width: 420px) { .zone .zoneIcon { width: 35px; height: 35px; } .zone > div { flex-direction: column; } .zone h3 { font-size: 11px; } }
+
+/* Compact report typography takes precedence over the page's generic headings. */
+.sheet { font-size: 12px; }
+.sheet .title { font-size: 20px; }
+.sheet .summary h2 { font-size: 13px; line-height: 1.45; }
+.sheet .zone h3 { font-size: 11px; }
+.sheet .zone p { font-size: 11px; line-height: 1.4; }
+.sheet .stats strong { font-size: 15px; }
+.sheet .stats small { font-size: 11px; }
+.sheet .stats span { font-size: 10px; }
+
+@media (max-width: 767px) {
+  .summaryRow { flex-wrap: wrap; gap: 12px; }
+  .summaryRow .summary { flex-basis: 100%; }
+  .summaryRow .stats { margin-left: auto; gap: 18px; }
+}
+
+/* SVG units scale with its 174-unit viewBox: 12px desktop / 13px mobile text. */
+.radar text { font-size: 9.94px; }
+@media (max-width: 767px) { .radar text { font-size: 15.82px; } }
+@media (max-width: 370px) { .radar text { font-size: 18.24px; } }
