@@ -19,3 +19,21 @@ test('a new conversation and another user can each submit once',()=>{
 test('unavailable storage cannot trigger unprotected automatic requests',()=>{
  assert.equal(reload()({getItem(){throw Error('unavailable')}},'a','one','text'),false);
 });
+
+test('homepage entry waits for the exact member and conversation to finish loading',()=>{
+ const ctx={exports:{}}; vm.runInNewContext(code,ctx);
+ const ready={userId:'member-a',conversationId:'chat-new',historyLoaded:true,
+  loadedConversationId:'chat-new',loadedHistoryKey:'member-a:chat-new',
+  chatHistoryKey:'member-a:chat-new',newConversationRequested:false,generationActive:false};
+ const canSend=ctx.exports.canSendChatEntry;
+ assert.equal(canSend(ready),true);
+ for (const stale of [{userId:''},{conversationId:''},{historyLoaded:false},
+  {loadedConversationId:'chat-old'},{loadedHistoryKey:'member-b:chat-new'},
+  {newConversationRequested:true},{generationActive:true}]) {
+  assert.equal(canSend({...ready,...stale}),false,JSON.stringify(stale));
+ }
+ const hook=readFileSync(new URL('../hooks/use-chat-session.tsx',import.meta.url),'utf8');
+ const section=hook.slice(hook.indexOf('Initial Message'),hook.indexOf('async function handleSubmit'));
+ assert.ok(section.indexOf('canSendChatEntry(')<section.indexOf('claimChatEntry('));
+ assert.ok(section.includes('loadedHistoryKey'));
+});
