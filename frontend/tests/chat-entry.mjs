@@ -38,3 +38,21 @@ test('homepage entry waits for the exact member and conversation to finish loadi
  assert.ok(section.indexOf('canSendChatEntry(')<section.indexOf('claimChatEntry('));
  assert.ok(section.includes('loadedHistoryKey'));
 });
+
+test('quiz result restoration mounts without a draft and waits for the exact conversation owner',()=>{
+ const source=readFileSync(new URL('../hooks/use-chat-session.tsx',import.meta.url),'utf8');
+ const marker=source.indexOf('// Completed attempts have no draft.');assert.ok(marker>0);
+ const start=source.lastIndexOf('  useEffect(() => {',marker);
+ const end=source.indexOf('  /* ===',marker);
+ const ready={historyLoaded:true,flow:'customer_quiz',quizMode:null,userId:'member-a',newConversationRequested:false,
+  conversationId:'chat-a',loadedConversationId:'chat-a',loadedHistoryKey:'member-a:chat-a',chatHistoryKey:'member-a:chat-a'};
+ const run=overrides=>{
+  const changes=[];
+  vm.runInNewContext(source.slice(start,end),{...ready,...overrides,useEffect:fn=>fn(),
+   setShowCustomerQuiz:v=>changes.push(['visible',v]),setQuizCompleted:v=>changes.push(['completed',v])},{timeout:1000});
+  return changes;
+ };
+ assert.deepEqual(run({}),[['visible',true],['completed',false]]);
+ for(const state of [{flow:'product_search'},{userId:''},{newConversationRequested:true},{historyLoaded:false},
+  {loadedConversationId:'old'},{loadedHistoryKey:'other:chat-a'}])assert.deepEqual(run(state),[]);
+});

@@ -64,10 +64,9 @@ const featureCards: Array<{
   {
     title: "人格測驗",
     text: "探索你的專屬美妝性格",
-    href: "/chat?flow=customer_quiz&new=1",
+    href: "/personality-quiz",
     icon: "sparkle",
     label: "QUIZ",
-    mobileOnly: true,
   },
 ];
 export function FeatureCarousel() {

@@ -98,7 +98,7 @@ const cameraSandbox = {
   window: { isSecureContext: true }, Error, busy: false, preparing: false,
   navigator: { mediaDevices: { getUserMedia: options => { cameraCalls += 1; assert.equal(options.audio, false); return new Promise(resolve => { resolvePermission = resolve; }); } } },
   attempt: { current: 0 }, mounted: { current: true }, stream: { current: null }, video: { current: { srcObject: null } },
-  setError() {}, setCameraMessage() {}, setFillLight() {},
+  setError() {}, setCameraMessage() {}, setFillLight() {}, setCameraFlipped() {},
   setCameraPending(value) { cameraState.pending = value; }, setCameraOpen(value) { cameraState.open = value; },
 };
 const cameraJs = ts.transpileModule(cameraFunctions.join('\n') + '\nglobalThis.testOpen = openCamera; globalThis.testStop = stopCamera; globalThis.testChoose = chooseFile; globalThis.testCapture = takePhoto; globalThis.testClear = clearPhoto;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -126,5 +126,6 @@ assert.match(guide, /imageWidth: width, imageHeight: height/, 'Keep normalized g
 assert.doesNotMatch(page, /context\.filter|\.filter\s*=|brightness\(/, 'Capture pixels must not be enhanced by a display-light control');
 assert.match(page, /context\.drawImage\(current, 0, 0\);/, 'Camera capture draws the frame as recorded');
 assert.doesNotMatch(page, /context\.scale\(-1|context\.translate\(canvas\.width/, 'Captured pixels stay unmirrored so left/right regions are anatomical');
-assert.match(read('app/skin-photo/SkinPhoto.module.css'), /\.camera video\{[^}]*transform:scaleX\(-1\)/, 'The live camera view stays mirrored');
+assert.match(read('app/skin-photo/SkinPhoto.module.css'), /\.camera video\{[^}]*transform:none/, 'The live camera view preserves capture orientation');
+assert.match(page, /sourceKey="camera" mirrored=\{cameraFlipped\}/, 'The face guide follows the explicit camera orientation toggle');
 console.log('Photo camera lifecycle passed: bounded transfer/admission, cancellation, timeout/error cleanup, one local model, 2D-only output and verified static assets');

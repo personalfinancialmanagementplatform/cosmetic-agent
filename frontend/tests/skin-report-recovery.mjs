@@ -7,6 +7,9 @@ const require=createRequire(import.meta.url),ts=require("typescript");
 const compile=path=>ts.transpileModule(readFileSync(new URL(path,import.meta.url),"utf8"),{
  compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX},
 }).outputText;
+const FixedDate=class extends Date {constructor(...args){super(...(args.length?args:["2026-12-06T04:00:00Z"]));}};
+const periodContext={exports:{},Date:FixedDate,Intl,require:name=>name==="date-fns"?require(name):{calendarDay:(date,offset)=>{const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10);}}};
+vm.runInNewContext(compile("../lib/skin-report-period.ts"),periodContext,{timeout:1000});
 const component=compile("../components/SkinReportDetailPage.tsx");
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const report={eligibility:{},report:null,records:[{date:"2026-12-06",zone:"t_zone"},{date:"2026-11-20",zone:"chin"}]};
@@ -21,13 +24,14 @@ function rig(mode="history") {
   useEffect(fn,deps){const i=cursor++;if(!effects[i]||!depsEqual(effects[i].deps,deps))pending.push(()=>{effects[i]?.cleanup?.();effects[i]={deps,cleanup:fn()};});},
  };
  class ApiError extends Error {constructor(status){super("fixture error");this.status=status;}}
- const ops={identity:async()=>({userId:"member"}),report:async()=>report,recommend:async()=>recommendation("current")};
+ const ops={identity:async()=>({userId:"member"}),report:async()=>report,recommend:async()=>recommendation("current"),analysis:async()=>({status:"ai",summary:{headline:"觀察",detail:"解讀"},observations:[],actions:[],follow_up:{items:[]}})};
  const router={replace:path=>navigation.push(path)};
  const context={exports:{},URL,URLSearchParams,AbortController,Date,window:{location:{search:"",href:"http://localhost:3000/skin-report/care"},history:{replaceState(){}}},fetch(){assert.fail("Network forbidden");},require:name=>{
   if(name==="react")return hooks;
   if(name==="react/jsx-runtime")return {jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
   if(name==="next/link")return {default:"a"};
   if(name==="next/navigation")return {useRouter:()=>router};
+  if(name==="@/lib/skin-report-period")return periodContext.exports;
   if(name==="date-fns")return require(name);
   if(name==="@/components/Icon")return {Icon:"Icon"};
   if(name==="@/components/OverallSkinDiary")return {OverallSkinDiary:"Diary"};
@@ -38,7 +42,7 @@ function rig(mode="history") {
    getCurrentSkinReport:(...args)=>{calls.push({kind:"report",args});return ops.report(...args);},
    getSkinReportRecommendations:(...args)=>{calls.push({kind:"recommend",args});return ops.recommend(...args);},
   };
-  if(name==="@/lib/weekly-analysis-api")return {getWeeklySkinAnalysis(){assert.fail("No automatic model analysis allowed");}};
+  if(name==="@/lib/weekly-analysis-api")return {getWeeklySkinAnalysis(...args){calls.push({kind:"analysis",args});return ops.analysis(...args);}};
   if(name==="@/lib/skin-report")return {buildHistoryRecords:r=>r,buildSelectedRangeCareTips:()=>[]};
   assert.fail("Unexpected import: "+name);
  }};
@@ -77,22 +81,6 @@ test("mode change retires a late old report and does not overwrite the current v
  r.ops.report=async()=>report;r.mode("care");await r.flush();old.resolve({...report,records:[]});await r.flush();
  assert.equal(r.child("Wellness").props.records.length,2);
 });
-test("changing week hides old candidates and ignores a late previous-week response",async()=>{
- const r=rig("care"),first=deferred(),second=deferred();let n=0;r.ops.recommend=()=>++n===1?first.promise:second.promise;
- r.render();await r.flush();assert.equal(r.child("Wellness").props.recommendations,null);
- r.child("Wellness").props.onRangeChange({from:new Date("2026-11-15T12:00:00"),to:new Date("2026-11-21T12:00:00")});r.render();await r.flush();
- first.resolve(recommendation("old"));await r.flush();assert.equal(r.child("Wellness").props.recommendations,null);
- second.resolve(recommendation("new"));await r.flush();assert.equal(r.child("Wellness").props.recommendations.products[0].id,"new");
-});
-test("resolved old-week candidates disappear while new week loads, including empty weeks",async()=>{
- const r=rig("care");r.render();await r.flush();assert.equal(r.child("Wellness").props.recommendations.products[0].id,"current");
- const next=deferred();r.ops.recommend=()=>next.promise;
- r.child("Wellness").props.onRangeChange({from:new Date("2026-11-15T12:00:00"),to:new Date("2026-11-21T12:00:00")});r.render();await r.flush();
- assert.equal(r.child("Wellness").props.recommendations,null);assert.equal(r.child("Wellness").props.recommendationsLoading,true);
- r.child("Wellness").props.onRangeChange({from:new Date("2026-10-01T12:00:00"),to:new Date("2026-10-07T12:00:00")});r.render();await r.flush();
- assert.equal(r.child("Wellness").props.recommendations,null);assert.equal(r.child("Wellness").props.recommendationsLoading,false);
- next.resolve(recommendation("stale"));await r.flush();assert.equal(r.child("Wellness").props.recommendations,null);
-});
 test("history loads records without requesting products or model analysis",async()=>{
  const r=rig();r.render();await r.flush();assert.ok(r.child("Diary"));assert.deepEqual(r.calls.map(c=>c.kind),["identity","report"]);
 });
@@ -110,4 +98,42 @@ test("manual report cache refresh leaves other member cache intact",async()=>{
  await api.getCurrentSkinReport(35,undefined,"A");assert.equal(count,2);
  await api.getCurrentSkinReport(35,undefined,"A",{force:true});assert.equal(count,3);
  assert.equal(await api.getCurrentSkinReport(35,undefined,"B"),b);assert.equal(count,3);
+});
+
+test("empty report does not request product search",async()=>{
+ const r=rig("care");r.ops.report=async()=>({...report,records:[]});
+ r.render();await r.flush();assert.equal(r.calls.filter(c=>c.kind==="recommend").length,0);
+});
+
+test("report ranges end today in Taipei, including empty today and legacy past-date URLs",async()=>{
+ const r=rig("care");r.ops.report=async()=>({...report,records:[{date:"2026-12-05",zone:"chin"}]});
+ r.render();await r.flush();const current=r.child("Wellness").props.range;
+ assert.equal(require("date-fns").format(current.to,"yyyy-MM-dd"),"2026-12-06");
+ for(const days of [7,14,30]){
+  const range=periodContext.exports.reportRange(days,"2026-12-06");
+  assert.equal(require("date-fns").differenceInCalendarDays(range.to,range.from)+1,days);
+ }
+ assert.equal(periodContext.exports.reportToday(new Date("2026-12-05T16:01:00Z")),"2026-12-06");
+ assert.equal(periodContext.exports.reportPeriodDays(periodContext.exports.reportRange(999)),7);
+});
+
+
+test("care requests only AI interpretation and never product search",async()=>{
+ const r=rig("care");r.render();await r.flush();
+ assert.deepEqual(r.calls.map(c=>c.kind),["identity","report","analysis"]);
+ assert.equal(r.child("Wellness").props.recommendations,null);
+ r.render();await r.flush();assert.equal(r.calls.filter(c=>c.kind==="analysis").length,1);
+});
+test("late interpretation from a previous range cannot replace current analysis",async()=>{
+ const r=rig("care"),first=deferred(),second=deferred();let n=0;r.ops.analysis=()=>++n===1?first.promise:second.promise;
+ r.render();await r.flush();
+ r.child("Wellness").props.onRangeChange({from:new Date("2026-11-23T12:00:00"),to:new Date("2026-12-06T12:00:00")});r.render();await r.flush();
+ first.resolve({status:"ai",summary:{headline:"old"}});await r.flush();assert.equal(r.child("Wellness").props.analysis,undefined);
+ second.resolve({status:"ai",summary:{headline:"new"}});await r.flush();assert.equal(r.child("Wellness").props.analysis.summary.headline,"new");
+ assert.equal(r.calls.filter(c=>c.kind==="recommend").length,0);
+});
+test("failed interpretation keeps record summary and does not retry or search products",async()=>{
+ const r=rig("care");r.ops.analysis=async()=>{throw Error("offline");};r.render();await r.flush();
+ assert.match(r.child("Wellness").props.analysisError,/暫時無法取得/);
+ r.render();await r.flush();assert.deepEqual(r.calls.map(c=>c.kind),["identity","report","analysis"]);
 });

@@ -11,6 +11,7 @@ export function issueOf(record: SkinTrackingRecord): string {
 }
 const validDegree = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 1 && v <= 5;
 export function buildWellness(records: SkinTrackingRecord[], from: string, to: string) {
+  const periodDays = Math.max(1, Math.round((Date.parse(to + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 86400000) + 1);
   const scoped = records.filter(r => r.date >= from && r.date <= to && r.zone !== null && r.zone in ZONES);
   const active = scoped.filter(r => r.record_status !== "stable");
   const days = [...new Set(scoped.map(r => r.date))].sort();
@@ -18,7 +19,7 @@ export function buildWellness(records: SkinTrackingRecord[], from: string, to: s
   active.forEach(r => { const key = r.zone + ":" + issueOf(r); buckets.set(key, [...(buckets.get(key) ?? []), r]); });
   const series = [...buckets.entries()].map(([key, entries]) => {
     const sample = entries[0];
-    const values = Array.from({length: 7}, (_, i) => {
+    const values = Array.from({length: periodDays}, (_, i) => {
       const day = calendarDay(from, i);
       const observations = entries.filter(r => r.date === day && validDegree(r.severity));
       return { date: day, value: observations.length ? observations.reduce((sum, r) => sum + (r.severity ?? 0), 0) / observations.length : null };

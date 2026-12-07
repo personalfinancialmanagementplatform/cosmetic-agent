@@ -11,7 +11,6 @@ import {
   ConversationLimitReachedError,
 } from "@/lib/api";
 import type { ConversationLimitStatus, QuickReply } from "@/types";
-import { readSession } from "@/lib/storage";
 import { resolveCurrentUserId } from "@/lib/auth-client";
 import { ChatHistoryPersistence } from "@/lib/chat-history-persistence";
 import { canSendChatEntry, claimChatEntry } from "@/lib/chat-entry";
@@ -983,18 +982,31 @@ export function useChatSession() {
     autoSent.current = false;
   }, [flow, quizMode, historyLoaded]);
   useEffect(() => {
-    if (!historyLoaded || flow !== "customer_quiz" || !userId) {
+    if (
+      !historyLoaded ||
+      flow !== "customer_quiz" ||
+      !userId ||
+      newConversationRequested ||
+      !conversationId ||
+      loadedConversationId !== conversationId ||
+      loadedHistoryKey !== chatHistoryKey
+    )
       return;
-    }
-    const savedDraft = readSession<unknown | null>(
-      `blink-customer-quiz-draft:${userId}`,
-      null,
-    );
-    if (savedDraft) {
-      setShowCustomerQuiz(true);
-      setQuizCompleted(false);
-    }
-  }, [flow, historyLoaded, userId]);
+    // Completed attempts have no draft. Mount the quiz so it can restore the
+    // member's saved result (or the guest's session result) without resubmitting.
+    setShowCustomerQuiz(true);
+    setQuizCompleted(false);
+  }, [
+    flow,
+    quizMode,
+    historyLoaded,
+    userId,
+    newConversationRequested,
+    conversationId,
+    loadedConversationId,
+    loadedHistoryKey,
+    chatHistoryKey,
+  ]);
   /* =======================================================
        Initial Message
 
