@@ -24,6 +24,11 @@ from app.services.mcp_registry import invoke_tool
 from app.services.knowledge_errors import KnowledgeServiceUnavailable
 from core.turn_data import with_turn_data, turn_value
 
+@pytest.fixture(autouse=True)
+def enable_legacy_limits(monkeypatch):
+    monkeypatch.setenv("TOOL_CALL_LIMITS_ENABLED", "1")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -294,3 +299,42 @@ def test_actual_history_database_failure_is_not_empty_success():
         Any=Any, postgres_skin_record_store=SimpleNamespace(query=Mock(side_effect=RuntimeError("private")))))
     with pytest.raises(RuntimeError, match="^Skin history unavailable$"):
         ns["_load_skin_context"]("fixture", "test")
+
+
+def test_disabled_limits_keep_counting_and_do_not_retry_automatically(monkeypatch):
+    monkeypatch.delenv("TOOL_CALL_LIMITS_ENABLED", raising=False)
+    handler = Mock(return_value={"status": "error"})
+    with tool_call_turn() as budget:
+        for _ in range(8):
+            call_managed_tool("failed.tool", handler)
+        assert budget.calls == 8
+        assert budget.retries == 7
+        assert not budget.blocked
+    assert handler.call_count == 8
+
+
+def test_disabled_actual_root_retains_trace_without_limit_degradation(monkeypatch):
+    monkeypatch.setenv("TOOL_CALL_LIMITS_ENABLED", "0")
+    calls = Mock()
+    def dispatch(*args, **kwargs):
+        for _ in range(8):
+            call_managed_tool("downstream", calls)
+        return {"reply": "complete"}
+    agent = fake_agent(dispatch)
+    result = root_process_namespace()["process"](agent, "offline test")
+    assert calls.call_count == 8
+    assert result["reply"] == "complete"
+    assert result["trace_id"]
+    assert "error_code" not in result
+
+
+def test_retry_limit_can_be_reenabled():
+    from app.services.tool_call_budget import ToolRetryLimitExceeded
+    handler = Mock(return_value={"status": "error"})
+    with tool_call_turn(max_calls=100) as budget:
+        for _ in range(3):
+            call_managed_tool("failed.tool", handler)
+        with pytest.raises(ToolRetryLimitExceeded):
+            call_managed_tool("failed.tool", handler)
+        assert budget.retries == 2
+    assert handler.call_count == 3
