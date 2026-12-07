@@ -334,7 +334,7 @@ def test_ingredient_cleaner_preserves_original_product_name():
     )
 
 
-def test_product_response_composer_cannot_reintroduce_english_ingredients():
+def test_product_response_composer_cannot_reintroduce_english_ingredients(monkeypatch):
     from types import SimpleNamespace
 
     from agents.root.orchestrator import RootAgentOrchestrator
@@ -345,16 +345,15 @@ def test_product_response_composer_cannot_reintroduce_english_ingredients():
         last_products=[{"name": "Niacinamide 亮白乳液", "brand": "Example Brand"}],
         history=[],
     )
-    agent.response_composer = SimpleNamespace(
-        compose=lambda **kwargs: SimpleNamespace(
-            reply="Niacinamide 亮白乳液含菸鹼醯胺（Niacinamide）。",
-            used_model=True,
-        )
-    )
+    from agents.root import orchestrator
+    agent._profile_summary_for_prompt = lambda: ""
+    monkeypatch.setattr(orchestrator._terra_client, "complete", lambda **kw:
+        "Niacinamide 亮白乳液含菸鹼醯胺（Niacinamide）。")
     agent._log = lambda *args: None
     result = agent._compose_agent_reply(
         IntentParseResult(intent_type=IntentType.FIND_PRODUCT, raw_query="找亮白乳液"),
         "Niacinamide 亮白乳液含菸鹼醯胺。",
+        turn_result={"products": agent.state.last_products},
     )
     assert result == "Niacinamide 亮白乳液含菸鹼醯胺。"
 

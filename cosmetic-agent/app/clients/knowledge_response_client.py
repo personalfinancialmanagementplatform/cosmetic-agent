@@ -39,10 +39,11 @@ class KnowledgeResponseClient:
         openai_api_key: str,
     ) -> "KnowledgeResponseClient":
         if config.provider == "terra":
-            sdk_client = OpenAI(
-                api_key=openai_api_key,
-                timeout=config.timeout_seconds,
-                max_retries=config.max_retries,
+            # Same transport/pool as the existing conversation GPT client.
+            from app.clients.terra_completion_client import _shared_client
+
+            sdk_client = _shared_client().with_options(
+                timeout=config.timeout_seconds, max_retries=0,
             )
         else:
             sdk_client = OpenAI(

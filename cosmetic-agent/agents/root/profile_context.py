@@ -6,26 +6,32 @@ from schemas.intent import IntentParseResult, calculate_ambiguity_score
 
 class ProfileContextMixin:
     def _memory_prompt(self) -> str:
-        intent = self.state.intent
-        if intent and intent.product_turn:
-            from agents.root.product_constraints import constraint_summary
+        from agents.root.product_constraints import constraint_summary
 
-            if intent.managed_product_constraints:
-                return constraint_summary(intent)
-            return "以本輪問題為準；不得自行加入舊旅遊、症狀或商品前提。"
-        if self.state.context_reset_turn:
-            return ""
-        return self._turn_memory.prompt if self._turn_memory else ""
+        intent = self.state.intent
+        parts = [self._profile_summary_for_prompt()]
+        if intent and intent.managed_product_constraints:
+            parts.append(constraint_summary(intent))
+        # Include user statements, never old assistant guesses, even on semantic turns.
+        recent = [
+            str(t.get("content") or "")[:1200]
+            for t in self.state.history
+            if t.get("role") == "user"
+        ][-8:]
+        if recent:
+            parts.append("【本對話使用者陳述，後者較新】\n" + "\n".join(recent))
+        if not self.state.context_reset_turn and self._turn_memory:
+            parts.append(self._turn_memory.prompt)
+        parts.append(
+            "以最新明確陳述為準，舊資料只補充相關背景；本輪多個需求一起討論，不自行延伸舊前提。"
+        )
+        return "\n\n".join(part for part in parts if part)
 
     def _intent_memory_context(self) -> str:
-        if not self._turn_memory:
-            return self.memory.to_summary() or ""
-        parts = []
-        if self._turn_memory.profile_summary:
-            parts.append(self._turn_memory.profile_summary)
-        if self._turn_memory.zep_context:
+        parts = [self._profile_summary_for_prompt()]
+        if self._turn_memory and not self.state.context_reset_turn:
             parts.append(self._turn_memory.zep_context)
-        return "\n\n".join(parts)
+        return "\n\n".join(part for part in parts if part)
 
     def refresh_profile_context(self) -> dict:
         """Reload the canonical member profile and mirror safe fields to Zep."""
