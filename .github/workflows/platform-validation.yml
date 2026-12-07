@@ -83,6 +83,8 @@ jobs:
       - name: Bounded regressions with external services blocked
         run: |
           python cosmetic-agent/scripts/verify_cleanup_offline.py
+      - name: Semantic conversation constraints (isolated, no services)
+        run: python cosmetic-agent/scripts/verify_semantic_turn_offline.py
           npm --prefix frontend run test:cleanup
           npm --prefix frontend run test:email-flows
       - name: Knowledge product transport contracts (mock only)

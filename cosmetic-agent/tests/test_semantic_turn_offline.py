@@ -103,6 +103,15 @@ class FakeRoot(SemanticTurnMixin):
 
 
 class SemanticTurnTests(unittest.TestCase):
+    def test_semantic_question_dispatch_error_is_not_replaced_with_success(self):
+        root = FakeRoot()
+        def fail(intent):
+            raise RuntimeError("isolated knowledge unavailable")
+        root._do_dispatch = fail
+        parsed = decision("question", resolved_query="保濕是什麼？")
+        with self.assertRaisesRegex(RuntimeError, "isolated knowledge unavailable"):
+            root._handle_semantic_intent(parsed)
+
     def test_compound_update_preserves_untouched_conditions(self):
         p = previous()
         updated = apply_product_update(
