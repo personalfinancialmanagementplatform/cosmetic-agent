@@ -545,6 +545,27 @@ knowledge_query 的 query_expansion 必須輸出空陣列。
 # OpenAI Structured Output Schema
 # ============================================================
 
+SEMANTIC_TURN_INSTRUCTIONS = """
+【本輪對話契約，優先於前述單句範例】
+當上下文 semantic_turn=true，product_turn 必須有值；以本輪使用者原話決定 mode。
+new_search：首次或明確重新開始的商品需求。refine：延續選購、回答缺項或修改條件。
+question：真正的知識問題；resolved_query 是可獨立理解的本輪問題，只能補入仍有效的使用者事實與明確指涉的已展示商品。
+social：純招呼或致謝。correction：指出回答錯誤、否定 AI 捏造的前提，且未提出可執行的新需求。unclear：仍無法辨識要做什麼。
+本輪明確更新 > product_snapshot 的有效條件 > 相關歷史偏好。AI 先前回答不是使用者事實。
+不要因訊息短就當成延續；「我沒有要去旅遊」否定旅遊，不是旅遊諮詢。「嗨嗨嗨」是招呼。
+商品 edits 一次涵蓋本輪所有變更，每欄至多一項；沒提到的欄位不要傳，不要用 unknown 清掉。
+set 覆蓋舊值；add/remove 只用於 concern、brand_preference、excluded_ingredients；clear 明確解除限制；clarify 表示需要補值。
+clear/clarify 的 values=[]。set/add/remove 的 values 為字串陣列；scalar 只能一個值。
+product_category、skin_type、texture_preference 使用對應 schema 枚舉；budget_range 是明確的正數上限（純數字字串）。
+「預算改1000、換成甲品牌、要清爽、最近變乾」須同時更新四欄；保留未改的品類與訴求。
+「更高的價格、換甲品牌」沒有金額時，預算 clarify，品牌 set；不要猜上限，也不能解讀成高濃度。
+「不再控油，改成保濕」以本輪意思產生完整 concern set；最新膚況取代衝突的舊膚況。
+知識問題同時明確更新膚質、預算等條件時，可以 mode=question 並帶 edits，不要因此強迫選購。純招呼/更正的 edits=[]，不能因記憶中有膚質或預算就變成選購。
+question 的 resolved_query 不得包含已否定的旅行、症狀等前提；無足夠指涉時用 unclear，勿臆測。
+semantic_turn 未啟用時，product_turn=null，保持既有輸出。
+"""
+SYSTEM_PROMPT += SEMANTIC_TURN_INSTRUCTIONS
+
 INTENT_JSON_SCHEMA = {
     "type": "object",
     "properties": {
@@ -664,6 +685,23 @@ INTENT_JSON_SCHEMA = {
 }
 
 
+_CONSTRAINT_FIELDS = ["product_category", "skin_type", "concern", "texture_preference", "budget_range", "brand_preference", "excluded_ingredients"]
+INTENT_JSON_SCHEMA["properties"]["product_turn"] = {"anyOf": [
+    {"type": "null"},
+    {"type": "object", "additionalProperties": False,
+     "required": ["mode", "edits", "resolved_query"], "properties": {
+         "mode": {"type": "string", "enum": ["new_search", "refine", "question", "social", "correction", "unclear"]},
+         "resolved_query": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+         "edits": {"type": "array", "items": {
+             "type": "object", "additionalProperties": False,
+             "required": ["field", "operation", "values"], "properties": {
+                 "field": {"type": "string", "enum": _CONSTRAINT_FIELDS},
+                 "operation": {"type": "string", "enum": ["set", "add", "remove", "clear", "clarify"]},
+                 "values": {"type": "array", "items": {"type": "string"}}
+             }}}}}
+]}
+INTENT_JSON_SCHEMA["required"].append("product_turn")
+
 # ============================================================
 # 輔助函式
 # ============================================================
@@ -733,7 +771,8 @@ def _build_current_user_content(
         allowed = {
             key: routing_context.get(key)
             for key in (
-                "active_flow",
+                "semantic_turn", "product_snapshot", "displayed_products",
+                "context_was_corrected", "active_flow",
                 "current_step",
                 "intent_type",
                 "product_category",
@@ -984,7 +1023,8 @@ def _call_openai(
             },
             "verbosity": "low",
         },
-        max_output_tokens=OPENAI_INTENT_MAX_OUTPUT_TOKENS,
+        # The structured edit contract can contain several changes in one turn.
+        max_output_tokens=max(OPENAI_INTENT_MAX_OUTPUT_TOKENS, 1200),
         store=False,
     )
 
@@ -1284,9 +1324,13 @@ def _intent_result_from_raw(
     parsed = _extract_json(raw)
     parsed["raw_query"] = user_query
     parsed["ambiguity_score"] = 0.5
-    parsed = _apply_knowledge_query_guard(parsed=parsed, user_query=user_query)
-    parsed = _apply_obvious_product_route_guard(parsed, user_query)
-    parsed = _apply_routing_context_guard(parsed, user_query, routing_context)
+    if (routing_context or {}).get("semantic_turn"):
+        if not parsed.get("product_turn"):
+            raise ValueError("Missing semantic turn contract")
+    else:
+        parsed = _apply_knowledge_query_guard(parsed=parsed, user_query=user_query)
+        parsed = _apply_obvious_product_route_guard(parsed, user_query)
+        parsed = _apply_routing_context_guard(parsed, user_query, routing_context)
     parsed["concern"] = _sanitize_concerns(parsed.get("concern"))
     result = IntentParseResult(**parsed)
     result.ambiguity_score = calculate_ambiguity_score(result)
@@ -1364,7 +1408,12 @@ def parse_intent(
             raw_query="",
         )
 
-    fast_product_intent = _fast_parse_obvious_product_query(user_query)
+    semantic = bool((routing_context or {}).get("semantic_turn"))
+    if semantic:
+        # One semantic decision, no speculative second interpretation.
+        max_retries = 1
+        allow_reasoning_fallback = False
+    fast_product_intent = None if semantic else _fast_parse_obvious_product_query(user_query)
     if fast_product_intent is not None:
         print("[intent] obvious product fast path")
         return fast_product_intent

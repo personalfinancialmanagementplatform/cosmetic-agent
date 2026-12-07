@@ -287,12 +287,14 @@ class RootRoutingRegression(unittest.TestCase):
         self.assertEqual(result["route"], "emergency")
         self.assertEqual(self.calls, [])
 
-    def test_knowledge_error_propagates_without_success_fallback(self):
+    def test_explicit_knowledge_error_propagates_without_success_fallback(self):
         def fail(**kwargs):
             raise KnowledgeServiceUnavailable("graph_search_unavailable")
         self.namespace["_run_knowledge_agent"] = fail
         with self.assertRaises(KnowledgeServiceUnavailable):
-            self.root._process_current_turn("保濕是什麼？", conversation_flow="skin_consult")
+            # This isolated fixture covers the explicit consultation path. Free text
+            # now uses the semantic parser; its dispatch failures have a separate test.
+            self.root._process_current_turn("__knowledge_consult__:保濕是什麼？", conversation_flow="skin_consult")
 
 
 if __name__ == "__main__":

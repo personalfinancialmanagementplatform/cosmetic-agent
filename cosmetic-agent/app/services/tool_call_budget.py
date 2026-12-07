@@ -2,7 +2,8 @@
 
 Only explicitly managed domain calls consume slots. This is not a deadline,
 SDK request counter or a replacement for tool authorization. Failed tools may
-be retried at most twice per turn; retries also consume the shared call slots.
+be retried at most twice per turn when TOOL_CALL_LIMITS_ENABLED=1.
+Limits are disabled by default; counters, permissions and error tracing remain.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from dataclasses import dataclass, field
 from functools import wraps
 from threading import Lock
 import logging
+import os
 from uuid import uuid4
 from typing import Callable, Mapping, TypeVar
 
@@ -41,6 +43,7 @@ class ToolRetryLimitExceeded(ManagedToolError):
 
 @dataclass
 class ToolCallBudget:
+    enforce_limits: bool = field(kw_only=True, default_factory=lambda: os.getenv("TOOL_CALL_LIMITS_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"})
     max_calls: int = DEFAULT_MAX_CALLS
     max_retries: int = DEFAULT_MAX_RETRIES
     retries: int = 0
@@ -61,12 +64,12 @@ class ToolCallBudget:
     def reserve(self, tool_name: str) -> None:
         # Child contexts copied to worker threads share this object and lock.
         with self._lock:
-            if self.calls >= self.max_calls:
+            if self.enforce_limits and self.calls >= self.max_calls:
                 self.blocked = True
                 self.blocked_code = ToolCallLimitExceeded.code
                 raise ToolCallLimitExceeded("turn tool-call limit exceeded")
             if tool_name in self.failed_tools:
-                if self.retries >= self.max_retries:
+                if self.enforce_limits and self.retries >= self.max_retries:
                     self.blocked = True
                     self.blocked_code = ToolRetryLimitExceeded.code
                     raise ToolRetryLimitExceeded("turn tool retry limit exceeded")

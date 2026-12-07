@@ -88,7 +88,8 @@ def test_incomplete_domain_outputs_are_rejected(name, agent, output):
         invoke_tool(name, lambda: output, agent_id=agent, payload=payload)
 
 
-def test_nested_gateway_uses_existing_shared_budget_once():
+def test_nested_gateway_uses_existing_shared_budget_once(monkeypatch):
+    monkeypatch.setenv("TOOL_CALL_LIMITS_ENABLED", "1")
     safety = Mock(return_value={"status": "success", "payload": {}})
     def product():
         invoke_tool("knowledge.safety", safety, agent_id="product-recommendation", payload={"query": "test"})

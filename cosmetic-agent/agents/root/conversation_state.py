@@ -18,6 +18,8 @@ _MAX_SESSION_HISTORY_CHARS = max(
 class ConversationState:
     def __init__(self):
         self.intent: Optional[IntentParseResult] = None
+        self.product_intent: Optional[IntentParseResult] = None
+        self.context_reset_turn: int = 0
         self.clarify_dimension: str = ""
         self.is_waiting_clarification: bool = False
         self.is_waiting_confirm: bool = False  # 等待使用者確認需求摘要

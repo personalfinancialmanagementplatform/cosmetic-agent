@@ -1493,10 +1493,10 @@ def run(
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else None
     concerns  = intent.concern or []
     budget_val = positive_amount(_parse_budget(getattr(intent, 'budget_range', None)))
-    unlimited_budget = any(term in (intent.raw_query or "") for term in ("價格不限", "價錢不限", "預算不限", "不限預算", "沒有預算限制", "不設預算"))
-    if unlimited_budget:
+    unlimited_budget = not intent.managed_product_constraints and any(term in (intent.raw_query or "") for term in ("價格不限", "價錢不限", "預算不限", "不限預算", "沒有預算限制", "不設預算"))
+    if unlimited_budget or "budget_range" in intent.cleared_product_fields:
         budget_val = None
-    elif budget_val is None:
+    elif budget_val is None and not intent.managed_product_constraints:
         budget_val = positive_amount((preference_context or {}).get("budget_max"))
 
     trend_request = is_trending_product_query(intent)
