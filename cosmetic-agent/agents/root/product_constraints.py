@@ -176,14 +176,43 @@ def apply_product_update(previous, parsed):
 
 
 def missing_constraints_reply(fields):
-    labels = [LABELS[field] for field in fields if field in LABELS]
-    if not labels:
+    questions = {
+        "product_category": "你想找乳液、乳霜，還是精華液？也可以直接說其他商品類型。",
+        "skin_type": "你的膚質偏乾、偏油，還是混合肌？不確定也可以直接說。",
+        "concern": "除了已說明的條件，這次最想改善哪個膚況問題？",
+        "texture_preference": "你希望擦起來清爽、水感，還是比較滋潤？",
+        "budget_range": "單品預算上限大約多少元？沒有預算限制也可以直接說。",
+        "brand_preference": "有想選的品牌嗎？沒有品牌限制也可以直接說。",
+        "excluded_ingredients": "有需要避開的成分嗎？也可以說目前沒有特別排除。",
+    }
+    pending = [field for field in PRODUCT_FIELDS if field in fields]
+    if not pending:
         return "我會保留上一輪條件。這次想調整哪些地方？可以一次說明價格、品牌、質地或商品類型。"
-    return (
-        "其他已說明的條件我會保留，還需要確認："
-        + "、".join(labels)
-        + "。可以一起補充，或說明哪個條件不再限制。"
-    )
+    return "\n".join(questions[field] for field in pending)
+
+
+def constraint_quick_replies(fields):
+    """Offer answers for the first missing field; never submit a fabricated value."""
+    choices = {
+        "product_category": [
+            ("乳液", "我想找乳液"),
+            ("乳霜", "我想找乳霜"),
+            ("精華液", "我想找精華液"),
+        ],
+        "skin_type": [
+            ("偏乾", "我是乾性肌"),
+            ("偏油", "我是油性肌"),
+            ("混合肌", "我是混合肌"),
+        ],
+        "texture_preference": [("清爽", "我想要清爽質地"), ("滋潤", "我想要滋潤質地")],
+        "budget_range": [
+            ("500 元內", "單品預算500元以內"),
+            ("1,000 元內", "單品預算1000元以內"),
+            ("不限制預算", "這次不限制預算"),
+        ],
+    }
+    field = next((field for field in PRODUCT_FIELDS if field in fields), None)
+    return [{"label": label, "value": value} for label, value in choices.get(field, [])]
 
 
 def constraint_summary(intent):
