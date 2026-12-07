@@ -1,6 +1,6 @@
 # Mac + MI300X split deployment
 
-This is the canonical production topology as of 2026-11-15.
+This guide covers the local Mac and MI300X setup. For the public Vercel frontend and AI-Stack API, see the [production platform guide](../../PLATFORM_README.md).
 
 - Mac: Next.js frontend, FastAPI backend, Terra text clients, and data-service clients.
 - School MI300X: BGE-M3 and explicitly enabled GPU services such as Qwen photo analysis. TAIDE/router is a disabled-by-default legacy option.

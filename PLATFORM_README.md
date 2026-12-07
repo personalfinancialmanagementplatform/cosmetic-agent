@@ -1,7 +1,14 @@
 # BLINK AI 平台操作入口
 
-目前正式架構是：Mac 執行 Next.js 前端與 FastAPI 後端，學校 MI300X
-執行 embedding 與照片模型，模型 API 只透過 SSH loopback forwarding 存取。
+## 正式網站
+
+| 項目 | 服務位置與更新方式 |
+|---|---|
+| 網站前端 | `www.blinkai.tw` 由 Vercel 的 `blink-ai-frontend` 提供。推送 GitHub `main` 可觸發前端部署，發布結果以 Vercel 的提交版本與部署狀態為準。 |
+| 公開 API | `api.blinkai.tw` 透過 Cloudflare Tunnel（`blinkai-api`）進入 AI-Stack 容器，由 Nginx（80）轉給 FastAPI（8010）。登入、照片 API 與膚況紀錄共用此服務。 |
+| 後端與模型 | AI-Stack 容器的後端獨立發布。容器內由 `/mnt/goodagents/blink-ai/ops/runtime/` 管理程序，設定見其下的 `runtime.conf`。Qwen 照片服務（8025）與選用的 MSL 分區服務（8250）各自執行。 |
+
+FastAPI 設定位於容器內的 `/mnt/goodagents/blink-ai/cosmetic-agent/.env`。確認資料庫連線時以運行中後端的設定為準。
 
 ## 日常操作
 
@@ -10,7 +17,9 @@
 修復驗證 `bash ops/runtime/validate-platform.sh` 預設只有受限 mock，完整測試／build 留給 GitHub Actions 的手動 `extended_validation`；一般 push／PR 只執行輕量品質與隔離回歸。
 下列 start／stop 是明確啟停操作，不能拿來反覆確認進度。GPU 安全限制見根目錄 `AGENTS.md`。
 
-從專案根目錄執行：
+## Mac 本機與 MI300X 分離運行
+
+以下指令僅適用於 Mac 本機執行前後端、透過 SSH 轉發連接 MI300X 的配置。從專案根目錄執行。
 
 ```bash
 BLINK_RUNTIME_ROLE=mac ./ops/runtime/start-production.sh
@@ -18,7 +27,7 @@ BLINK_RUNTIME_ROLE=mac ./ops/runtime/status-production.sh
 BLINK_RUNTIME_ROLE=mac ./ops/runtime/stop-production.sh
 ```
 
-目前服務：
+此配置使用的連接埠如下。
 
 | Port | 執行位置 | 用途 |
 |---:|---|---|
@@ -33,19 +42,15 @@ TAIDE 與舊 router 預設停用。模型埠不可直接公開，也不要用臨
 
 ## 文件來源
 
-- 部署與 SSH 通道：[ops/runtime/SPLIT_DEPLOYMENT.md](ops/runtime/SPLIT_DEPLOYMENT.md)
+- Mac 本機與 MI300X 的部署及 SSH 通道：[ops/runtime/SPLIT_DEPLOYMENT.md](ops/runtime/SPLIT_DEPLOYMENT.md)
 - 架構入口：[cosmetic-agent/docs/architecture/README.md](cosmetic-agent/docs/architecture/README.md)
 - 最新交付與驗收：[cosmetic-agent/docs/architecture/PLATFORM_DELIVERY_PLAN.md](cosmetic-agent/docs/architecture/PLATFORM_DELIVERY_PLAN.md)
 - CI 與 Vercel 模型誤部署修復：[cosmetic-agent/docs/architecture/CI_VALIDATION_2026-12-01.md](cosmetic-agent/docs/architecture/CI_VALIDATION_2026-12-01.md)
 - 容器重置復原：[cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md](cosmetic-agent/docs/architecture/CONTAINER_RESET_RECOVERY.md)
 - 模型版本與校驗：[ops/runtime/models.manifest.json](ops/runtime/models.manifest.json)
 
-`cosmetic-agent/.env` 是 Mac 後端與認證唯一設定檔。不要將密鑰、資料庫、會員資料、
+Mac 本機後端與認證共用該工作副本的 `cosmetic-agent/.env`。不要將密鑰、資料庫、會員資料、
 模型權重、checkpoint、log 或 runtime 產物加入 Git。
-
-舊的一體式 GPU 前後端、`8011` 開發服務、`8003/8004` 與
-`/var/lib/jenkins/tomod` 操作說明已移除，避免誤啟動歷史拓撲。
-
 
 ## 憑證提交防護
 

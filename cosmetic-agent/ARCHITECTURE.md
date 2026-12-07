@@ -2,20 +2,17 @@
 # BLINK canonical architecture
 
 Status: **Current source of truth**  
-Source topology reviewed: **2026-11-28 (Asia/Taipei)**; live readiness not rechecked.
-
-Deployment now splits Mac frontend/backend from school MI300X model services.
-See `docs/architecture/ENGINEERING_AUDIT.md` for current source evidence,
-`docs/architecture/PLATFORM_DELIVERY_PLAN.md` for historical verification, and
-`../ops/runtime/SPLIT_DEPLOYMENT.md` for launch instructions. Model APIs reach
-the Mac through SSH loopback forwards. Do not restore the old all-in-one topology.
+The production frontend runs on Vercel at `www.blinkai.tw`. Requests to
+`api.blinkai.tw` reach FastAPI on port 8010 through Cloudflare Tunnel and
+Nginx on port 80 in the AI-Stack container. See the
+[platform guide](../PLATFORM_README.md) for deployment ownership and configuration.
 
 This file is the entry point for architecture decisions. Before changing the
 backend, read the documents in [`docs/architecture/`](docs/architecture/README.md).
 Dated documents elsewhere in `docs/` are historical or feature-specific unless
 the architecture index explicitly promotes them.
 
-## Production control plane
+## Local Mac / MI300X split deployment
 
 - Control scripts: `ops/runtime/{start,stop,status,restart}-production.sh` from
   the repository root, with the explicit `BLINK_RUNTIME_ROLE=mac|mi300x`.
@@ -27,7 +24,7 @@ the architecture index explicitly promotes them.
 - `verify_platform.sh` defaults to offline evidence only. Its exit 2 explicitly
   means live acceptance remains incomplete, not that GPU inference should be retried.
 
-Do not launch production services with ad-hoc `nohup`, direct `uvicorn`, or an
+Do not launch these services with ad-hoc `nohup`, direct `uvicorn`, or an
 old root-level restart script. Retired root launchers have been removed; all
 maintained launch commands are under `ops/runtime/`.
 

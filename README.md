@@ -6,17 +6,19 @@ BLINK AI 將使用者的需求、膚質與保養紀錄連結到商品及成分�
 
 `Next.js` · `TypeScript` · `FastAPI` · `PostgreSQL` · `Neo4j` · `Redis` · `Graph RAG`
 
-> 本頁對應 `knowledge/topic-a` 分支。2026-12-02 核對時，GitHub 預設 `main` 與此分支仍有未整合的差異；詳見[工程診斷](cosmetic-agent/docs/architecture/ENGINEERING_AUDIT.md#portfolio-audit-2026-12-02)。
+> 本頁說明 `main` 分支的功能與架構。正式前端由 Vercel 發布，AI-Stack 後端另行更新。
 
 ## 產品流程
 
 | 使用情境 | 實作重點 | 原始碼入口 |
 |---|---|---|
-| 對話式商品推薦 | Root Agent 整理需求，串接商品檢索、偏好與證據 | [對話前端](frontend/app/chat/page.tsx) · [Root Agent](cosmetic-agent/agents/root/orchestrator.py) |
+| 對話式商品推薦 | 依同一段對話中的膚質、品類、功效與預算推薦商品。先問「乾肌保濕面膜」，再問「500 元以內」，會沿用前面的條件篩選；需求模糊時可追問，找不到符合條件的商品時會告知 | [對話前端](frontend/app/chat/page.tsx) · [Root Agent](cosmetic-agent/agents/root/orchestrator.py) |
 | 肌膚知識與成分探索 | 結合圖譜、語意檢索與來源資料，呈現關係與解釋 | [知識查詢管線](cosmetic-agent/app/services/knowledge_query_pipeline.py) · [知識地圖](frontend/app/knowledge-map/page.tsx) |
 | 膚況追蹤與報告 | 將文字紀錄轉成結構化資料，依區域與時間呈現 | [膚況服務](cosmetic-agent/agents/skin_tracking/service.py) · [報告頁](frontend/app/skin-report/page.tsx) |
 | 會員與日常互動 | 登入、個人資料、偏好、測驗與每日簽到 | [API 路由](cosmetic-agent/app/api/routes/) · [PostgreSQL repositories](cosmetic-agent/database/postgres/repositories/) |
-| 照片輔助分析 | 前端擷取與品質檢查，透過受限代理存取獨立模型服務 | [照片頁](frontend/app/skin-photo/page.tsx) · [服務實作](experiments/skin-vlm/photo_service.py) |
+| 照片輔助分析 | 照片觀察列出候選膚況與部位；細部位置缺乏依據時顯示待確認。啟用 MSL 且有結果時，另顯示臉部網格、分區分數與地圖 | [照片頁](frontend/app/skin-photo/page.tsx) · [服務實作](experiments/skin-vlm/photo_service.py) |
+
+原始照片觀察與 MSL 分區共用「填寫膚況紀錄」入口。登入後可將本次照片的候選觀察帶入草稿，逐筆確認、調整部位或略過，再儲存。MSL 分數與網格只供畫面檢視。[草稿欄位與轉換](frontend/lib/skin-photo-draft.ts)
 
 以上是原始碼已有的功能範圍。完整展示需要帳號、資料庫、經審查的商品／圖譜資料與外部服務設定；照片模型的研究結果與上線品質另有驗收門檻。
 
@@ -24,7 +26,9 @@ BLINK AI 將使用者的需求、膚質與保養紀錄連結到商品及成分�
 
 ```mermaid
 flowchart LR
-    UI[Next.js / TypeScript] --> API[FastAPI · 身分與請求控制]
+    UI[www.blinkai.tw · Vercel / Next.js] --> Tunnel[api.blinkai.tw · Cloudflare Tunnel]
+    Tunnel --> Nginx[AI-Stack · Nginx 80]
+    Nginx --> API[FastAPI 8010 · 身分與請求控制]
     API --> Flow[Root / Product / Knowledge / Skin Agents]
     API --> PG[(PostgreSQL · 會員與紀錄)]
     API --> Redis[(Redis · 限流與工作狀態)]
@@ -34,7 +38,7 @@ flowchart LR
     Clients --> GPU[MI300X · Embedding / 照片模型]
 ```
 
-Web/API 與模型程序分離。現行部署方向是 Mac 執行前後端，MI300X 提供私有模型 API，透過 SSH loopback forwarding 連接。服務位置、啟停與設定以[平台操作入口](PLATFORM_README.md)為準。
+正式站的前端由 Vercel 提供，登入、對話與膚況紀錄由 AI-Stack 的 FastAPI 處理。Mac 開發環境可在本機執行前後端，再透過 SSH 轉發連到私有模型服務。部署位置與各環境的操作方式見[平台操作入口](PLATFORM_README.md)。
 
 ## 值得閱讀的工程設計
 
@@ -71,7 +75,7 @@ data/                        來源資料
 output/                      審查／交付產物
 ```
 
-`ops/diagnostics/` 集中盤點工具，`ops/recovery/` 保存復原腳本；現行啟停只走 `ops/runtime/`。公開的模型瀏覽器資產、授權聲明、SQL migration 與 recovery scripts 各有用途，不以檔案大小或日期判斷能否刪除。
+`ops/diagnostics/` 集中盤點工具，`ops/recovery/` 保存復原腳本；AI-Stack 與本機服務的啟停由 `ops/runtime/` 管理。公開的模型瀏覽器資產、授權聲明、SQL migration 與 recovery scripts 各有用途，不以檔案大小或日期判斷能否刪除。
 
 ## 開發與驗證
 
