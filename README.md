@@ -40,19 +40,12 @@ flowchart LR
 
 正式站的前端由 Vercel 提供，登入、對話與膚況紀錄由 AI-Stack 的 FastAPI 處理。Mac 開發環境可在本機執行前後端，再透過 SSH 轉發連到私有模型服務。部署位置與各環境的操作方式見[平台操作入口](PLATFORM_README.md)。
 
-## 值得閱讀的工程設計
+## 工程設計與驗證策略
 
 - **將流程與證據拆開：** [知識檢索服務](cosmetic-agent/app/services/knowledge_retrieval_service.py)負責蒐集圖譜資訊，查詢管線處理中心節點與關係政策，避免讓 UI 承擔檢索規則。
 - **控制昂貴請求：** [admission](cosmetic-agent/core/admission.py)、[請求安全層](cosmetic-agent/app/security/)與[模型 clients](cosmetic-agent/app/clients/)提供排隊、額度、逾時及連線重用；不同路徑的限制仍需逐一維護。
 - **可追溯的知識資料：** [圖譜 Schema](cosmetic-agent/docs/architecture/KNOWLEDGE_GRAPH_SCHEMA.md)與[分批匯入／回復紀錄](cosmetic-agent/docs/architecture/TOPIC_A_PRODUCTION_RELEASE_2026-12-01.md)保留來源、審查與回讀證據。
 - **分開驗證層級：** 本機以指定範圍的離線／mock 檢查為主；[CI 定義](.github/workflows/platform-validation.yml)在 push／PR 執行輕量品質與隔離回歸；完整建置／容量流程需手動選擇。歷史測試成績與本次靜態診斷分開記錄。
-
-## 五分鐘閱讀路線
-
-1. 從本頁了解產品與架構，再看[功能與 API 驗收表](cosmetic-agent/docs/architecture/PLATFORM_FUNCTION_ACCEPTANCE_2026-12-01.md)。
-2. 選一條流程閱讀：`app/api/routes/chat.py` → `agents/root/orchestrator.py` → 對應 Agent／service。
-3. 看[圖譜資料結構](cosmetic-agent/docs/architecture/KNOWLEDGE_GRAPH_SCHEMA.md)與[離線測試範例](cosmetic-agent/tests/test_knowledge_grounding_contract_offline.py)，了解證據如何被檢查。
-4. 看[工程診斷與優先順序](cosmetic-agent/docs/architecture/ENGINEERING_AUDIT.md#portfolio-audit-2026-12-02)，了解現有取捨與下一步。
 
 ## 專案導覽
 
@@ -85,12 +78,6 @@ output/                      審查／交付產物
 - 完整文件入口：[架構文件導航](cosmetic-agent/docs/architecture/README.md)。
 
 本機不要用啟動模型、整套 pytest、Next build 或反覆推論來確認進度。已有且未受修改影響的檢查不重跑；GPU 與離線驗證規則見 [AGENTS.md](AGENTS.md)。
-
-## 目前限制
-
-大型聊天狀態、全域 CSS 與部分 Agent 仍需進一步拆分；管理端 I/O、數值驗證及審查檔案並行寫入已完成第一輪修復。詳見工程診斷，不以歷史驗收數字宣稱目前版本全面通過。
-
-私密設定、會員資料、資料庫備份與模型權重不隨程式提供。還原步驟以 [平台操作文件](PLATFORM_README.md) 為準；公開範例影像與瀏覽器模型的授權資訊隨資產保存。
 
 ## 新檔案放哪裡
 
