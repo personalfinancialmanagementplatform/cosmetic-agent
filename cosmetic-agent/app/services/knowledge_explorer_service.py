@@ -680,6 +680,10 @@ class KnowledgeExplorerService:
                     "focus_instruction=" + _EXPLANATION_FOCUSES[safe_focus] + "\n"
                     "section_labels=" + json.dumps(_EXPLANATION_SECTION_LABELS[safe_focus], ensure_ascii=False) + "\n"
                     "viewer_context=" + context + "\n"
+                    + ("請解釋被選節點與地圖中心的關係，不要改成被選節點的百科介紹。只使用下列已審關係；沒有直接關係就說明不足。\n"
+                       "selected_relation_context=" + json.dumps(graph["relation_context"], ensure_ascii=False) + "\n"
+                       if graph.get("relation_context") else "")
+                    +
                     "supplied_graph_evidence=" + evidence
                 ),
             },
@@ -768,15 +772,30 @@ class KnowledgeExplorerService:
         self,
         node_id: str,
         *,
+        center_node_id: str | None = None,
         viewer_context: dict[str, Any] | None = None,
         focus: str = "overview",
     ) -> dict[str, Any] | None:
-        graph = await self._graph_gate.run(self.neighborhood, node_id, limit=12)
+        graph = await self._graph_gate.run(
+            self.neighborhood, center_node_id or node_id, limit=60 if center_node_id else 12,
+        )
         if graph is None:
             return None
         # Both public /explain and pipeline callers use this same evidence for
         # the prompt, cache identity, fallback text and attached citations.
         graph = self._explanation_graph(graph)
+        if center_node_id and center_node_id != node_id:
+            selected = next((node for node in graph.get("nodes", []) if str(node.get("id")) == node_id), None)
+            if selected is None:
+                return None
+            # Do not infer paths or attach another node's relations. The same
+            # filtered pair is used for prompting, fallback, citations and cache.
+            pair = {center_node_id, node_id}
+            graph = {**graph, "nodes": [graph["center"], selected],
+                     "edges": [edge for edge in graph.get("edges", [])
+                               if {str(edge.get("source")), str(edge.get("target"))} == pair],
+                     "relation_context": {"center_id": center_node_id, "center_name": graph["center"].get("name"),
+                                          "selected_id": node_id, "selected_name": selected.get("name")}}
 
         safe_context = self._viewer_context(viewer_context)
         safe_focus = focus if focus in _EXPLANATION_FOCUSES else "overview"

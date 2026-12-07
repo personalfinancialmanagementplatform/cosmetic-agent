@@ -1,9 +1,10 @@
 """Isolated retrieval pipeline for the experimental knowledge-map API.
 
 This module does not participate in the production chat/KnowledgeSubAgent path.
-It resolves a graph center with deterministic aliases first, then BGE-M3
-semantic retrieval and a multilingual reranker, and finally enforces a fixed
-relation policy before any graph is returned or explained.
+It resolves graph identities with exact aliases and explicit name choices.
+Optional LLM parsing can feed graph-only identity lookup (llm-graph) or the
+existing semantic retrieval path. Graph relationships always come from the
+repository and pass the same evidence/view policy.
 """
 
 from __future__ import annotations
@@ -67,10 +68,11 @@ _QUERY_INTERPRETER_SYSTEM_PROMPT = (
     "實體類型只可為肌膚狀況、成分、照護需求或藥品。"
     "請輸出一個 JSON 物件，格式固定為 "
     '{"terms":["最可能詞","次可能詞"],"intent":"concern|ingredient|care|drug|unknown",'
-    '"mode":"single|compare","primary_term":"使用者主要想查的實體"}。'
+    '"mode":"single|compare|clarify","primary_term":"使用者主要想查的實體"}。'
     "terms 依可能性排序，最多四個，每個不超過四十字；primary_term 必須取自 terms。"
     "使用者明確提到的成分或藥品通常是主要查詢對象；膚質與症狀可保留為其他 terms。"
     "異維A酸、異維甲酸、isotretinoin 或口服A酸請正規化為口服 A 酸 (Isotretinoin)。"
+    "名稱有多種含義且輸入未能區分時，mode 用 clarify，保留不同候選，不替使用者判斷類型。"
     "只輸出 JSON，不要解釋。"
     "不要捏造療效、診斷、用量或圖譜關係；不確定時可回傳空 terms。"
 )
@@ -126,6 +128,7 @@ class _QueryInterpreter(Protocol):
         messages: list[dict[str, str]],
         temperature: float,
         max_tokens: int,
+        timeout_seconds: float | None = None,
     ) -> str: ...
 
 
@@ -198,7 +201,7 @@ class KnowledgeQueryPipeline:
         admission: Any | None = None,
         retrieval_mode: str = "semantic",
     ) -> None:
-        if retrieval_mode not in {"semantic", "graph-only"}:
+        if retrieval_mode not in {"semantic", "graph-only", "llm-graph"}:
             raise ValueError("Unsupported knowledge retrieval mode")
         self.retrieval_mode = retrieval_mode
         self.explorer = explorer
@@ -206,7 +209,7 @@ class KnowledgeQueryPipeline:
         if retrieval_mode == "semantic" and getattr(explorer, "cloud_only", False):
             explorer.repository.configure_semantic(embedding_client)
         self.reranker_client = reranker_client if retrieval_mode == "semantic" else None
-        self.query_interpreter = query_interpreter if retrieval_mode == "semantic" else None
+        self.query_interpreter = query_interpreter if retrieval_mode != "graph-only" else None
         self.query_interpreter_model = (
             query_interpreter_model
             or os.getenv("KNOWLEDGE_QUERY_TERRA_MODEL", "").strip()
@@ -230,14 +233,14 @@ class KnowledgeQueryPipeline:
         explorer: KnowledgeExplorerService,
     ) -> "KnowledgeQueryPipeline":
         mode = os.getenv("KNOWLEDGE_QUERY_RETRIEVAL_MODE", "semantic").strip()
-        if mode not in {"semantic", "graph-only"}:
+        if mode not in {"semantic", "graph-only", "llm-graph"}:
             raise ValueError("Unsupported knowledge retrieval mode")
         reranker_url = os.getenv("RERANKER_BASE_URL", "").strip() if mode == "semantic" else ""
         reranker = RerankerClient.from_env() if reranker_url else None
         max_running = int(os.getenv("KNOWLEDGE_QUERY_MAX_RUNNING", "2"))
         max_queued = int(os.getenv("KNOWLEDGE_QUERY_MAX_QUEUED", "8"))
         interpreter = None
-        if mode == "semantic" and os.getenv("KNOWLEDGE_QUERY_LLM_ENABLED", "1").strip().lower() in {
+        if mode != "graph-only" and os.getenv("KNOWLEDGE_QUERY_LLM_ENABLED", "1").strip().lower() in {
             "1", "true", "yes", "on",
         }:
             try:
@@ -270,15 +273,19 @@ class KnowledgeQueryPipeline:
         )
 
     def status(self) -> dict[str, Any]:
-        if self.retrieval_mode == "graph-only":
+        if self.retrieval_mode != "semantic":
             return {
                 "enabled": query_pipeline_enabled(),
-                "retrieval_mode": "graph-only",
-                "ready": True,
+                "retrieval_mode": self.retrieval_mode,
+                "ready": self.retrieval_mode == "graph-only" or self.query_interpreter is not None,
                 "readiness_scope": "configuration-only-not-database-or-end-to-end",
                 "embedding_model": None,
                 "reranker_model": None,
-                "query_understanding": {"enabled": False},
+                "query_understanding": {
+                    "enabled": self.query_interpreter is not None,
+                    "provider": "terra" if self.query_interpreter is not None else None,
+                    "verified_against_graph": True,
+                },
                 "accelerator_target": None,
             }
         health = (check_reranker_ready(self.reranker_client.base_url, self.reranker_client.model)
@@ -324,9 +331,13 @@ class KnowledgeQueryPipeline:
             return True
         properties = dict(node.get("properties") or {})
         aliases = properties.get("aliases") or []
+        if isinstance(aliases, str):
+            aliases = [aliases]
         return any(normalize_lookup(str(alias)) == query_key for alias in aliases)
 
-    def _exact_candidates(self, query: str) -> list[dict[str, Any]]:
+    def _exact_candidates(
+        self, query: str, *, suggestions: list[dict[str, Any]] | None = None,
+    ) -> list[dict[str, Any]]:
         query_key = normalize_lookup(query)
         if not query_key:
             return []
@@ -350,6 +361,12 @@ class KnowledgeQueryPipeline:
         exact = [node for node in curated_nodes if self._is_exact(query_key, node)]
         if exact:
             return exact
+        # Cloud search already returns substring matches. Keep these as choices,
+        # never turn a broader label into a diagnosis or perform a duplicate read.
+        if getattr(self.explorer, "cloud_only", False) and callable(curated_search):
+            if suggestions is not None:
+                suggestions.extend(self._name_suggestions(query_key, curated_nodes))
+            return []
         seed_nodes = self.explorer.seed_repository.search(query, limit=30)
         exact = [node for node in seed_nodes if self._is_exact(query_key, node)]
         if exact:
@@ -357,8 +374,31 @@ class KnowledgeQueryPipeline:
         try:
             live_nodes = self.explorer.repository.search(query, limit=30)
         except Exception:
+            raise KnowledgeQueryUnavailable("graph_lookup_unavailable")
+        exact = [node for node in live_nodes if self._is_exact(query_key, node)]
+        if not exact and suggestions is not None:
+            suggestions.extend(self._name_suggestions(query_key, [*curated_nodes, *seed_nodes, *live_nodes]))
+        return exact
+
+    @staticmethod
+    def _name_suggestions(query_key: str, nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # Short, literal names only: descriptions and LLM prose cannot establish
+        # identity. Do not broaden the graph's relationship/evidence policy.
+        if not 2 <= len(query_key) <= 12:
             return []
-        return [node for node in live_nodes if self._is_exact(query_key, node)]
+        types = {"SkinConcern", "Concern", "Symptom", "ConcernCategory", "Ingredient",
+                 "IngredientCategory", "CareNeed", "Care", "Function", "Drug",
+                 "Medication", "DrugActiveIngredient", "DrugProduct", "AliasTerm"}
+        found = {}
+        for node in nodes:
+            if not node.get("id") or not node.get("name") or node.get("type") not in types:
+                continue
+            aliases = (node.get("properties") or {}).get("aliases") or []
+            if isinstance(aliases, str):
+                aliases = [aliases]
+            if any(query_key in normalize_lookup(str(value)) for value in [node["name"], *aliases]):
+                found.setdefault(str(node["id"]), node)
+        return sorted(found.values(), key=lambda node: (str(node["name"]), str(node["id"])))
 
     @staticmethod
     def _document(node: dict[str, Any]) -> str:
@@ -402,7 +442,7 @@ class KnowledgeQueryPipeline:
         return candidate
 
     def _semantic_candidates(self, query: str) -> list[dict[str, Any]]:
-        if self.retrieval_mode == "graph-only":
+        if self.retrieval_mode != "semantic":
             return []
         if getattr(self.explorer, "source_mode", None) == "json":
             return self.explorer.search(query, limit=self.semantic_limit)
@@ -469,6 +509,8 @@ class KnowledgeQueryPipeline:
                 ],
                 temperature=0.0,
                 max_tokens=200,
+                # Shared adapter disables SDK retries when a deadline is set.
+                **({"timeout_seconds": 8.0} if self.retrieval_mode == "llm-graph" else {}),
             )
         except Exception:
             logger.warning("knowledge query interpretation failed", exc_info=True)
@@ -502,7 +544,7 @@ class KnowledgeQueryPipeline:
             return {**empty, "available": True}
         intent = raw_intent.strip().lower()
         mode = raw_mode.strip().lower()
-        if intent not in {"concern", "ingredient", "care", "drug", "unknown"} or mode not in {"single", "compare"}:
+        if intent not in {"concern", "ingredient", "care", "drug", "unknown"} or mode not in {"single", "compare", "clarify"}:
             return {**empty, "available": True}
 
         result: list[str] = []
@@ -527,7 +569,7 @@ class KnowledgeQueryPipeline:
         )
         if has_compare_marker:
             mode = "compare"
-        if len(result) < 2:
+        if len(result) < 2 and mode != "clarify":
             mode = "single"
         primary_term = ""
         raw_primary = payload.get("primary_term")
@@ -593,7 +635,8 @@ class KnowledgeQueryPipeline:
         clean_query = " ".join(str(query or "").split())[:160]
         if not clean_query:
             raise ValueError("knowledge query must not be empty")
-        candidates = self._exact_candidates(clean_query)
+        suggestions: list[dict[str, Any]] = []
+        candidates = self._exact_candidates(clean_query, suggestions=suggestions)
         strategy = "exact-alias"
         interpretation = {
             "terms": [],
@@ -623,8 +666,17 @@ class KnowledgeQueryPipeline:
             if candidates:
                 strategy = "explicit-canonical-alias"
 
+        if not candidates and suggestions:
+            choices = select_category_candidates(suggestions, category, clean_query)
+            raise KnowledgeQueryNotResolved(
+                code="knowledge_query_needs_selection", query=clean_query,
+                terms=list(dict.fromkeys(str(node["name"]) for node in choices))[:4], mode="clarify",
+            )
+
         if not candidates:
             interpretation = self._interpret_query(clean_query)
+            if self.retrieval_mode == "llm-graph" and not interpretation.get("parsed"):
+                raise KnowledgeQueryUnavailable("knowledge_query_interpreter_unavailable")
             interpreted_terms = list(interpretation.get("terms") or [])[:4]
             intent = str(interpretation.get("intent") or "unknown")
             mode = str(interpretation.get("mode") or "single")
@@ -643,12 +695,13 @@ class KnowledgeQueryPipeline:
             seen_candidate_ids: set[str] = set()
             exact_hits: list[tuple[dict[str, Any], int, str]] = []
             semantic_hits: list[tuple[dict[str, Any], int, str]] = []
+            interpreted_choices: list[dict[str, Any]] = []
 
             # Resolve every interpreted term. A modifier in terms[0] must not
             # hide an explicit entity in terms[1]. Exact hits are collected
             # across all terms before any semantic fallback is considered.
             for term_index, term in enumerate(interpreted_terms):
-                term_candidates = self._exact_candidates(term)
+                term_candidates = self._exact_candidates(term, suggestions=interpreted_choices)
                 if not term_candidates:
                     unresolved_terms.append(term)
                     continue
@@ -658,6 +711,22 @@ class KnowledgeQueryPipeline:
                         continue
                     seen_candidate_ids.add(node_id)
                     exact_hits.append((node, term_index, term))
+
+            if (mode == "clarify" and exact_hits) or (not exact_hits and interpreted_choices):
+                choices = select_category_candidates(
+                    [item[0] for item in exact_hits] if exact_hits else interpreted_choices,
+                    category, clean_query,
+                )
+                raise KnowledgeQueryNotResolved(
+                    code="knowledge_query_needs_selection", query=clean_query,
+                    terms=list(dict.fromkeys(str(node["name"]) for node in choices))[:4],
+                    intent=intent, mode="clarify",
+                )
+            if mode == "clarify":
+                raise KnowledgeQueryNotResolved(
+                    code="knowledge_term_not_indexed", query=clean_query,
+                    terms=interpreted_terms, intent=intent, mode=mode,
+                )
 
             if mode == "compare":
                 ordered: list[dict[str, Any]] = []

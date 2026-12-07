@@ -79,6 +79,7 @@ class ViewerContext(BaseModel):
 
 class ExplainRequest(BaseModel):
     node_id: str = Field(min_length=1, max_length=220)
+    center_node_id: str | None = Field(default=None, min_length=1, max_length=220)
     focus: Literal["overview", "cause", "care", "safety"] = "overview"
     viewer_context: ViewerContext | None = None
 
@@ -402,6 +403,7 @@ def create_knowledge_explorer_router(
             )
             result = await service_provider().explain(
                 payload.node_id,
+                **({"center_node_id": payload.center_node_id} if payload.center_node_id else {}),
                 viewer_context=viewer_context,
                 focus=payload.focus,
             )
@@ -471,7 +473,7 @@ def create_knowledge_explorer_router(
         except KnowledgeQueryNotResolved as exc:
             not_resolved_status = (
                 status.HTTP_422_UNPROCESSABLE_ENTITY
-                if exc.code == "knowledge_query_out_of_scope"
+                if exc.code in {"knowledge_query_out_of_scope", "knowledge_query_needs_selection"}
                 else status.HTTP_404_NOT_FOUND
             )
             raise HTTPException(

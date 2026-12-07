@@ -63,6 +63,11 @@ jobs:
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
       - name: Repository ownership and targeted credential checks
         run: python cosmetic-agent/scripts/check_repository_layout.py
+      - name: Knowledge name resolution and center explanations (isolated, no services)
+        run: |
+          python cosmetic-agent/tests/test_knowledge_name_resolution_offline.py
+          python cosmetic-agent/tests/test_knowledge_center_explanation_offline.py
+          node frontend/tests/knowledge-name-selection.mjs
       - name: Python static checks and formatting (refactored scope)
         working-directory: cosmetic-agent
         run: |

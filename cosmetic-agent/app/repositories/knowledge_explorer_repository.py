@@ -296,10 +296,15 @@ class KnowledgeExplorerRepository:
         WHERE NOT n:EvidenceSource
         WITH n, properties(n) AS p
         WITH n, p, [p.name, p.display_name, p.normalized_name] + coalesce(p.aliases, []) AS names
-        WHERE any(value IN names WHERE value IS NOT NULL
-                  AND toLower(trim(toString(value))) = $needle)
+        WITH p,
+             any(value IN names WHERE value IS NOT NULL
+                 AND toLower(trim(toString(value))) = $needle) AS is_exact,
+             (size($needle) >= 2 AND size($needle) <= 12 AND
+              any(value IN names WHERE value IS NOT NULL
+                  AND toLower(trim(toString(value))) CONTAINS $needle)) AS is_name_match
+        WHERE is_exact OR is_name_match
         RETURN p AS properties
-        ORDER BY toLower(coalesce(p.name, p.display_name, p.id, ''))
+        ORDER BY is_exact DESC, toLower(coalesce(p.name, p.display_name, p.id, ''))
         LIMIT $limit
         """
         with self._graph.session() as session:
@@ -350,6 +355,15 @@ class KnowledgeExplorerRepository:
     def curated_explore(self, query: str, *, limit: int = 30) -> dict[str, Any] | None:
         matches = self.curated_search(query, limit=1)
         if not matches:
+            return None
+        # Search can now suggest partial names; the legacy exact-only endpoint
+        # must not silently choose a subtype from those suggestions.
+        properties = matches[0].get("properties") or {}
+        names = [matches[0].get("name"), properties.get("display_name"), properties.get("normalized_name")]
+        aliases = properties.get("aliases") or []
+        names += [aliases] if isinstance(aliases, str) else list(aliases)
+        needle = " ".join(str(query or "").split()).casefold()
+        if not any(" ".join(str(name or "").split()).casefold() == needle for name in names):
             return None
         graph = self.curated_neighborhood(matches[0]["id"], limit=limit)
         if graph is not None:

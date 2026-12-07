@@ -141,6 +141,7 @@ type ViewerContext = {
 
 type ExplanationResponse = {
   explanation?: string;
+  fallback?: boolean;
   sections?: Array<{ title?: string; content?: string }>;
   personalized?: boolean;
   personalization_used?: string[];
@@ -737,7 +738,8 @@ class KnowledgeMapRequestError extends Error {
 
 async function requestFailure(response: Response): Promise<KnowledgeMapRequestError> {
   const body = await response.json().catch(() => null);
-  const code = typeof body?.detail?.code === "string" ? body.detail.code : "";
+  const code = typeof body?.detail?.code === "string" ? body.detail.code
+    : typeof body?.detail === "string" && /^[a-z_]+$/.test(body.detail) ? body.detail : "";
   const suggestions = Array.isArray(body?.detail?.suggestions)
     ? body.detail.suggestions.filter((item: unknown): item is string => typeof item === "string").slice(0, 4)
     : [];
@@ -746,6 +748,7 @@ async function requestFailure(response: Response): Promise<KnowledgeMapRequestEr
 }
 
 function friendlyError(status: number, code = "", suggestions: string[] = [], query = ""): string {
+  if (code === "knowledge_query_needs_selection") return "找到可能相關的主題，請選擇你想了解的項目，再展開它的關聯；這不代表判定你的膚況。";
   if (code === "knowledge_category_mismatch") return "找到的主題不屬於目前分類。請切換分類，或選擇「全部」後再搜尋。";
   if (code === "knowledge_query_timeout") {
     return "知識查詢等候逾時，已停止等待，但尚未確認上游處理已結束；系統不會自動重送。";
@@ -782,6 +785,7 @@ function friendlyError(status: number, code = "", suggestions: string[] = [], qu
 }
 
 function friendlyErrorTitle(status: number, code = ""): string {
+  if (code === "knowledge_query_needs_selection") return "你想了解哪個主題？";
   if (code === "knowledge_category_mismatch") return "請切換知識分類";
   if (code === "knowledge_query_out_of_scope") return "換個美妝主題試試";
   if (code === "knowledge_term_not_indexed" || code === "knowledge_relation_not_indexed") return "這個主題還在補充";
@@ -1001,6 +1005,7 @@ export default function KnowledgeMapPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             node_id: nodeId,
+            ...(graph ? { center_node_id: graph.center.id } : {}),
             focus,
             ...(viewerContext ? { viewer_context: viewerContext } : {}),
           }),
@@ -1013,7 +1018,7 @@ export default function KnowledgeMapPage() {
       if (typeof body?.explanation !== "string" || !body.explanation.trim()) {
         throw new Error("knowledge_response_invalid");
       }
-      setExplanation(body.explanation);
+      setExplanation((body.fallback ? "圖譜資料摘要（未取得 AI 解說）：\n" : "") + body.explanation);
       setExplanationSections(Array.isArray(body.sections)
         ? body.sections.flatMap((item) => {
           const title = typeof item.title === "string" ? item.title.trim() : "";
@@ -1288,7 +1293,9 @@ export default function KnowledgeMapPage() {
     ? `${graph.center.name}，${Math.max(0, nodes.length - 1)} 個關聯節點`
     : activeCategory === "all" ? "尚未建立知識地圖" : `尚未建立${categoryConfig.label}圖譜`;
 
-  const selectedRelation = selectedEdge ?? selectedEdges[0] ?? null;
+  const selectedRelation = selectedEdge ?? selectedEdges.find((edge) =>
+    edge.source.id === graph?.center.id || edge.target.id === graph?.center.id,
+  ) ?? null;
   const relatedNode = selectedNode && selectedRelation
     ? selectedRelation.source.id === selectedNode.id ? selectedRelation.target : selectedRelation.source
     : null;
@@ -1297,7 +1304,8 @@ export default function KnowledgeMapPage() {
     : selectedNode?.name ?? "";
   const popoverRelation = selectedEdge
     ? selectedEdge.label
-    : selectedRelation && relatedNode ? `與 ${relatedNode.name} · ${selectedRelation.label}` : "關聯節點";
+    : selectedRelation && relatedNode ? `與 ${relatedNode.name} · ${selectedRelation.label}`
+      : selectedNode?.id === graph?.center.id ? "目前的中心主題" : "目前未載入與中心的直接關係";
   const rawPopoverSummary = selectedEdge
     ? `${selectedEdge.source.name}與${selectedEdge.target.name}之間的關係是「${selectedEdge.label}」。`
     : explanation || selectedNode?.description || (selectedRelation
@@ -1592,7 +1600,7 @@ export default function KnowledgeMapPage() {
                     <div className={styles.nodeActions}>
                       <button type="button" disabled={loading || explanationLoading} onClick={() => void expandNode(selectedNode.id)}>以此節點展開</button>
                       <button type="button" disabled={loading || explanationLoading || modelUncertain} onClick={() => void loadExplanation(selectedNode.id)}>
-                        {explanationLoading ? "正在取得解說" : demoMode ? "查看資料摘要" : "取得知識解說"}
+                        {explanationLoading ? "正在取得解說" : demoMode ? "查看資料摘要" : "AI 解釋與中心的關係"}
                       </button>
                     </div>
                   ) : null}
