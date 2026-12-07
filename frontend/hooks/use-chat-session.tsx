@@ -14,7 +14,7 @@ import type { ConversationLimitStatus, QuickReply } from "@/types";
 import { readSession } from "@/lib/storage";
 import { resolveCurrentUserId } from "@/lib/auth-client";
 import { ChatHistoryPersistence } from "@/lib/chat-history-persistence";
-import { claimChatEntry } from "@/lib/chat-entry";
+import { canSendChatEntry, claimChatEntry } from "@/lib/chat-entry";
 import {
   type ChatMessage,
   getStoredAssistantRoute,
@@ -1008,7 +1008,18 @@ export function useChatSession() {
     /*
      * 必須先完成聊天歷史讀取。
      */
-    if (!historyLoaded || newConversationRequested || !conversationId) {
+    if (
+      !canSendChatEntry({
+        userId,
+        conversationId,
+        historyLoaded,
+        loadedConversationId,
+        loadedHistoryKey,
+        chatHistoryKey,
+        newConversationRequested,
+        generationActive: isGenerationActive,
+      })
+    ) {
       return;
     }
     /*
@@ -1042,6 +1053,11 @@ export function useChatSession() {
     initialMessage,
     isDraftConversation,
     historyLoaded,
+    userId,
+    loadedConversationId,
+    loadedHistoryKey,
+    chatHistoryKey,
+    isGenerationActive,
     messages,
     newConversationRequested,
     conversationId,
