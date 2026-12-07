@@ -34,6 +34,7 @@ test('homepage entry waits for the exact member and conversation to finish loadi
  }
  const hook=readFileSync(new URL('../hooks/use-chat-session.tsx',import.meta.url),'utf8');
  const section=hook.slice(hook.indexOf('Initial Message'),hook.indexOf('async function handleSubmit'));
+ assert.ok(section.indexOf('canSendChatEntry(')>=0);
  assert.ok(section.indexOf('canSendChatEntry(')<section.indexOf('claimChatEntry('));
  assert.ok(section.includes('loadedHistoryKey'));
 });

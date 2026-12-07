@@ -974,18 +974,7 @@ export function useChatSession() {
        - 清空輸入框
     ======================================================= */
   useEffect(() => {
-    if (
-      !canSendChatEntry({
-        userId,
-        conversationId,
-        historyLoaded,
-        loadedConversationId,
-        loadedHistoryKey,
-        chatHistoryKey,
-        newConversationRequested,
-        generationActive: isGenerationActive,
-      })
-    ) {
+    if (!historyLoaded || newConversationRequested || !conversationId) {
       return;
     }
     setInput("");
@@ -1019,7 +1008,18 @@ export function useChatSession() {
     /*
      * 必須先完成聊天歷史讀取。
      */
-    if (!historyLoaded || newConversationRequested || !conversationId) {
+    if (
+      !canSendChatEntry({
+        userId,
+        conversationId,
+        historyLoaded,
+        loadedConversationId,
+        loadedHistoryKey,
+        chatHistoryKey,
+        newConversationRequested,
+        generationActive: isGenerationActive,
+      })
+    ) {
       return;
     }
     /*
