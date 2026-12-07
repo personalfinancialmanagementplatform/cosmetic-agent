@@ -5,17 +5,18 @@ from agents.root.product_constraints import (
     PRODUCT_TYPES,
     apply_product_update,
     constraint_summary,
+    constraint_quick_replies,
     missing_constraints_reply,
 )
 
 
 class SemanticTurnMixin:
-    def _semantic_reply(self, text, stage):
+    def _semantic_reply(self, text, stage, quick_replies=None):
         self.state.add_turn("assistant", text)
         return {
             "reply": text,
             "stage": stage,
-            "quick_replies": [],
+            "quick_replies": quick_replies or [],
             "intent": self.state.intent.model_dump() if self.state.intent else {},
         }
 
@@ -56,6 +57,7 @@ class SemanticTurnMixin:
                     + "\n\n"
                     + missing_constraints_reply(candidate.pending_product_fields),
                     "product_constraints_clarification",
+                    constraint_quick_replies(candidate.pending_product_fields),
                 )
             return self._do_dispatch(candidate)
         # A non-product turn cannot smuggle updates through a different route.

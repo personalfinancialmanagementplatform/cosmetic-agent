@@ -554,6 +554,10 @@ social：純招呼或致謝。correction：指出回答錯誤、否定 AI 捏造
 本輪明確更新 > product_snapshot 的有效條件 > 相關歷史偏好。AI 先前回答不是使用者事實。
 不要因訊息短就當成延續；「我沒有要去旅遊」否定旅遊，不是旅遊諮詢。「嗨嗨嗨」是招呼。
 商品 edits 一次涵蓋本輪所有變更，每欄至多一項；沒提到的欄位不要傳，不要用 unknown 清掉。
+保濕、控油等是功效訴求；不黏膩／不粘膩、清爽等是質地偏好，不能據此猜商品類型或膚質。
+「我想要不粘膩的保濕產品」首次選購時，mode=new_search，edits 只設定 concern=["保濕"] 與 texture_preference=["清爽"]；product_category 不明，交由缺項追問，不能自行填乳液或精華液。
+若已有仍有效的商品類型，同一句質地／功效補充應 mode=refine，保留該類型；回答上一輪缺項如「乳液，500內」也用 refine，同時補類型與預算，不遺失先前保濕和清爽條件。
+「不確定膚質」對 skin_type 使用 clear，不自行推定；「預算不限／品牌不限」也對相應欄位使用 clear。商品類型仍不確定時保留 clarify，不為了開始搜尋而猜測。
 set 覆蓋舊值；add/remove 只用於 concern、brand_preference、excluded_ingredients；clear 明確解除限制；clarify 表示需要補值。
 clear/clarify 的 values=[]。set/add/remove 的 values 為字串陣列；scalar 只能一個值。
 product_category、skin_type、texture_preference 使用對應 schema 枚舉；budget_range 是明確的正數上限（純數字字串）。

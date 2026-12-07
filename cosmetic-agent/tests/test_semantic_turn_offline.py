@@ -103,6 +103,76 @@ class FakeRoot(SemanticTurnMixin):
 
 
 class SemanticTurnTests(unittest.TestCase):
+    def test_moisturizing_request_asks_category_and_retains_known_needs(self):
+        root = FakeRoot()
+        reply = root._handle_semantic_intent(decision(
+            mode="new_search", query="我想要不粘膩的保濕產品",
+            edits=[("concern", "set", ["保濕"]),
+                   ("texture_preference", "set", ["清爽"])],
+        ))
+        self.assertEqual(root.calls, [])
+        self.assertTrue(root.state.is_waiting_clarification)
+        self.assertEqual(root.state.product_intent.pending_product_fields, ["product_category"])
+        self.assertIn("保濕", reply["reply"])
+        self.assertIn("清爽", reply["reply"])
+        self.assertIn("你想找乳液、乳霜，還是精華液？", reply["reply"])
+        self.assertEqual([x["label"] for x in reply["quick_replies"]], ["乳液", "乳霜", "精華液"])
+        self.assertIsNone(root.state.product_intent.budget_range)
+        self.assertEqual(root.state.product_intent.skin_type.value, "unknown")
+        root._handle_semantic_intent(decision(
+            query="乳液，500內",
+            edits=[("product_category", "set", ["乳液"]), ("budget_range", "set", ["500"])],
+        ))
+        self.assertEqual(len(root.calls), 1)
+        intent = root.calls[0]
+        self.assertEqual(intent.concern, ["保濕"])
+        self.assertEqual(intent.texture_preference.value, "清爽")
+        self.assertEqual(intent.product_category.value, "乳液")
+        self.assertEqual(intent.budget_range, "500")
+        self.assertFalse(root.state.is_waiting_clarification)
+
+    def test_texture_refinement_does_not_reask_known_category(self):
+        root = FakeRoot()
+        reply = root._handle_semantic_intent(decision(
+            query="我想要不粘膩的保濕產品",
+            edits=[("concern", "set", ["保濕"]), ("texture_preference", "set", ["清爽"])],
+        ))
+        self.assertTrue(reply["dispatched"])
+        self.assertEqual(len(root.calls), 1)
+        self.assertEqual(root.calls[0].product_category.value, "乳液")
+        self.assertEqual(root.calls[0].budget_range, "500")
+
+    def test_multiple_missing_fields_offer_first_question_choices_then_advance(self):
+        root = FakeRoot()
+        first = root._handle_semantic_intent(decision(
+            mode="new_search", edits=[("budget_range", "clarify", [])],
+        ))
+        self.assertEqual(first["quick_replies"][0]["value"], "我想找乳液")
+        second = root._handle_semantic_intent(decision(
+            query="我想找乳液", edits=[("product_category", "set", ["乳液"])],
+        ))
+        self.assertEqual(root.calls, [])
+        self.assertIn("單品預算上限大約多少元", second["reply"])
+        self.assertNotIn("你想找乳液", second["reply"])
+        self.assertIn("這次不限制預算", [x["value"] for x in second["quick_replies"]])
+        root._handle_semantic_intent(decision(
+            query="這次不限制預算", edits=[("budget_range", "clear", [])],
+        ))
+        self.assertEqual(len(root.calls), 1)
+        self.assertIsNone(root.calls[0].budget_range)
+        self.assertEqual(root.calls[0].pending_product_fields, [])
+
+    def test_unknown_skin_answer_resolves_without_inventing_skin_type(self):
+        root = FakeRoot()
+        root._handle_semantic_intent(decision(edits=[("skin_type", "clarify", [])]))
+        reply = root._handle_semantic_intent(decision(
+            query="不確定膚質", edits=[("skin_type", "clear", [])],
+        ))
+        self.assertTrue(reply["dispatched"])
+        self.assertEqual(len(root.calls), 1)
+        self.assertEqual(root.calls[0].skin_type.value, "unknown")
+        self.assertEqual(root.calls[0].product_category.value, "乳液")
+
     def test_semantic_question_dispatch_error_is_not_replaced_with_success(self):
         root = FakeRoot()
         def fail(intent):
