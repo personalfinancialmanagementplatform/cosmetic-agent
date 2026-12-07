@@ -300,6 +300,11 @@ export default function CustomerQuiz({
     return () => { cancelled = true; lifecycle.current++; };
   }, [loadAttempt, resetDraft, onResetConsumed]);
 
+  useEffect(() => {
+    // A restored result is complete just like a newly submitted result.
+    onCompletedChange?.(Boolean(result));
+  }, [result, onCompletedChange]);
+
   const hasDraftProgress =
     useMemo(
       () =>
@@ -664,19 +669,6 @@ export default function CustomerQuiz({
       );
 
 
-      /*
-       * 已經：
-       *
-       * 1. 完成所有題目
-       * 2. POST 成功
-       * 3. 拿到消費人格結果
-       *
-       * 此時通知 Chat Page。
-       */
-
-      onCompletedChange?.(
-        true,
-      );
     } catch (
       error
     ) {

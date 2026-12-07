@@ -150,3 +150,28 @@ test('submission recovery: API transmits the key and rejects mismatched confirma
 test('submission recovery: a different member cannot restore another member submission key',async()=>{
  const old=webcrypto.randomUUID(),storage=new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},finished:true,submission:{requestId:old,answers:'[]'}}]]),r=rig('quiz',storage);r.ops.identity=async()=>'other';r.render();await r.flush();assert.match(r.text(),/第一題/);assert.equal(r.calls.filter(c=>c.name==='submit').length,0);assert.equal(storage.get(quizKey).submission.requestId,old);
 });
+
+test('restored member result notifies the chat that the quiz is completed without resubmitting',async()=>{
+ const states=[],r=rig('quiz',new Map(),{onCompletedChange:value=>states.push(value)});
+ r.ops.latest=async()=>({ok:true,has_completed:true,result:completed});
+ r.render();await r.flush();assert.match(r.text(),/價格敏感型/);
+ assert.equal(states.at(-1),true);assert.equal(r.calls.filter(c=>c.name==='submit').length,0);
+ r.click('重新作答');await r.flush();assert.equal(states.at(-1),false);assert.match(r.text(),/第一題/);
+});
+
+test('restored guest result also notifies completion without reading a member result',async()=>{
+ const states=[],r=rig('quiz',new Map([['blink-customer-quiz-result:guest-fixture',{...completed,persisted:false}]]),{onCompletedChange:value=>states.push(value)});
+ r.ops.identity=async()=>'guest-fixture';r.render();await r.flush();
+ assert.match(r.text(),/尚未寫入會員資料/);assert.equal(states.at(-1),true);
+ assert.equal(r.calls.filter(c=>['latest','submit'].includes(c.name)).length,0);
+});
+
+test('successful member submission renders its result and remains complete after reopening',async()=>{
+ const states=[],r=rig('quiz',new Map([[quizKey,{currentIndex:1,answers:{q1:'a',q2:'c'},selectedOptionId:'c',finished:true}]]),{onCompletedChange:value=>states.push(value)});
+ r.render();await r.flush();r.click('查看我的消費人格');await r.flush();
+ assert.match(r.text(),/價格敏感型/);assert.match(r.text(),/已儲存/);assert.equal(states.at(-1),true);
+ assert.equal(r.calls.filter(c=>c.name==='submit').length,1);assert.equal(r.storage.has(quizKey),false);
+ const reopen=rig('quiz',r.storage,{onCompletedChange:value=>states.push(value)});
+ reopen.ops.latest=async()=>({ok:true,has_completed:true,result:completed});reopen.render();await reopen.flush();
+ assert.match(reopen.text(),/價格敏感型/);assert.equal(states.at(-1),true);assert.equal(reopen.calls.filter(c=>c.name==='submit').length,0);
+});
