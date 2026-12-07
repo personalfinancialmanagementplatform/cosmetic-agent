@@ -24,6 +24,15 @@ PRODUCT_FIELDS = (
     "brand_preference",
     "excluded_ingredients",
 )
+CLARIFICATION_ORDER = (
+    "skin_type",
+    "budget_range",
+    "concern",
+    "texture_preference",
+    "product_category",
+    "brand_preference",
+    "excluded_ingredients",
+)
 LIST_FIELDS = {"concern", "brand_preference", "excluded_ingredients"}
 EMPTY = {
     "product_category": "不明",
@@ -145,9 +154,20 @@ def apply_product_update(previous, parsed):
             cleared.add(field)
         else:
             cleared.discard(field)
-    # Category is a retrieval requirement. Skin type and a budget are not mandatory.
-    if data["product_category"] == "不明":
-        pending.add("product_category")
+    # Unspecified category is a guided search, not a question the user must answer.
+    # The existing product agent can search across facial-care categories.
+    if data["product_category"] == "不明" or "product_category" in pending:
+        data["product_category"] = "不明"
+        pending.discard("product_category")
+        for field in ("skin_type", "budget_range"):
+            if data[field] == EMPTY[field] and field not in cleared:
+                pending.add(field)
+        if (
+            not data["concern"]
+            and data["texture_preference"] == "不明"
+            and "concern" not in cleared
+        ):
+            pending.add("concern")
     data.update(
         intent_type=parsed.intent_type.value,
         raw_query=parsed.raw_query,
@@ -161,7 +181,11 @@ def apply_product_update(previous, parsed):
     data["query_expansion"] = list(
         dict.fromkeys(
             [
-                data["product_category"],
+                *(
+                    ["臉部保養"]
+                    if data["product_category"] == "不明"
+                    else [data["product_category"]]
+                ),
                 *data["concern"],
                 *data["brand_preference"],
                 *(
@@ -177,32 +201,29 @@ def apply_product_update(previous, parsed):
 
 def missing_constraints_reply(fields):
     questions = {
-        "product_category": "你想找乳液、乳霜，還是精華液？也可以直接說其他商品類型。",
-        "skin_type": "你的膚質偏乾、偏油，還是混合肌？不確定也可以直接說。",
+        "product_category": "不用先選商品類型，我會依你的膚況、需求與預算幫你挑選。",
+        "skin_type": "不用先選乳液或乳霜，我會幫你挑。你的膚質偏乾、偏油，還是混合肌？不確定也沒關係。",
         "concern": "除了已說明的條件，這次最想改善哪個膚況問題？",
         "texture_preference": "你希望擦起來清爽、水感，還是比較滋潤？",
         "budget_range": "單品預算上限大約多少元？沒有預算限制也可以直接說。",
         "brand_preference": "有想選的品牌嗎？沒有品牌限制也可以直接說。",
         "excluded_ingredients": "有需要避開的成分嗎？也可以說目前沒有特別排除。",
     }
-    pending = [field for field in PRODUCT_FIELDS if field in fields]
+    pending = [field for field in CLARIFICATION_ORDER if field in fields]
     if not pending:
         return "我會保留上一輪條件。這次想調整哪些地方？可以一次說明價格、品牌、質地或商品類型。"
-    return "\n".join(questions[field] for field in pending)
+    return questions[pending[0]]
 
 
 def constraint_quick_replies(fields):
     """Offer answers for the first missing field; never submit a fabricated value."""
     choices = {
-        "product_category": [
-            ("乳液", "我想找乳液"),
-            ("乳霜", "我想找乳霜"),
-            ("精華液", "我想找精華液"),
-        ],
         "skin_type": [
             ("偏乾", "我是乾性肌"),
             ("偏油", "我是油性肌"),
             ("混合肌", "我是混合肌"),
+            ("敏感肌", "我是敏感肌"),
+            ("不確定", "我不確定自己的膚質，先依其他需求推薦"),
         ],
         "texture_preference": [("清爽", "我想要清爽質地"), ("滋潤", "我想要滋潤質地")],
         "budget_range": [
@@ -211,7 +232,7 @@ def constraint_quick_replies(fields):
             ("不限制預算", "這次不限制預算"),
         ],
     }
-    field = next((field for field in PRODUCT_FIELDS if field in fields), None)
+    field = next((field for field in CLARIFICATION_ORDER if field in fields), None)
     return [{"label": label, "value": value} for label, value in choices.get(field, [])]
 
 
@@ -232,6 +253,9 @@ def constraint_summary(intent):
             parts.append(LABELS[field] + "待確認")
             continue
         value = snapshot[field]
+        if field == "product_category" and value == "不明":
+            parts.append("商品類型：依需求挑選")
+            continue
         if field in intent.cleared_product_fields:
             parts.append(LABELS[field] + "：已取消此條件")
         elif value not in (None, "", [], "不明", "unknown"):

@@ -493,10 +493,18 @@ _MAKEUP_PRODUCT_MARKERS = (
     "底妝", "粉底", "妝前", "潤色", "遮瑕", "妝效", "覆蓋效果", "色素", "primer", "foundation",
 )
 
-def _matches_requested_category(product: dict, requested_category: str = "") -> bool:
+def _matches_requested_category(product: dict, requested_category: str = "", *, facial_scope: bool = False) -> bool:
     wanted = str(requested_category or "").strip()
     if not wanted or wanted in _GENERIC_PRODUCT_CATEGORIES:
-        return True
+        if not facial_scope:
+            return True
+        # Guided cross-category searches still need evidence of facial-care use.
+        text = " ".join(str(product.get(key) or "") for key in (
+            "category", "category_normalized", "name", "name_zh", "description",
+        )).casefold()
+        if any(marker in text for marker in (*_BODY_PRODUCT_MARKERS, *_MAKEUP_PRODUCT_MARKERS)):
+            return False
+        return any(_matches_requested_category(product, category) for category in _FACIAL_CATEGORIES)
     actual = str(product.get("category") or "").strip()
     normalized = str(product.get("category_normalized") or "").strip()
     name = str(product.get("name") or "").strip()
@@ -1551,7 +1559,7 @@ def run(
         product
         for product in candidates
         if _is_display_ready_product(product)
-        and _matches_requested_category(product, category)
+        and _matches_requested_category(product, category, facial_scope=intent.managed_product_constraints)
     ]
     _log("STEP1", f"完整資料與品類硬篩選後 {len(candidates)} 筆")
     observe_pipeline_stage(
@@ -1583,7 +1591,7 @@ def run(
                 fallback_reason="insufficient_local_trend_evidence",
             )
             web_products = [product for product in hard_candidates(web_result.get("products") or [])
-                            if _is_usable_product(product) and _matches_requested_category(product, category)
+                            if _is_usable_product(product) and _matches_requested_category(product, category, facial_scope=intent.managed_product_constraints)
                             and _has_trend_evidence(product)]
             if web_products:
                 candidates = web_products
@@ -1622,7 +1630,7 @@ def run(
                 max_results=3,
             )
             web_products = [product for product in hard_candidates(web_result.get("products") or [])
-                            if _is_usable_product(product) and _matches_requested_category(product, category)]
+                            if _is_usable_product(product) and _matches_requested_category(product, category, facial_scope=intent.managed_product_constraints)]
             if web_products:
                 _log(
                     "WEB_FALLBACK",
