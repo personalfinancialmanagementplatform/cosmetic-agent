@@ -139,41 +139,22 @@ def test_model_error_falls_back_without_breaking_chat():
     assert result.fallback_reason == "model_error:TimeoutError"
 
 
-def test_root_passes_product_facts_and_history_to_composer():
-    raw = """1. Alpha 精華，價格 NT$299。
-2. Beta 乳霜，價格 NT$399。"""
-    candidate = """依照你剛補充的乾燥需求：
-1. Alpha 精華，價格 NT$299。
-2. Beta 乳霜，價格 NT$399。"""
-    composer, client = _composer(candidate)
-
+def test_root_uses_existing_gpt_client_with_current_profile_and_tool_facts(monkeypatch):
+    from agents.root import orchestrator
+    calls = []
+    monkeypatch.setattr(orchestrator._terra_client, "complete", lambda **kw: calls.append(kw) or "依新條件回答")
     root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
-    root.response_composer = composer
-    root._log = lambda *args: None
-    root.state = SimpleNamespace(
-        last_products=[
-            {"name": "Alpha 精華", "brand": "A 品牌"},
-            {"name": "Beta 乳霜", "brand": "B 品牌"},
-        ],
-        history=[{"role": "user", "content": "我是乾性肌"}],
-    )
-    intent = IntentParseResult(
-        intent_type=IntentType.FIND_PRODUCT,
-        concern=["乾燥"],
-        raw_query="幫我找保濕產品",
-    )
-
-    result = root._compose_agent_reply(intent, raw)
-    payload = json.loads(client.responses.calls[0]["input"])
-
-    assert result == candidate
-    assert payload["protected_terms"] == [
-        "Alpha 精華",
-        "A 品牌",
-        "Beta 乳霜",
-        "B 品牌",
-    ]
-    assert payload["conversation_context"][0]["content"] == "我是乾性肌"
+    root.state = SimpleNamespace(history=[{"role": "user", "content": "我是乾性肌"}])
+    root._profile_summary_for_prompt = lambda: "已知過敏：香精"
+    root._turn_product_result = {"products": [{"name": "Alpha", "price": 299}]}
+    intent = IntentParseResult(intent_type=IntentType.FIND_PRODUCT, raw_query="保濕乳液300內")
+    reply = root._compose_agent_reply(intent, "搜尋完成")
+    payload = json.loads(calls[0]["messages"][-1]["content"])
+    assert reply == "依新條件回答"
+    assert len(calls) == 1
+    assert payload["product_search"]["products"][0]["price"] == 299
+    assert payload["member_profile"] == "已知過敏：香精"
+    assert payload["previous_user_messages"][0]["content"] == "我是乾性肌"
 
 
 # ── hotfix 2026-10-29 (post-dispatch review L4/O1) ─────────────────

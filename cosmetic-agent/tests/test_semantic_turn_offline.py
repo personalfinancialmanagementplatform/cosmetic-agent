@@ -679,29 +679,28 @@ class ScreenshotRegressionTests(unittest.TestCase):
         self.assertIn("美白", result["reply"])
 
     def test_final_composer_cannot_reintroduce_rejected_history(self):
+        from agents.root.conversation_prompts import build_direct_answer_messages
+        calls = []
         ns = dict(
             IntentParseResult=IntentParseResult,
-            IntentType=IntentType,
-            _knowledge_delta_callback=SimpleNamespace(get=lambda: None),
+            _knowledge_generated_reply=SimpleNamespace(get=lambda: ""),
+            build_direct_answer_messages=build_direct_answer_messages,
+            TERRA_MODEL="configured-gpt",
+            _terra_client=SimpleNamespace(complete=lambda **kw: calls.append(kw) or "回答"),
             clean_ingredient_display=lambda text, terms: text,
         )
         definition("agents/root/orchestrator.py", ["_compose_agent_reply"], ns)
         root = FakeRoot()
         root._log = lambda *a: None
+        root._profile_summary_for_prompt = lambda: "混合肌"
         root.state.history = [{"role": "assistant", "content": "首爾旅遊"}]
-        seen = []
-        root.response_composer = SimpleNamespace(
-            compose=lambda **kw: (
-                seen.append(kw)
-                or SimpleNamespace(
-                    used_model=False, fallback_reason="offline", reply="回答"
-                )
-            )
-        )
         ns["_compose_agent_reply"](
             root, decision(mode="question", resolved_query="玻尿酸是什麼"), "回答"
         )
-        self.assertEqual(seen[0]["conversation_context"], [])
+        payload = json.loads(calls[0]["messages"][-1]["content"])
+        self.assertEqual(payload["previous_user_messages"], [])
+        self.assertEqual(payload["member_profile"], "混合肌")
+        self.assertEqual(calls[0]["model"], "configured-gpt")
 
 
 class FinalBoundaryTests(unittest.TestCase):

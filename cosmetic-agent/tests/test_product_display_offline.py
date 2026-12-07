@@ -123,15 +123,24 @@ def root_metadata(products):
     ns.update(invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
               finalize_tool_budget=finalize_tool_budget)
     process = selected_method('agents/root/orchestrator.py', 'process', ns)
+    state = SimpleNamespace(active_flow='product_search', intent=None, history=[{'role': 'assistant', 'content': '合成回答'}])
+    answers = []
+    def generated(intent, raw, **kwargs):
+        answers.append(kwargs)
+        return 'GPT新回答'
+    def finish(reply, metadata):
+        assert reply == state.history[-1]['content'] == 'GPT新回答'
+        captured.update(metadata)
     fake = SimpleNamespace(
-        user_id='guest-offline', state=SimpleNamespace(active_flow='product_search'),
+        user_id='guest-offline', state=state, _compose_agent_reply=generated,
         _prepare_profile_context=lambda _:None, basic_profile={},
         user_analysis_bridge=SimpleNamespace(load=lambda **k:{}),
         title_service=SimpleNamespace(maybe_title_conversation=lambda **k:False), memory=object(),
         _log=lambda *a:None, _pending_profile_sync=None,
         _process_current_turn=lambda *a, **k: result,
-        memory_service=SimpleNamespace(finish_turn=lambda reply, metadata: captured.update(metadata)))
+        memory_service=SimpleNamespace(finish_turn=finish))
     assert process(fake, '合成問題') is result
+    assert len(answers) == 1 and answers[0]['user_query'] == '合成問題'
     return captured
 
 

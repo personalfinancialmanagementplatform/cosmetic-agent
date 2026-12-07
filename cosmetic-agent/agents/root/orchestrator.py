@@ -31,7 +31,6 @@ from typing import Optional
 from dotenv import load_dotenv
 from app.clients.terra_completion_client import TerraCompletionClient
 from tools.agent.intent_parser import parse_intent
-from tools.agent.response_composer import ResponseComposer
 from tools.agent.experience_parser import (
     looks_like_experience,
     parse_product_experience,
@@ -149,6 +148,7 @@ def _run_knowledge_agent(**kwargs) -> dict:
         raise error
     if not isinstance(result.get("reply"), str) or not result["reply"].strip():
         raise KnowledgeServiceUnavailable()
+    _knowledge_generated_reply.set(result["reply"])
     return result
 
 
@@ -194,6 +194,7 @@ from agents.root.product_constraints import (
     current_preferences,
 )
 from agents.root.conversation_prompts import (
+    build_direct_answer_messages,
     _needs_summary_confirmation,
     _explicit_skin_consult_intent,
     _build_confirm_message,
@@ -212,6 +213,7 @@ from agents.root.conversation_prompts import (
 
 
 _knowledge_delta_callback = ContextVar("knowledge_delta_callback", default=None)
+_knowledge_generated_reply = ContextVar("knowledge_generated_reply", default="")
 
 
 def _with_knowledge_stream(process):
@@ -224,10 +226,12 @@ def _with_knowledge_stream(process):
         # parameters. Bind once per call to preserve positional callback callers.
         bound = signature.bind(*args, **kwargs)
         token = _knowledge_delta_callback.set(bound.arguments.get("on_delta"))
+        answer_token = _knowledge_generated_reply.set("")
         try:
             return process(*args, **kwargs)
         finally:
             _knowledge_delta_callback.reset(token)
+            _knowledge_generated_reply.reset(answer_token)
 
     return wrapped
 
@@ -463,7 +467,6 @@ class RootAgentOrchestrator(
         self.memory_service = ConversationMemoryService(self.memory)
 
         self.title_service = ConversationTitleService()
-        self.response_composer = ResponseComposer()
 
         self._turn_memory: Optional[ConversationMemoryContext] = None
 
@@ -672,6 +675,7 @@ class RootAgentOrchestrator(
             preference_context=current_preferences(intent, self.user_analysis_context),
             excluded_product_ids=sorted(excluded_product_ids or set()),
         )
+        self._turn_product_result = result
         result["personalization_context"] = personalization_context
         products = result.get("products") or []
         self.state.last_products = products
@@ -1404,6 +1408,7 @@ class RootAgentOrchestrator(
         history_snapshot: list | None = None,
     ) -> dict:
         """每輪統一載入 GetZep context，並在任何回覆路徑寫回 assistant 訊息。"""
+        self._turn_product_result = None
         requested_flow = str(conversation_flow or "").strip().lower()
         if requested_flow in {"product_search", "skin_record", "skin_consult", "auto"}:
             self.state.active_flow = requested_flow
@@ -1508,6 +1513,32 @@ class RootAgentOrchestrator(
             result["reply"] = sync_result.acknowledgement + "\n\n" + result["reply"]
 
         result = finalize_tool_budget(result)
+
+        # One answer boundary covers clarification, empty search and navigation too.
+        # Existing tool actions/cards stay authoritative; GPT only produces the text.
+        raw_reply = str(result.get("reply") or "")
+        stage = str(result.get("stage") or "")
+        if (
+            raw_reply
+            and not result.get("error_code")
+            and result.get("status") not in {"error", "degraded"}
+            and stage != "emergency"
+            and not stage.endswith("_error")
+            and not stage.startswith("guarded_")
+        ):
+            reply_started = time.perf_counter()
+            result["reply"] = self._compose_agent_reply(
+                self.state.intent,
+                raw_reply,
+                user_query=_clean_internal_user_message(user_input),
+                turn_result=result,
+            )
+            observe_pipeline_stage("root", "direct_gpt_answer", reply_started)
+            # The text saved in shared state, durable history and SSE must agree.
+            if self.state.history and self.state.history[-1].get("role") == "assistant":
+                self.state.history[-1]["content"] = result["reply"]
+            else:
+                self.state.add_turn("assistant", result["reply"])
 
         response_metadata = {
             "quick_replies": result.get("quick_replies", []),
@@ -1886,54 +1917,50 @@ class RootAgentOrchestrator(
 
     def _compose_agent_reply(
         self,
-        intent: IntentParseResult,
+        intent: IntentParseResult | None,
         raw_reply: str,
+        *,
+        user_query: str | None = None,
+        turn_result: dict | None = None,
     ) -> str:
-        if _knowledge_delta_callback.get() is not None and intent.intent_type in {
-            IntentType.KNOWLEDGE_QUERY,
-            IntentType.SYMPTOM_SOLVING,
-        }:
-            # The final grounded answer has already reached the client. A second
-            # rewrite would add latency and make the streamed and final text differ.
+        """Generate directly with the existing GPT client; no polishing model."""
+        if raw_reply == _knowledge_generated_reply.get():
             return raw_reply
-        protected_terms: list[str] = []
-        for product in self.state.last_products[:10]:
-            if not isinstance(product, dict):
-                continue
-            for key in ("name", "brand"):
-                value = str(product.get(key) or "").strip()
-                if value and value not in protected_terms:
-                    protected_terms.append(value)
-
-        context = [
-            {
-                "role": str(turn.get("role") or ""),
-                "content": str(turn.get("content") or ""),
-            }
-            for turn in self.state.history[-6:]
-            if isinstance(turn, dict)
-        ]
-        result = self.response_composer.compose(
-            user_query=intent.raw_query,
-            intent_type=intent.intent_type.value,
-            raw_reply=raw_reply,
-            conversation_context=[] if intent.product_turn else context,
-            protected_terms=protected_terms,
+        result = turn_result or {}
+        products = result.get("products") or []
+        facts = getattr(self, "_turn_product_result", None)
+        messages = build_direct_answer_messages(
+            user_query=user_query
+            if user_query is not None
+            else (intent.raw_query if intent else ""),
+            profile_context=self._profile_summary_for_prompt(),
+            history=self.state.history,
+            intent=result.get("intent")
+            or (intent.model_dump(mode="json") if intent else {}),
+            tool_reply=raw_reply,
+            product_result=facts,
+            stage=str(result.get("stage") or ""),
+            quick_replies=result.get("quick_replies") or [],
         )
-        if result.used_model:
-            self._log("COMPOSER", "已完成自然語氣組裝")
-        else:
-            self._log(
-                "COMPOSER",
-                f"保留原始 Agent 回覆: {result.fallback_reason}",
+        try:
+            reply = _terra_client.complete(
+                model=TERRA_MODEL,
+                messages=messages,
+                max_tokens=600,
+                temperature=0.3,
+                timeout_seconds=20,
             )
-        if intent.intent_type in {
-            IntentType.FIND_PRODUCT,
-            IntentType.RECOMMENDATION,
-            IntentType.PRICE_COMPARISON,
-        }:
-            return clean_ingredient_display(result.reply, protected_terms)
-        return result.reply
+        except Exception as error:
+            self._log("ANSWER", "GPT answer unavailable: " + type(error).__name__)
+            # Preserve authoritative confirmations/safety facts on failure, no retry.
+            return raw_reply
+        terms = [
+            str(p.get(k) or "")
+            for p in products
+            if isinstance(p, dict)
+            for k in ("name", "brand")
+        ]
+        return clean_ingredient_display(reply, terms) if products else reply
 
     def _do_dispatch(self, intent: IntentParseResult) -> dict:
         """分派並回傳"""
@@ -1995,17 +2022,7 @@ class RootAgentOrchestrator(
             agent_dispatch_started,
         )
 
-        response_compose_started = time.perf_counter()
-        reply = self._compose_agent_reply(intent, raw_reply)
-        observe_pipeline_stage(
-            "root",
-            "response_compose",
-            response_compose_started,
-        )
-
-        summary = constraint_summary(intent)
-        if summary:
-            reply = summary + "\n\n" + reply
+        reply = raw_reply
         self.state.add_turn("assistant", reply)
 
         memory_save_started = time.perf_counter()

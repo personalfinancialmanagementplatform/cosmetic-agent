@@ -35,14 +35,14 @@ class KnowledgeResponseConfig:
             return cls(
                 provider=provider,
                 model=(
-                    values.get("KNOWLEDGE_RESPONSE_MODEL", "gpt-5.6-terra").strip()
+                    values.get("TERRA_MODEL", "gpt-5.6-terra").strip()
                     or "gpt-5.6-terra"
                 ),
                 max_output_tokens=max_output_tokens,
                 timeout_seconds=float(
                     values.get("TERRA_RESPONSE_TIMEOUT_SECONDS", "45")
                 ),
-                max_retries=int(values.get("TERRA_RESPONSE_MAX_RETRIES", "1")),
+                max_retries=0,
                 reasoning_effort=values.get(
                     "TERRA_RESPONSE_REASONING_EFFORT",
                     "none",
@@ -54,7 +54,7 @@ class KnowledgeResponseConfig:
         return cls(
             provider=provider,
             model=(
-                values.get("KNOWLEDGE_RESPONSE_MODEL", "gpt-5.6-terra").strip()
+                values.get("TERRA_MODEL", "gpt-5.6-terra").strip()
                 or "gpt-5.6-terra"
             ),
             max_output_tokens=max_output_tokens,

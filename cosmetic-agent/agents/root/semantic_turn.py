@@ -37,6 +37,21 @@ class SemanticTurnMixin:
         if turn.mode in {"new_search", "refine"}:
             try:
                 candidate = apply_product_update(previous, parsed)
+                # The profile was already read once for this turn. Fill only a
+                # genuinely unspecified skin type; never override edits/clears.
+                profile = getattr(self, "basic_profile", {}) or {}
+                skin = profile.get("skinType")
+                if (
+                    candidate.skin_type.value == "unknown"
+                    and "skin_type" not in candidate.specified_product_fields
+                    and skin in {"oily", "dry", "combination", "sensitive", "normal"}
+                ):
+                    data = candidate.model_dump()
+                    data["skin_type"] = skin
+                    data["pending_product_fields"] = [
+                        f for f in data["pending_product_fields"] if f != "skin_type"
+                    ]
+                    candidate = type(candidate)(**data)
             except ValueError:
                 return self._semantic_reply(
                     missing_constraints_reply([]), "semantic_clarification"

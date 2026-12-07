@@ -51,7 +51,7 @@ def test_regular_knowledge_and_symptom_routes_receive_stream_callback(monkeypatc
         assert root._dispatch(IntentParseResult(intent_type=kind, raw_query='fixture')) == 'answer'
         assert captured[0]['on_delta'] is callback
     finally:
-        _knowledge_delta_callback.reset(token)
+        _knowledge_generated_reply.reset(token)
 
 
 @pytest.mark.parametrize('kind', [IntentType.KNOWLEDGE_QUERY, IntentType.SYMPTOM_SOLVING])
@@ -114,8 +114,9 @@ def test_an_already_streamed_answer_is_not_rewritten():
     root = RootAgentOrchestrator.__new__(RootAgentOrchestrator)
     root.response_composer = SimpleNamespace(compose=lambda **kwargs: pytest.fail('Duplicate rewrite'))
     intent = IntentParseResult(intent_type=IntentType.KNOWLEDGE_QUERY, raw_query='fixture')
-    token = _knowledge_delta_callback.set(lambda value: None)
+    from agents.root.orchestrator import _knowledge_generated_reply
+    token = _knowledge_generated_reply.set("原始有依據的回答")
     try:
         assert root._compose_agent_reply(intent, '原始有依據的回答') == '原始有依據的回答'
     finally:
-        _knowledge_delta_callback.reset(token)
+        _knowledge_generated_reply.reset(token)

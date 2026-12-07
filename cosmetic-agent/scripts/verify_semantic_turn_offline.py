@@ -45,7 +45,7 @@ sys.path.insert(0, str(root / "tests"))
 import unittest
 
 suite = unittest.defaultTestLoader.loadTestsFromNames(
-    sys.argv[1:] or ["test_semantic_turn_offline"]
+    sys.argv[1:] or ["test_semantic_turn_offline", "test_direct_gpt_answer_offline"]
 )
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 signal.alarm(0)
