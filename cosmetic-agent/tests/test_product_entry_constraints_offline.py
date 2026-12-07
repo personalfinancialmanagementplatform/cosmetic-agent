@@ -11,6 +11,7 @@ from unittest.mock import patch
 from schemas.intent import IntentParseResult, IntentType, calculate_routing_confidence, calculate_task_completeness
 from tools.agent.product_turn_resolver import resolve_product_turn
 from app.services.product_candidate_guards import apply_product_hard_guards
+from app.services.mcp_registry import invoke_tool
 
 ROOT = Path(__file__).resolve().parents[1]
 QUERY = '這是功能驗收測試，不代表我的個人膚況。請找一款適合乾性肌膚、無香精、預算 500 元內的保濕產品，並說明推薦依據。'

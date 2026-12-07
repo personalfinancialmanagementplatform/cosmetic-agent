@@ -70,17 +70,26 @@ try:
 
     print("[INIT] 使用 A2A 包裝層（Gate + 知識庫補強）")
 except Exception as _e:
-    print(f"[WARNING] Product safety adapter unavailable ({type(_e).__name__}); using degraded catalogue fallback")
+    print(
+        f"[WARNING] Product safety adapter unavailable ({type(_e).__name__}); using degraded catalogue fallback"
+    )
     from agents.product.product_agent import run as _fallback_product_agent_run
 
     def product_agent_run(*args, **kwargs):
         for key in ("checked_safety", "user_id", "conversation_id"):
             kwargs.pop(key, None)
         result = _fallback_product_agent_run(*args, **kwargs)
-        return {**result, "status": "degraded", "error_code": "risk_check_unavailable",
-                "retryable": True, "safety_check_status": "degraded",
-                "warnings": list(result.get("warnings") or []) + [
-                    "成分風險檢查暫時無法完成，以下商品僅為部分查詢結果。"]}
+        return {
+            **result,
+            "status": "degraded",
+            "error_code": "risk_check_unavailable",
+            "retryable": True,
+            "safety_check_status": "degraded",
+            "warnings": list(result.get("warnings") or [])
+            + ["成分風險檢查暫時無法完成，以下商品僅為部分查詢結果。"],
+        }
+
+
 from agents.product.product_agent import clean_ingredient_display, product_stable_key
 from tools.agent.input_guard import guard_input
 from tools.search.product_web_search import (
@@ -120,16 +129,23 @@ except Exception as e:
 
 def _run_knowledge_agent(**kwargs) -> dict:
     try:
-        result = invoke_tool("knowledge.query", knowledge_agent_run,
-            agent_id="knowledge-agent", payload={"query": kwargs.get("user_query", "")}, **kwargs)
+        result = invoke_tool(
+            "knowledge.query",
+            knowledge_agent_run,
+            agent_id="knowledge-agent",
+            payload={"query": kwargs.get("user_query", "")},
+            **kwargs,
+        )
     except (KnowledgeServiceUnavailable, ManagedToolError):
         raise
     except Exception as error:
         raise KnowledgeServiceUnavailable() from error
     if result.get("status") == "error":
         error = KnowledgeServiceUnavailable("knowledge_generation_unavailable")
-        error._managed_failure = {key: result[key] for key in
-            ("trace_id", "task_id", "error_code", "retryable")}
+        error._managed_failure = {
+            key: result[key]
+            for key in ("trace_id", "task_id", "error_code", "retryable")
+        }
         raise error
     if not isinstance(result.get("reply"), str) or not result["reply"].strip():
         raise KnowledgeServiceUnavailable()
@@ -606,10 +622,20 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             self.state.seen_product_ids.clear()
 
         result = invoke_tool(
-            "product.search", product_agent_run, intent,
-            agent_id="product-recommendation", payload={"query": intent.raw_query},
-            **({"checked_safety": checked_safety, "user_id": self.user_id,
-                "conversation_id": self.conversation_id} if checked_safety is not None else {}),
+            "product.search",
+            product_agent_run,
+            intent,
+            agent_id="product-recommendation",
+            payload={"query": intent.raw_query},
+            **(
+                {
+                    "checked_safety": checked_safety,
+                    "user_id": self.user_id,
+                    "conversation_id": self.conversation_id,
+                }
+                if checked_safety is not None
+                else {}
+            ),
             disliked_ingredients=disliked,
             memory_context="\n".join(part for part in memory_parts if part),
             preference_context=self.user_analysis_context,
@@ -653,8 +679,14 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         self.state.active_flow = "skin_record"
         try:
             result = invoke_tool(
-                "skin.record", skin_tracking_run,
-                agent_id="skin-tracking", payload={"user_id": str(self.memory.user_id), "message": user_input, "action": action},
+                "skin.record",
+                skin_tracking_run,
+                agent_id="skin-tracking",
+                payload={
+                    "user_id": str(self.memory.user_id),
+                    "message": user_input,
+                    "action": action,
+                },
                 user_message=user_input,
                 user_id=self.memory.user_id,
                 session=self.state.skin_session,
@@ -1216,7 +1248,9 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             reply += f"【成分安全諮詢】\n{k_reply}\n\n"
 
         checked_safety = capture_product_safety(
-            knowledge_result, intent, user_id=self.user_id,
+            knowledge_result,
+            intent,
+            user_id=self.user_id,
             conversation_id=self.conversation_id,
         )
         product_result = self._run_product_agent(intent, checked_safety=checked_safety)
@@ -1329,20 +1363,29 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         # 每一輪都重新讀取主資料庫，避免 Profile 頁面更新後，既有
         # Agent session 仍使用舊值；同時只同步本輪明確自述的穩定膚質資料。
         profile_started = time.perf_counter()
+
         def prepare_profile():
             self._prepare_profile_context(user_input)
             if getattr(self, "_profile_load_error", ""):
                 raise ManagedToolError("Member context unavailable")
-        invoke_tool("member.context", prepare_profile,
-            agent_id="root-orchestrator", payload={"user_id": str(self.user_id), "query": user_input})
+
+        invoke_tool(
+            "member.context",
+            prepare_profile,
+            agent_id="root-orchestrator",
+            payload={"user_id": str(self.user_id), "query": user_input},
+        )
         observe_pipeline_stage("root", "profile_context", profile_started)
 
         # 先讀取既有分析，讓本輪 intent parser 與其他 Agent 都能看到
         # 消費人格背景。此步驟不會觸發重新分析，也不改變 Root 路由。
         user_analysis_started = time.perf_counter()
         self.user_analysis_context = invoke_tool(
-            "member.preferences", self.user_analysis_bridge.load,
-            agent_id="root-orchestrator", payload={"user_id": str(self.user_id)}, strict=True,
+            "member.preferences",
+            self.user_analysis_bridge.load,
+            agent_id="root-orchestrator",
+            payload={"user_id": str(self.user_id)},
+            strict=True,
             basic_profile=self.basic_profile,
         )
         observe_pipeline_stage(
@@ -1426,8 +1469,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             "action": result.get("action"),
             "replace_products": result.get("replace_products", False),
             "stage": result.get("stage"),
-            **{key: result[key] for key in
-               ("trace_id", "task_id", "status", "error_code", "retryable") if key in result},
+            **{
+                key: result[key]
+                for key in ("trace_id", "task_id", "status", "error_code", "retryable")
+                if key in result
+            },
         }
 
         memory_finish_started = time.perf_counter()
@@ -1755,8 +1801,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         )
         if not self.user_analysis_context:
             self.user_analysis_context = invoke_tool(
-                "member.preferences", self.user_analysis_bridge.load,
-                agent_id="root-orchestrator", payload={"user_id": str(self.user_id)}, strict=True,
+                "member.preferences",
+                self.user_analysis_bridge.load,
+                agent_id="root-orchestrator",
+                payload={"user_id": str(self.user_id)},
+                strict=True,
                 basic_profile=self.basic_profile,
             )
         if feedback_recorded:
@@ -1867,8 +1916,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         )
         if not self.user_analysis_context:
             self.user_analysis_context = invoke_tool(
-                "member.preferences", self.user_analysis_bridge.load,
-                agent_id="root-orchestrator", payload={"user_id": str(self.user_id)}, strict=True,
+                "member.preferences",
+                self.user_analysis_bridge.load,
+                agent_id="root-orchestrator",
+                payload={"user_id": str(self.user_id)},
+                strict=True,
                 basic_profile=self.basic_profile,
             )
         self._apply_skin_product_context(skin_ctx)

@@ -17,6 +17,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from fastapi.encoders import jsonable_encoder
+from app.services.knowledge_errors import KnowledgeServiceUnavailable
+from app.services.tool_call_budget import ManagedToolError, failure_payload
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -49,10 +53,6 @@ def pure_module(path):
     spec.loader.exec_module(module)
     return module
 
-
-ERRORS = {}
-definitions("app/services/knowledge_errors.py", {"KnowledgeServiceUnavailable"}, ERRORS)
-KnowledgeServiceUnavailable = ERRORS["KnowledgeServiceUnavailable"]
 
 
 class FakeRouter:
@@ -98,6 +98,8 @@ class ChatEndpointRegression(unittest.IsolatedAsyncioTestCase):
             "normalize_conversation_id": lambda value: (value or "default").strip() or "default",
             "observe_pipeline_stage": lambda *args: None,
             "KnowledgeServiceUnavailable": KnowledgeServiceUnavailable,
+            "ManagedToolError": ManagedToolError, "failure_payload": failure_payload,
+            "jsonable_encoder": jsonable_encoder,
         }
         definitions("app/api/routes/chat.py", {"create_chat_router", "_release_stream_resources_when_done"}, namespace)
         released = []
