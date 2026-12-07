@@ -14,6 +14,8 @@ from uuid import UUID
 import pytest
 from agents.product import product_agent as agent
 from agents.root.product_presentation import format_ranked_products
+from app.services.mcp_registry import invoke_tool
+from app.services.tool_call_budget import ManagedToolError, finalize_tool_budget
 from schemas.intent import IntentParseResult, IntentType, ProductCategory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,6 +119,9 @@ def root_metadata(products):
     captured = {}
     result = {'reply': '合成回答', 'products': products, 'route': 'product_search', 'stage': 'dispatch'}
     ns = {'time': time, 'observe_pipeline_stage': lambda *a, **k: None, '_clean_internal_user_message': lambda s:s}
+    # The extracted method uses the current pure gateway; handlers below remain fake.
+    ns.update(invoke_tool=invoke_tool, ManagedToolError=ManagedToolError,
+              finalize_tool_budget=finalize_tool_budget)
     process = selected_method('agents/root/orchestrator.py', 'process', ns)
     fake = SimpleNamespace(
         user_id='guest-offline', state=SimpleNamespace(active_flow='product_search'),
