@@ -27,11 +27,6 @@ base_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../'))
 if base_path not in sys.path:
     sys.path.insert(0, base_path)
 from schemas.intent import IntentParseResult
-from app.services.mcp_registry import invoke_tool
-from app.services.product_safety_reuse import CheckedProductSafety
-from app.services.tool_call_budget import (
-    LIMIT_NOTICE, FAILURE_NOTICE, ToolCallLimitExceeded, ManagedToolError,
-)
 
 # 🎯 完全沿用既有的兩個 agent，不做任何修改，純粹當「使用者」去呼叫它們
 from agents.product.product_agent import run as product_agent_run
@@ -39,22 +34,12 @@ from agents.knowledge.knowledge_sub_agent import run as knowledge_agent_run
 from tools.a2a.product_knowledge_gate import product_knowledge_gate
 
 
-def _call_knowledge_agent_for_safety(
-    intent: IntentParseResult, *, checked_safety=None, user_id=None, conversation_id=None,
-) -> dict:
+def _call_knowledge_agent_for_safety(intent: IntentParseResult) -> dict:
     """
     商品分析 → 知識庫的 A2A 呼叫本體。
-    優先沿用本回合有效的安全諮詢，否則由 Gate 決定是否補查。
-    失敗保留商品結果，由共用回合回報未完成。
+    先問 Gate 要不要問、要問才真的打 API，任何失敗都吞掉、不影響商品分析結果。
     """
     empty_result = {"warnings": [], "ingredient_info": None}
-
-    if checked_safety is not None and isinstance(checked_safety, CheckedProductSafety):
-        reused = checked_safety.result_for(intent, user_id=user_id, conversation_id=conversation_id)
-        if reused is not None:
-            payload = reused["payload"]
-            return {"warnings": payload.get("warnings", []),
-                    "ingredient_info": payload.get("ingredient_info")}
 
     gate_result = product_knowledge_gate.needs_knowledge_agent(intent.raw_query)
     print(f"🧭 [A2A Gate] {gate_result['reason']}")
@@ -64,22 +49,16 @@ def _call_knowledge_agent_for_safety(
         return empty_result
 
     skin_type = intent.skin_type.value if intent.skin_type.value != "unknown" else "normal"
-    print("📞 [A2A] 商品分析呼叫知識庫 Agent")
+    print(f"📞 [A2A] 商品分析呼叫知識庫 Agent，query='{intent.raw_query}', skin_type='{skin_type}'")
 
     try:
-        knowledge_result = invoke_tool(
-            "knowledge.safety", knowledge_agent_run,
-            agent_id="product-recommendation", payload={"query": intent.raw_query},
+        knowledge_result = knowledge_agent_run(
             user_query=intent.raw_query,
             is_a2a=True,
             user_skin_type=skin_type,
         )
-    except ManagedToolError as error:
-        # Preserve the products already fetched, but never imply safety passed.
-        # Root finalizes this turn as degraded even though we retain partial data.
-        return {"warnings": [LIMIT_NOTICE if isinstance(error, ToolCallLimitExceeded) else FAILURE_NOTICE], "ingredient_info": None}
     except Exception as e:
-        print(f"❌ [A2A] 知識庫安全性補強失敗：{type(e).__name__}")
+        print(f"❌ [A2A] 呼叫知識庫 Agent 發生例外，略過這次安全性補強：{e}")
         return empty_result
 
     if knowledge_result.get("status") != "success":
@@ -107,10 +86,6 @@ def run(
     memory_context: str = "",
     preference_context: dict = None,
     excluded_product_ids: list = None,
-    *,
-    checked_safety=None,
-    user_id=None,
-    conversation_id=None,
 ) -> dict:
     """
     對外唯一入口，介面跟原本 product_agent_run 完全一致，可直接替換呼叫處。
@@ -130,9 +105,7 @@ def run(
     )
 
     # Step 2：A2A 呼叫知識庫 Agent 做補強驗證
-    knowledge_safety = _call_knowledge_agent_for_safety(
-        intent, checked_safety=checked_safety, user_id=user_id, conversation_id=conversation_id,
-    )
+    knowledge_safety = _call_knowledge_agent_for_safety(intent)
     knowledge_warnings = knowledge_safety.get("warnings", [])
 
     # Step 3：合併 warnings（去重），其餘欄位維持商品分析原本的結果

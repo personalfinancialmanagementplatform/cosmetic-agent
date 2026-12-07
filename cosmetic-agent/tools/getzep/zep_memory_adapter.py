@@ -118,7 +118,9 @@ class ZepMemoryAdapter:
             )
         )
 
-        self.client = get_zep_client()
+        # Guest dialogue state already lives in the existing session/Redis
+        # store. Guests have no remote member profile or Zep user to update.
+        self.client = None if self.is_guest else get_zep_client()
 
         self._profile = deepcopy(
             DEFAULT_PROFILE
@@ -150,9 +152,13 @@ class ZepMemoryAdapter:
 
 
     @property
+    def is_guest(self):
+        return self.user_id.startswith("guest-")
+
+    @property
     def durable_sync(self):
         from app.services.zep_sync import enabled
-        return enabled() and not self.user_id.startswith("guest-")
+        return not self.is_guest and enabled()
 
     def start_request(self, request_id=None, *, history_snapshot=None):
         # API requests propagate the already validated Idempotency-Key. Direct
@@ -364,6 +370,8 @@ class ZepMemoryAdapter:
         """Read user metadata once per adapter/request and reuse it."""
         if self._metadata_cache is not None:
             return deepcopy(self._metadata_cache)
+        if self.is_guest:
+            return {}
 
         try:
             user = self.client.user.get(user_id=self.user_id)
@@ -385,6 +393,9 @@ class ZepMemoryAdapter:
         self,
         metadata: dict,
     ) -> None:
+        if self.is_guest:
+            self._metadata_cache = deepcopy(metadata)
+            return
         self.client.user.update(
             user_id=self.user_id,
             metadata=metadata,
@@ -601,7 +612,7 @@ class ZepMemoryAdapter:
             print(
                 "[ZepMemoryAdapter] "
                 "寫入 profile 失敗："
-                f"{error}"
+                f"{type(error).__name__}"
             )
 
 
@@ -1365,6 +1376,8 @@ class ZepMemoryAdapter:
         metadata: Optional[dict] = None,
     ) -> bool:
         """Best-effort durable mirror; never logs message content."""
+        if self.is_guest:
+            return False
         if os.getenv("AUTH_STORAGE_BACKEND", "postgres").strip().lower() != "postgres":
             return False
         try:
@@ -1410,6 +1423,8 @@ class ZepMemoryAdapter:
         content: str,
     ) -> None:
         """Queue the first user message; persist later turns immediately."""
+        if self.is_guest:
+            return
         normalized = (content or "").strip()
         if not normalized:
             raise ValueError("user message 不可為空")
@@ -1460,6 +1475,8 @@ class ZepMemoryAdapter:
         metadata: Optional[dict] = None,
     ) -> None:
         """Persist a new conversation atomically after its first complete reply."""
+        if self.is_guest:
+            return
         normalized = (content or "").strip()
         if not normalized:
             raise ValueError("assistant message 不可為空")
@@ -1612,6 +1629,8 @@ class ZepMemoryAdapter:
         供前端還原對話。
         """
 
+        if self.is_guest:
+            return []  # Guest dialogue uses session state, not member history.
         if self.durable_sync:
             from database.postgres.repositories.chat_memory import chat_memory_repository
             state = chat_memory_repository.state(self.user_id, self.conversation_id)

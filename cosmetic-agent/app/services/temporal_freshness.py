@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Literal, TypedDict
 
+from tools.agent.product_turn_resolver import resolve_product_turn
+
 FreshnessClass = Literal["live", "historical", "forecast", "versioned", "stable"]
 
 
@@ -150,13 +152,19 @@ def classify_freshness_query(text: str) -> FreshnessDecision | None:
     historical = _contains_any(normalized, _HISTORICAL_MARKERS)
     forecast = _contains_any(normalized, _FORECAST_MARKERS)
     explicit_date = bool(_EXPLICIT_DATE.search(raw))
+    # The existing product resolver owns catalogue selection and budget changes.
+    # Asking for a recommendation with prices is not a live-price lookup.
+    # Explicit time/offer claims still require the freshness provider below.
     if (
         domain == "product_price"
         and not current
         and not historical
         and not forecast
         and not explicit_date
-        and _contains_any(normalized, ("比較", "差異", "怎麼選", "哪個比較"))
+        and (
+            _contains_any(normalized, ("比較", "差異", "怎麼選", "哪個比較"))
+            or resolve_product_turn(raw)["route"] == "product_search"
+        )
     ):
         return None
     short_observation = domain in {"weather", "air_quality"} and len(normalized) <= 12 and not definitional

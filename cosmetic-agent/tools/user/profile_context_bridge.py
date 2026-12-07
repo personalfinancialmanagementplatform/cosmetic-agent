@@ -197,6 +197,11 @@ class ProfileContextBridge:
         return normalized
 
     def _latest_quiz_customer_type(self) -> str:
+        from core.turn_data import in_turn
+        if in_turn() and self._repository_override is None:
+            from database.postgres.repositories.profile import member_context_row
+            row = member_context_row(self.user_id) or {}
+            return str((row.get("result_data") or {}).get("primary_type") or "").strip()
         """Read one legacy quiz result when it has not been mirrored yet."""
         if self._quiz_lookup_done:
             return self._quiz_customer_type
@@ -221,7 +226,7 @@ class ProfileContextBridge:
         return self._quiz_customer_type
 
     def load_profile(self) -> dict[str, Any]:
-        if self.user_id == "anonymous":
+        if self.user_id == "anonymous" or self.user_id.startswith("guest-"):
             return _default_profile(self.user_id)
 
         repository = self._repository()
@@ -261,7 +266,7 @@ class ProfileContextBridge:
 
     def refresh(self, memory: Any | None = None) -> dict[str, Any]:
         profile = self.load_profile()
-        if memory is not None:
+        if memory is not None and not self.user_id.startswith("guest-"):
             self.apply_to_memory(profile, memory)
         return profile
 
@@ -481,7 +486,7 @@ class ProfileContextBridge:
         text = self._message_text(message)
         profile = self.normalize_profile(current_profile) if current_profile else self.load_profile()
         updates, changed_fields = self._extract_updates(text, profile)
-        if not changed_fields or self.user_id == "anonymous":
+        if not changed_fields or self.user_id == "anonymous" or self.user_id.startswith("guest-"):
             return ProfileSyncResult(profile=profile)
 
         update_only = self._is_update_only(text)

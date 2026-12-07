@@ -2,14 +2,54 @@
 
 from __future__ import annotations
 
-from datetime import date
 from contextlib import nullcontext
+from datetime import date
 from typing import Any
 from uuid import UUID
 
+from core.turn_data import turn_value, invalidate_turn_value
 from database.postgres.connection import postgres_jsonb
 
 from database.postgres.connection import postgres_connection
+
+
+
+def member_context_row(user_id: str):
+    """One owner-scoped profile/preferences/quiz read per turn."""
+    canonical_user_id = UUID(str(user_id))
+    def load():
+        # One SELECT has its own consistent snapshot; no explicit BEGIN/COMMIT.
+        with postgres_connection(autocommit=True) as connection:
+            row = connection.execute(
+                """
+                SELECT p.display_name, p.gender, p.birthday, p.profile_data,
+                       email.email, pref.preferred_categories, pref.disliked_ingredients,
+                               pref.budget_min, pref.budget_max, pref.preferences_data,
+                               analysis.total_event_count, quiz.result_data,
+                       EXISTS (
+                           SELECT 1 FROM auth_identities AS linked
+                           WHERE linked.user_id = u.id AND linked.provider = 'line'
+                       ) AS line_bound
+                FROM users AS u
+                LEFT JOIN user_profiles AS p ON p.user_id = u.id
+                LEFT JOIN LATERAL (
+                    SELECT ue.email FROM user_emails AS ue
+                    WHERE ue.user_id = u.id AND ue.verified_at IS NOT NULL
+                    ORDER BY ue.is_primary DESC, ue.created_at ASC LIMIT 1
+                ) AS email ON true
+                LEFT JOIN user_preferences pref ON pref.user_id = u.id
+                        LEFT JOIN user_analysis_profiles analysis ON analysis.user_id = u.id
+                        LEFT JOIN LATERAL (
+                            SELECT result_data FROM quiz_attempts
+                            WHERE user_id = u.id AND status = 'completed'
+                            ORDER BY completed_at DESC NULLS LAST, started_at DESC LIMIT 1
+                        ) quiz ON true
+                        WHERE u.id = %s AND u.deleted_at IS NULL
+                """,
+                (canonical_user_id,),
+            ).fetchone()
+        return row
+    return turn_value(("member_context", str(canonical_user_id)), load)
 
 
 class ProfileNotFoundError(RuntimeError):
@@ -102,30 +142,12 @@ class PostgresProfileRepository:
                     postgres_jsonb(profile_data),
                 ),
             )
+        invalidate_turn_value(("member_context", str(self._uuid(user_id))))
         return self.get_profile(user_id) or {}
 
     def get_profile(self, user_id: str) -> dict[str, Any] | None:
         canonical_user_id = self._uuid(user_id)
-        with postgres_connection() as connection:
-            row = connection.execute(
-                """
-                SELECT p.display_name, p.gender, p.birthday, p.profile_data,
-                       email.email,
-                       EXISTS (
-                           SELECT 1 FROM auth_identities AS linked
-                           WHERE linked.user_id = u.id AND linked.provider = 'line'
-                       ) AS line_bound
-                FROM users AS u
-                LEFT JOIN user_profiles AS p ON p.user_id = u.id
-                LEFT JOIN LATERAL (
-                    SELECT ue.email FROM user_emails AS ue
-                    WHERE ue.user_id = u.id AND ue.verified_at IS NOT NULL
-                    ORDER BY ue.is_primary DESC, ue.created_at ASC LIMIT 1
-                ) AS email ON true
-                WHERE u.id = %s AND u.deleted_at IS NULL
-                """,
-                (canonical_user_id,),
-            ).fetchone()
+        row = member_context_row(user_id)
         if row is None:
             return None
         profile_data = row["profile_data"] or {}
@@ -166,6 +188,7 @@ class PostgresProfileRepository:
             )
 
         if not patch:
+            invalidate_turn_value(("member_context", str(self._uuid(user_id))))
             return self.get_profile(user_id) or {}
 
         with postgres_connection() as connection:
@@ -192,6 +215,7 @@ class PostgresProfileRepository:
                 (canonical_user_id, postgres_jsonb(patch)),
             )
 
+        invalidate_turn_value(("member_context", str(self._uuid(user_id))))
         return self.get_profile(user_id) or {}
 
     def update_customer_type(
@@ -230,6 +254,7 @@ class PostgresProfileRepository:
                     postgres_jsonb({"customerType": str(customer_type or "").strip()}),
                 ),
             )
+        invalidate_turn_value(("member_context", str(self._uuid(user_id))))
         # The quiz caller already has its result; do not borrow a second connection.
         return (self.get_profile(user_id) or {}) if owns_connection else {}
 

@@ -270,7 +270,10 @@ def resolve_product_turn(
                 inherit=True,
             )
 
-    shopping = any(marker in normalized for marker in _SHOPPING_MARKERS)
+    # Exact UI command; do not classify arbitrary sentences mentioning products.
+    shopping = normalized == "找保養品" or any(
+        marker in normalized for marker in _SHOPPING_MARKERS
+    )
     knowledge = any(marker in normalized for marker in _KNOWLEDGE_MARKERS)
     refinement = bool(patch) or any(marker in normalized for marker in _REFINEMENT_MARKERS)
     vague_product_request = (

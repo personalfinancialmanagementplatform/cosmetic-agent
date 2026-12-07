@@ -55,7 +55,7 @@ class UserAnalysisContextBridge:
 
     @property
     def enabled(self) -> bool:
-        return self.user_id != "anonymous"
+        return self.user_id != "anonymous" and not self.user_id.startswith("guest-")
 
     def _record(self, event_type: str, payload: dict[str, Any]) -> bool:
         if not self.enabled:
@@ -81,7 +81,7 @@ class UserAnalysisContextBridge:
             # Personalization telemetry must never block the user's main answer.
             return False
 
-    def load(self, basic_profile: dict[str, Any] | None = None, *, strict: bool = False) -> dict[str, Any]:
+    def load(self, basic_profile: dict[str, Any] | None = None) -> dict[str, Any]:
         """Load current preference context without writing an analysis snapshot.
 
         This method is safe to call at the beginning of every chat turn.  It
@@ -94,44 +94,10 @@ class UserAnalysisContextBridge:
             return context
 
         try:
-            with postgres_connection() as connection:
-                with connection.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        SELECT
-                            p.profile_data,
-                            pref.preferred_categories,
-                            pref.disliked_ingredients,
-                            pref.budget_min,
-                            pref.budget_max,
-                            pref.preferences_data,
-                            analysis.total_event_count
-                        FROM users u
-                        LEFT JOIN user_profiles p ON p.user_id = u.id
-                        LEFT JOIN user_preferences pref ON pref.user_id = u.id
-                        LEFT JOIN user_analysis_profiles analysis
-                            ON analysis.user_id = u.id
-                        WHERE u.id::text = %s AND u.deleted_at IS NULL
-                        LIMIT 1
-                        """,
-                        (self.user_id,),
-                    )
-                    profile_row = cursor.fetchone() or {}
-
-                    cursor.execute(
-                        """
-                        SELECT result_data
-                        FROM quiz_attempts
-                        WHERE user_id::text = %s AND status = 'completed'
-                        ORDER BY completed_at DESC NULLS LAST, started_at DESC
-                        LIMIT 1
-                        """,
-                        (self.user_id,),
-                    )
-                    quiz_row = cursor.fetchone() or {}
+            from database.postgres.repositories.profile import member_context_row
+            profile_row = member_context_row(self.user_id) or {}
+            quiz_row = {"result_data": profile_row.get("result_data")}
         except Exception:
-            if strict:
-                raise RuntimeError("Preference context unavailable") from None
             return context
 
         profile_data = profile_row.get("profile_data") or {}
