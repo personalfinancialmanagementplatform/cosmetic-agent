@@ -40,7 +40,7 @@ class ConversationStateStore:
         for name, value in payload["state"].items():
             if name not in allowed:
                 continue
-            if name == "intent" and value is not None:
+            if name in {"intent", "product_intent"} and value is not None:
                 from schemas.intent import IntentParseResult
                 value = IntentParseResult.model_validate(value)
             elif isinstance(allowed[name], set):

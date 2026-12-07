@@ -5,7 +5,7 @@ Intent Parser 輸出 Schema
 """
 
 from enum import Enum
-from typing import Optional, List
+from typing import Optional, List, Literal
 
 from pydantic import BaseModel, Field
 
@@ -76,10 +76,41 @@ class TexturePreference(str, Enum):
     UNKNOWN = "不明"
 
 
+ConstraintField = Literal[
+    "product_category",
+    "skin_type",
+    "concern",
+    "texture_preference",
+    "budget_range",
+    "brand_preference",
+    "excluded_ingredients",
+]
+
+
+class ProductConstraintEdit(BaseModel):
+    model_config = {"extra": "forbid"}
+    field: ConstraintField
+    operation: Literal["set", "add", "remove", "clear", "clarify"]
+    values: List[str] = Field(max_length=20)
+
+
+class ProductTurnUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+    mode: Literal["new_search", "refine", "question", "social", "correction", "unclear"]
+    edits: List[ProductConstraintEdit] = Field(max_length=7)
+    resolved_query: Optional[str] = Field(default=None, max_length=2000)
+
+
 class IntentParseResult(BaseModel):
-    intent_type: IntentType = Field(
-        description="使用者意圖類型"
-    )
+    # Optional for old persisted sessions and non-conversation parser callers.
+    product_turn: Optional[ProductTurnUpdate] = None
+    excluded_ingredients: List[str] = Field(default_factory=list)
+    managed_product_constraints: bool = False
+    specified_product_fields: List[ConstraintField] = Field(default_factory=list)
+    cleared_product_fields: List[ConstraintField] = Field(default_factory=list)
+    pending_product_fields: List[ConstraintField] = Field(default_factory=list)
+
+    intent_type: IntentType = Field(description="使用者意圖類型")
 
     skin_type: SkinType = Field(
         default=SkinType.UNKNOWN,
@@ -142,9 +173,7 @@ class IntentParseResult(BaseModel):
         description="同義詞展開",
     )
 
-    raw_query: str = Field(
-        description="原始 user query"
-    )
+    raw_query: str = Field(description="原始 user query")
 
 
 def calculate_ambiguity_score(
@@ -193,6 +222,7 @@ def calculate_ambiguity_score(
         2,
     )
 
+
 def calculate_routing_confidence(
     result: IntentParseResult,
 ) -> float:
@@ -208,10 +238,7 @@ def calculate_task_completeness(
     result: IntentParseResult,
 ) -> float:
     """依目標 Agent 判斷目前資料是否足以開始工作。"""
-    if (
-        not result.raw_query.strip()
-        or result.intent_type == IntentType.UNCLEAR
-    ):
+    if not result.raw_query.strip() or result.intent_type == IntentType.UNCLEAR:
         return 0.0
 
     if result.intent_type == IntentType.KNOWLEDGE_QUERY:

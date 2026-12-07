@@ -6,6 +6,15 @@ from schemas.intent import IntentParseResult, calculate_ambiguity_score
 
 class ProfileContextMixin:
     def _memory_prompt(self) -> str:
+        intent = self.state.intent
+        if intent and intent.product_turn:
+            from agents.root.product_constraints import constraint_summary
+
+            if intent.managed_product_constraints:
+                return constraint_summary(intent)
+            return "以本輪問題為準；不得自行加入舊旅遊、症狀或商品前提。"
+        if self.state.context_reset_turn:
+            return ""
         return self._turn_memory.prompt if self._turn_memory else ""
 
     def _intent_memory_context(self) -> str:
@@ -111,6 +120,15 @@ class ProfileContextMixin:
         disliked_ingredients: list[str],
     ) -> dict:
         """Return only the recommendation signals actually applied this turn."""
+        if intent.managed_product_constraints:
+            from agents.root.product_constraints import constraint_summary
+
+            applied = [constraint_summary(intent)]
+            if disliked_ingredients:
+                applied.append(
+                    "避開：" + "、".join(dict.fromkeys(disliked_ingredients))
+                )
+            return {"applied": applied}
         applied: list[str] = []
         skin_value = str(getattr(intent.skin_type, "value", intent.skin_type) or "")
         if skin_value and skin_value != "unknown":

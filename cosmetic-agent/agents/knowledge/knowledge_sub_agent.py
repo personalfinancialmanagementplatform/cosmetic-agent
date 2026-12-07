@@ -124,28 +124,13 @@ class KnowledgeSubAgent:
         session_id: str,
     ) -> str:
         """
-        只為檢索補上追問的上一句內容。
+        接收 Root 已消歧義的本輪問題，不依長度拼接舊題。
 
-        合併後的文字不會直接拿去回覆使用者，避免模型複誦系統補上的內容。
+        保留相容介面供既有呼叫端使用。
         """
-        normalized_query = user_query.strip()
-        follow_up_markers = ["那", "還有", "呢", "而且", "另外"]
-        is_short = len(normalized_query) <= 12
-        looks_like_follow_up = is_short or any(
-            normalized_query.startswith(marker)
-            for marker in follow_up_markers
-        )
-
-        if not looks_like_follow_up:
-            return user_query
-
-        last_query = self._get_last_user_query(session_id)
-        if not last_query:
-            return user_query
-
-        combined = f"{last_query}（延伸追問：{user_query}）"
-        print(f"[Knowledge Agent] 檢索追問合併：{combined}")
-        return combined
+        # Short greetings and denials must never inherit an old topic by length.
+        # Context resolution belongs to Root's typed semantic decision.
+        return user_query
 
     def _get_retrieval_service(self) -> KnowledgeRetrievalService:
         """同步相容欄位與可替換工具，供 Graph RAG 檢索使用。"""
@@ -248,6 +233,7 @@ class KnowledgeSubAgent:
             session_id=session_id,
             memory_context=memory_context,
             on_delta=on_delta,
+            authoritative_context=bool(getattr(parsed_intent, "product_turn", None)),
         )
         reply_result["payload"] = final_context
         return reply_result
@@ -286,9 +272,10 @@ class KnowledgeSubAgent:
         session_id: str = "default",
         memory_context: str = "",
         on_delta=None,
+        authoritative_context: bool = False,
     ) -> dict:
         evidence = self._build_evidence(context)
-        history = self._get_history(session_id)
+        history = [] if authoritative_context else self._get_history(session_id)
         recent_user_messages = [
             message
             for message in history

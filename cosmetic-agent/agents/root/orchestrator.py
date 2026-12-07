@@ -186,6 +186,13 @@ from agents.root.product_presentation import (
     _trim_to_sentence,
     _build_product_decision_summary,
 )
+from agents.root.semantic_turn import SemanticTurnMixin
+from agents.root.product_constraints import (
+    PRODUCT_TYPES,
+    product_snapshot,
+    constraint_summary,
+    current_preferences,
+)
 from agents.root.conversation_prompts import (
     _needs_summary_confirmation,
     _explicit_skin_consult_intent,
@@ -395,7 +402,9 @@ def _format_ranked_products(
     )
 
 
-class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRoutingMixin):
+class RootAgentOrchestrator(
+    SemanticTurnMixin, ProfileContextMixin, ClarificationMixin, TurnRoutingMixin
+):
     @property
     def turn_services(self) -> TurnServices:
         return TurnServices(
@@ -493,7 +502,18 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
 
     def _routing_context(self) -> dict:
         intent = self.state.intent
+        product = self.state.product_intent or (
+            intent if intent and intent.intent_type in PRODUCT_TYPES else None
+        )
         return {
+            "semantic_turn": True,
+            "product_snapshot": product_snapshot(product),
+            "context_was_corrected": bool(self.state.context_reset_turn),
+            "displayed_products": [
+                {key: item.get(key) for key in ("name", "brand", "price")}
+                for item in self.state.last_products[:5]
+                if isinstance(item, dict)
+            ],
             "active_flow": self.state.active_flow or "auto",
             "current_step": self._current_dialogue_step(),
             "intent_type": (intent.intent_type.value if intent is not None else None),
@@ -580,10 +600,17 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         excluded_product_ids: Optional[set[str]] = None,
         checked_safety=None,
     ) -> dict:
-        disliked = list(self.memory.get("disliked_ingredients", []) or [])
+        disliked = list(
+            dict.fromkeys(
+                [
+                    *(self.memory.get("disliked_ingredients", []) or []),
+                    *intent.excluded_ingredients,
+                ]
+            )
+        )
         # Explicit requirements in this request must reach the same hard
         # ingredient screen as saved preferences, including category follow-ups.
-        if re.search(
+        if not intent.managed_product_constraints and re.search(
             r"(?:無|不含|不要|避免|不添加)\s*(?:香精|香料)", intent.raw_query or ""
         ):
             if "香料" not in disliked:
@@ -615,7 +642,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         consumer_prompt = self.user_analysis_bridge.build_prompt_context(
             self.user_analysis_context,
         )
-        if consumer_prompt and consumer_prompt not in memory_parts[0]:
+        if (
+            not intent.managed_product_constraints
+            and consumer_prompt
+            and consumer_prompt not in memory_parts[0]
+        ):
             memory_parts.append(consumer_prompt)
 
         if excluded_product_ids is None:
@@ -638,7 +669,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             ),
             disliked_ingredients=disliked,
             memory_context="\n".join(part for part in memory_parts if part),
-            preference_context=self.user_analysis_context,
+            preference_context=current_preferences(intent, self.user_analysis_context),
             excluded_product_ids=sorted(excluded_product_ids or set()),
         )
         result["personalization_context"] = personalization_context
@@ -1005,6 +1036,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             self.state.is_waiting_confirm = False
             self.state.is_waiting_rank_feedback = False
             self.state.intent = None
+            self.state.product_intent = None
             self.state.last_products = []
             self.state.seen_product_ids.clear()
             return {
@@ -1028,6 +1060,14 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         self._log("CYCLE", f"action={action}")
 
         if action in {"cycle_more", "cycle_replace_batch"}:
+            if self.state.product_intent:
+                self.state.intent = self.state.product_intent.model_copy(deep=True)
+            if self.state.intent and self.state.intent.pending_product_fields:
+                return self._semantic_reply(
+                    constraint_summary(self.state.intent)
+                    + "\n請先補充待確認條件，再繼續找商品。",
+                    "product_constraints_clarification",
+                )
             is_replace_batch = action == "cycle_replace_batch"
             if not self.state.intent:
                 return {
@@ -1081,16 +1121,24 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
         elif action == "cycle_change_category":
             current = self.state.intent.model_dump()
             current["product_category"] = "不明"
+            current["pending_product_fields"] = sorted(
+                set(current.get("pending_product_fields", [])) | {"product_category"}
+            )
             self.state.intent = IntentParseResult(**current)
+            self.state.product_intent = self.state.intent.model_copy(deep=True)
             self.state.is_waiting_clarification = False
             self.state.skin_type_skipped = False
             self.state.seen_product_ids.clear()
             self.state.last_products = []
             return self._ask_clarification("product_category")
         elif action == "cycle_change_condition":
-            self.state.reset()
+            self.state.active_flow = "product_search"
+            self.state.is_waiting_confirm = False
+            self.state.is_waiting_rank_feedback = False
+            if self.state.intent and self.state.intent.intent_type in PRODUCT_TYPES:
+                self.state.product_intent = self.state.intent.model_copy(deep=True)
             return {
-                "reply": "沒問題！請告訴我想調整的地方，並詳細說明您的膚況與商品期待（例如：價格太高、想要某個成分、偏好某個品牌、質地或更換商品種類），我會重新搜尋並調整推薦順序。",
+                "reply": "可以一次告訴我想改的預算、膚況、品牌或質地，沒要求更改的條件會保留。",
                 "quick_replies": [],
                 "intent": {},
                 "stage": "cycle_reset",
@@ -1590,7 +1638,11 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
     ) -> dict:
         self._log("STEP", "先解析 intent；只有需要時才補做 Pain & Gain 分析")
 
-        long_term = self._intent_memory_context()
+        context = dict(routing_context or self._routing_context())
+        context["semantic_turn"] = True
+        long_term = (
+            "" if self.state.context_reset_turn else self._intent_memory_context()
+        )
         if long_term:
             self._log(
                 "MEMORY", f"已載入個人資料與 GetZep context，長度={len(long_term)}"
@@ -1608,8 +1660,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             session_history=([] if ignore_history else self.state.history[:-1]),
             long_term_summary=long_term,
             model=self.model,
-            routing_context=routing_context or self._routing_context(),
-            allow_reasoning_fallback=allow_reasoning_fallback,
+            routing_context=context,
+            allow_reasoning_fallback=False,
         )
         observe_pipeline_stage("root", "intent_parse", intent_started)
         if intent is None:
@@ -1619,6 +1671,9 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
                 raw_query=user_input,
                 ambiguity_score=1.0,
             )
+
+        if context.get("semantic_turn"):
+            return self._handle_semantic_intent(intent)
 
         intent = self._enrich_intent_from_memory(intent)
         if intent.intent_type in {
@@ -1862,7 +1917,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             user_query=intent.raw_query,
             intent_type=intent.intent_type.value,
             raw_reply=raw_reply,
-            conversation_context=context,
+            conversation_context=[] if intent.product_turn else context,
             protected_terms=protected_terms,
         )
         if result.used_model:
@@ -1890,7 +1945,7 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             "skin_context",
             skin_context_started,
         )
-        if skin_ctx and skin_ctx.get("concern_hints"):
+        if not intent.product_turn and skin_ctx and skin_ctx.get("concern_hints"):
             current = intent.model_dump()
             added = [
                 c
@@ -1930,6 +1985,8 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             user_analysis_dispatch_started,
         )
 
+        if intent.intent_type in PRODUCT_TYPES:
+            self.state.product_intent = intent.model_copy(deep=True)
         agent_dispatch_started = time.perf_counter()
         raw_reply = self._dispatch(intent)
         observe_pipeline_stage(
@@ -1946,6 +2003,9 @@ class RootAgentOrchestrator(ProfileContextMixin, ClarificationMixin, TurnRouting
             response_compose_started,
         )
 
+        summary = constraint_summary(intent)
+        if summary:
+            reply = summary + "\n\n" + reply
         self.state.add_turn("assistant", reply)
 
         memory_save_started = time.perf_counter()

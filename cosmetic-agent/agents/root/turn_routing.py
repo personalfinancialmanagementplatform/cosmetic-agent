@@ -91,7 +91,7 @@ class TurnRoutingMixin:
         navigation_route = dialogue_route.get("route") if dialogue_route else None
         if navigation_route in {"small_talk", "incomplete"} or (
             self.state.active_flow == "skin_consult"
-            and navigation_route in {"skin_record", "clarify", "multi_intent"}
+            and navigation_route in {"skin_record", "multi_intent"}
         ):
             return self._handle_navigation_route(navigation_route, user_input)
 
@@ -291,6 +291,20 @@ class TurnRoutingMixin:
         # ── ② Cycle 指令 ──
         if user_input.startswith("cycle_"):
             return self._handle_cycle_action(user_input)
+
+        if (
+            not user_input.startswith(("__", "cycle_", "confirm_"))
+            and user_input.strip() not in {"skip", "⏭️ 跳過", "跳過"}
+            and not self.state.is_waiting_skin_tracking
+            and not self.state.is_waiting_experience_product
+            and not self.state.is_waiting_experience_detail
+            and navigation_route not in {"skin_record", "multi_intent"}
+        ):
+            return self._handle_new_input(
+                user_input,
+                routing_context=routing_context,
+                allow_reasoning_fallback=False,
+            )
 
         # Flow metadata selects consultation without altering the user's text.
         # Retain legacy quick replies, but navigation/actions above always win.
